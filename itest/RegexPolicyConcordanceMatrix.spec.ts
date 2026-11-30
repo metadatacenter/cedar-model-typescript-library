@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { RegexChecks, RegexPolicy, RegexWorker, REGEX_WORKER_SOURCE } from '../src/policy';
+import { REGEX_ENGINE_EFFORT_MS } from '../src/org/metadatacenter/policy/RegexPolicy';
 
 const bytes = readFileSync(join(__dirname, 'resources/concordance/regex-policy.json'));
 const corpus = JSON.parse(bytes.toString()) as { cases: { id: string; pattern: string; value: string | null; expected: string }[] };
@@ -39,6 +40,18 @@ test('pins the normative regex corpus to Java', () => {
 });
 test.each(corpus.cases)('$id', async ({ pattern, value, expected }) => {
   expect(await policy.evaluate(pattern, value)).toBe(expected);
+});
+test('reports an evaluation the engine needed too long for as a timeout, whatever its answer', async () => {
+  // JavaScriptCore answers "no match" when it abandons runaway backtracking, before the deadline on a
+  // fast machine; Java refuses the same pattern at its work limit. Every reading of this clock is
+  // further apart than the effort bound, so each evaluation looks like one the engine laboured over.
+  policy.dispose();
+  const slowClock = `Object.defineProperty(globalThis, 'performance', { configurable: true, value: { now: (() => {
+    let now = 0; return () => (now += ${REGEX_ENGINE_EFFORT_MS + 50}); })() } });\n`;
+  policy = new RegexPolicy({ workerFactory: () => factory(slowClock + REGEX_WORKER_SOURCE) });
+  expect(await policy.evaluate('a+', 'aaa')).toBe('timeout');
+  expect(await policy.evaluate('b', 'a')).toBe('timeout');
+  expect(await policy.evaluate('a+', null)).toBe('valid');
 });
 test('terminates catastrophic evaluation and recovers for a queued request', async () => {
   policy.dispose();

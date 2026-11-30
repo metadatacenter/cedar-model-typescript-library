@@ -13,17 +13,22 @@ test('matches the Java corpus and leaves the page responsive during catastrophic
   const results = await page.evaluate(async (rows) => {
     const { RegexPolicy } = (globalThis as unknown as { CedarValidationPolicy: typeof Policy }).CedarValidationPolicy;
     const policy = new RegexPolicy();
+    // JavaScriptCore abandons this backtracking itself and answers "no match" once it passes an
+    // internal step limit, which a fast Mac reaches in about 250 ms, before the default work
+    // timeout. A shorter timeout keeps the timeout, not the engine's limit, the one this case exercises.
+    const bounded = new RegexPolicy({ workTimeoutMs: 100 });
     try {
       const actual = [];
       for (const row of rows) actual.push(await policy.evaluate(row.pattern, row.value));
       let ticks = 0;
       const timer = setInterval(() => ticks++, 10);
-      const slow = await policy.evaluate('(a+)+', 'a'.repeat(40) + '!');
+      const slow = await bounded.evaluate('(a+)+', 'a'.repeat(40) + '!');
       clearInterval(timer);
-      const recovered = await policy.evaluate('a+', 'aaa');
+      const recovered = await bounded.evaluate('a+', 'aaa');
       return { actual, slow, recovered, ticks };
     } finally {
       policy.dispose();
+      bounded.dispose();
     }
   }, corpus.cases);
   expect(results.actual).toEqual(corpus.cases.map((row: { expected: string }) => row.expected));

@@ -1,16 +1,14 @@
+// Controls and Unicode separators are forbidden in URI spellings. Keep this check outside
+// the per-character IRI walk: identifiers are validated repeatedly while editors render.
+// eslint-disable-next-line no-control-regex
+const forbiddenUriCharacters = /[\u0000-\u0020\u007f-\u009f\p{Z}]/u;
+
 /** Pure identifier checks shared by model readers and UI; no URL normalization. */
 export abstract class IdentifierPolicy {
   /** Match Java URI's whitespace, fragment and scheme checks; never rewrite identifiers. */
   public static assertIdentifierCharacters(raw: string | null, key: string): void {
     if (raw === null) return;
-    if (
-      Array.from(raw).some(
-        (character) =>
-          character.charCodeAt(0) <= 0x20 ||
-          (character.charCodeAt(0) >= 0x7f && character.charCodeAt(0) <= 0x9f) ||
-          /\p{Z}/u.test(character),
-      )
-    ) {
+    if (forbiddenUriCharacters.test(raw)) {
       throw new Error(`Invalid URI at "${key}": unescaped space or control character.`);
     }
     if (raw.indexOf('#') !== raw.lastIndexOf('#')) {
@@ -58,7 +56,9 @@ export abstract class IdentifierPolicy {
       throw new Error(`Invalid URI/IRI at "${key}": missing scheme-specific part or authority.`);
     }
     // Keep the existing scheme/fragment checks, using an ASCII transport spelling only for validation.
-    const transport = Array.from(raw, (c) => (c.codePointAt(0)! >= 0x80 ? encodeURIComponent(c) : c)).join('');
+    const transport = /[\u0080-\uffff]/.test(raw)
+      ? Array.from(raw, (c) => (c.codePointAt(0)! >= 0x80 ? encodeURIComponent(c) : c)).join('')
+      : raw;
     this.assertIdentifierCharacters(transport, key);
   }
 

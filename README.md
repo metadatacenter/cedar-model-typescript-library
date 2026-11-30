@@ -256,7 +256,10 @@ compilation. `await policy.evaluate(pattern, value)` returns `match`, `mismatch`
 returns `valid` when it succeeds. Empty optional answers are the caller's concern.
 Never treat `timeout`, `unavailable`, `limit`, or `cancelled` as a match.
 
-The default execution deadline is 250 ms after a worker announces readiness;
+An evaluation the engine needed more than 100 ms for is reported as `timeout`, whatever its
+answer: JavaScriptCore abandons runaway backtracking with a "no match" that a fast machine returns
+before the deadline, while Java refuses the same pattern at its work limit.
+The default execution deadline is 333 ms after a worker announces readiness;
 startup has a separate 5-second deadline. Timed-out workers are terminated before
 processing another request. Inputs are limited to 10,000 pattern code units and
 1,000,000 value code units, with at most 1,024 queued requests. An AbortSignal can

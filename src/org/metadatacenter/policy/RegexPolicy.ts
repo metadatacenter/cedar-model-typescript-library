@@ -9,13 +9,30 @@ export interface RegexWorker {
   terminate(): void;
 }
 
+/**
+ * An evaluation that needed longer than this is reported as a timeout, whatever its answer.
+ *
+ * JavaScriptCore gives up on runaway backtracking at an internal step limit and answers "no match",
+ * which on a fast machine arrives before the work deadline. Java's validator refuses the same
+ * pattern at its work limit. Judging the engine's effort rather than its answer makes every browser
+ * report what Java reports, on any machine. No well-formed pattern needs this long; only a runaway
+ * one does.
+ */
+export const REGEX_ENGINE_EFFORT_MS = 100;
+
 // The expression is always message data. Neither it nor its input is inserted into executable source.
 export const REGEX_WORKER_SOURCE = `
+  const clock = typeof performance === 'object' && performance ? () => performance.now() : () => Date.now();
   onmessage = ({data}) => {
     let result;
     try {
       const expression = new RegExp('^(?:' + data.pattern + ')$');
-      result = data.value === null ? 'valid' : expression.test(data.value) ? 'match' : 'mismatch';
+      if (data.value === null) result = 'valid';
+      else {
+        const started = clock();
+        const matched = expression.test(data.value);
+        result = clock() - started > ${REGEX_ENGINE_EFFORT_MS} ? 'timeout' : matched ? 'match' : 'mismatch';
+      }
     } catch (_) { result = 'invalid'; }
     postMessage({id: data.id, result});
   };
@@ -77,7 +94,7 @@ export class RegexPolicy {
           this.releaseSource = () => environment.URL.revokeObjectURL(url);
           return new environment.Worker(url);
         }),
-      workTimeoutMs: options.workTimeoutMs ?? 250,
+      workTimeoutMs: options.workTimeoutMs ?? 333,
       startupTimeoutMs: options.startupTimeoutMs ?? 5000,
       queueLimit: options.queueLimit ?? 1024,
     };
@@ -158,7 +175,10 @@ export class RegexPolicy {
           clearTimeout(this.timer);
           this.ready = true;
           this.send();
-        } else if (response.id === this.current?.id && ['valid', 'match', 'mismatch', 'invalid'].includes(response.result ?? '')) {
+        } else if (
+          response.id === this.current?.id &&
+          ['valid', 'match', 'mismatch', 'invalid', 'timeout'].includes(response.result ?? '')
+        ) {
           clearTimeout(this.timer);
           const job = this.current!;
           this.current = null;

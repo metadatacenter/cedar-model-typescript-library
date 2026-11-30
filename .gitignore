@@ -51,3 +51,9 @@ Thumbs.db
 
 /test-results
 /playwright-report
+
+# Per-invocation structured test evidence
+test-results/
+
+# Structured reports survive browser artifact cleanup
+test-reports/

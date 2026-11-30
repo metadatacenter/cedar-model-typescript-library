@@ -7,7 +7,7 @@
   "scripts": {
     "pretest": "node scripts/pretest.js",
     "test": "jest",
-    "pretest:ci": "node --test scripts/test-gate.test.mjs",
+    "pretest:ci": "mkdir -p test-reports && node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=test-reports/TEST-node-ebaca9e1-$$.xml scripts/test-gate.test.mjs",
     "test:ci": "node scripts/test-gate.mjs",
     "pretest:coverage": "node scripts/pretest.js",
     "test:coverage": "npm run test:coverage:prepared",
@@ -42,7 +42,7 @@
     "schemas:check": "node scripts/compile-artifact-schemas.cjs --check",
     "prebuild": "npm run schemas:check",
     "test:ci:prebuilt": "node scripts/test-gate.mjs prebuilt",
-    "pretest:ci:prebuilt": "node --test scripts/test-gate.test.mjs",
+    "pretest:ci:prebuilt": "mkdir -p test-reports && node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=test-reports/TEST-node-9702fb0e-$$.xml scripts/test-gate.test.mjs",
     "test:package:prebuilt": "node scripts/smoke-test-package.js"
   },
   "allowScripts": {

@@ -6,6 +6,7 @@ if (!Number.isInteger(workers) || workers < 1 || workers > 16) {
 }
 
 module.exports = {
+  reporters: ['default', '<rootDir>/scripts/test-monitor-reporter.cjs'],
   // TypeScript includes only the global type packages a configuration names. Only the test configuration names Jest's.
   transform: { '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.test.json' }] },
   maxWorkers: workers,

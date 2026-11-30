@@ -13,6 +13,7 @@ if (process.platform === 'darwin') mkdirSync(firefoxHome, { recursive: true });
 const firefoxLaunch =
   process.platform === 'darwin' ? { env: { ...process.env, CFFIXED_USER_HOME: firefoxHome } as Record<string, string> } : {};
 export default defineConfig({
+  reporter: [[process.env.CI ? "line" : "list"], ["json", { outputFile: `test-reports/cedar-playwright-${process.pid}.json` }]],
   // A focused test would run alone in CI and pass, so CI refuses one. Every run is a first attempt.
   forbidOnly: !!process.env.CI,
   retries: 0,

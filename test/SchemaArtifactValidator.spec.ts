@@ -7,6 +7,8 @@ import {
   ChildDeploymentInfoAlwaysMultipleBuilder,
 } from '../src';
 import { schemaFormats } from '../src/org/metadatacenter/model/cedar/validation/SchemaFormats';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const writers = CedarWriters.json().getStrict();
 const source = () =>
@@ -148,4 +150,29 @@ test.each([
   const nested: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
   nested.properties.Part[key] = value;
   expect(SchemaArtifactValidator.structure(nested).canSave).toBe(valid);
+});
+
+// Java's meta-schemas, vendored under their lock, list the input types each field schema admits.
+describe('a field is held to the meta-schema its input type belongs to', () => {
+  const inputTypes = (name: string): string[] =>
+    JSON.parse(readFileSync(join(__dirname, '../itest/resources/meta-schemas', `${name}-field-meta-schema.json`), 'utf8')).definitions[
+      `${name}FieldUIContent`
+    ].properties.inputType.enum;
+  const text = CedarBuilders.textFieldBuilder().withSchemaName('Answer').build();
+  const literalField = () => JSON.parse(writers.getFieldWriterForField(text).getAsJsonString(text));
+  const missingIdentifier = (inputType: string): boolean => {
+    const field = literalField();
+    field._ui.inputType = inputType;
+    return SchemaArtifactValidator.structure(field, 'field').findings.some(
+      (finding) => finding.code === 'schema.required' && finding.path === '/properties/@id',
+    );
+  };
+
+  test.each(inputTypes('iri'))('a literal field relabelled %s must declare @id', (inputType) => {
+    expect(missingIdentifier(inputType)).toBe(true);
+  });
+
+  test.each(inputTypes('literal'))('a literal field relabelled %s need not declare @id', (inputType) => {
+    expect(missingIdentifier(inputType)).toBe(false);
+  });
 });

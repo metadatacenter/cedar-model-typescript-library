@@ -52,6 +52,57 @@ describe('validation facts and save policy', () => {
   );
 });
 
+// Java's ValidationPolicy states the same three sets of codes; every code outside them is structural.
+describe('the category of every code the shared vocabulary names', () => {
+  test.each([
+    ...[
+      'minLength',
+      'maxLength',
+      'regex',
+      'pattern',
+      'email',
+      'link',
+      'phoneNumber',
+      'minValue',
+      'maxValue',
+      'decimalPlace',
+      'temporalGranularity',
+      'timezone',
+      'choiceMembership',
+      'maxItems',
+      'controlledTermMembership',
+      'authorityIdentifier',
+      'authorityMembership',
+    ].map((code) => [code, 'constraint']),
+    ...['required', 'minItems'].map((code) => [code, 'completeness']),
+    ...[
+      'regexPending',
+      'regexEvaluation',
+      'regexUnavailable',
+      'semanticNotChecked',
+      'semanticUnavailable',
+      'controlledTermVerified',
+      'authorityVerified',
+    ].map((code) => [code, 'verification']),
+  ])('%s is a %s finding', (code, category) => {
+    expect(ValidationPolicy.category(code)).toBe(category);
+    expect(ValidationPolicy.finding(code, '', 'Finding.').category).toBe(category);
+  });
+});
+
+describe('verification that passed', () => {
+  test.each(['missingProperty', 'maxValue'])('keeps a %s finding from blocking a save in either context', (code) => {
+    const finding = ValidationPolicy.finding(code, '/Field/@id', 'Verified.', 'passed');
+    expect(ValidationPolicy.blocksSave(finding)).toBe(false);
+    expect(ValidationPolicy.blocksSave(finding, 'template')).toBe(false);
+  });
+
+  test('is stated only when a status is given', () => {
+    expect(Object.hasOwn(ValidationPolicy.finding('maxValue', '', 'Finding.'), 'verificationStatus')).toBe(false);
+    expect(ValidationPolicy.finding('maxValue', '', 'Finding.', 'failed').verificationStatus).toBe('failed');
+  });
+});
+
 describe('structured reports alongside legacy parsing diagnostics', () => {
   test('deduplicates a repeated fact while retaining different occurrences and rules', () => {
     const result = new JsonArtifactParsingResult();

@@ -182,16 +182,17 @@ export class InstanceValidator {
       );
     }
 
+    // An attribute is written under its own name, where the server holds it to the schema of the child
+    // that name declares. A static field's schema admits no property, so its name is taken too.
     for (const [groupName, attributeNames] of InstanceValidator.attributeValueGroups(container)) {
       for (const attributeName of attributeNames) {
-        const conflictingChild = info.get(attributeName);
-        if (conflictingChild !== null && conflictingChild.atType !== CedarArtifactType.STATIC_TEMPLATE_FIELD) {
+        if (info.get(attributeName) !== null) {
           result.addBlueprintComparisonError(
             new ComparisonError(
               LOCATION,
               ComparisonErrorType.VALUE_MISMATCH,
               path.add(groupName, attributeName),
-              'a name different from every serializable template child',
+              'a name different from every template child',
               attributeName,
             ),
           );
@@ -451,7 +452,8 @@ export class InstanceValidator {
         .filter((option): option is JsonNode => option !== null);
       if (options.filter((option) => InstanceValidator.conformsTo(option, value)).length !== 1) return false;
     }
-    if (Array.isArray(schema.enum) && !schema.enum.some((option) => JSON.stringify(option) === JSON.stringify(value))) return false;
+    const text = InstanceValidator.canonical(value);
+    if (Array.isArray(schema.enum) && !schema.enum.some((option) => InstanceValidator.canonical(option) === text)) return false;
     const types: unknown[] | null = schema.type === undefined ? null : Array.isArray(schema.type) ? schema.type : [schema.type];
     if (types !== null && !types.some((type) => InstanceValidator.isOfType(type, value))) return false;
     if (typeof value === 'string' && typeof schema.minLength === 'number' && [...value].length < schema.minLength) return false;
@@ -460,7 +462,8 @@ export class InstanceValidator {
     if (Array.isArray(value)) {
       if (typeof schema.minItems === 'number' && value.length < schema.minItems) return false;
       if (typeof schema.maxItems === 'number' && value.length > schema.maxItems) return false;
-      if (schema.uniqueItems === true && new Set(value.map((item) => JSON.stringify(item))).size !== value.length) return false;
+      if (schema.uniqueItems === true && new Set(value.map((item) => InstanceValidator.canonical(item))).size !== value.length)
+        return false;
       const items = InstanceValidator.object(schema.items);
       if (items !== null && !value.every((item) => InstanceValidator.conformsTo(items, item))) return false;
     }
@@ -484,6 +487,21 @@ export class InstanceValidator {
       const extra = InstanceValidator.object(schema.additionalProperties);
       return schema.additionalProperties !== false && (extra === null || InstanceValidator.conformsTo(extra, member));
     });
+  }
+
+  /**
+   * A value as JSON text with each object's keys in sorted order. JSON Schema's `enum` and
+   * `uniqueItems` compare values, not their spelling, so two objects that differ only in key order
+   * are equal.
+   */
+  private static canonical(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map((item) => InstanceValidator.canonical(item)).join(',')}]`;
+    const node = InstanceValidator.object(value);
+    if (node === null) return JSON.stringify(value);
+    const members = Object.keys(node)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${InstanceValidator.canonical(node[key])}`);
+    return `{${members.join(',')}}`;
   }
 
   private static isOfType(type: unknown, value: unknown): boolean {

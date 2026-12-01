@@ -225,6 +225,31 @@ describe('pattern verification remains distinct from value quality', () => {
     expect(ValidationPolicy.summarize(findings.mismatch, 'template').canSave).toBe(false);
   });
 
+  /*
+   * The browser does not evaluate a pattern over 10,000 characters or a value over 1,000,000, so it
+   * cannot know the answer Java reaches. It reports the check as Java reports one it could not finish,
+   * at its work limit: a verification finding whose outcome is unavailable. Such a finding never
+   * blocks a save in either context, and the artifact is not valid, since an applicable check did not
+   * complete.
+   */
+  test.each<[string, string, string]>([
+    ['a pattern over the length the browser evaluates', 'A'.repeat(10001), 'A'.repeat(10001)],
+    ['a value over the length the browser evaluates', 'A+', 'A'.repeat(1000001)],
+  ])('%s is reported as a check that could not finish', async (_title, regex, value) => {
+    const limited = { ...text, _valueConstraints: { regex } };
+    const findings = await RegexChecks.validate(
+      () => ({ answer: FieldValuePolicy.validate(limited, value), definition: FieldValuePolicy.validateConfiguration(limited) }),
+      new RegexPolicy({ workerFactory: regexWorker }),
+    );
+    const unfinished = expect.objectContaining({ code: 'regexEvaluation', category: 'verification', verificationStatus: 'unavailable' });
+    expect(findings.answer).toEqual([unfinished]);
+    expect(findings.definition).toEqual(regex.length > 10000 ? [unfinished] : []);
+    for (const context of ['instance', 'template'] as const) {
+      expect(ValidationPolicy.summarize(findings.answer, context)).toMatchObject({ canSave: true, isValid: false });
+      expect(ValidationPolicy.summarize(findings.definition, context)).toMatchObject({ canSave: true });
+    }
+  });
+
   test('unavailable execution neither validates the answer nor makes it malformed', async () => {
     const policy = new RegexPolicy({ workerFactory: () => { throw new Error('Worker blocked'); } });
     const findings = await RegexChecks.validate(() => FieldValuePolicy.validate(field, 'lowercase'), policy);

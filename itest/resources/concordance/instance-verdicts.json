@@ -11137,7 +11137,9 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
-     "Untitled": {},
+     "Untitled": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -11255,7 +11257,9 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
-     "Untitled": {},
+     "Untitled": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -14090,7 +14094,9 @@
      "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
      "schema:name": "27 - link metadata",
      "schema:description": "",
-     "Link here": {},
+     "Link here": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -14166,7 +14172,9 @@
      "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
      "schema:name": "27 - link metadata",
      "schema:description": "",
-     "Link here": {},
+     "Link here": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",

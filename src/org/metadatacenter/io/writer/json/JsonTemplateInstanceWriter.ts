@@ -234,8 +234,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       // present-but-unfilled field rather than an absent one. Returning null
       // here made the caller skip the key entirely, so the field disappeared
       // from the output — the reader had already classified it correctly as an
-      // empty atom, and only the writer lost it.
-      return JsonNode.getEmpty();
+      // empty atom, and only the writer lost it. Classes the unfilled value
+      // stated are written back as the Java library writes them: one as a
+      // string, several as a list.
+      const types = atom instanceof InstanceDataEmptyAtom ? atom.statedTypes.map((type) => WriterUtil.writtenDatatype(type)) : [];
+      if (types.length === 0) return JsonNode.getEmpty();
+      return { [JsonSchema.atType]: types.length === 1 ? types[0] : types };
     }
     return null;
   }

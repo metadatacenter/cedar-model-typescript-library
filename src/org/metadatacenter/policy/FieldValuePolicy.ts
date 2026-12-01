@@ -28,11 +28,14 @@ export class FieldValuePolicy {
     'xsd:int': ['-2147483648', '2147483647'],
     'xsd:long': ['-9223372036854775808', '9223372036854775807'],
   };
+  /**
+   * A controlled-term field is an IRI field its value constraints restrict to terms. No input type names
+   * one: the meta-schemas admit no such type.
+   */
   static isControlled(field: ValidationField): boolean {
     const c = field._valueConstraints ?? {};
     return (
-      ['controlled', 'controlled-term'].includes(field._ui?.inputType ?? '') ||
-      (Object.hasOwn(field.properties ?? {}, '@id') && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k)))
+      Object.hasOwn(field.properties ?? {}, '@id') && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k))
     );
   }
   static isIri(field: ValidationField): boolean {

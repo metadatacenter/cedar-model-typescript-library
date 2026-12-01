@@ -223,11 +223,14 @@ describe('template definition reports', () => {
     expect(TemplateValueValidator.validateSource({}).findings).toEqual([]);
   });
 
+  // A controlled-term field is an IRI field its value constraints restrict to terms.
+  const controlled = { _ui: { inputType: 'textfield' }, properties: { '@id': {} }, _valueConstraints: { ontologies: [{ acronym: 'X' }] } };
+  const orcid = { _ui: { inputType: 'ext-orcid' }, _valueConstraints: {} };
   test.each([
-    ['controlled', { termUri: 'https://example.org/term+a%2Fb', 'rdfs:label': 'A label' }, '/termUri'],
-    ['ext-orcid', 'https://orcid.org/0000-0002-1825-0097', ''],
-  ] as const)('makes omitted semantic verification explicit for %s defaults', (inputType, defaultValue, suffix) => {
-    const source = { _ui: { inputType }, _valueConstraints: { defaultValue } };
+    ['controlled-term', controlled, { termUri: 'https://example.org/term+a%2Fb', 'rdfs:label': 'A label' }, '/termUri'],
+    ['ext-orcid', orcid, 'https://orcid.org/0000-0002-1825-0097', ''],
+  ] as const)('makes omitted semantic verification explicit for %s defaults', (_kind, field, defaultValue, suffix) => {
+    const source = { ...field, _valueConstraints: { ...field._valueConstraints, defaultValue } };
     const report = TemplateValueValidator.validateSource(source);
     expect(report.findings).toContainEqual(
       expect.objectContaining({

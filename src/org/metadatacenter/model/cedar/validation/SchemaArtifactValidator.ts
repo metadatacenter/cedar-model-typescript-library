@@ -14,17 +14,7 @@ const definition = (declared: unknown): ObjectNode | null =>
   !object(declared) ? null : object(declared.items) ? declared.items : declared;
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const core = 'https://schema.metadatacenter.org/core/';
-const iriInputs = new Set([
-  'controlled-term',
-  'link',
-  'ext-orcid',
-  'ext-ror',
-  'ext-pfas',
-  'ext-rrid',
-  'ext-pubmed',
-  'ext-nih-grant-id',
-  'ext-doi',
-]);
+const iriInputs = new Set(['link', 'ext-orcid', 'ext-ror', 'ext-pfas', 'ext-rrid', 'ext-pubmed', 'ext-nih-grant-id', 'ext-doi']);
 
 /**
  * Checks the JSON that will be sent, before a model reader can normalize or omit unsupported content.

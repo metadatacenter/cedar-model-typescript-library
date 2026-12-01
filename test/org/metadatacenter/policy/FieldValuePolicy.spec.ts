@@ -16,7 +16,12 @@ const numeric: ValidationField = {
   _valueConstraints: { numberType: 'xsd:int' },
   required: ['@value', '@type'],
 };
-const iri: ValidationField = { _ui: { inputType: 'controlled-term' }, properties: { '@id': { type: 'string' } } };
+/** A controlled-term field: an IRI field its value constraints restrict to terms. */
+const iri: ValidationField = {
+  _ui: { inputType: 'textfield' },
+  properties: { '@id': { type: 'string' } },
+  _valueConstraints: { ontologies: [{ acronym: 'X' }] },
+};
 const codes = (findings: ValidationFinding[]) => findings.map((finding) => finding.code);
 
 // Run the same isolated expression worker used in the browser; no synchronous regex fallback.
@@ -79,7 +84,7 @@ describe('raw field-value boundaries', () => {
 
   test.each([{}, { '@value': null }])('recognizes an unanswered IRI slot %j without claiming an invalid identifier', (node) => {
     expect(FieldValuePolicy.validateNode(iri, node)).toEqual([]);
-    const required = { ...iri, _valueConstraints: { requiredValue: true } };
+    const required = { ...iri, _valueConstraints: { ...iri._valueConstraints, requiredValue: true } };
     const findings = FieldValuePolicy.validateNode(required, node, '/Term');
     expect(codes(findings)).toEqual(['required']);
     expect(ValidationPolicy.summarize(findings)).toMatchObject({ canSave: true, isValid: false });
@@ -89,7 +94,7 @@ describe('raw field-value boundaries', () => {
     'reads an IRI slot without @id as unfilled, whatever else it holds: %j',
     (node) => {
       expect(FieldValuePolicy.validateNode(iri, node)).toEqual([]);
-      const required = { ...iri, _valueConstraints: { requiredValue: true } };
+      const required = { ...iri, _valueConstraints: { ...iri._valueConstraints, requiredValue: true } };
       expect(codes(FieldValuePolicy.validateNode(required, node))).toEqual(['required']);
     },
   );
@@ -177,13 +182,18 @@ describe('configuration and defaults', () => {
     { termUri: 'urn:term' },
     { termUri: 'urn:term', 'rdfs:label': '' },
   ])('requires both identifier and label in a controlled default %j', (defaultValue) => {
-    expect(codes(FieldValuePolicy.validateDefault({ ...iri, _valueConstraints: { defaultValue } }))).toEqual(['controlledStructure']);
+    expect(codes(FieldValuePolicy.validateDefault({ ...iri, _valueConstraints: { ...iri._valueConstraints, defaultValue } }))).toEqual([
+      'controlledStructure',
+    ]);
   });
 
   test('validates the identifier in a complete controlled default', () => {
     const defaultValue = { termUri: 'urn:term', 'rdfs:label': 'Label' };
-    expect(FieldValuePolicy.validateDefault({ ...iri, _valueConstraints: { defaultValue } })).toEqual([]);
-    const findings = FieldValuePolicy.validateDefault({ ...iri, _valueConstraints: { defaultValue: { ...defaultValue, termUri: 'relative/path' } } }, '/Field');
+    expect(FieldValuePolicy.validateDefault({ ...iri, _valueConstraints: { ...iri._valueConstraints, defaultValue } })).toEqual([]);
+    const findings = FieldValuePolicy.validateDefault(
+      { ...iri, _valueConstraints: { ...iri._valueConstraints, defaultValue: { ...defaultValue, termUri: 'relative/path' } } },
+      '/Field',
+    );
     expect(findings).toEqual([expect.objectContaining({ code: 'iriMalformed', path: '/Field/_valueConstraints/defaultValue/termUri' })]);
   });
 });
@@ -262,6 +272,14 @@ describe('finding codes and where they point', () => {
       expect(codes(FieldValuePolicy.validate(field, 'relative/path'))).toEqual(['iriMalformed']);
     },
   );
+
+  test.each(['controlled-term', 'controlled'])('no input type names a controlled-term field, %s included', (inputType) => {
+    const field: ValidationField = { _ui: { inputType }, _valueConstraints: { ontologies: [{ acronym: 'X' }] } };
+    expect(FieldValuePolicy.isControlled(field)).toBe(false);
+    expect(FieldValuePolicy.isIri(field)).toBe(false);
+    expect(FieldValuePolicy.validate(field, 'not an iri')).toEqual([]);
+    expect(FieldValuePolicy.isControlled({ ...field, properties: { '@id': {} } })).toBe(true);
+  });
 
   test('a field that declares @id takes an IRI whatever its input type', () => {
     expect(FieldValuePolicy.isIri({ _ui: { inputType: 'textfield' }, properties: { '@id': {} } })).toBe(true);

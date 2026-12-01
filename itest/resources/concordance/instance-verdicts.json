@@ -1750,8 +1750,8 @@
    "javaValid": false,
    "javaErrors": [
     "/_annotations/https:~1~1example.org~1properties~1Probe/@id: null found, string expected",
-    "object instance has properties which are not allowed by the schema: ['@id']",
-    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid"
+    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid",
+    "object instance has properties which are not allowed by the schema: ['@id']"
    ],
    "javaLocations": [
     "/_annotations/https:~1~1example.org~1properties~1Probe",
@@ -2031,9 +2031,9 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid",
     "object instance has properties which are not allowed by the schema: ['@value']",
-    "object instance has properties which are not allowed by the schema: ['@id']",
-    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid"
+    "object instance has properties which are not allowed by the schema: ['@id']"
    ],
    "javaLocations": [
     "/_annotations/https:~1~1example.org~1properties~1Probe",
@@ -2293,7 +2293,7 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "object instance has properties which are not allowed by the schema: ['@id']",
+    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid",
     "object instance has properties which are not allowed by the schema: ['rdfs:label']",
     "object instance has properties which are not allowed by the schema: ['rdfs:label']"
    ],
@@ -2951,9 +2951,9 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid",
     "/_annotations/https:~1~1example.org~1properties~1Probe: string found, object expected",
-    "/_annotations/https:~1~1example.org~1properties~1Probe: string found, object expected",
-    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid"
+    "/_annotations/https:~1~1example.org~1properties~1Probe: string found, object expected"
    ],
    "javaLocations": [
     "/_annotations/https:~1~1example.org~1properties~1Probe"
@@ -9159,8 +9159,8 @@
    "templateSha256": "a36e584c042f94edc764dfe3e4317a8e029806f95749c1cded8223a6f36cff2c",
    "javaValid": false,
    "javaErrors": [
-    "/@context/Phone Field: does not have a value in the enumeration ['https://schema.metadatacenter.org/properties/6983fe2c-d004-4144-86ea-7132026364bc']",
-    "object has missing required properties (['Phone field'])"
+    "object has missing required properties (['Phone field'])",
+    "/@context/Phone Field: does not have a value in the enumeration ['https://schema.metadatacenter.org/properties/6983fe2c-d004-4144-86ea-7132026364bc']"
    ],
    "javaLocations": [
     "/@context/Phone Field",
@@ -12307,8 +12307,8 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "object instance has properties which are not allowed by the schema: ['@id']",
-    "object has missing required properties (['@value'])"
+    "object has missing required properties (['@value'])",
+    "object instance has properties which are not allowed by the schema: ['@id']"
    ],
    "javaLocations": [
     "/Probe/@id",
@@ -12373,8 +12373,8 @@
     },
     "javaValid": false,
     "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['@id']",
-     "object has missing required properties (['@value'])"
+     "object has missing required properties (['@value'])",
+     "object instance has properties which are not allowed by the schema: ['@id']"
     ]
    }
   },
@@ -16027,9 +16027,9 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "object instance has properties which are not allowed by the schema: ['@value']",
+    "/Element 1/Element 2/0/Element 3/2/Sample Attribute Value/0: object found, string expected",
     "/Element 1/Element 2/0/Element 3/1/Sample Attribute Value/0: object found, string expected",
-    "/Element 1/Element 2/0/Element 3/2/Sample Attribute Value/0: object found, string expected"
+    "object instance has properties which are not allowed by the schema: ['@value']"
    ],
    "javaLocations": [
     "/Element 1/Element 2/0/Element 3/1/Sample Attribute Value/0",
@@ -16256,9 +16256,9 @@
     },
     "javaValid": false,
     "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['@value']",
+     "/Element 1/Element 2/0/Element 3/2/Sample Attribute Value/0: object found, string expected",
      "/Element 1/Element 2/0/Element 3/1/Sample Attribute Value/0: object found, string expected",
-     "/Element 1/Element 2/0/Element 3/2/Sample Attribute Value/0: object found, string expected"
+     "object instance has properties which are not allowed by the schema: ['@value']"
     ]
    }
   },
@@ -19068,9 +19068,9 @@
    "templateSha256": "cde0a52904bf2b0941d43abeb234457620a549c3fdb05d470b0a9849da7c95fa",
    "javaValid": false,
    "javaErrors": [
+    "object has missing required properties (['Element'])",
     "object has missing required properties (['Element1'])",
-    "object instance has properties which are not allowed by the schema: ['Element as Multi']",
-    "object instance has properties which are not allowed by the schema: ['Element as Single']"
+    "object instance has properties which are not allowed by the schema: ['Element as Multi']"
    ],
    "javaLocations": [
     "/Element",
@@ -19201,9 +19201,9 @@
    "templateSha256": "cde0a52904bf2b0941d43abeb234457620a549c3fdb05d470b0a9849da7c95fa",
    "javaValid": false,
    "javaErrors": [
+    "object has missing required properties (['Element'])",
     "object has missing required properties (['Element1'])",
-    "object instance has properties which are not allowed by the schema: ['Element as Multi']",
-    "object instance has properties which are not allowed by the schema: ['Element as Single']"
+    "object instance has properties which are not allowed by the schema: ['Element as Multi']"
    ],
    "javaLocations": [
     "/Element",

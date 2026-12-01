@@ -96,8 +96,8 @@ export const EXTERNAL_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticEx
 
 export const JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, RoundTripExpectation>> = {
   '3': {
-    errors: 6,
-    warnings: 0,
+    errors: 5,
+    warnings: 1,
     roundTripErrors: 19,
     roundTripWarnings: 0,
     reason: 'legacy required/context/UI metadata differs from the canonical writer',
@@ -167,8 +167,8 @@ export const JSON_ELEMENT_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, RoundT
 
 export const YAML_TEMPLATE_PARSE_DIVERGENCES: Readonly<Record<string, DiagnosticExpectation>> = {
   '3': {
-    errors: 6,
-    warnings: 0,
+    errors: 5,
+    warnings: 1,
     reason: 'legacy JSON blueprint differs, while its committed YAML remains canonical',
   },
 };

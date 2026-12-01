@@ -391,12 +391,13 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     parsingResult: JsonArtifactParsingResult,
     path: JsonPath,
   ) {
-    // Check if all candidate children are present in the "required". Static fields don't need to be there
+    // Both writers list every dynamic child in "required". A stored container may leave a child out,
+    // which the meta-schema allows and the validator accepts, and the Java library reads it. So the
+    // omission is a warning under every behavior: the container reads, but is not the written form.
     const childNames: Array<string> = candidateChildrenInfo.getChildrenNamesForRequired();
     for (const childName of childNames) {
       if (!elementRequiredMap.has(childName)) {
-        this.reportBlueprintDifference(
-          parsingResult,
+        parsingResult.addBlueprintComparisonWarning(
           new ComparisonError('jtr02', ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT, path.add(JsonSchema.required), childName),
         );
       }

@@ -50,13 +50,20 @@ export class FieldValuePolicy {
    */
   static integerWithDecimalPlaces(numberType: unknown, decimalPlace: unknown): boolean {
     return (
-      typeof numberType === 'string' &&
-      Object.hasOwn(this.integerRanges, numberType) &&
+      this.integerRange(numberType) !== null &&
       typeof decimalPlace === 'number' &&
       Number.isInteger(decimalPlace) &&
       decimalPlace > 0 &&
       decimalPlace <= 2147483647
     );
+  }
+
+  /**
+   * The range of an integer datatype, and null for any other value. Only a string names a datatype: Java
+   * reads a datatype that is not a string as the empty text, which names none.
+   */
+  private static integerRange(numberType: unknown): readonly [string, string] | null {
+    return typeof numberType === 'string' && Object.hasOwn(this.integerRanges, numberType) ? this.integerRanges[numberType] : null;
   }
 
   static validateConfiguration(field: ValidationField, path = ''): ValidationFinding[] {
@@ -84,7 +91,7 @@ export class FieldValuePolicy {
       bad('maxValue', 'Minimum value exceeds maximum value.');
     if (field._ui?.inputType === 'numeric') {
       const type = c.numberType;
-      const integral = Object.hasOwn(this.integerRanges, type);
+      const integral = this.integerRange(type) !== null;
       if (!integral && !['xsd:float', 'xsd:double', 'xsd:decimal'].includes(type))
         bad('numberType', 'A numeric field requires a recognized datatype.');
       const validPrecision = Number.isInteger(c.decimalPlace) && c.decimalPlace >= 0 && c.decimalPlace <= 2147483647;
@@ -293,7 +300,7 @@ export class FieldValuePolicy {
     const out: ValidationFinding[] = [];
     const add = (code: string, message: string) => out.push(ValidationPolicy.finding(code, path, message));
     const type = c.numberType ?? 'xsd:decimal';
-    const bounds = this.integerRanges[type];
+    const bounds = this.integerRange(type);
     const text = String(value);
     if (
       context === 'instance' &&

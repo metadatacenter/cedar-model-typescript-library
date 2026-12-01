@@ -387,3 +387,21 @@ describe('finding codes and where they point', () => {
     expect(codes(FieldValuePolicy.validate(field, value))).toEqual(expected);
   });
 });
+
+describe('a datatype that is not a string', () => {
+  // Java reads the datatype as text, and a list reads as the empty text, which names no datatype.
+  const listed: ValidationField = { _ui: { inputType: 'numeric' }, _valueConstraints: { numberType: ['xsd:int'], decimalPlace: 2 } };
+
+  test('names no datatype in a configuration, and so takes no integer rule', () => {
+    expect(FieldValuePolicy.validateConfiguration(listed)).toEqual([
+      expect.objectContaining({ code: 'templateConstraint', path: '/_valueConstraints/numberType' }),
+    ]);
+    expect(FieldValuePolicy.integerWithDecimalPlaces(['xsd:int'], 2)).toBe(false);
+  });
+
+  test('names no datatype for a value', () => {
+    expect(codes(FieldValuePolicy.validate({ _ui: { inputType: 'numeric' }, _valueConstraints: { numberType: ['xsd:int'] } }, '5'))).toEqual([
+      'numberType',
+    ]);
+  });
+});

@@ -30,9 +30,9 @@ export class TextPolicy {
   /**
    * Whether two strings are equal ignoring case, as Java's `String.equalsIgnoreCase` decides it: the
    * same length, and at each position the same character, the same upper case, or the same lower case
-   * of the upper cases. JavaScript applies the full case mappings and Java the single-character ones,
-   * so the two can differ where a mapping yields more than one character, as the lower case of U+0130
-   * does.
+   * of the upper cases. Java maps each character to one character. JavaScript applies the full case
+   * mappings, which take some characters to several, as the upper case of U+00DF is "SS". Where the
+   * full mapping yields more than one character, the single-character mapping is used instead.
    */
   public static equalsIgnoreCase(a: string, b: string): boolean {
     const left = Array.from(a);
@@ -40,10 +40,31 @@ export class TextPolicy {
     if (a.length !== b.length || left.length !== right.length) return false;
     return left.every((character: string, index: number) => {
       const other = right[index];
-      const upper = character.toUpperCase();
-      const otherUpper = other.toUpperCase();
-      return character === other || upper === otherUpper || upper.toLowerCase() === otherUpper.toLowerCase();
+      const upper = this.upperCase(character);
+      const otherUpper = this.upperCase(other);
+      return character === other || upper === otherUpper || this.lowerCase(upper) === this.lowerCase(otherUpper);
     });
+  }
+
+  /**
+   * The single-character upper case of a character, or the character itself where its full upper case
+   * has several characters. Java's single-character upper case of such a character is the character
+   * itself, except for a Greek letter with a subscript iota, whose upper case is its title case letter.
+   * Both of those lower to the letter, so comparing lower cases still gives Java's answer.
+   */
+  private static upperCase(character: string): string {
+    const mapped = character.toUpperCase();
+    return Array.from(mapped).length === 1 ? mapped : character;
+  }
+
+  /**
+   * The single-character lower case of a character. U+0130 is the one character whose full lower case
+   * has two characters; its single-character lower case is U+0069.
+   */
+  private static lowerCase(character: string): string {
+    if (character === 'İ') return 'i';
+    const mapped = character.toLowerCase();
+    return Array.from(mapped).length === 1 ? mapped : character;
   }
 
   /** Explicit authoring affordance only, never a reader/writer or identity normalization. */

@@ -1,4 +1,7 @@
 import { JsonSourcePolicy } from '../../../../src/org/metadatacenter/policy/JsonSourcePolicy';
+import { JsonNode } from '../../../../src/org/metadatacenter/model/cedar/types/basic-types/JsonNode';
+
+const isNode = (value: unknown): value is JsonNode => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** A root object holding `count` arrays, one inside another, the innermost holding `inner`. */
 const nested = (count: number, inner = ''): string => '{"a":' + '['.repeat(count) + inner + ']'.repeat(count) + '}';
@@ -51,5 +54,60 @@ describe('the limits Jackson reads and writes JSON under', () => {
   test('writes 1,000 containers one inside another and refuses 1,001', () => {
     expect(JsonSourcePolicy.stringify(nestedValue(999))).toBe(nested(999));
     expect(() => JsonSourcePolicy.stringify(nestedValue(1000))).toThrow(TypeError);
+  });
+});
+
+describe('reading', () => {
+  test.each(['null', '1', '"text"', 'true', '[]'])('refuses %s as the document root', (source) => {
+    expect(() => JsonSourcePolicy.parse(source)).toThrow(new SyntaxError('Expected a JSON object'));
+  });
+
+  test.each(['{"a":x,"b":1}', '{"a":"b', '{"a":"b\\'])('refuses the malformed source %s', (source) => {
+    expect(() => JsonSourcePolicy.parse(source)).toThrow(SyntaxError);
+  });
+
+  test('records the spelling of a decimal number only for the member that holds it', () => {
+    const parsed = JsonSourcePolicy.parse('{"object":{"inner":1.5},"list":[2.0],"number":3.0,"integer":4}');
+    expect(JsonSourcePolicy.decimalSpelling(parsed, 'object')).toBeNull();
+    expect(JsonSourcePolicy.decimalSpelling(parsed, 'list')).toBeNull();
+    expect(JsonSourcePolicy.decimalSpelling(parsed, 'number')).toBe('3.0');
+    expect(JsonSourcePolicy.decimalSpelling(parsed, 'integer')).toBeNull();
+    const inner = parsed.object;
+    expect(isNode(inner) && JsonSourcePolicy.decimalSpelling(inner, 'inner')).toBe('1.5');
+  });
+
+  test('gives every member the descriptor an assignment would', () => {
+    const parsed = JsonSourcePolicy.parse('{"a":1}');
+    expect(Object.getOwnPropertyDescriptor(parsed, 'a')).toEqual({ value: 1, enumerable: true, writable: true, configurable: true });
+  });
+});
+
+describe('writing', () => {
+  test('leaves out an undefined member and writes an undefined list entry as null, as JSON.stringify does', () => {
+    const value = { a: undefined, b: [undefined, 1] };
+    expect(JsonSourcePolicy.stringify(value)).toBe(JSON.stringify(value));
+    expect(JsonSourcePolicy.stringify(value)).toBe('{"b":[null,1]}');
+  });
+
+  test('indents as JSON.stringify does', () => {
+    const value = { a: [1, { b: 'c' }], d: {} };
+    expect(JsonSourcePolicy.stringify(value, 2)).toBe(JSON.stringify(value, null, 2));
+  });
+
+  test('writes an object that two members share, and refuses one that contains itself', () => {
+    const shared = { a: 1 };
+    expect(JsonSourcePolicy.stringify({ first: shared, second: [shared] })).toBe('{"first":{"a":1},"second":[{"a":1}]}');
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    expect(() => JsonSourcePolicy.stringify(cyclic)).toThrow(TypeError);
+  });
+
+  test.each([
+    ['an undefined root', undefined],
+    ['a function', { a: () => 1 }],
+    ['a symbol', { a: Symbol('a') }],
+    ['a big integer', { a: BigInt(1) }],
+  ])('refuses %s', (_name, value) => {
+    expect(() => JsonSourcePolicy.stringify(value)).toThrow(TypeError);
   });
 });

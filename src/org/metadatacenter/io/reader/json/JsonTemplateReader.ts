@@ -141,7 +141,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     // 'properties' should have extra entry for Fields/Elements as definition
     // 'properties/context/properties' should have extra entry for Fields/Elements as IRI mappings
     // all other content should match verbatim
-    // If there are attribute-value children, /properties/@context/additionalProperties/ must be
+    // If there are attribute-value children, /properties/@context/additionalProperties/ is written as
     //  {
     //    "type": "string",
     //    "format": "uri"
@@ -158,6 +158,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     if (!(CedarModel.annotations in sourceContextProperties)) {
       delete ReaderUtil.getNode(ReaderUtil.getNode(blueprint, JsonSchema.atContext), JsonSchema.properties)[CedarModel.annotations];
     }
+    this.acceptAllowedContextAdditionalProperties(blueprint, templateProperties, parsingResult, path);
     JsonObjectComparator.compareToLeft(parsingResult, blueprint, templateProperties, path.add(JsonSchema.properties), this.behavior);
   }
 }

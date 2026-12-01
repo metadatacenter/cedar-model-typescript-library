@@ -143,7 +143,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     // 'properties' should have extra entry for Fields/Elements as definition
     // 'properties/context/properties' should have extra entry for Fields/Elements as IRI mappings
     // all other content should match verbatim
-    // If there are attribute-value children, /properties/@context/additionalProperties/ must be
+    // If there are attribute-value children, /properties/@context/additionalProperties/ is written as
     //  {
     //    "type": "string",
     //    "format": "uri"
@@ -161,6 +161,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
       ReaderUtil.deleteNodeKey(atContext, JsonSchema.required);
     }
     JsonTemplateElementContent.acceptEitherIdTyping(blueprint, elementProperties);
+    this.acceptAllowedContextAdditionalProperties(blueprint, elementProperties, parsingResult, path);
     JsonObjectComparator.compareToLeft(parsingResult, blueprint, elementProperties, path.add(JsonSchema.properties), this.behavior);
   }
 }

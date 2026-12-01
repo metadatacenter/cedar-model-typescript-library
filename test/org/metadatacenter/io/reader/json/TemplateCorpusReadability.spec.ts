@@ -17,9 +17,12 @@ import { CedarReaders } from '../../../../../../src';
  * that demonstrably exists. So under `FEBRUARY_2024` they are warnings, and the
  * document reads.
  *
- * `STRICT` is unchanged and still refuses all of them, which is the point of
- * having two behaviors. The difference is never discarded either way: a warning
- * stays retrievable through `getBlueprintComparisonWarnings`.
+ * A form the meta-schema allows, such as either value of the `@context`
+ * `additionalProperties`, is a warning under `STRICT` too, because the
+ * validator accepts it and the Java library reads it. `STRICT` still refuses
+ * the other forms, which is the point of having two behaviors. The difference
+ * is never discarded either way: a warning stays retrievable through
+ * `getBlueprintComparisonWarnings`.
  */
 const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/artifacts');
 
@@ -152,6 +155,6 @@ describe('reading the shared template corpus', () => {
         return true;
       }
     });
-    expect(rejected.length).toBeGreaterThan(15);
+    expect(rejected.length).toBeGreaterThan(5);
   });
 });

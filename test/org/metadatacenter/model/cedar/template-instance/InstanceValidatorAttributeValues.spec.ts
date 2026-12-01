@@ -1,0 +1,252 @@
+import {
+  CedarBuilders,
+  CedarWriters,
+  InstanceDataAttributeValueField,
+  InstanceDataAttributeValueFieldName,
+  InstanceDataContainer,
+  InstanceDataStringAtom,
+  InstanceValidator,
+  JsonNode,
+  TemplateInstanceBuilder,
+} from '../../../../../../src';
+
+/**
+ * An attribute-value field's attributes are named by the person filling the form, and each one
+ * becomes a key of the object that holds the field, beside the template's own children. An editor
+ * holds them unpacked, as a list of names with each attribute's value beside it, and a reader packs
+ * them into the field. Both shapes are judged here, at the root, in an element occurrence and in an
+ * entry of a list of occurrences.
+ */
+const iri = (name: string) => `https://schema.metadatacenter.org/properties/${name.slice(1)}`;
+const named = <T extends { withAtId(id: string): T; withSchemaName(name: string): T; withSchemaDescription(description: string): T }>(
+  builder: T,
+  name: string,
+) => builder.withAtId(`https://repo.metadatacenter.org/template-fields/${name}`).withSchemaName(name).withSchemaDescription(name);
+
+const city = named(CedarBuilders.textFieldBuilder(), 'city').build();
+const shades = named(CedarBuilders.attributeValueFieldBuilder(), 'shades').build();
+const address = CedarBuilders.templateElementBuilder()
+  .withAtId('https://repo.metadatacenter.org/template-elements/address')
+  .withSchemaName('address')
+  .withSchemaDescription('address')
+  .addChild(city, city.createDeploymentBuilder('_city').withIri(iri('_city')).build())
+  .addChild(shades, shades.createDeploymentBuilder('_shades').withIri(iri('_shades')).build())
+  .build();
+const note = named(CedarBuilders.textFieldBuilder(), 'note').build();
+const extras = named(CedarBuilders.attributeValueFieldBuilder(), 'extras').build();
+const heading = named(CedarBuilders.richTextFieldBuilder(), 'heading').build();
+const template = CedarBuilders.templateBuilder()
+  .withAtId('https://repo.metadatacenter.org/templates/t1')
+  .withSchemaName('T')
+  .withSchemaDescription('T')
+  .addChild(note, note.createDeploymentBuilder('_note').withIri(iri('_note')).build())
+  .addChild(extras, extras.createDeploymentBuilder('_extras').withIri(iri('_extras')).build())
+  .addChild(heading, heading.createDeploymentBuilder('_heading').build())
+  .addChild(address, address.createDeploymentBuilder('_addr').withIri(iri('_addr')).build())
+  .addChild(address, address.createDeploymentBuilder('_items').withIri(iri('_items')).withMultiInstance(true).withMinItems(0).build())
+  .build();
+const stored = (): JsonNode => CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
+
+const unpacked = (container: InstanceDataContainer, field: string, attributes: Record<string, string>) => {
+  container.setValue(
+    field,
+    Object.keys(attributes).map((name) => new InstanceDataAttributeValueFieldName(name)),
+  );
+  for (const [name, value] of Object.entries(attributes)) {
+    container.setValue(name, new InstanceDataStringAtom(value));
+    container.setIri(name, `https://example.org/attributes/${name}`);
+  }
+};
+
+const packed = (field: string, attributes: Record<string, string>) => {
+  const group = new InstanceDataAttributeValueField(field);
+  for (const [name, value] of Object.entries(attributes)) group.addValue(name, new InstanceDataStringAtom(value));
+  return group;
+};
+
+const occurrence = (change: (container: InstanceDataContainer) => void = () => {}) => {
+  const container = new InstanceDataContainer();
+  container.setValue('_city', new InstanceDataStringAtom('Palo Alto'));
+  container.setIri('_city', iri('_city'));
+  container.setValue('_shades', []);
+  change(container);
+  return container;
+};
+
+/** A complete instance built as an editor builds one, changed as a test needs. */
+const instance = (change: (container: InstanceDataContainer) => void = () => {}) => {
+  const container = new InstanceDataContainer();
+  container.setValue('_note', new InstanceDataStringAtom('a note'));
+  container.setValue('_extras', []);
+  container.setValue('_addr', occurrence());
+  container.setValue('_items', [occurrence()]);
+  for (const name of ['_note', '_extras', '_addr', '_items']) container.setIri(name, iri(name));
+  change(container);
+  return new TemplateInstanceBuilder()
+    .withSchemaName('An instance')
+    .withSchemaIsBasedOn('https://repo.metadatacenter.org/templates/t1')
+    .withDataContainer(container)
+    .build();
+};
+
+/** Every finding, as its code and the path it points at, judged without and with the stored template. */
+const findings = (change: (container: InstanceDataContainer) => void) => {
+  const judged = instance(change);
+  return [null, stored()].map((template_) =>
+    InstanceValidator.validateReport(judged, template, template_).findings.map((finding) => [finding.code, finding.path]),
+  );
+};
+
+/** Every blueprint error, as its path and what the validator expected there. */
+const errors = (change: (container: InstanceDataContainer) => void) =>
+  InstanceValidator.validate(instance(change), template)
+    .getBlueprintComparisonErrors()
+    .map((error) => [error.errorPath.toPointer(), error.expectedValue]);
+
+test('a complete instance holds no attribute and meets its template', () => {
+  expect(findings(() => {})).toEqual([[], []]);
+});
+
+describe('attributes held unpacked', () => {
+  test('are admitted at the root', () => {
+    expect(findings((root) => unpacked(root, '_extras', { colour: 'blue', size: 'large' }))).toEqual([[], []]);
+  });
+
+  test('are admitted in an element occurrence and in each entry of a list of occurrences', () => {
+    const change = (root: InstanceDataContainer) => {
+      root.setValue(
+        '_addr',
+        occurrence((element) => unpacked(element, '_shades', { tone: 'dark' })),
+      );
+      root.setValue('_items', [occurrence(), occurrence((element) => unpacked(element, '_shades', { hue: 'red' }))]);
+    };
+    expect(findings(change)).toEqual([[], []]);
+  });
+
+  test('are undeclared keys where the list that names them belongs to no attribute-value field', () => {
+    const [judged] = findings((root) => unpacked(root, '_note', { colour: 'blue' }));
+    expect(judged).toContainEqual(['valueShape', '/colour']);
+    expect(judged).toContainEqual(['valueShape', '/_note']);
+  });
+});
+
+describe("an attribute-value field's value", () => {
+  test('may be absent, at the root and in an element occurrence', () => {
+    const change = (root: InstanceDataContainer) => {
+      root.removeValue('_extras');
+      root.setValue(
+        '_addr',
+        occurrence((element) => element.removeValue('_shades')),
+      );
+    };
+    expect(findings(change)).toEqual([[], []]);
+  });
+
+  test('may hold the attributes packed', () => {
+    expect(findings((root) => root.setValue('_extras', packed('_extras', { colour: 'blue' })))).toEqual([[], []]);
+  });
+
+  test('is refused where it is no list', () => {
+    expect(findings((root) => root.setValue('_extras', new InstanceDataStringAtom('blue')))).toEqual([
+      [['valueShape', '/_extras']],
+      [['valueShape', '/_extras']],
+    ]);
+  });
+
+  test('is refused where its list holds anything but names', () => {
+    const change = (root: InstanceDataContainer) =>
+      root.setValue('_extras', [new InstanceDataAttributeValueFieldName('colour'), new InstanceDataStringAtom('blue')]);
+    expect(findings(change)).toEqual([[['valueShape', '/_extras/1']], [['valueShape', '/_extras/1']]]);
+  });
+});
+
+describe("an attribute's name", () => {
+  test('may not be a sibling child of the same object', () => {
+    expect(errors((root) => root.setValue('_extras', packed('_extras', { _note: 'shadow' })))).toEqual([
+      ['/_extras/_note', 'a unique, non-reserved attribute-value name'],
+      ['/_extras/_note', 'a name different from every template child'],
+    ]);
+  });
+
+  test('may not be the name of a child the template declares, even one the instance omits', () => {
+    expect(errors((root) => root.setValue('_extras', packed('_extras', { _addr: 'shadow' })))).toEqual([
+      ['/_extras/_addr', 'a unique, non-reserved attribute-value name'],
+      ['/_extras/_addr', 'a name different from every template child'],
+    ]);
+  });
+
+  test("may not be a static field's name, whose schema admits no property", () => {
+    expect(errors((root) => root.setValue('_extras', packed('_extras', { _heading: 'shadow' })))).toEqual([
+      ['/_extras/_heading', 'a name different from every template child'],
+    ]);
+  });
+
+  test('is reported once, where it is, in an element occurrence and in an entry of a list of occurrences', () => {
+    const change = (root: InstanceDataContainer) => {
+      root.setValue(
+        '_addr',
+        occurrence((element) => element.setValue('_shades', packed('_shades', { _city: 'shadow' }))),
+      );
+      root.setValue('_items', [occurrence(), occurrence((element) => element.setValue('_shades', packed('_shades', { _city: 'shadow' })))]);
+    };
+    expect(errors(change)).toEqual([
+      ['/_addr/_shades/_city', 'a unique, non-reserved attribute-value name'],
+      ['/_addr/_shades/_city', 'a name different from every template child'],
+      ['/_items/1/_shades/_city', 'a unique, non-reserved attribute-value name'],
+      ['/_items/1/_shades/_city', 'a name different from every template child'],
+    ]);
+  });
+});
+
+describe("an attribute-value field's own key", () => {
+  /**
+   * The YAML form writes an attribute-value field beside its parent's metadata, so its key may not be
+   * one of that parent's metadata keys. A template instance's mapping carries `isBasedOn`; an element
+   * occurrence's does not.
+   */
+  const based = named(CedarBuilders.attributeValueFieldBuilder(), 'isBasedOn').build();
+  const element = CedarBuilders.templateElementBuilder()
+    .withAtId('https://repo.metadatacenter.org/template-elements/based')
+    .withSchemaName('based')
+    .withSchemaDescription('based')
+    .addChild(based, based.createDeploymentBuilder('isBasedOn').withIri(iri('_isBasedOn')).build())
+    .build();
+  const withElement = CedarBuilders.templateBuilder()
+    .withAtId('https://repo.metadatacenter.org/templates/t2')
+    .withSchemaName('T')
+    .withSchemaDescription('T')
+    .addChild(element, element.createDeploymentBuilder('_based').withIri(iri('_based')).build())
+    .build();
+  const judge = (change: (container: InstanceDataContainer) => void) => {
+    const container = new InstanceDataContainer();
+    change(container);
+    const built = new TemplateInstanceBuilder()
+      .withSchemaName('An instance')
+      .withSchemaIsBasedOn('https://repo.metadatacenter.org/templates/t2')
+      .withDataContainer(container)
+      .build();
+    return InstanceValidator.validate(built, withElement)
+      .getBlueprintComparisonErrors()
+      .map((error) => [error.errorPath.toPointer(), error.expectedValue]);
+  };
+
+  test('may be isBasedOn in an element occurrence', () => {
+    const change = (root: InstanceDataContainer) => {
+      const occurrence = new InstanceDataContainer();
+      occurrence.setValue('isBasedOn', packed('isBasedOn', { colour: 'blue' }));
+      occurrence.setIri('isBasedOn', iri('_isBasedOn'));
+      root.setValue('_based', occurrence);
+      root.setIri('_based', iri('_based'));
+    };
+    expect(judge(change)).toEqual([]);
+  });
+
+  test('may not be isBasedOn at the root', () => {
+    const change = (root: InstanceDataContainer) => {
+      root.setValue('_based', new InstanceDataContainer());
+      root.setIri('_based', iri('_based'));
+      root.setValue('isBasedOn', packed('isBasedOn', { colour: 'blue' }));
+    };
+    expect(judge(change)).toContainEqual(['/isBasedOn', 'a unique, non-reserved attribute-value name']);
+  });
+});

@@ -209,7 +209,7 @@ describe('pattern verification remains distinct from value quality', () => {
     expect(findings.syntax).toEqual([]);
     expect(findings.match).toEqual([]);
     expect(codes(findings.mismatch)).toEqual(['regex']);
-    expect(codes(findings.invalid)).toEqual(['templateConstraint']);
+    expect(findings.invalid).toEqual([expect.objectContaining({ code: 'templateConstraint', path: '/_valueConstraints/regex' })]);
     expect(findings.invalidValue).toEqual([]); // Syntax is reported once at the definition, not as a bad answer.
     expect(ValidationPolicy.summarize(findings.mismatch).canSave).toBe(true);
     expect(ValidationPolicy.summarize(findings.mismatch, 'template').canSave).toBe(false);
@@ -242,5 +242,105 @@ describe('temporal calendar and declared precision boundaries', () => {
     const findings = FieldValuePolicy.validate(field, value);
     expect(codes(findings)).toEqual(expected);
     expect(ValidationPolicy.summarize(findings).canSave).toBe(!expected.includes('temporalCalendar') && !expected.includes('temporalType'));
+  });
+});
+
+describe('finding codes and where they point', () => {
+  test.each(['ontologies', 'branches', 'classes', 'valueSets'])('an IRI field constrained by %s is a controlled term', (key) => {
+    const field: ValidationField = { _ui: { inputType: 'textfield' }, properties: { '@id': {} }, _valueConstraints: { [key]: [] } };
+    expect(FieldValuePolicy.isControlled(field)).toBe(true);
+    expect(codes(FieldValuePolicy.validateNode(field, { 'rdfs:label': 'Term' }))).toEqual(['controlledStructure']);
+    expect(FieldValuePolicy.isControlled({ ...field, properties: {} })).toBe(false);
+    expect(FieldValuePolicy.isControlled({ ...field, _valueConstraints: { requiredValue: true } })).toBe(false);
+  });
+
+  test.each(['ext-orcid', 'ext-ror', 'ext-pfas', 'ext-pubmed', 'ext-rrid', 'ext-nih-grant-id', 'ext-doi'])(
+    'an %s field takes an absolute IRI',
+    (inputType) => {
+      const field: ValidationField = { _ui: { inputType } };
+      expect(FieldValuePolicy.isIri(field)).toBe(true);
+      expect(codes(FieldValuePolicy.validate(field, 'relative/path'))).toEqual(['iriMalformed']);
+    },
+  );
+
+  test('a field that declares @id takes an IRI whatever its input type', () => {
+    expect(FieldValuePolicy.isIri({ _ui: { inputType: 'textfield' }, properties: { '@id': {} } })).toBe(true);
+    expect(FieldValuePolicy.isIri({ _ui: { inputType: 'textfield' }, properties: { '@value': {} } })).toBe(false);
+  });
+
+  test.each<[string, string, string]>([
+    ['xsd:byte', '-128', '127'],
+    ['xsd:short', '-32768', '32767'],
+    ['xsd:int', '-2147483648', '2147483647'],
+  ])('%s holds exactly %s to %s', (numberType, minimum, maximum) => {
+    const field: ValidationField = { _ui: { inputType: 'numeric' }, _valueConstraints: { numberType } };
+    expect(FieldValuePolicy.validate(field, minimum)).toEqual([]);
+    expect(FieldValuePolicy.validate(field, maximum)).toEqual([]);
+    expect(codes(FieldValuePolicy.validate(field, (BigInt(minimum) - 1n).toString()))).toEqual(['numberType']);
+    expect(codes(FieldValuePolicy.validate(field, (BigInt(maximum) + 1n).toString()))).toEqual(['numberType']);
+  });
+
+  test('judges a value as an instance answer unless told it is a default', () => {
+    const field: ValidationField = { _ui: { inputType: 'numeric' }, _valueConstraints: { numberType: 'xsd:int' } };
+    expect(FieldValuePolicy.validate(field, '1.0')).toEqual([expect.objectContaining({ code: 'numberType', path: '' })]);
+  });
+
+  test('holds a double bound to the range of xsd:double', () => {
+    const field = (maxValue: ExactDecimal): ValidationField => ({
+      _ui: { inputType: 'numeric' },
+      _valueConstraints: { numberType: 'xsd:double', maxValue },
+    });
+    expect(FieldValuePolicy.validateConfiguration(field(ExactDecimal.forValue('1e308')))).toEqual([]);
+    expect(FieldValuePolicy.validateConfiguration(field(ExactDecimal.forValue('1e309')))).toEqual([
+      expect.objectContaining({ code: 'templateConstraint', path: '/_valueConstraints/maxValue' }),
+    ]);
+  });
+
+  test('an empty pattern constrains nothing', () => {
+    expect(FieldValuePolicy.validate({ ...text, _valueConstraints: { regex: '' } }, 'anything')).toEqual([]);
+  });
+
+  test('points a finding below the root when no path is given', () => {
+    expect(FieldValuePolicy.validateNode(text, {})).toEqual([expect.objectContaining({ code: 'missingProperty', path: '/@value' })]);
+    expect(FieldValuePolicy.validateDefault({ ...text, _valueConstraints: { defaultValue: 'ab', minLength: 3 } })).toEqual([
+      expect.objectContaining({ code: 'minLength', path: '/_valueConstraints/defaultValue' }),
+    ]);
+  });
+
+  test('points a slot finding at the property it concerns', () => {
+    expect(FieldValuePolicy.validateNode(text, {}, '/Text')).toEqual([expect.objectContaining({ code: 'missingProperty', path: '/Text/@value' })]);
+    expect(FieldValuePolicy.validateNode(text, { '@id': 'urn:term' }, '/Text')).toEqual([
+      expect.objectContaining({ code: 'valueShape', path: '/Text/@id' }),
+    ]);
+    expect(FieldValuePolicy.validateNode(text, { 'rdfs:label': null }, '/Text')).toEqual([
+      expect.objectContaining({ code: 'valueShape', path: '/Text/@value' }),
+    ]);
+    expect(FieldValuePolicy.validateNode(iri, { '@id': 7 }, '/Term')).toEqual([expect.objectContaining({ code: 'iriMalformed', path: '/Term/@id' })]);
+    expect(FieldValuePolicy.validateNode(iri, { '@id': 'urn:term', '@value': 'text' }, '/Term')).toEqual([
+      expect.objectContaining({ code: 'valueShape', path: '/Term/@value' }),
+    ]);
+    expect(FieldValuePolicy.validateNode(iri, { '@id': 'relative/path' }, '/Term')).toEqual([
+      expect.objectContaining({ code: 'iriMalformed', path: '/Term/@id' }),
+    ]);
+  });
+
+  test('reads an empty literal as unanswered', () => {
+    const required: ValidationField = { ...text, _valueConstraints: { requiredValue: true, minLength: 3 } };
+    expect(FieldValuePolicy.validateNode(required, { '@value': '' }, '/Text')).toEqual([
+      expect.objectContaining({ code: 'required', path: '/Text/@value' }),
+    ]);
+  });
+
+  test.each<[string, string, string, string[]]>([
+    ['xsd:dateTime', 'year', '2024-01-01T00:00', []],
+    ['xsd:dateTime', 'year', '2024-01-01T01:00', ['temporalGranularity']],
+    ['xsd:dateTime', 'month', '2024-01-01T00:00', []],
+    ['xsd:dateTime', 'month', '2024-01-01T00:01', ['temporalGranularity']],
+    ['xsd:time', 'decimalSecond', '12:30:15.5', []],
+    ['xsd:time', 'decimalSecond', '12:30.5', ['temporalGranularity']],
+    ['xsd:time', 'second', '12:30.5', ['temporalGranularity']],
+  ])('%s at %s granularity: %s', (temporalType, temporalGranularity, value, expected) => {
+    const field: ValidationField = { _ui: { inputType: 'temporal', temporalGranularity }, _valueConstraints: { temporalType } };
+    expect(codes(FieldValuePolicy.validate(field, value))).toEqual(expected);
   });
 });

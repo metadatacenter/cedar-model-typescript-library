@@ -35,3 +35,30 @@ test.each([
   expect(TimestampPolicy.matchesFormat(value)).toBe(format);
   expect(canonical(value)).toBe(model);
 });
+
+/** What Java's ProvenanceTimestamp parses and formats each value to, measured, and null where it refuses one. */
+test.each([
+  ['2001-02-29T00:00:00Z', null],
+  ['2004-02-29T00:00:00Z', '2004-02-29T00:00:00Z'],
+  ['2026-00-10T00:00:00Z', null],
+  ['2026-13-10T00:00:00Z', null],
+  ['2026-01-00T00:00:00Z', null],
+  ['2026-01-02T03:60:00Z', null],
+  ['2026-01-02T03:59:00Z', '2026-01-02T03:59:00Z'],
+  ['2026-01-02T03:04:05+01:59', '2026-01-02T03:04:05+01:59'],
+  ['2026-01-02T03:04:05+01:60', null],
+  ['2026-01-02T03:04:05+01:00:59', '2026-01-02T03:04:05+01:00:59'],
+  ['2026-01-02T03:04:05+01:00:60', null],
+  ['9999-12-31T23:59:59Z', '9999-12-31T23:59:59Z'],
+  ['+10000-01-01T00:00:00Z', '+10000-01-01T00:00:00Z'],
+  ['2026-01-02T03:04:05Zx', null],
+  ['2026-01-02T03:04:05+01:00x', null],
+])('the model reads %s as %s', (value, expected) => {
+  let read: string | null;
+  try {
+    read = TimestampPolicy.canonical(value);
+  } catch {
+    read = null;
+  }
+  expect(read).toBe(expected);
+});

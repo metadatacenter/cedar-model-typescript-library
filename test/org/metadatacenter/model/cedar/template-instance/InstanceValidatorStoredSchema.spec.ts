@@ -192,6 +192,15 @@ describe('the stored schema subset, as a @context entry meets it', () => {
     ['required', { required: ['a', 'b'] }, { a: 1, b: 2 }, true],
     ['required', { required: ['a', 'b'] }, { a: 1 }, false],
     ['required, of an object only', { required: ['a'] }, 'x', true],
+    ['required, a number entry as its digits', { required: [5] }, {}, false],
+    ['required, a number entry as its digits', { required: [5] }, { '5': 1 }, true],
+    ['required, a decimal entry as its digits', { required: [5.5] }, { '5.5': 1 }, true],
+    ['required, a boolean entry as its literal', { required: [true] }, { true: 1 }, true],
+    ['required, a boolean entry as its literal', { required: [false] }, {}, false],
+    ['required, a null entry as its literal', { required: [null] }, { null: 1 }, true],
+    ['required, an object entry as the empty name', { required: [{}] }, { '': 1 }, true],
+    ['required, a list entry as the empty name', { required: [[]] }, {}, false],
+    ['required, where it is no list', { required: 'a' }, {}, true],
     ['properties', { properties: { '@type': { enum: ['xsd:string'] } } }, { '@type': 'xsd:string' }, true],
     ['properties', { properties: { '@type': { enum: ['xsd:string'] } } }, { '@type': 'xsd:date' }, false],
     ['properties', { properties: { '@type': { enum: ['xsd:string'] } } }, {}, true],
@@ -254,6 +263,40 @@ describe("the @context's own schema", () => {
     expect(
       at('/@context/xsd', { ...stored(), '@context': { ...CONTEXT, xsd: 'https://example.org/xsd#' } }, document, { asWritten: true }),
     ).toEqual(['valueShape']);
+  });
+});
+
+describe('a required entry that is no string', () => {
+  /*
+   * Draft-04 requires each entry to be a string, and the meta-schemas refuse a stored template that
+   * holds another value. The server's validator requires the name Jackson reads from the entry, so a
+   * template handed to the validator directly is judged that way here too.
+   */
+  test.each<[string, Json, string]>([
+    ['a number', 5, '5'],
+    ['a boolean', true, 'true'],
+    ['null', null, 'null'],
+    ['an object', {}, ''],
+  ])("in the @context's schema, %s requires the term its text names", (_title, entry, name) => {
+    const document = written();
+    const context = member(document, 'properties', '@context');
+    delete context.additionalProperties;
+    context.required = [...(context.required as Json[]), entry];
+    expect(at(`/@context/${name}`, stored(), document)).toEqual(['missingProperty']);
+    expect(findings({ ...stored(), '@context': { ...CONTEXT, [name]: 'https://example.org/probe' } }, document)).toEqual([]);
+  });
+
+  test("in the container's schema, a number requires the child its digits name", () => {
+    const document = written();
+    document.required = [...(document.required as Json[]), 5];
+    expect(findings(stored(), document)).toContainEqual(['missingProperty', '/5']);
+  });
+
+  test("in a field's value schema, a number requires the key its digits name", () => {
+    const document = written();
+    const value = member(document, 'properties', '_note');
+    value.required = [...(value.required as Json[]), 5];
+    expect(at('/_note/5', stored(), document)).toEqual(['missingProperty']);
   });
 });
 

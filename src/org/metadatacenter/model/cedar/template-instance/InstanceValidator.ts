@@ -303,9 +303,8 @@ export class InstanceValidator {
         );
       }
     }
-    const required = Array.isArray(context.required) ? context.required : [];
-    for (const key of required) {
-      if (typeof key !== 'string' || Object.hasOwn(supplied, key) || container.hasIri(key)) continue;
+    for (const key of InstanceValidator.requiredNames(context)) {
+      if (Object.hasOwn(supplied, key) || container.hasIri(key)) continue;
       if (Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) && (terms === null || Object.hasOwn(terms, key))) continue;
       result.addValidationFinding(
         ValidationPolicy.finding('missingProperty', at.add(key).toPointer(), "The template's @context requires this property."),
@@ -404,9 +403,8 @@ export class InstanceValidator {
   ): void {
     const members = StoredForm.membersOf(container);
     if (members === null || stored === null) return;
-    const required = Array.isArray(stored.required) ? stored.required : [];
-    for (const name of required) {
-      if (typeof name === 'string' && ReservedNames.isReservedName(name) && !Object.hasOwn(members, name)) {
+    for (const name of InstanceValidator.requiredNames(stored)) {
+      if (ReservedNames.isReservedName(name) && !Object.hasOwn(members, name)) {
         result.addBlueprintComparisonError(
           new ComparisonError(LOCATION, ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT, path.add(name), name),
         );
@@ -470,7 +468,7 @@ export class InstanceValidator {
     const node = InstanceValidator.object(value);
     if (node === null) return true;
     const properties = InstanceValidator.object(schema.properties) ?? JsonNode.getEmpty();
-    if (Array.isArray(schema.required) && schema.required.some((key) => typeof key === 'string' && !Object.hasOwn(node, key))) return false;
+    if (InstanceValidator.requiredNames(schema).some((key) => !Object.hasOwn(node, key))) return false;
     const patterns = Object.entries(InstanceValidator.object(schema.patternProperties) ?? JsonNode.getEmpty());
     return Object.entries(node).every(([key, member]) => {
       const declared = InstanceValidator.object(properties[key]);
@@ -487,6 +485,21 @@ export class InstanceValidator {
       const extra = InstanceValidator.object(schema.additionalProperties);
       return schema.additionalProperties !== false && (extra === null || InstanceValidator.conformsTo(extra, member));
     });
+  }
+
+  /**
+   * The property names a schema's `required` lists. Draft-04 requires each entry to be a string, and the
+   * meta-schemas refuse a stored template that holds another value. The server's validator still reads
+   * such an entry, as the text Jackson gives it: a number as its digits, a boolean or null as its
+   * literal, and an object or a list as the empty name. Each is read here the same way. A number the
+   * source spelled with an exponent, or an integer beyond the range a JavaScript number holds exactly,
+   * can read differently, since its spelling does not survive parsing.
+   */
+  private static requiredNames(schema: JsonNode): string[] {
+    if (!Array.isArray(schema.required)) return [];
+    return schema.required.map((entry: unknown) =>
+      typeof entry === 'string' ? entry : typeof entry === 'number' || typeof entry === 'boolean' || entry === null ? String(entry) : '',
+    );
   }
 
   /**
@@ -538,8 +551,7 @@ export class InstanceValidator {
    */
   private static requiredChildren(info: ContainerArtifactChildrenInfo, stored: JsonNode | null): string[] {
     if (stored === null) return info.getChildrenNamesForRequiredInProperties();
-    const required = Array.isArray(stored.required) ? stored.required : [];
-    return required.filter((name): name is string => typeof name === 'string' && !ReservedNames.isReservedName(name));
+    return InstanceValidator.requiredNames(stored).filter((name) => !ReservedNames.isReservedName(name));
   }
 
   /**
@@ -570,7 +582,7 @@ export class InstanceValidator {
     return {
       ...field,
       properties: properties ?? undefined,
-      required: Array.isArray(stored.required) ? stored.required.filter((key): key is string => typeof key === 'string') : undefined,
+      required: Array.isArray(stored.required) ? InstanceValidator.requiredNames(stored) : undefined,
       additionalProperties: typeof stored.additionalProperties === 'boolean' ? stored.additionalProperties : undefined,
     };
   }

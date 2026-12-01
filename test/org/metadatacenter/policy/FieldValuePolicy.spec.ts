@@ -405,3 +405,73 @@ describe('a datatype that is not a string', () => {
     ]);
   });
 });
+
+// Each expectation below is what Java's FieldValuePolicy answers for the same field and value, measured.
+// A value judged in the template context is a default, which Java judges with its default-value flag set.
+describe('boundaries the Java field rules hold', () => {
+  const numericField = (constraints: Record<string, unknown>): ValidationField => ({
+    _ui: { inputType: 'numeric' },
+    _valueConstraints: constraints,
+  });
+  const time = (ui: Record<string, unknown> = {}): ValidationField => ({
+    _ui: { inputType: 'temporal', temporalGranularity: 'second', ...ui },
+    _valueConstraints: { temporalType: 'xsd:time' },
+  });
+
+  test('a link field takes an absolute IRI without declaring @id', () => {
+    expect(codes(FieldValuePolicy.validate({ _ui: { inputType: 'link' } }, 'not an iri'))).toEqual(['iriMalformed']);
+  });
+
+  test('takes the largest integer Java holds as a length', () => {
+    expect(FieldValuePolicy.validateConfiguration({ _valueConstraints: { minLength: 2147483647, maxLength: 2147483647 } })).toEqual([]);
+  });
+
+  test('compares lengths only when both are stated', () => {
+    expect(FieldValuePolicy.validateConfiguration({ _valueConstraints: { minLength: 5, maxLength: null } })).toEqual([
+      expect.objectContaining({ code: 'templateConstraint', path: '/_valueConstraints/maxLength' }),
+    ]);
+  });
+
+  test.each([-1, 1.5])('holds no bound to a malformed number of decimal places, %p', (decimalPlace) => {
+    expect(FieldValuePolicy.validateConfiguration(numericField({ numberType: 'xsd:decimal', decimalPlace, minValue: 0.25 }))).toEqual([
+      expect.objectContaining({ code: 'templateConstraint', path: '/_valueConstraints/decimalPlace' }),
+    ]);
+  });
+
+  test('judges a bound by its datatype as a default, so an exponent is no defect', () => {
+    expect(FieldValuePolicy.validateConfiguration(numericField({ numberType: 'xsd:decimal', maxValue: 1e21 }))).toEqual([]);
+    expect(FieldValuePolicy.validateConfiguration(numericField({ numberType: 'xsd:byte', maxValue: 200 }))).toEqual([
+      expect.objectContaining({ code: 'templateConstraint', path: '/_valueConstraints/maxValue' }),
+    ]);
+  });
+
+  test.each([null, undefined, ''])('takes %p as no answer', (value) => {
+    expect(FieldValuePolicy.validate(text, value)).toEqual([]);
+    expect(FieldValuePolicy.validate(numeric, value, '', 'template')).toEqual([]);
+  });
+
+  test('takes a number only as a numeric default', () => {
+    expect(FieldValuePolicy.validate(numeric, 5, '', 'template')).toEqual([]);
+    expect(codes(FieldValuePolicy.validate(numeric, 5))).toEqual(['valueShape']);
+    expect(codes(FieldValuePolicy.validate(text, 5, '', 'template'))).toEqual(['valueShape']);
+  });
+
+  test('holds only a default to the range of a binary floating-point datatype', () => {
+    expect(FieldValuePolicy.validate(numericField({ numberType: 'xsd:float' }), '340282346638528860000000000000000000000000')).toEqual([]);
+    expect(codes(FieldValuePolicy.validate(numericField({ numberType: 'xsd:float' }), '3.5e38', '', 'template'))).toEqual(['numberType']);
+    expect(FieldValuePolicy.validate(numericField({ numberType: 'xsd:decimal' }), '1e400', '', 'template')).toEqual([]);
+  });
+
+  test('counts no decimal places against a null limit', () => {
+    expect(FieldValuePolicy.validate(numericField({ numberType: 'xsd:decimal', decimalPlace: null }), '1.5')).toEqual([]);
+  });
+
+  test.each([
+    ['12:00:00+05:30', {}, ['timezone']],
+    ['12:00:00-05:30', {}, ['timezone']],
+    ['12:00:00+05:30', { timezoneEnabled: true }, []],
+    ['12:00:00Zx', {}, ['temporalType']],
+  ])('finds an offset only at the end of the default %s', (value, ui, expected) => {
+    expect(codes(FieldValuePolicy.validate(time(ui), value, '', 'template'))).toEqual(expected);
+  });
+});

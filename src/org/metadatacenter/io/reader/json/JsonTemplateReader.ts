@@ -78,8 +78,8 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     // Read template-only properties
     const templateUI: JsonNode = ReaderUtil.getNode(templateSourceObject, CedarModel.ui);
     if (templateUI !== null) {
-      template.header = ReaderUtil.getString(templateUI, CedarModel.header);
-      template.footer = ReaderUtil.getString(templateUI, CedarModel.footer);
+      template.header = ReaderUtil.getText(templateUI, CedarModel.header);
+      template.footer = ReaderUtil.getText(templateUI, CedarModel.footer);
     }
   }
 

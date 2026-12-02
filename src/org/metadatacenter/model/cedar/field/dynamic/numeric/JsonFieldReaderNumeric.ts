@@ -15,7 +15,7 @@ export class JsonFieldReaderNumeric extends JsonTemplateFieldTypeSpecificReader 
     fieldSourceObject: JsonNode,
     childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): NumericField {
     const field = NumericFieldImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
@@ -28,8 +28,12 @@ export class JsonFieldReaderNumeric extends JsonTemplateFieldTypeSpecificReader 
       }
       field.valueConstraints.minValue = ReaderUtil.getExactNumber(valueConstraints, CedarModel.minValue);
       field.valueConstraints.maxValue = ReaderUtil.getExactNumber(valueConstraints, CedarModel.maxValue);
-      field.valueConstraints.decimalPlaces = ReaderUtil.getNumber(valueConstraints, CedarModel.decimalPlace);
-      field.valueConstraints.unitOfMeasure = ReaderUtil.getString(valueConstraints, CedarModel.unitOfMeasure);
+      field.valueConstraints.decimalPlaces = ReaderUtil.getJsonJavaIntOrNull(
+        valueConstraints,
+        CedarModel.decimalPlace,
+        path.add(CedarModel.valueConstraints),
+      );
+      field.valueConstraints.unitOfMeasure = ReaderUtil.getText(valueConstraints, CedarModel.unitOfMeasure);
       field.valueConstraints.defaultValue = ReaderUtil.getNumericDefault(valueConstraints, CedarModel.defaultValue);
       NumericDefaultValueValidator.assertValid(
         field.valueConstraints.numberType,

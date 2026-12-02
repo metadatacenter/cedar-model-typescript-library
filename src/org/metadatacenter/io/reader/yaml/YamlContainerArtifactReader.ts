@@ -60,8 +60,8 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
         const childDeploymentInfo = new ChildDeploymentInfo(name);
         childDeploymentInfo.atType = CedarArtifactType.forYamlArtifactType(yamlArtifactType);
         const configuration: JsonNode = ReaderUtil.getNode(childNode, YamlKeys.configuration);
-        childDeploymentInfo.label = ReaderUtil.getString(configuration, YamlKeys.overrideLabel);
-        childDeploymentInfo.description = ReaderUtil.getString(configuration, YamlKeys.overrideDescription);
+        childDeploymentInfo.label = ReaderUtil.getText(configuration, YamlKeys.overrideLabel);
+        childDeploymentInfo.description = ReaderUtil.getText(configuration, YamlKeys.overrideDescription);
         childDeploymentInfo.multiInstance = ReaderUtil.getBoolean(configuration, YamlKeys.multiple);
         if (childDeploymentInfo.multiInstance) {
           // Both writers state the bound, so `multiple: true` carrying none is a document written

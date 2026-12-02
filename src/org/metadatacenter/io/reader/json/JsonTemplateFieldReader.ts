@@ -195,8 +195,8 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode) {
     super.readNonReportableAttributes(field, fieldSourceObject);
     // Read field-specific nodes
-    field.skos_prefLabel = ReaderUtil.getString(fieldSourceObject, CedarModel.skosPrefLabel);
-    field.skos_altLabel = ReaderUtil.getFilteredStringList(fieldSourceObject, CedarModel.skosAltLabel);
+    field.skos_prefLabel = ReaderUtil.getText(fieldSourceObject, CedarModel.skosPrefLabel);
+    field.skos_altLabel = ReaderUtil.getFilteredTextList(fieldSourceObject, CedarModel.skosAltLabel);
   }
 
   protected readReportableAttributes(

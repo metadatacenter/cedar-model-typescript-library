@@ -22,7 +22,15 @@ export abstract class JsonAbstractSchemaArtifactReader extends JsonAbstractArtif
   /** The word a composed title puts between the artifact's name and "schema". */
   protected abstract artifactTypeWord(): SchemaArtifactKind;
 
+  /**
+   * The keys Java reads as text that a schema artifact states: its name, its description and the title
+   * of its JSON Schema. A value that is not a string is refused, as Java refuses it. Java also refuses
+   * an artifact that leaves one out or states null, which these readers still open.
+   */
+  private static readonly TEXT_KEYS: ReadonlyArray<string> = [JsonSchema.schemaName, JsonSchema.schemaDescription, TemplateProperty.title];
+
   protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode): void {
+    JsonAbstractSchemaArtifactReader.TEXT_KEYS.forEach((key) => ReaderUtil.getText(sourceObject, key));
     container.extensions = SchemaExtensions.fromJson(sourceObject);
     super.readNonReportableAttributes(container, sourceObject);
     // `title` is composed from the name, not read: it names the JSON Schema constraining instances
@@ -30,7 +38,7 @@ export abstract class JsonAbstractSchemaArtifactReader extends JsonAbstractArtif
     // the same artifact be read one way from JSON and another from YAML, where it has always been
     // composed. `description` is the author's and is read.
     container.title = container.schema_name === null ? null : internalNameFor(container.schema_name, this.artifactTypeWord());
-    container.description = ReaderUtil.getString(sourceObject, TemplateProperty.description);
+    container.description = ReaderUtil.getText(sourceObject, TemplateProperty.description);
     container.schema_schemaVersion = SchemaVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.schemaVersion));
     container.pav_version = PavVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavVersion));
     container.bibo_status = BiboStatus.forJsonStatus(

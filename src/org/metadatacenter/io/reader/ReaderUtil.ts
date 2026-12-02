@@ -84,6 +84,27 @@ export abstract class ReaderUtil {
     });
   }
 
+  /**
+   * The text at `key`, or null where the node states none or states null, as Java's readers read an
+   * optional string. Any other value is refused.
+   */
+  public static getText(node: JsonNode, key: string): string | null {
+    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (value === null || value === undefined) return null;
+    if (typeof value !== 'string') throw new Error(`Value at "${key}" must be a string.`);
+    return value;
+  }
+
+  /** The strings of the list at `key`, as `getFilteredStringList` reads them. An entry that is not a string is refused, as Java refuses it. */
+  public static getFilteredTextList(node: JsonNode, key: string): Array<string> {
+    const stated: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const entries: unknown[] = Array.isArray(stated) ? stated : [];
+    entries.forEach((entry, index) => {
+      if (typeof entry !== 'string') throw new Error(`Value in the ${key} list at index ${index} must be a string.`);
+    });
+    return ReaderUtil.getFilteredStringList(node, key);
+  }
+
   public static getStringOrEmpty(node: JsonNode, key: string): string {
     if (Object.hasOwn(node, key)) {
       return node[key] as string;

@@ -14,7 +14,7 @@ export class JsonFieldReaderTextArea extends JsonTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): TextArea {
     const field = TextAreaImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
@@ -22,8 +22,16 @@ export class JsonFieldReaderTextArea extends JsonTemplateFieldTypeSpecificReader
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
       field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
-      field.valueConstraints.minLength = ReaderUtil.getNumber(valueConstraints, CedarModel.minLength);
-      field.valueConstraints.maxLength = ReaderUtil.getNumber(valueConstraints, CedarModel.maxLength);
+      field.valueConstraints.minLength = ReaderUtil.getJsonJavaIntOrNull(
+        valueConstraints,
+        CedarModel.minLength,
+        path.add(CedarModel.valueConstraints),
+      );
+      field.valueConstraints.maxLength = ReaderUtil.getJsonJavaIntOrNull(
+        valueConstraints,
+        CedarModel.maxLength,
+        path.add(CedarModel.valueConstraints),
+      );
     }
 
     return field;

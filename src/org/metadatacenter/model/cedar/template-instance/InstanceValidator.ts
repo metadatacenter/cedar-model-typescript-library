@@ -749,7 +749,7 @@ export class InstanceValidator {
         node &&
         typeof node === 'object' &&
         typeof node['@id'] === 'string' &&
-        (FieldValuePolicy.isControlled(field) || FieldValuePolicy.authorityTypes.has(field._ui?.inputType ?? ''))
+        (FieldValuePolicy.isControlled(field) || FieldValuePolicy.isAuthorityType(field._ui?.inputType))
       ) {
         result.addValidationFinding(
           ValidationPolicy.finding(

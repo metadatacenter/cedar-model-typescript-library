@@ -9,6 +9,7 @@ import {
   ValidationPolicy,
 } from '../../../../src/policy';
 import { FieldValuePolicy, ValidationField } from '../../../../src/org/metadatacenter/policy/FieldValuePolicy';
+import { TemplateValueValidator } from '../../../../src/org/metadatacenter/model/cedar/TemplateValueValidator';
 
 const text: ValidationField = { _ui: { inputType: 'textfield' } };
 const numeric: ValidationField = {
@@ -304,6 +305,24 @@ describe('finding codes and where they point', () => {
     expect(FieldValuePolicy.isIri(field)).toBe(false);
     expect(FieldValuePolicy.validate(field, 'not an iri')).toEqual([]);
     expect(FieldValuePolicy.isControlled({ ...field, properties: { '@id': {} } })).toBe(true);
+  });
+
+  test.each(['link', 'ext-orcid', 'ext-unlisted'])('a %s field is an IRI field, and a controlled term, without declaring @id', (inputType) => {
+    const field: ValidationField = { _ui: { inputType }, properties: { 'rdfs:label': {} }, _valueConstraints: {} };
+    expect(FieldValuePolicy.isIri(field)).toBe(true);
+    expect(FieldValuePolicy.isControlled(field)).toBe(false);
+    const controlled: ValidationField = { ...field, _valueConstraints: { ontologies: [{ acronym: 'X' }] } };
+    expect(FieldValuePolicy.isControlled(controlled)).toBe(true);
+    expect(codes(FieldValuePolicy.validateNode(controlled, { 'rdfs:label': 'Term' }))).toEqual(['controlledStructure']);
+    expect(codes(FieldValuePolicy.validate(controlled, 'relative/path'))).toEqual(['iriMalformed']);
+  });
+
+  test('an unlisted authority type reports an unchecked default identifier, as Java does', () => {
+    const field: ValidationField = { _ui: { inputType: 'ext-unlisted' }, _valueConstraints: { defaultValue: 'https://example.org/a' } };
+    expect(FieldValuePolicy.isAuthorityType('ext-unlisted')).toBe(true);
+    expect(FieldValuePolicy.isAuthorityType('link')).toBe(false);
+    expect(FieldValuePolicy.isAuthorityType(undefined)).toBe(false);
+    expect(TemplateValueValidator.validateSource(field).findings.map((f) => f.code)).toEqual(['semanticNotChecked']);
   });
 
   test('a field that declares @id takes an IRI whatever its input type', () => {

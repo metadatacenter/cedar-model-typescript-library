@@ -20,6 +20,13 @@ export interface ValidationField {
 /** Local facts shared by model callers and editors. Remote checks are explicit, separate facts. */
 export class FieldValuePolicy {
   static readonly authorityTypes = new Set(['ext-orcid', 'ext-ror', 'ext-pfas', 'ext-pubmed', 'ext-rrid', 'ext-nih-grant-id', 'ext-doi']);
+  /**
+   * Whether an input type names an external authority. Java reads every input type starting "ext-" as one,
+   * listed or not. The meta-schemas list the seven in `authorityTypes` and refuse any other.
+   */
+  static isAuthorityType(inputType: string | undefined): boolean {
+    return inputType !== undefined && inputType.startsWith('ext-');
+  }
   /** Fields that present content rather than take an answer. */
   static readonly staticTypes = new Set(['page-break', 'section-break', 'richtext', 'image', 'youtube']);
   private static readonly integerRanges: Record<string, readonly [string, string]> = {
@@ -34,13 +41,16 @@ export class FieldValuePolicy {
    */
   static isControlled(field: ValidationField): boolean {
     const c = field._valueConstraints ?? {};
-    return (
-      Object.hasOwn(field.properties ?? {}, '@id') && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k))
-    );
+    return this.isIri(field) && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k));
   }
+  /**
+   * An IRI field declares `@id`, or takes the link input type or one starting "ext-", as Java's validator
+   * reads it. The meta-schemas refuse a link or authority field that declares no `@id`, but a field held
+   * here answers as Java does whatever its shape.
+   */
   static isIri(field: ValidationField): boolean {
-    const type = field._ui?.inputType ?? '';
-    return type === 'link' || this.authorityTypes.has(type) || this.isControlled(field) || Object.hasOwn(field.properties ?? {}, '@id');
+    const type = field._ui?.inputType;
+    return type === 'link' || this.isAuthorityType(type) || Object.hasOwn(field.properties ?? {}, '@id');
   }
 
   /**

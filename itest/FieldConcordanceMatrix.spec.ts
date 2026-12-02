@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import * as YAML from 'yaml';
-import { CedarReaders, CedarWriters, CedarFieldType } from '../src';
+import { CedarReaders, CedarWriters, CedarFieldType, JsonNode } from '../src';
 import {
   fieldCase,
   fieldCases as cases,
   fieldInputs as inputs,
   fieldMatrixBytes as bytes,
   fieldMatrixLock as lock,
+  INPUT_DOCUMENTS,
+  InputScope,
 } from './FieldConcordanceFixture';
 
 const jsonReaders = CedarReaders.json().getStrict();
@@ -77,27 +79,62 @@ for (const row of cases) {
  * must then write what Java writes for it. Java refuses a version object that names no snapshot, and
  * so must both readers here.
  */
+/**
+ * Reads a document of an input's scope with the strict readers, JSON given as an object and YAML as
+ * text, and writes it back with both writers.
+ */
+function readInput(scope: InputScope, source: JsonNode | string): { json: JsonNode; yaml: string } {
+  if (scope === 'template') {
+    const template =
+      typeof source === 'string'
+        ? yamlReaders.getTemplateReader().readFromString(source).template
+        : jsonReaders.getTemplateReader().readFromObject(source).template;
+    return {
+      json: jsonWriters.getTemplateWriter().getAsJsonNode(template),
+      yaml: yamlWriters.getTemplateWriter().getAsYamlString(template),
+    };
+  }
+  if (scope === 'element') {
+    const element =
+      typeof source === 'string'
+        ? yamlReaders.getTemplateElementReader().readFromString(source).element
+        : jsonReaders.getTemplateElementReader().readFromObject(source).element;
+    return {
+      json: jsonWriters.getTemplateElementWriter().getAsJsonNode(element),
+      yaml: yamlWriters.getTemplateElementWriter().getAsYamlString(element),
+    };
+  }
+  const field =
+    typeof source === 'string'
+      ? yamlReaders.getTemplateFieldReader().readFromString(source).field
+      : jsonReaders.getTemplateFieldReader().readFromObject(source).field;
+  return {
+    json: jsonWriters.getFieldWriterForField(field).getAsJsonNode(field),
+    yaml: yamlWriters.getFieldWriterForField(field).getAsYamlString(field),
+  };
+}
+
 for (const input of inputs) {
   describe(input.id, () => {
-    if (input.refused) {
-      it('the JSON reader refuses it, as Java refuses it', () => {
-        expect(() => jsonReaders.getTemplateFieldReader().readFromObject(input.json)).toThrow(/version/);
+    const documents = INPUT_DOCUMENTS[input.scope];
+    for (const format of ['json', 'yaml'] as const) {
+      const source = format === 'json' ? input.json : input.yaml;
+      if (source === undefined) continue;
+      const reader = format === 'json' ? 'JSON' : 'YAML';
+      if (input.refused) {
+        it(`the ${reader} reader refuses it, as Java refuses it`, () => {
+          const refusal = expect(() => readInput(input.scope, source));
+          if (input.feature.startsWith('ontology-version-')) refusal.toThrow(/version/);
+          else refusal.toThrow();
+        });
+        continue;
+      }
+      it(`${reader} reads as Java reads it, and both writers write what Java writes`, () => {
+        const expected = fieldCase(input.against);
+        const written = readInput(input.scope, source);
+        expect(written.json).toEqual(format === 'json' ? expected[documents.json] : expected[documents.jsonFromYaml]);
+        expect(YAML.parse(written.yaml)).toEqual(YAML.parse(expected[documents.yaml]));
       });
-      it('the YAML reader refuses it, as Java refuses it', () => {
-        expect(() => yamlReaders.getTemplateFieldReader().readFromString(input.yaml)).toThrow(/version/);
-      });
-      return;
     }
-    const expected = fieldCase(input.against);
-    it('JSON reads as Java reads it, and both writers write what Java writes', () => {
-      const field = jsonReaders.getTemplateFieldReader().readFromObject(input.json).field;
-      expect(jsonWriters.getFieldWriterForField(field).getAsJsonNode(field)).toEqual(expected.json);
-      expect(YAML.parse(yamlWriters.getFieldWriterForField(field).getAsYamlString(field))).toEqual(YAML.parse(expected.yaml));
-    });
-    it('YAML reads as Java reads it, and both writers write what Java writes', () => {
-      const field = yamlReaders.getTemplateFieldReader().readFromString(input.yaml).field;
-      expect(jsonWriters.getFieldWriterForField(field).getAsJsonNode(field)).toEqual(expected.jsonFromYaml);
-      expect(YAML.parse(yamlWriters.getFieldWriterForField(field).getAsYamlString(field))).toEqual(YAML.parse(expected.yaml));
-    });
   });
 }

@@ -41,6 +41,10 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
     _parsingResult: YamlArtifactParsingResult,
     path: JsonPath,
   ) {
+    // Children are a list. Anything else stated there was read as no children, where Java refuses it.
+    if (Object.hasOwn(elementSourceObject, YamlKeys.children) && !Array.isArray(elementSourceObject[YamlKeys.children])) {
+      throw new Error(`Expected a list of children at ${path.add(YamlKeys.children).toString()}`);
+    }
     const childrenNodeList: JsonNode[] = ReaderUtil.getNodeList(elementSourceObject, YamlKeys.children);
     childrenNodeList.forEach((childNode) => {
       const type = ReaderUtil.getString(childNode, YamlKeys.type);

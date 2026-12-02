@@ -60,6 +60,9 @@ describe('reader facade dispatch', () => {
       $schema: 'http://json-schema.org/draft-04/schema#',
       type: 'object',
       'schema:schemaVersion': '1.6.0',
+      title: 'Plain template schema',
+      'schema:name': 'Plain',
+      'schema:description': '',
     });
 
     expect(result.template.header).toBeNull();

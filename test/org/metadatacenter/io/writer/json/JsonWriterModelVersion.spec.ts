@@ -18,7 +18,7 @@ const readers = CedarReaders.json().getStrict();
 const writers = CedarWriters.json().getStrict();
 
 const templateJson = (): JsonNode => {
-  const field = CedarBuilders.textFieldBuilder().build();
+  const field = CedarBuilders.textFieldBuilder().withSchemaName('Field').build();
   const template = CedarBuilders.templateBuilder()
     .withSchemaName('Template')
     .addChild(field, field.createDeploymentBuilder('field').build())

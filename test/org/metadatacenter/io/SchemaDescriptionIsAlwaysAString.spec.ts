@@ -8,6 +8,9 @@ import { CedarReaders, CedarWriters, JsonNode } from '../../../../src';
  * artifact read from JSON and from YAML differ, since the YAML reader has always supplied an empty
  * string. Every artifact in the shared corpus carries a description, so nothing there could show
  * this.
+ *
+ * A strict reader refuses a document that leaves a description out, as Java does, so these read it
+ * with the compatibility reader, which still opens one.
  */
 const templateWithoutDescriptions = (): JsonNode => ({
   '@type': 'https://schema.metadatacenter.org/core/Template',
@@ -36,18 +39,24 @@ const templateWithoutDescriptions = (): JsonNode => ({
 });
 
 const writtenJson = (source: JsonNode): JsonNode => {
-  const template = CedarReaders.json().getStrict().getTemplateReader().readFromObject(source).template;
+  const template = CedarReaders.json().getFebruary2024().getTemplateReader().readFromObject(source).template;
   return JSON.parse(CedarWriters.json().getStrict().getTemplateWriter().getAsJsonString(template)) as JsonNode;
 };
 
 const writtenJsonViaYaml = (source: JsonNode): JsonNode => {
-  const template = CedarReaders.json().getStrict().getTemplateReader().readFromObject(source).template;
+  const template = CedarReaders.json().getFebruary2024().getTemplateReader().readFromObject(source).template;
   const yaml = CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template);
   const fromYaml = CedarReaders.yaml().getStrict().getTemplateReader().readFromString(yaml).template;
   return JSON.parse(CedarWriters.json().getStrict().getTemplateWriter().getAsJsonString(fromYaml)) as JsonNode;
 };
 
 describe('an artifact with no description', () => {
+  test('is refused by a strict reader, as Java refuses it', () => {
+    expect(() => CedarReaders.json().getStrict().getTemplateReader().readFromObject(templateWithoutDescriptions())).toThrow(
+      'No title present at /. A template states the title of its JSON Schema.',
+    );
+  });
+
   test('writes an empty description rather than a null one', () => {
     const written = writtenJson(templateWithoutDescriptions());
 

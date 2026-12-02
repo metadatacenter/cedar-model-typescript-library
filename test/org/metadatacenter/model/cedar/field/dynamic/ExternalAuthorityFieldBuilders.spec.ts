@@ -43,7 +43,10 @@ describe('external authority field builders', () => {
     if (multi) {
       db = db.withMultiInstance(true).withMinItems(2).withMaxItems(10);
     }
-    const element: TemplateElement = (CedarBuilders.templateElementBuilder() as TemplateElementBuilder).addChild(field, db.build()).build();
+    const element: TemplateElement = (CedarBuilders.templateElementBuilder() as TemplateElementBuilder)
+      .withSchemaName('Authorities')
+      .addChild(field, db.build())
+      .build();
     const writer: JsonTemplateElementWriter = CedarWriters.json().getStrict().getTemplateElementWriter();
     return JSON.parse(JSON.stringify(writer.getAsJsonNode(element), null, 2));
   };

@@ -37,7 +37,7 @@ describe('the required children follow the declared order', () => {
 
 function withChildren(builder: ReturnType<typeof CedarBuilders.templateBuilder>, names: string[]) {
   names.forEach((name, index) => {
-    const field = CedarBuilders.textFieldBuilder().build();
+    const field = CedarBuilders.textFieldBuilder().withSchemaName(name).build();
     builder.addChild(
       field,
       field
@@ -56,7 +56,7 @@ function templateOf(names: string[]) {
 function elementOf(names: string[]) {
   const builder = CedarBuilders.templateElementBuilder().withSchemaName('Register');
   names.forEach((name, index) => {
-    const field = CedarBuilders.textFieldBuilder().build();
+    const field = CedarBuilders.textFieldBuilder().withSchemaName(name).build();
     builder.addChild(
       field,
       field

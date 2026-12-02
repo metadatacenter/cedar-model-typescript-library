@@ -39,7 +39,7 @@ describe('a permitted value requires a label', () => {
 });
 
 function storedWith(labels: string[]): JsonNode {
-  const field = CedarBuilders.singleChoiceListFieldBuilder().addListOption('placeholder').build();
+  const field = CedarBuilders.singleChoiceListFieldBuilder().withSchemaName('Status').addListOption('placeholder').build();
   const template = CedarBuilders.templateBuilder()
     .withSchemaName('Status')
     .addChild(field, field.createDeploymentBuilder('Status').build())

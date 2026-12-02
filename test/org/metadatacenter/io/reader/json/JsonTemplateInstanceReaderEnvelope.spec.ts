@@ -62,7 +62,8 @@ describe('a missing envelope key', () => {
     expect(warningsOf(source).filter((path) => path.includes(key))).toHaveLength(1);
   });
 
-  it.each(keys)('%s is reported when present but null', (key) => {
+  // A null `@context` is refused instead, as the block on a `@context` that is not an object states.
+  it.each(keys.filter((key) => key !== '@context'))('%s is reported when present but null', (key) => {
     expect(warningsOf({ ...COMPLETE, [key]: null }).filter((path) => path.includes(key))).toHaveLength(1);
   });
 
@@ -76,30 +77,34 @@ describe('a missing envelope key', () => {
 });
 
 /**
- * `"@context": null` used to take the reader down rather than parse.
+ * A stated `@context` that is not an object, refused with its location.
  *
- * Reading the context map begins with `Object.hasOwn`, which throws on null, and
- * the key being present was the only thing checked before walking it — the same
- * trap a null child sprang in `parseNode`. Found by asking this spec to report a
- * null `@context`, which it cannot do from inside a stack trace.
+ * `"@context": null` once took the reader down with a type error, because reading the context map
+ * begins with `Object.hasOwn`, which throws on null. It was then read as a context binding nothing.
+ * The Java library refuses null, a list or a scalar there, at the document's root and in any
+ * element, so this reader refuses them too, the compatibility reader included. No host writes
+ * that form, and production holds none.
  */
-describe('a null @context', () => {
-  const source = { ...COMPLETE, '@context': null };
-
-  it('parses instead of throwing', () => {
-    expect(() => parseOf(source)).not.toThrow();
+describe('a @context that is not an object', () => {
+  it.each([null, 5, 'x', []])('%p at the root is refused', (value) => {
+    expect(() => parseOf({ ...COMPLETE, '@context': value })).toThrow('The @context at /@context must be an object.');
   });
 
-  it('is reported', () => {
-    expect(warningsOf(source).filter((path) => path.includes('@context'))).toHaveLength(1);
+  it.each([null, 5, []])('%p in an element is refused', (value) => {
+    const element = { '@context': value, '@id': 'https://example.org/e/1', inner: { '@value': 'x' } };
+    expect(() => parseOf({ ...COMPLETE, element })).toThrow('The @context at /element/@context must be an object.');
+    expect(() => parseOf({ ...COMPLETE, element: [{ ...element, '@context': {} }, element] })).toThrow(
+      'The @context at /element/1/@context must be an object.',
+    );
   });
 
-  it('still reads the values', () => {
-    const container = CedarReaders.json()
-      .getFebruary2024()
-      .getTemplateInstanceReader()
-      .readFromObject(source as unknown as JsonNode, undefined as never).instance.dataContainer;
-    expect(Object.hasOwn(container.values, 'field')).toBe(true);
+  it('is refused by the strict reader too', () => {
+    expect(() =>
+      CedarReaders.json()
+        .getStrict()
+        .getTemplateInstanceReader()
+        .readFromObject({ ...COMPLETE, '@context': null } as unknown as JsonNode, undefined as never),
+    ).toThrow('The @context at /@context must be an object.');
   });
 });
 

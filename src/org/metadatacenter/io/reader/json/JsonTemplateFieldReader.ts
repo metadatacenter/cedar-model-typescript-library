@@ -10,6 +10,7 @@ import { ReaderUtil } from '../ReaderUtil';
 import { JsonSchema } from '../../../model/cedar/constants/JsonSchema';
 import { TemplateProperty } from '../../../model/cedar/constants/TemplateProperty';
 import { JsonObjectComparator } from '../../../model/cedar/util/compare/JsonObjectComparator';
+import { Primitive } from '../../../model/cedar/types/basic-types/Primitive';
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
 import { JavascriptType } from '../../../model/cedar/types/wrapped-types/JavascriptType';
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
@@ -237,13 +238,12 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       );
     }
 
-    // Read and validate, but do not store top level additionalProperties
-    JsonObjectComparator.comparePrimitive(
-      parsingResult,
-      false,
-      ReaderUtil.getBoolean(fieldSourceObject, TemplateProperty.additionalProperties),
-      path.add(TemplateProperty.additionalProperties),
-    );
+    // Read and validate, but do not store top level additionalProperties. The value is compared as
+    // stated, an object included, so it is not read as a boolean.
+    const additionalProperties = Object.hasOwn(fieldSourceObject, TemplateProperty.additionalProperties)
+      ? (fieldSourceObject[TemplateProperty.additionalProperties] as Primitive)
+      : false;
+    JsonObjectComparator.comparePrimitive(parsingResult, false, additionalProperties, path.add(TemplateProperty.additionalProperties));
 
     // Read and validate, but do not store top level $schema
     JsonObjectComparator.comparePrimitive(

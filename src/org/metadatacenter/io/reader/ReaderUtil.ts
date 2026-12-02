@@ -92,12 +92,15 @@ export abstract class ReaderUtil {
     }
   }
 
+  /**
+   * The boolean at `key`, as Java's readers read one: false where the node states none or states
+   * null. Any other value is refused, since a string or a number stated there is not a boolean.
+   */
   public static getBoolean(node: JsonNode, key: string): boolean {
-    if (Object.hasOwn(node, key)) {
-      return node[key] as boolean;
-    } else {
-      return false;
-    }
+    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (value === null || value === undefined) return false;
+    if (typeof value !== 'boolean') throw new Error(`Value at "${key}" must be a boolean.`);
+    return value;
   }
 
   public static getBooleanOrNullOrUndefined(node: JsonNode, key: string): boolean | null | undefined {
@@ -248,18 +251,23 @@ export abstract class ReaderUtil {
     }
   }
 
+  /**
+   * The object at `key` as a map of strings, as Java's `readString2StringMap` reads one: empty where
+   * the node states none or states null. A value that is not an object, or an entry that is not a
+   * string, is refused.
+   */
   static getStringMap(node: JsonNode, key: string): Map<string, string> {
-    if (Object.hasOwn(node, key) && typeof node[key] === 'object' && !Array.isArray(node[key]) && node[key] !== null) {
-      const obj = node[key] as JsonNode;
-      const entries: [string, string][] = Object.entries(obj as Record<string, string>);
-      const map: Map<string, string> = new Map<string, string>();
-      for (const [k, v] of entries) {
-        map.set(k, v);
-      }
-      return map;
-    } else {
-      return new Map();
+    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const map: Map<string, string> = new Map<string, string>();
+    if (value === null || value === undefined) return map;
+    if (typeof value !== 'object' || Array.isArray(value) || ExactDecimal.isExact(value)) {
+      throw new Error(`Value at "${key}" must be an object.`);
     }
+    for (const [k, v] of Object.entries(value)) {
+      if (typeof v !== 'string') throw new Error(`Value at "${key}" must be an object of strings; "${k}" is not one.`);
+      map.set(k, v);
+    }
+    return map;
   }
 
   public static deepClone(obj: object) {

@@ -76,3 +76,30 @@ describe("a container's entry for a child", () => {
     });
   });
 });
+
+/**
+ * The shape of a container's `children`, which the Java YAML reader requires to be a list of mappings,
+ * each stating a key. A scalar or a mapping stated there was read as a container with no children.
+ */
+describe("a container's children", () => {
+  const yaml = CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template(null));
+  const children = yaml.indexOf('children:');
+  const withChildren = (stated: string) => yaml.slice(0, children) + stated;
+  const read = (source: string) => CedarReaders.yaml().getStrict().getTemplateReader().readFromString(source).template;
+
+  test('are read from a list of mappings', () => {
+    expect(read(yaml).getChildrenInfo().getChildrenNames()).toStrictEqual(['lab_id']);
+  });
+
+  test.each<[string, string]>([
+    ['a scalar', 'children: lab_id\n'],
+    ['a mapping', 'children:\n  lab_id: text-field\n'],
+  ])('are refused when stated as %s', (_shape, stated) => {
+    expect(() => read(withChildren(stated))).toThrow('Expected a list of children at /children/');
+  });
+
+  test('refuse an entry that is not a mapping, or that states no key', () => {
+    expect(() => read(withChildren('children:\n  - lab_id\n'))).toThrow('A child without a key at /children/');
+    expect(() => read(yaml.replace(/- key: "lab_id"\n\s+/, '- '))).toThrow('A child without a key at /children/');
+  });
+});

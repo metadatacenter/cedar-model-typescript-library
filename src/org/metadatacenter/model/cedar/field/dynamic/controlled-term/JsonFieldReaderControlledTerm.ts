@@ -20,6 +20,7 @@ import { ConstraintLinks, readConstraintLinks } from './value-constraint/Constra
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { JavaStrings } from '../../../util/JavaStrings';
 import { JsonTermConstraintChecks } from '../../../../../io/reader/json/JsonTermConstraintChecks';
+import { ExactDecimal } from '../../../../../policy/NumericPolicy';
 
 export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -187,16 +188,30 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
     );
   }
 
-  private getDefaultValue(node: JsonNode | null): ControlledTermDefaultValue | null {
-    if (node == null) {
+  private static isObject(value: unknown): value is JsonNode {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
+  /**
+   * The default a controlled-term field states, read as Java's reader reads it. A string or a number
+   * names no term, and states no default for this kind of field. An object names a term: its termUri
+   * is an identifier, and its rdfs:label is a string that is not empty. Any other value is refused.
+   */
+  private getDefaultValue(node: unknown): ControlledTermDefaultValue | null {
+    if (node === null || node === undefined || typeof node === 'string' || typeof node === 'number' || ExactDecimal.isExact(node)) {
       return null;
     }
-    const rdfsLabel: string | null = ReaderUtil.getString(node, JsonSchema.rdfsLabel);
-    if (Object.hasOwn(node, JsonSchema.termUri) || rdfsLabel !== null) {
-      // A stated default names a term, so its termUri is an identifier, as Java requires.
-      return new ControlledTermDefaultValue(ReaderUtil.getIdentifierURI(node, JsonSchema.termUri), rdfsLabel ?? '');
-    } else {
-      return null;
+    if (!JsonFieldReaderControlledTerm.isObject(node)) {
+      throw new Error(`A controlled-term default must be an object stating ${JsonSchema.termUri} and ${JsonSchema.rdfsLabel}.`);
     }
+    const termUri = ReaderUtil.getIdentifierURI(node, JsonSchema.termUri);
+    const rdfsLabel: unknown = Object.hasOwn(node, JsonSchema.rdfsLabel) ? node[JsonSchema.rdfsLabel] : null;
+    if (rdfsLabel !== null && typeof rdfsLabel !== 'string') {
+      throw new Error(`The ${JsonSchema.rdfsLabel} of a controlled-term default must be a string.`);
+    }
+    if (rdfsLabel === null || rdfsLabel === '') {
+      throw new Error(`A controlled-term default must state a ${JsonSchema.rdfsLabel} that is not empty.`);
+    }
+    return new ControlledTermDefaultValue(termUri, rdfsLabel);
   }
 }

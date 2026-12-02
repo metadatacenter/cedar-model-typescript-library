@@ -17,7 +17,7 @@ export class YamlFieldReaderTextArea extends YamlTemplateFieldTypeSpecificReader
     _path: JsonPath,
   ): TextArea {
     const field = TextAreaImpl.buildEmpty();
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromNode(fieldSourceObject, YamlKeys.default);
+    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
     field.valueConstraints.minLength = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.minLength);
     field.valueConstraints.maxLength = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.maxLength);
     return field;

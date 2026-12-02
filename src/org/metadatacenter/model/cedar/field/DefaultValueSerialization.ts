@@ -25,9 +25,26 @@ export class DefaultValueSerialization {
    * the empty string, which the writers then decline to write: the Java library
    * discards it at the boundary instead, and the two agree on the document either
    * way. Real templates carry `defaultValue: ""` and mean nothing by it.
+   *
+   * Any other value is refused, as the Java readers refuse it. A literal default is text, so a
+   * number, a boolean, a list or an object stated there is not one.
    */
   public static literalFromNode(node: JsonNode, key: string): string | null {
-    return ReaderUtil.getString(node, key);
+    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (value === null || typeof value === 'string') return value;
+    throw new Error(`A default value at "${key}" must be a string.`);
+  }
+
+  /**
+   * A literal default read from YAML, or null.
+   *
+   * It is read as `literalFromNode` reads one, except that the empty string is refused. The Java
+   * YAML reader refuses it, and neither YAML writer states a default where there is none.
+   */
+  public static literalFromYaml(node: JsonNode, key: string): string | null {
+    const value = DefaultValueSerialization.literalFromNode(node, key);
+    if (value === '') throw new Error(`A default value at "${key}" must not be empty; leave the key out where there is none.`);
+    return value;
   }
 
   /** A literal default, written only where there is one to write. */

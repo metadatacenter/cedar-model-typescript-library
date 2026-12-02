@@ -18,7 +18,7 @@ export class YamlFieldReaderTextField extends YamlTemplateFieldTypeSpecificReade
   ): TextField {
     const field = TextFieldImpl.buildEmpty();
 
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromNode(fieldSourceObject, YamlKeys.default);
+    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
     field.valueConstraints.minLength = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.minLength);
     field.valueConstraints.maxLength = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.maxLength);
     field.valueConstraints.regex = ReaderUtil.getString(fieldSourceObject, YamlKeys.regex);

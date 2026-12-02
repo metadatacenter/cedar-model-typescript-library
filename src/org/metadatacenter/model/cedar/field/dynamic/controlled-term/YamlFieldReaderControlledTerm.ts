@@ -59,7 +59,11 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
     if (defaultNode !== null) {
       const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.value);
-      const label = ReaderUtil.getStringOrEmpty(defaultNode, YamlKeys.label);
+      // A default names a term by its IRI and its label, and the Java reader requires both.
+      const label: unknown = Object.hasOwn(defaultNode, YamlKeys.label) ? defaultNode[YamlKeys.label] : undefined;
+      if (typeof label !== 'string' || label === '') {
+        throw new Error(`A controlled-term default must state a ${YamlKeys.label} that is a string and not empty.`);
+      }
       field.valueConstraints.defaultValue = new ControlledTermDefaultValue(uri, label);
     }
 

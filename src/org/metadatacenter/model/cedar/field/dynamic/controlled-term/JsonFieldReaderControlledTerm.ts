@@ -149,7 +149,10 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
    * usually absent: a constraint written before they existed has none, and reads as it always did.
    */
   private static readSourceAndVersion(node: JsonNode): [Iri | null, string | null, ControlledTermVersion | null, ConstraintLinks | null] {
-    const iri = ReaderUtil.getURI(node, CedarModel.ValueConstraints.iri);
+    // Java reads a stated null as no IRI, as it reads the empty string. Read as an IRI, null reached
+    // the model and the writer wrote it back.
+    const stated = JsonFieldReaderControlledTerm.own(node, CedarModel.ValueConstraints.iri);
+    const iri = stated === null ? Iri.empty() : ReaderUtil.getURI(node, CedarModel.ValueConstraints.iri);
     const version = JsonFieldReaderControlledTerm.readVersion(ReaderUtil.getNodeOrNull(node, CedarModel.ValueConstraints.version));
     return [
       iri.isEmpty() ? null : iri,

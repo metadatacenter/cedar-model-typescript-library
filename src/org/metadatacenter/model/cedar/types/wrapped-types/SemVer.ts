@@ -1,3 +1,6 @@
+const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const INT_MAX = 2147483647;
+
 export abstract class SemVer {
   protected readonly value: string | null;
 
@@ -7,6 +10,12 @@ export abstract class SemVer {
 
   public getValue(): string | null {
     return this.value;
+  }
+
+  /** Whether the text is a version the Java library reads: three numbers without leading zeros, each fitting an int, and not 0.0.0. */
+  public static isValid(value: string): boolean {
+    const parts = VERSION.exec(value);
+    return parts !== null && parts.slice(1).every((part) => part.length <= 10 && Number(part) <= INT_MAX) && value !== '0.0.0';
   }
 
   /**
@@ -19,8 +28,8 @@ export abstract class SemVer {
       return value;
     }
 
-    const parts = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(value);
-    if (parts === null || parts.slice(1).some((part) => part.length > 10 || Number(part) > 2147483647)) {
+    const parts = VERSION.exec(value);
+    if (parts === null || parts.slice(1).some((part) => part.length > 10 || Number(part) > INT_MAX)) {
       throw new Error(`Invalid version "${value}": expected three numbers without leading zeros, separated by periods.`);
     }
     if (value === '0.0.0') {

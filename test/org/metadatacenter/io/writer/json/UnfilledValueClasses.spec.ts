@@ -50,3 +50,43 @@ describe('the classes of an unfilled value', () => {
     expect(yaml).not.toContain('Term');
   });
 });
+
+// An unfilled value may also state a language or a preferred label. The Java artifact library keeps
+// either and writes it back. The YAML form writes a preferred label and leaves out a value holding
+// only a language, in both libraries.
+describe('the language and preferred label of an unfilled value', () => {
+  const writer = () => CedarWriters.json().getStrict().getTemplateInstanceWriter();
+  const yamlWriter = () => CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
+  const yamlReader = () => CedarReaders.yaml().getStrict().getTemplateInstanceReader();
+
+  test.each([
+    [{ '@language': 'fr' }],
+    [{ 'skos:prefLabel': 'eyelid disease' }],
+    [{ '@type': [FIRST, SECOND], '@language': 'fr', 'skos:prefLabel': 'eyelid disease' }],
+  ])('%j is read as unfilled and written back', (value) => {
+    const result = read(value);
+    expect(result.parsingResult.wasSuccessful()).toBe(true);
+    expect(result.instance.dataContainer.values.Term).toBeInstanceOf(InstanceDataEmptyAtom);
+    expect(writer().getAsJsonNode(result.instance).Term).toEqual(value);
+  });
+
+  test('a preferred label survives the YAML form', () => {
+    const yaml = yamlWriter().getAsYamlString(read({ 'skos:prefLabel': 'eyelid disease' }).instance);
+    expect(yaml).toContain('prefLabel: "eyelid disease"');
+    const restored = yamlReader().readFromString(yaml).instance;
+    expect(restored.dataContainer.values.Term).toBeInstanceOf(InstanceDataEmptyAtom);
+    expect(writer().getAsJsonNode(restored).Term).toEqual({ 'skos:prefLabel': 'eyelid disease' });
+  });
+
+  test('a language alone is left out of the YAML form', () => {
+    expect(yamlWriter().getAsYamlString(read({ '@language': 'fr' }).instance)).not.toContain('Term');
+  });
+
+  test('a language read from YAML is kept beside a preferred label', () => {
+    const yaml = yamlWriter().getAsYamlString(read({ 'skos:prefLabel': 'cohorte', '@language': 'fr' }).instance);
+    expect(writer().getAsJsonNode(yamlReader().readFromString(yaml).instance).Term).toEqual({
+      '@language': 'fr',
+      'skos:prefLabel': 'cohorte',
+    });
+  });
+});

@@ -23,6 +23,7 @@ import { InstanceDataStringAtom } from '../../../model/cedar/template-instance/I
 import { InstanceDataTypedAtom } from '../../../model/cedar/template-instance/InstanceDataTypedAtom';
 import { InstanceDataLinkAtom } from '../../../model/cedar/template-instance/InstanceDataLinkAtom';
 import { InstanceDataControlledAtom } from '../../../model/cedar/template-instance/InstanceDataControlledAtom';
+import { InstanceDataEmptyAtom } from '../../../model/cedar/template-instance/InstanceDataEmptyAtom';
 import { InstanceDataEmptyNode } from '../../../model/cedar/template-instance/InstanceDataEmptyNode';
 import { InstanceDataAttributeValueField } from '../../../model/cedar/template-instance/InstanceDataAttributeValueField';
 import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance/AttributeValueNamePolicy';
@@ -359,6 +360,10 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     const notation = ReaderUtil.getString(node, YamlKeys.notation);
     if (notation !== null) {
       return new InstanceDataNotationAtom(notation, YamlTemplateInstanceReader.firstType(node));
+    }
+    // An unfilled value may still state a preferred label or a language, which Java's reader keeps.
+    if (ReaderUtil.getString(node, YamlKeys.prefLabel) !== null || ReaderUtil.getString(node, YamlKeys.language) !== null) {
+      return new InstanceDataEmptyAtom();
     }
     return new InstanceDataEmptyNode();
   }

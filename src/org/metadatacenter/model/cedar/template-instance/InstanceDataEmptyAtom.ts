@@ -11,6 +11,13 @@
  * one reference and lets a consumer say what happened, or put it back.
  */
 export class InstanceDataEmptyAtom {
+  /**
+   * The JSON-LD language tag an unfilled value stated. The Java artifact library keeps it and writes it
+   * back in the JSON form, so the writer does too. The YAML form leaves out a value holding only a language.
+   */
+  public language: string | null = null;
+  /** The SKOS preferred label an unfilled value stated, which both forms write back, as Java's do. */
+  public preferredLabel: string | null = null;
   private readonly _discarded: object | null;
 
   constructor(discarded: object | null = null) {

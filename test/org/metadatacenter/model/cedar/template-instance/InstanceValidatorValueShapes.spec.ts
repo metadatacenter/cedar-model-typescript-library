@@ -4,8 +4,8 @@ import { CedarReaders, InstanceDataAtomType, InstanceValidator, JsonNode, JsonTe
 
 /**
  * Value shapes the readers once refused or wrote differently from Java, judged against a stored template.
- * Java's validator accepts a list of types on an IRI or a label.
- * The verdicts here are the ones Java's validator reaches on the same shapes.
+ * Java's validator accepts a list of types on an IRI or a label, and refuses a preferred label or a language
+ * a link field does not declare. The verdicts here are the ones Java's validator reaches on the same shapes.
  */
 const CASE = path.join(__dirname, '..', '..', '..', '..', '..', '..', 'cedar-test-artifacts', 'artifacts', 'cee-suite', '020');
 const FIRST = 'https://example.org/classes/First';
@@ -40,6 +40,13 @@ describe('a link value judged against its stored template', () => {
     const value = { 'rdfs:label': 'CEDAR', '@type': [FIRST, SECOND] };
     const { report, written } = judged(value);
     expect(report.findings.filter((f) => f.path.startsWith('/Link Field/0'))).toEqual([]);
+    expect(written).toEqual(value);
+  });
+
+  test.each([[{ 'skos:prefLabel': 'CEDAR' }], [{ '@language': 'en' }]])('%j is refused as undeclared, and written back', (value) => {
+    const { report, written } = judged(value);
+    expect(report.canSave).toBe(false);
+    expect(report.findings.filter((f) => f.path.startsWith('/Link Field/0')).map((f) => f.code)).toEqual(['valueShape']);
     expect(written).toEqual(value);
   });
 });

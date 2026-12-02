@@ -438,6 +438,17 @@ describe('boundaries the Java field rules hold', () => {
     ]);
   });
 
+  // JSON holds no such number, but a caller building a field in memory can supply one.
+  test.each([Number.POSITIVE_INFINITY, Number.NaN])('refuses the bound %p', (minValue) => {
+    expect(FieldValuePolicy.validateConfiguration({ _valueConstraints: { minValue } })).toEqual([
+      expect.objectContaining({
+        code: 'templateConstraint',
+        path: '/_valueConstraints/minValue',
+        message: 'Numeric bounds must be finite decimal values.',
+      }),
+    ]);
+  });
+
   test('judges a bound by its datatype as a default, so an exponent is no defect', () => {
     expect(FieldValuePolicy.validateConfiguration(numericField({ numberType: 'xsd:decimal', maxValue: 1e21 }))).toEqual([]);
     expect(FieldValuePolicy.validateConfiguration(numericField({ numberType: 'xsd:byte', maxValue: 200 }))).toEqual([

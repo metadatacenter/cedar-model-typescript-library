@@ -1,4 +1,5 @@
 import { JsonSourcePolicy } from '../../../../src/org/metadatacenter/policy/JsonSourcePolicy';
+import { ExactDecimal, NumericPolicy } from '../../../../src/org/metadatacenter/policy/NumericPolicy';
 import { JsonNode } from '../../../../src/org/metadatacenter/model/cedar/types/basic-types/JsonNode';
 
 const isNode = (value: unknown): value is JsonNode => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -76,6 +77,13 @@ describe('reading', () => {
     expect(isNode(inner) && JsonSourcePolicy.decimalSpelling(inner, 'inner')).toBe('1.5');
   });
 
+  test('keeps a number exact where Java would write the double it denotes with other digits', () => {
+    // Java 17 writes the double nearest 5e-324 as 4.9E-324, so only the exact text keeps the value written.
+    const parsed = JsonSourcePolicy.parse('{"n":5e-324}');
+    expect(ExactDecimal.isExact(parsed.n)).toBe(true);
+    expect(NumericPolicy.compare(String(JsonSourcePolicy.parse(JsonSourcePolicy.stringify(parsed)).n), '5e-324')).toBe(0);
+  });
+
   test('gives every member the descriptor an assignment would', () => {
     const parsed = JsonSourcePolicy.parse('{"a":1}');
     expect(Object.getOwnPropertyDescriptor(parsed, 'a')).toEqual({ value: 1, enumerable: true, writable: true, configurable: true });
@@ -109,5 +117,14 @@ describe('writing', () => {
     ['a big integer', { a: BigInt(1) }],
   ])('refuses %s', (_name, value) => {
     expect(() => JsonSourcePolicy.stringify(value)).toThrow(TypeError);
+  });
+});
+
+describe('cloning', () => {
+  test('refuses a value that contains itself, as it refuses any value that is no JSON', () => {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = [cyclic];
+    expect(() => JsonSourcePolicy.clone(cyclic)).toThrow(new TypeError('Expected acyclic JSON data'));
+    expect(() => JsonSourcePolicy.clone({ a: () => 1 })).toThrow(TypeError);
   });
 });

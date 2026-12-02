@@ -79,8 +79,21 @@ describe('the @context additionalProperties of a container', () => {
 
   test('a value the meta-schema does not allow is refused', () => {
     const written = templateJson(textField());
-    for (const value of [true, { type: 'string' }, { type: 'string', format: 'uri', pattern: '.*' }]) {
-      expect(readTemplate(withContextAdditionalProperties(written, value)).wasSuccessful()).toBe(false);
+    // Each object differs from the URI-only schema in one respect: a key short, a key extra, a key
+    // replaced, or a value changed.
+    const nearMisses = [
+      { type: 'string' },
+      { type: 'string', format: 'uri', pattern: '.*' },
+      { type: 'string', pattern: 'uri' },
+      { type: 'number', format: 'uri' },
+      { type: 'string', format: 'url' },
+    ];
+    for (const value of [true, null, 'uri', [uriOnly], ...nearMisses]) {
+      const result = readTemplate(withContextAdditionalProperties(written, value));
+      expect(result.wasSuccessful()).toBe(false);
+      // The warning says a document states the other allowed value. A value that is not allowed is
+      // refused, and is not also reported as that.
+      expect(result.getBlueprintComparisonWarningCount()).toBe(0);
     }
   });
 });

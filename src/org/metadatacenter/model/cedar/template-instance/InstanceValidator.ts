@@ -35,6 +35,7 @@ import { JsonAnnotationsWriter } from '../../../io/writer/json/JsonAnnotationsWr
 import { CedarModel } from '../constants/CedarModel';
 import { InstanceInflater } from './InstanceInflater';
 import { JsonSchema } from '../constants/JsonSchema';
+import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
 
 const LOCATION = 'InstanceValidator';
@@ -487,19 +488,9 @@ export class InstanceValidator {
     });
   }
 
-  /**
-   * The property names a schema's `required` lists. Draft-04 requires each entry to be a string, and the
-   * meta-schemas refuse a stored template that holds another value. The server's validator still reads
-   * such an entry, as the text Jackson gives it: a number as its digits, a boolean or null as its
-   * literal, and an object or a list as the empty name. Each is read here the same way. A number the
-   * source spelled with an exponent, or an integer beyond the range a JavaScript number holds exactly,
-   * can read differently, since its spelling does not survive parsing.
-   */
+  /** The property names a schema's `required` lists, read as the server's validator reads them. */
   private static requiredNames(schema: JsonNode): string[] {
-    if (!Array.isArray(schema.required)) return [];
-    return schema.required.map((entry: unknown) =>
-      typeof entry === 'string' ? entry : typeof entry === 'number' || typeof entry === 'boolean' || entry === null ? String(entry) : '',
-    );
+    return StoredValueRequirements.requiredNames(schema.required);
   }
 
   /**

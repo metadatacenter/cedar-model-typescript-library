@@ -212,11 +212,11 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
         const finalChildInfo = finalChildInfoBuilder.build();
         // console.log('CHILD INFO2:', finalChildInfo);
         container.addChild(cedarFieldReaderResult.field, finalChildInfo);
-        const required: unknown = childDefinition[JsonSchema.required];
+        // Each entry is read as the server's validator reads it, a non-string entry included.
         StoredValueRequirements.record(
           container,
           childInfo.name,
-          Array.isArray(required) ? required.filter((key): key is string => typeof key === 'string') : [],
+          StoredValueRequirements.requiredNames(childDefinition[JsonSchema.required]),
         );
         parsingResult.merge(cedarFieldReaderResult.parsingResult);
       } else if (childInfo.atType === CedarArtifactType.TEMPLATE_ELEMENT) {

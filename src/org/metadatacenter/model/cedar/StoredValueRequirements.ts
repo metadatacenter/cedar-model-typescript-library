@@ -26,6 +26,21 @@ export class StoredValueRequirements {
     byChild.set(childName, [...keys]);
   }
 
+  /**
+   * The property names a JSON Schema `required` list states, read as the server's validator reads them.
+   * Draft-04 requires each entry to be a string, and the meta-schemas refuse a stored template that holds
+   * another value. The validator still reads such an entry, as the text Jackson gives it: a number as its
+   * digits, a boolean or null as its literal, and an object or a list as the empty name. A number the
+   * source spelled with an exponent, or an integer beyond the range a JavaScript number holds exactly,
+   * can read differently, since its spelling does not survive parsing. Anything but a list states none.
+   */
+  static requiredNames(required: unknown): string[] {
+    if (!Array.isArray(required)) return [];
+    return required.map((entry: unknown) =>
+      typeof entry === 'string' ? entry : typeof entry === 'number' || typeof entry === 'boolean' || entry === null ? String(entry) : '',
+    );
+  }
+
   /** The keys the stored value schema of the child field requires, or none where none were recorded. */
   static of(container: object, childName: string): readonly string[] {
     return StoredValueRequirements.required.get(container)?.get(childName) ?? [];

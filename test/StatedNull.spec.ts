@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CedarArtifactId, CedarWriters, InstanceInflater, JsonNode, JsonTemplateInstanceReader, JsonTemplateReader } from '../src';
+import { StoredValueRequirements } from '../src/org/metadatacenter/model/cedar/StoredValueRequirements';
 
 /**
  * A value can state `rdfs:label` as null, and a stored template can require the key. The model keeps the
@@ -14,11 +15,11 @@ const REPEATED = 'Datetime Field 4 (datetime multiple)';
 
 type Node = Record<string, unknown>;
 
-function storedTemplate(single: string[], repeated: string[]): Node {
+function storedTemplate(single: unknown[], repeated: unknown[]): Node {
   const template = JSON.parse(readFileSync(join(corpus, 'template-017.json'), 'utf8')) as Node;
   const properties = template.properties as Record<string, Node>;
-  (properties[SINGLE].required as string[]).push(...single);
-  ((properties[REPEATED].items as Node).required as string[]).push(...repeated);
+  (properties[SINGLE].required as unknown[]).push(...single);
+  ((properties[REPEATED].items as Node).required as unknown[]).push(...repeated);
   return template;
 }
 
@@ -79,5 +80,27 @@ describe('a stated null', () => {
     const completed = writer.getAsJsonNode(InstanceInflater.inflated(instance, model, 'empty')) as unknown as Node;
     expect(Object.keys(completed[SINGLE] as Node)).toEqual(['@value', 'rdfs:label', '@type']);
     expect(Object.keys((writer.getAsJsonNode(instance) as unknown as Node)[SINGLE] as Node)).toEqual(['@value', '@type']);
+  });
+
+  test('is kept where a required list also holds entries that are no strings, read as the validator reads them', () => {
+    const template = storedTemplate([5, true, null, {}, [], 'rdfs:label'], [1.5, false]);
+    const properties = template.properties as Record<string, Node>;
+    const stated = (properties[SINGLE].required as unknown[]).slice(0, -6) as string[];
+    const model = JsonTemplateReader.getFebruary2024().readFromObject(template as JsonNode).template;
+    expect(StoredValueRequirements.of(model, SINGLE)).toEqual([...stated, '5', 'true', 'null', '', '', 'rdfs:label']);
+    expect(StoredValueRequirements.of(model, REPEATED).slice(-2)).toEqual(['1.5', 'false']);
+    expect(Object.keys(written(template)[SINGLE] as Node)).toEqual(['@value', 'rdfs:label', '@type']);
+  });
+});
+
+describe("a required list's names", () => {
+  test.each<[unknown, string[]]>([
+    [['a', 5, 5.5, true, false, null, {}, []], ['a', '5', '5.5', 'true', 'false', 'null', '', '']],
+    [[], []],
+    ['a', []],
+    [null, []],
+    [undefined, []],
+  ])('of %j are %j', (required, names) => {
+    expect(StoredValueRequirements.requiredNames(required)).toEqual(names);
   });
 });

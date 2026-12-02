@@ -1,6 +1,9 @@
 import YAML from 'yaml';
 import { SimpleYamlSerializer } from '../../../../../../src/org/metadatacenter/io/writer/yaml/SimpleYamlSerializer';
-import { yamlPlainScalarFields } from '../../../../../../src/org/metadatacenter/io/writer/yaml/YamlPlainScalarPolicy';
+import {
+  plainScalarNeedsQuoting,
+  yamlPlainScalarFields,
+} from '../../../../../../src/org/metadatacenter/io/writer/yaml/YamlPlainScalarPolicy';
 import { YamlValues } from '../../../../../../src/org/metadatacenter/model/cedar/constants/YamlValues';
 import { BioportalTermTypeYamlValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/bioportal-types/BioportalTermType';
 import { BiboStatusYamlValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/BiboStatus';
@@ -21,7 +24,7 @@ const members: ReadonlyArray<readonly [string, string]> = [
     YamlValues.Controlled.branch,
     YamlValues.Controlled.valueSet,
   ].map((value) => ['type', value] as const),
-  ...['0.0.0', '1.6.0', '2147483647.2147483647.2147483647'].flatMap((value) => [
+  ...['0.0.1', '1.6.0', '2147483647.2147483647.2147483647'].flatMap((value) => [
     ['version', value] as const,
     ['modelVersion', value] as const,
   ]),
@@ -65,6 +68,15 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
     ['inputTimeFormat', 'am/pm'],
     ['version', '1.0'],
     ['modelVersion', '1.6.0-rc1'],
+    // A version the Java library refuses stays quoted, as its YamlPlainScalarPolicy leaves it.
+    ['version', '0.0.0'],
+    ['modelVersion', '0.0.0'],
+    ['version', '01.2.3'],
+    ['version', '1.02.3'],
+    ['version', '1.2.03'],
+    ['modelVersion', '2147483648.0.0'],
+    ['version', '0.2147483648.0'],
+    ['version', '0.0.12345678901'],
   ])('%s: %s remains quoted', (field, value) => {
     expect(SimpleYamlSerializer.serialize({ [field]: value } as JsonNode)).toBe(`${field}: "${value}"\n`);
   });
@@ -98,4 +110,116 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
 it.each(['true', 'null', 'yes', '2026-09-21', 'a: b', '#value'])('quotes ambiguous key %s', (key) => {
   const text = SimpleYamlSerializer.serialize({ [key]: 'value' } as JsonNode);
   expect(text.startsWith(`"${key}":`)).toBe(true);
+});
+
+describe('a plain scalar some YAML reader would not return as the same string', () => {
+  test.each([
+    // YAML 1.1 timestamps, also as the start of a longer key.
+    '2026-09-21',
+    '2026-9-1',
+    '2026-09-21T08:00:00',
+    '2026-09-21t08',
+    '2026-09-21 08:00',
+    // Booleans and nulls of either version.
+    'y',
+    'Yes',
+    'OFF',
+    'False',
+    'null',
+    'NULL',
+    '~',
+    '<<',
+    '=',
+    // Integers in every base, signed and with digit separators.
+    '7',
+    '-12_3',
+    '+0x1F',
+    '0Xab_',
+    '-0b101',
+    '0B1',
+    '0o17',
+    '+017',
+    '0O7_',
+    // Floats, exponents, infinities and sexagesimals.
+    '1.5',
+    '.5',
+    '-1_0.5e3',
+    '1E-7',
+    '+.inf',
+    '-.Inf',
+    '.NAN',
+    '1:30',
+    '190:20:30.15',
+    '-1:5',
+  ])('%j is quoted for what a reader resolves it to', (text) => {
+    expect(plainScalarNeedsQuoting(text)).toBe(true);
+  });
+
+  test.each([
+    '\t',
+    'a\rb',
+    '\u0000',
+    '\u001f',
+    '\u007f',
+    '\u0085',
+    ' ',
+    ' ',
+    ' ',
+    ' ',
+    ' ',
+    ' ',
+    ' ',
+    ' ',
+    '　',
+    '﻿',
+    '\ud800',
+    '\udfff',
+    '￾',
+    '￿',
+    ' leading',
+    'trailing ',
+    'before \nbreak',
+    '',
+  ])('%j is quoted for a character a plain scalar cannot carry', (text) => {
+    expect(plainScalarNeedsQuoting(text)).toBe(true);
+  });
+
+  test.each([
+    'draft',
+    'xsd:string',
+    '12h',
+    '1.6.0',
+    '2026-09',
+    '2026-09-21x',
+    'yess',
+    'nulls',
+    '==',
+    '0x',
+    '0xg',
+    '0b2',
+    '0o8',
+    '1e',
+    '.infinity',
+    '1:60',
+    '1:3a',
+    'a\nb',
+    'in side',
+    '¡',
+    '῿',
+    '​',
+    '‧',
+    '‮',
+    '‰',
+    '⁞',
+    '⁠',
+    '⿿',
+    '、',
+    '﻾',
+    '퟿',
+    '',
+    '�',
+    '\u{1f600}',
+  ])('%j is safe as a plain scalar', (text) => {
+    expect(plainScalarNeedsQuoting(text)).toBe(false);
+  });
 });

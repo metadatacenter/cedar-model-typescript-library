@@ -107,6 +107,47 @@ describe('Strict instance values and canonical long keys', () => {
   ])('still reads a repeated child that lists only %s', (_kind, entries, count) => {
     expect(yaml(entries).instance.dataContainer.values.field).toHaveLength(count);
   });
+  test.each([
+    ['an empty entry', '      - ""\n      - "https://example.org/d"\n', 'Invalid datatype "" at /children/field/datatype.'],
+    ['an entry that is not text', '      - 5\n', 'Each datatype must be a string at /children/field/datatype.'],
+  ])('refuses a datatype list with %s, as Java does', (_what, entries, message) => {
+    expect(() => yaml(`    datatype:\n${entries}    value: "x"\n`)).toThrow(message);
+  });
+  const typed = (instanceType: string, at = '') =>
+    CedarYamlReaders.getStrict()
+      .getTemplateInstanceReader()
+      .readFromString(
+        'type: instance\nname: Example\nisBasedOn: https://example.org/t\n' +
+          (at === '' ? `instanceType: ${instanceType}\nchildren:\n  field:\n    value: "x"\n` : '') +
+          (at === ''
+            ? ''
+            : `children:\n  el:\n    type: element-instance\n    instanceType: ${instanceType}\n    children:\n      f: {value: "x"}\n`),
+      );
+  test.each([
+    ['empty', '[]', 'An empty list ([]) is not a valid value at /instanceType; omit the key if the value is unknown.'],
+    ['a number', '5', 'An instance type must be an IRI string at /instanceType.'],
+    ['a list holding a number', '[5]', 'An instance type must be an IRI string at /instanceType.'],
+    ['relative', '"rel"', 'Invalid URI at "/instanceType": an identifier must be an absolute IRI.'],
+  ])('refuses instance types that are %s, as Java does', (_what, stated, message) => {
+    expect(() => typed(stated)).toThrow(message);
+  });
+  test("refuses an element's empty instance types at the element", () => {
+    expect(() => typed('[]', 'el')).toThrow('An empty list ([]) is not a valid value at /children/el/instanceType;');
+  });
+  test('keeps several instance types in order', () => {
+    const instance = typed('["https://example.org/a", "https://example.org/b"]').instance;
+    expect((CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any)['@type']).toEqual([
+      'https://example.org/a',
+      'https://example.org/b',
+    ]);
+  });
+  test.each([
+    ['a language', '    language: "en"\n', { '@language': 'en' }],
+    ['a preferred label', '    prefLabel: "P"\n', { 'skos:prefLabel': 'P' }],
+  ])('keeps %s an unfilled value states, as Java does', (_what, field, written) => {
+    const instance = yaml(field).instance;
+    expect((CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any).field).toEqual(written);
+  });
   test.each(['a', 'é', '😀'])('matches the Java long-key boundary for %s', (character) => {
     for (const count of [63, 64, 127, 128, 129]) {
       const key = character.repeat(count);

@@ -64,6 +64,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     if (topPath.getLastComponent() === null) {
       ReaderUtil.getArtifactIdentifier(elementSourceObject, JsonSchema.atId, this.lenient);
     }
+    if (!this.lenient) this.assertTitleNameAndDescription(elementSourceObject, topPath);
     this.readNonReportableAttributes(element, elementSourceObject);
     applySchemaReaderDefaults(element, elementSourceObject, topPath, 'json');
     this.readReportableAttributes(element, elementSourceObject, parsingResult, topPath);

@@ -63,6 +63,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     const template = Template.buildEmptyWithNullValues();
 
     ReaderUtil.getArtifactIdentifier(templateSourceObject, JsonSchema.atId, this.lenient);
+    if (!this.lenient) this.assertTitleNameAndDescription(templateSourceObject, topPath);
     this.readNonReportableAttributes(template, templateSourceObject);
     applySchemaReaderDefaults(template, templateSourceObject, topPath, 'json');
     this.readReportableAttributes(template, templateSourceObject, parsingResult, topPath);

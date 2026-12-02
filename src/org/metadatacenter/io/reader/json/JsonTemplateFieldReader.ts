@@ -185,6 +185,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
       ReaderUtil.getArtifactIdentifier(fieldSourceObject, JsonSchema.atId, this.lenient);
     }
+    if (!this.lenient) this.assertTitleNameAndDescription(fieldSourceObject, path);
     this.readNonReportableAttributes(field, fieldSourceObject);
     applySchemaReaderDefaults(field, fieldSourceObject, path, 'json');
     this.readReportableAttributes(field, fieldSourceObject, parsingResult, path);

@@ -11,6 +11,7 @@ import { PavVersion } from '../../../model/cedar/types/wrapped-types/PavVersion'
 import { BiboStatus } from '../../../model/cedar/types/wrapped-types/BiboStatus';
 import { JsonArtifactReaderResult } from './JsonArtifactReaderResult';
 import { JsonAbstractArtifactReader } from './JsonAbstractArtifactReader';
+import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 
 export abstract class JsonAbstractSchemaArtifactReader extends JsonAbstractArtifactReader {
   protected constructor(behavior: JsonReaderBehavior) {
@@ -24,10 +25,37 @@ export abstract class JsonAbstractSchemaArtifactReader extends JsonAbstractArtif
 
   /**
    * The keys Java reads as text that a schema artifact states: its name, its description and the title
-   * of its JSON Schema. A value that is not a string is refused, as Java refuses it. Java also refuses
-   * an artifact that leaves one out or states null, which these readers still open.
+   * of its JSON Schema. A value that is not a string is refused, as Java refuses it.
    */
   private static readonly TEXT_KEYS: ReadonlyArray<string> = [JsonSchema.schemaName, JsonSchema.schemaDescription, TemplateProperty.title];
+
+  /**
+   * Refuse a template, an element or a field that does not state its title, its name and its
+   * description, wherever it sits in the document. The meta-schema requires all three, and Java's
+   * reader refuses an artifact that leaves one out or states null, and one whose name is empty. An
+   * empty description is the description of an artifact that has none, and an empty title is
+   * admitted, as in Java. A value of another type is refused when it is read.
+   *
+   * Only a strict reader refuses these. The compatibility reader, which CEE opens a host's template
+   * with, still opens an artifact that leaves them out, as it opens one that leaves out its other
+   * declarations. A designer's preview hands CEE a template before its author has named it.
+   */
+  protected assertTitleNameAndDescription(sourceObject: JsonNode, path: JsonPath): void {
+    const kind = this.artifactTypeWord();
+    const artifact = kind === 'template' ? 'A template' : kind === 'element' ? 'An element' : 'A field';
+    const where = path.toPointer() === '' ? '/' : path.toPointer();
+    const required: ReadonlyArray<[string, string]> = [
+      [TemplateProperty.title, `${artifact} states the title of its JSON Schema.`],
+      [JsonSchema.schemaName, `${artifact} must have a name.`],
+      [JsonSchema.schemaDescription, `${artifact} states a description, which is empty where it has none.`],
+    ];
+    for (const [key, rule] of required) {
+      const value: unknown = Object.hasOwn(sourceObject, key) ? sourceObject[key] : undefined;
+      if (value === undefined) throw new Error(`No ${key} present at ${where}. ${rule}`);
+      if (value === null) throw new Error(`The ${key} at ${where} is null. ${rule}`);
+      if (value === '' && key === JsonSchema.schemaName) throw new Error(`The ${key} at ${where} is empty. ${rule}`);
+    }
+  }
 
   protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode): void {
     JsonAbstractSchemaArtifactReader.TEXT_KEYS.forEach((key) => ReaderUtil.getText(sourceObject, key));

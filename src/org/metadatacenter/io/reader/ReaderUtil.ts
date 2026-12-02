@@ -96,6 +96,16 @@ export abstract class ReaderUtil {
   }
 
   /**
+   * The text a JSON-LD context states at `key`, or null. Java reads a context's entries as text and
+   * passes over any that is not, so a number or an object stated there is no value rather than an
+   * error.
+   */
+  public static getContextText(context: JsonNode, key: string): string | null {
+    const value: unknown = Object.hasOwn(context, key) ? context[key] : null;
+    return typeof value === 'string' ? value : null;
+  }
+
+  /**
    * The strings at `key`, leaving out empty ones, as Java's readers read a list of labels. A list
    * holds them, and an entry that is not a string is refused. A single string stated in place of
    * the list is its one entry. Any other value is refused.

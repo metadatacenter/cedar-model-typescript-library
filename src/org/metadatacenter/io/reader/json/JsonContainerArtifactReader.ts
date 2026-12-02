@@ -142,7 +142,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       path.add(CedarModel.schema),
     );
 
-    container.language = Language.forValue(ReaderUtil.getString(topContextNode, JsonSchema.atLanguage));
+    container.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
     // This library's JSON writer used to put a container's language in the schema of its instances'
     // context under `properties`, where the meta-schema refuses it, so no server holds one there. A
     // draft written before the writer was corrected still may. Reading it from there keeps the
@@ -152,7 +152,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
         ReaderUtil.getNode(elementSourceObject, JsonSchema.properties),
         JsonSchema.atContext,
       );
-      container.language = Language.forValue(ReaderUtil.getString(instanceContext, JsonSchema.atLanguage));
+      container.language = Language.forValue(ReaderUtil.getContextText(instanceContext, JsonSchema.atLanguage));
     }
   }
 

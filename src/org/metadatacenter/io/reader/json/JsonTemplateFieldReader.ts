@@ -252,7 +252,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       ReaderUtil.getString(fieldSourceObject, CedarModel.schema),
       path.add(CedarModel.schema),
     );
-    field.language = Language.forValue(ReaderUtil.getString(topContextNode, JsonSchema.atLanguage));
+    field.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
   }
 
   protected static readFieldSpecificAttributes(

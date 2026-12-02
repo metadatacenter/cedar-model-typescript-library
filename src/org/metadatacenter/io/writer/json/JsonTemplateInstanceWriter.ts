@@ -124,11 +124,10 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
             keyList.push(subKey);
           });
           into[key] = keyList;
+          this.serializeAttributes(dataAtom, into);
         }
       }
     });
-
-    this.serializeAttributeValueFields(dataContainer, into);
 
     const atContext: JsonNode = JsonNode.getEmpty();
     Object.keys(dataContainer.iris).forEach((key) => {
@@ -260,17 +259,16 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     return JsonTemplateInstanceWriter.writeValueNode(atom);
   }
 
-  /** An attribute is written as the field value it is, so its label, datatype and identifier survive. */
-  private serializeAttributeValueFields(dataContainer: InstanceDataContainer, into: JsonNode) {
-    Object.keys(dataContainer.values).forEach((key) => {
-      const dataAtom: InstanceDataAtomType = dataContainer.values[key];
-      if (dataAtom instanceof InstanceDataAttributeValueField) {
-        Object.keys(dataAtom.values).forEach((subKey) => {
-          const serialized = JsonTemplateInstanceWriter.writeValueNode(dataAtom.values[subKey]);
-          if (serialized !== null) {
-            into[subKey] = serialized;
-          }
-        });
+  /**
+   * An attribute is written as the field value it is, so its label, datatype and identifier survive. The
+   * attributes follow the field that names them, where the Java library writes them for an instance it has
+   * read from YAML or completed against its template. They were written after every other child.
+   */
+  private serializeAttributes(field: InstanceDataAttributeValueField, into: JsonNode) {
+    Object.keys(field.values).forEach((name) => {
+      const serialized = JsonTemplateInstanceWriter.writeValueNode(field.values[name]);
+      if (serialized !== null) {
+        into[name] = serialized;
       }
     });
   }

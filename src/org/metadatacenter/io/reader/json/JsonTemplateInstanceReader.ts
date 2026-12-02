@@ -257,37 +257,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
             .map((key) => [key, atContext[key]]),
         ),
       );
-      // add iri mapping for regular fields
-      Object.keys(ret.values).forEach((key) => {
-        const iri = ReaderUtil.getString(atContext, key);
-        if (iri !== null) {
-          ret.setIri(key, iri);
-        }
-      });
-
-      // add iri for AV fields
-      Object.keys(ret.values).forEach((key: string) => {
-        const field = ret.values[key];
+      // Keep each child's property IRI in the order the `@context` states it, as the Java reader keeps
+      // it, so a written instance lists the mappings as the stored one did. A child the data fills, an
+      // attribute the instance names and a child that carries no data all keep their mapping. A
+      // mapping under one of the standard terms is a child's only where a child of that name exists.
+      const attributeNames = new Set<string>();
+      Object.values(ret.values).forEach((field) => {
         if (field instanceof InstanceDataAttributeValueField) {
-          Object.keys(field.values).forEach((avElementName: string) => {
-            const iri = ReaderUtil.getString(atContext, avElementName);
-            if (iri !== null) {
-              ret.setIri(avElementName, iri);
-            }
-          });
+          Object.keys(field.values).forEach((name) => attributeNames.add(name));
         }
       });
-
-      // Keep the mapping for children that carry no data.
-      //
-      // The two passes above walk `ret.values`, so they only see children the
-      // instance actually populated. A template may declare more children than
-      // the data fills, and their @context entries were being dropped — which
-      // made a round trip through this library non-idempotent for any such
-      // instance. Anything not already covered by the standard prefixes and
-      // typed entries is a child property IRI and belongs in the output.
       Object.keys(atContext).forEach((key: string) => {
-        if (Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key)) {
+        const standard = Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key);
+        if (standard && !Object.hasOwn(ret.values, key) && !attributeNames.has(key)) {
           return;
         }
         const iri = ReaderUtil.getString(atContext, key);

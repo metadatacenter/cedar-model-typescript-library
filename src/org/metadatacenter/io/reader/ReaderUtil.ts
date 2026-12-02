@@ -95,14 +95,21 @@ export abstract class ReaderUtil {
     return value;
   }
 
-  /** The strings of the list at `key`, as `getFilteredStringList` reads them. An entry that is not a string is refused, as Java refuses it. */
+  /**
+   * The strings at `key`, leaving out empty ones, as Java's readers read a list of labels. A list
+   * holds them, and an entry that is not a string is refused. A single string stated in place of
+   * the list is its one entry. Any other value is refused.
+   */
   public static getFilteredTextList(node: JsonNode, key: string): Array<string> {
     const stated: unknown = Object.hasOwn(node, key) ? node[key] : null;
-    const entries: unknown[] = Array.isArray(stated) ? stated : [];
-    entries.forEach((entry, index) => {
+    if (!Array.isArray(stated)) {
+      const single = ReaderUtil.getText(node, key);
+      return single === null || single === '' ? [] : [single];
+    }
+    return stated.filter((entry: unknown, index): entry is string => {
       if (typeof entry !== 'string') throw new Error(`Value in the ${key} list at index ${index} must be a string.`);
+      return entry !== '';
     });
-    return ReaderUtil.getFilteredStringList(node, key);
   }
 
   public static getStringOrEmpty(node: JsonNode, key: string): string {

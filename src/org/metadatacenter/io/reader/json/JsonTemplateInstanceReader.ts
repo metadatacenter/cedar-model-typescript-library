@@ -241,13 +241,13 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       ),
     );
 
-    // `"@context": null` is a present key with nothing in it, and every lookup
-    // below starts with `Object.hasOwn`, which throws on null — so a document
-    // carrying one took the reader down instead of parsing. The same trap as a
-    // null child in `parseNode`. There are no mappings to read either way, and
-    // `reportEnvelope` is what says the context is missing.
-    const atContextNode = Object.hasOwn(sourceObject, JsonSchema.atContext) ? ReaderUtil.getNode(sourceObject, JsonSchema.atContext) : null;
-    if (atContextNode !== null && atContextNode !== undefined) {
+    // A stated `@context` holds the container's mappings, so it is an object. Java refuses null, a
+    // list or a scalar there, and these readers once read each as a context binding nothing. A
+    // container may still leave the key out, and `reportEnvelope` says so of the document's own.
+    const atContextNode = Object.hasOwn(sourceObject, JsonSchema.atContext)
+      ? JsonTemplateInstanceReader.contextOf(sourceObject, path)
+      : null;
+    if (atContextNode !== null) {
       const atContext = atContextNode;
       StoredForm.recordContextTerms(
         ret,
@@ -333,6 +333,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       }
     }
     return ret;
+  }
+
+  /** The `@context` a container states, which must be an object. */
+  private static contextOf(sourceObject: JsonNode, path: JsonPath): JsonNode {
+    const stated: unknown = sourceObject[JsonSchema.atContext];
+    if (!JsonTemplateInstanceReader.isMapping(stated)) {
+      throw new Error(`The @context at ${path.add(JsonSchema.atContext).toPointer()} must be an object.`);
+    }
+    return stated;
+  }
+
+  private static isMapping(value: unknown): value is JsonNode {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
 
   /**

@@ -67,6 +67,23 @@ export abstract class ReaderUtil {
     return type.length === 1 ? (type[0] as string) : null;
   }
 
+  /**
+   * A field value's types under `key`, in order. A lone IRI may arrive as a string or as a one-element
+   * list, and an empty list means none. A longer list is kept whole: JSON-LD, the value schema and the
+   * validator allow it, and Java's reader keeps it. Each entry of a list must be text, as in Java's reader.
+   */
+  public static getTypes(node: JsonNode, key: string): string[] {
+    const stated: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (!Array.isArray(stated)) {
+      const single = ReaderUtil.getSingleType(node, key);
+      return single === null ? [] : [single];
+    }
+    return stated.map((entry: unknown, index) => {
+      if (typeof entry !== 'string') throw new Error(`Value in the ${key} list at index ${index} must be text.`);
+      return entry;
+    });
+  }
+
   public static getStringOrEmpty(node: JsonNode, key: string): string {
     if (Object.hasOwn(node, key)) {
       return node[key] as string;

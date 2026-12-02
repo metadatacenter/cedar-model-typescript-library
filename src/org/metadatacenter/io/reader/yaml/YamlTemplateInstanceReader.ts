@@ -249,12 +249,19 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     if (Object.hasOwn(node, YamlKeys.id) && Object.hasOwn(node, YamlKeys.value)) {
       throw new Error('A field cannot contain both id and value.');
     }
-    // One slot, as in Java's reader: the YAML form writes a lone datatype as a string.
-    if (Array.isArray(node[YamlKeys.datatype])) {
-      throw new Error('A field value can have at most one datatype.');
+    // One type is written as a string and several as a list, as in Java's reader and in the JSON form.
+    // An empty list is refused with every other empty value, before this point.
+    const datatypes: unknown = node[YamlKeys.datatype];
+    if (Array.isArray(datatypes)) {
+      datatypes.forEach((entry: unknown) => {
+        if (typeof entry !== 'string') throw new Error(`Each datatype must be a string at ${path}/${YamlKeys.datatype}.`);
+        if (entry === '') throw new Error(`Invalid datatype "" at ${path}/${YamlKeys.datatype}.`);
+        ReaderUtil.assertIri(entry, YamlKeys.datatype);
+      });
+    } else {
+      YamlTemplateInstanceReader.assertText(node, YamlKeys.datatype, path);
+      ReaderUtil.assertIri(ReaderUtil.getString(node, YamlKeys.datatype), YamlKeys.datatype);
     }
-    YamlTemplateInstanceReader.assertText(node, YamlKeys.datatype, path);
-    ReaderUtil.assertIri(ReaderUtil.getString(node, YamlKeys.datatype), YamlKeys.datatype);
     ReaderUtil.assertFieldIri(ReaderUtil.getString(node, YamlKeys.id), YamlKeys.id);
     const value: unknown = node[YamlKeys.value];
     const isLiteral = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || ExactDecimal.isExact(value);
@@ -319,32 +326,39 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     if ('notation' in atom && !(atom instanceof InstanceDataNotationAtom)) {
       atom.notation = ReaderUtil.getString(node, YamlKeys.notation);
     }
+    const types = ReaderUtil.getTypes(node, YamlKeys.datatype);
+    if ('typeList' in atom && types.length > 1) atom.typeList = types;
     return atom;
+  }
+
+  /** The first datatype a value states, which the atom holds as its type. Every one is kept as its type list. */
+  private static firstType(node: JsonNode): string | null {
+    return ReaderUtil.getTypes(node, YamlKeys.datatype)[0] ?? null;
   }
 
   private static parseFieldValueWithoutNotation(node: JsonNode, path: string): InstanceDataAtomType {
     YamlTemplateInstanceReader.assertFieldValue(node, path);
     if (Object.hasOwn(node, YamlKeys.value)) {
       const value = YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
-      const datatype = ReaderUtil.getString(node, YamlKeys.datatype);
+      const datatype = YamlTemplateInstanceReader.firstType(node);
       const label = ReaderUtil.getString(node, YamlKeys.label);
       return datatype === null ? new InstanceDataStringAtom(value, label) : new InstanceDataTypedAtom(value, datatype, label);
     }
     if (Object.hasOwn(node, YamlKeys.id)) {
       const id = ReaderUtil.getString(node, YamlKeys.id);
       const label = ReaderUtil.getString(node, YamlKeys.label);
-      const datatype = ReaderUtil.getString(node, YamlKeys.datatype);
+      const datatype = YamlTemplateInstanceReader.firstType(node);
       return label === null
         ? InstanceDataLinkAtom.fromParsedNode(id, datatype)
         : InstanceDataControlledAtom.fromParsedNode(id, label, datatype);
     }
     const label = ReaderUtil.getString(node, YamlKeys.label);
     if (label !== null) {
-      return new InstanceDataLabelAtom(label, ReaderUtil.getString(node, YamlKeys.datatype));
+      return new InstanceDataLabelAtom(label, YamlTemplateInstanceReader.firstType(node));
     }
     const notation = ReaderUtil.getString(node, YamlKeys.notation);
     if (notation !== null) {
-      return new InstanceDataNotationAtom(notation, ReaderUtil.getString(node, YamlKeys.datatype));
+      return new InstanceDataNotationAtom(notation, YamlTemplateInstanceReader.firstType(node));
     }
     return new InstanceDataEmptyNode();
   }

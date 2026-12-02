@@ -537,13 +537,20 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     if ('notation' in atom && !(atom instanceof InstanceDataNotationAtom)) {
       atom.notation = ReaderUtil.getString(content, JsonSchema.skosNotation);
     }
+    const types = ReaderUtil.getTypes(content, JsonSchema.atType);
+    if ('typeList' in atom && types.length > 1) atom.typeList = types;
     return atom;
+  }
+
+  /** The first type a value states, which the atom holds as its type. Every type is kept as its type list. */
+  private static firstType(content: JsonNode): string | null {
+    return ReaderUtil.getTypes(content, JsonSchema.atType)[0] ?? null;
   }
 
   private static parseDataAtomWithoutNotation(content: JsonNode): InstanceDataAtomType {
     if (Object.hasOwn(content, JsonSchema.atValue)) {
       const value = ReaderUtil.getString(content, JsonSchema.atValue);
-      const type = ReaderUtil.getSingleType(content, JsonSchema.atType);
+      const type = JsonTemplateInstanceReader.firstType(content);
       if (type === null) {
         return new InstanceDataStringAtom(value, ReaderUtil.getString(content, JsonSchema.rdfsLabel));
       } else {
@@ -558,18 +565,18 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       // preserved as it came and reported by `reportNullIri`, rather than
       // refused here. See the note on that method.
       if (label === null) {
-        return InstanceDataLinkAtom.fromParsedNode(id, ReaderUtil.getSingleType(content, JsonSchema.atType));
+        return InstanceDataLinkAtom.fromParsedNode(id, JsonTemplateInstanceReader.firstType(content));
       } else {
-        return InstanceDataControlledAtom.fromParsedNode(id, label, ReaderUtil.getSingleType(content, JsonSchema.atType));
+        return InstanceDataControlledAtom.fromParsedNode(id, label, JsonTemplateInstanceReader.firstType(content));
       }
     }
     const label = ReaderUtil.getString(content, JsonSchema.rdfsLabel);
     if (label !== null) {
-      return new InstanceDataLabelAtom(label, ReaderUtil.getSingleType(content, JsonSchema.atType));
+      return new InstanceDataLabelAtom(label, JsonTemplateInstanceReader.firstType(content));
     }
     const notation = ReaderUtil.getString(content, JsonSchema.skosNotation);
     if (notation !== null) {
-      return new InstanceDataNotationAtom(notation, ReaderUtil.getSingleType(content, JsonSchema.atType));
+      return new InstanceDataNotationAtom(notation, JsonTemplateInstanceReader.firstType(content));
     }
     return new InstanceDataEmptyAtom(content);
   }

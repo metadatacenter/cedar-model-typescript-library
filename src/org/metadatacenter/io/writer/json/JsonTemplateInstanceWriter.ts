@@ -201,7 +201,8 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
 
   private static writeValueNodeWithoutNotation(atom: InstanceDataAtomType): JsonNode | null {
     if (atom instanceof InstanceDataNotationAtom) {
-      return atom.type === null ? JsonNode.getEmpty() : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) };
+      const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+      return types === null ? JsonNode.getEmpty() : { [JsonSchema.atType]: types };
     }
     if (atom instanceof InstanceDataStringAtom) {
       return { [JsonSchema.atValue]: atom.value, ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }) };
@@ -210,24 +211,24 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       return {
         [JsonSchema.atValue]: atom.value,
         ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }),
-        [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type),
+        [JsonSchema.atType]: WriterUtil.writtenTypes(atom.type, atom.typeList),
       };
     }
     if (atom instanceof InstanceDataLabelAtom) {
       return {
         [JsonSchema.rdfsLabel]: atom.label,
-        ...(atom.type === null ? {} : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) }),
+        ...JsonTemplateInstanceWriter.writtenTypes(atom),
       };
     }
     if (atom instanceof InstanceDataControlledAtom) {
       return {
         [JsonSchema.atId]: atom.id,
         [JsonSchema.rdfsLabel]: atom.label,
-        ...(atom.type === null ? {} : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) }),
+        ...JsonTemplateInstanceWriter.writtenTypes(atom),
       };
     }
     if (atom instanceof InstanceDataLinkAtom) {
-      return { [JsonSchema.atId]: atom.id, ...(atom.type === null ? {} : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) }) };
+      return { [JsonSchema.atId]: atom.id, ...JsonTemplateInstanceWriter.writtenTypes(atom) };
     }
     if (atom instanceof InstanceDataEmptyAtom || atom instanceof InstanceDataEmptyNode) {
       // An empty controlled-term field is `{}` in the instance, and it is a
@@ -242,6 +243,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       return { [JsonSchema.atType]: types.length === 1 ? types[0] : types };
     }
     return null;
+  }
+
+  /** The `@type` member a value writes, or none. */
+  private static writtenTypes(atom: { type: string | null; typeList: readonly string[] }): JsonNode {
+    const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+    return types === null ? {} : { [JsonSchema.atType]: types };
   }
 
   private serializeCommonType(atom: InstanceDataAtomType): JsonNode | null {

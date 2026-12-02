@@ -46,12 +46,36 @@ describe('Strict instance values and canonical long keys', () => {
   test.each([
     ['a literal', { '@value': 'Mark D Wilkinson' }],
     ['a controlled term', { '@id': 'http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C100069', 'rdfs:label': 'Cardiac Valve Injury' }],
-  ])('rejects two types on %s in both readers', (_kind, field) => {
-    expect(() => json({ ...field, '@type': [first, second] })).toThrow('at most one @type');
+    ['an IRI', { '@id': 'http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C100069' }],
+    ['a label', { 'rdfs:label': 'Cardiac Valve Injury' }],
+  ])('keeps two types on %s in both readers, as Java does', (_kind, field) => {
+    const writer = CedarWriters.json().getStrict().getTemplateInstanceWriter();
+    const fromJson = writer.getAsJsonNode(json({ ...field, '@type': [first, second] }).instance) as any;
+    expect(fromJson.field).toEqual({ ...field, '@type': [first, second] });
     const yamlField = Object.entries({ ...field })
       .map(([key, value]) => `    ${key === '@value' ? 'value' : key === '@id' ? 'id' : 'label'}: ${JSON.stringify(value)}\n`)
       .join('');
-    expect(() => yaml(`    datatype:\n      - "${first}"\n      - "${second}"\n${yamlField}`)).toThrow('at most one datatype');
+    const fromYaml = writer.getAsJsonNode(yaml(`    datatype:\n      - "${first}"\n      - "${second}"\n${yamlField}`).instance) as any;
+    expect(fromYaml.field).toEqual({ ...field, '@type': [first, second] });
+  });
+  test('holds the first of several types as the value type, and every one as its type list', () => {
+    const instance = json({ 'skos:notation': 'C100069', '@type': [first, second] }).instance as any;
+    expect(instance.dataContainer.values.field.type).toBe(first);
+    expect(instance.dataContainer.values.field.typeList).toEqual([first, second]);
+    const written = CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any;
+    expect(written.field).toEqual({ '@type': [first, second], 'skos:notation': 'C100069' });
+    const one = json({ '@value': 'x', '@type': [first] }).instance as any;
+    expect(one.dataContainer.values.field.typeList).toEqual([]);
+  });
+  test.each<[string, unknown]>([
+    ['an entry that is not text', [first, 7]],
+    ['an empty entry', [first, '']],
+    ['an empty list', []],
+  ])('refuses a YAML datatype list with %s, as Java does', (_kind, datatypes) => {
+    expect(() => yaml(`    datatype: ${JSON.stringify(datatypes)}\n    value: "x"\n`)).toThrow();
+  });
+  test('refuses a JSON type list with an entry that is not text, as Java does', () => {
+    expect(() => json({ '@value': 'x', '@type': [first, 7] })).toThrow('must be text');
   });
   test.each([
     ['a string', 'http://www.w3.org/2001/XMLSchema#string'],

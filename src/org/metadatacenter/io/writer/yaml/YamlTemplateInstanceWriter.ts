@@ -274,7 +274,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
 
   private serializeCommonTypeWithoutNotation(atom: InstanceDataAtomType, isCompact: boolean): JsonNode | null {
     if (atom instanceof InstanceDataNotationAtom) {
-      return atom.type === null ? JsonNode.getEmpty() : { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) };
+      return YamlTemplateInstanceWriter.writtenTypes(atom);
     }
     if (atom instanceof InstanceDataStringAtom) {
       return this.serializeAtomString(atom);
@@ -283,21 +283,21 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       return atom.value === null && atom.label === null && atom.notation === null && atom.preferredLabel === null
         ? null
         : {
-            [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type),
+            ...YamlTemplateInstanceWriter.writtenTypes(atom),
             [YamlKeys.value]: atom.value,
             ...(atom.label === null ? {} : { [YamlKeys.label]: atom.label }),
           };
     }
     if (atom instanceof InstanceDataLabelAtom) {
       return {
-        ...(atom.type === null ? {} : { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) }),
+        ...YamlTemplateInstanceWriter.writtenTypes(atom),
         [YamlKeys.label]: atom.label,
       };
     }
     if (atom instanceof InstanceDataControlledAtom) {
       const controlled: JsonNode = JsonNode.getEmpty();
       if (atom.type !== null && (this.hasId(atom.id) || atom.label !== null || atom.notation !== null)) {
-        controlled[YamlKeys.datatype] = WriterUtil.writtenDatatype(atom.type);
+        Object.assign(controlled, YamlTemplateInstanceWriter.writtenTypes(atom));
       }
       if (this.hasId(atom.id)) {
         controlled[YamlKeys.id] = atom.id;
@@ -327,10 +327,16 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
 
   private serializeAtomLink(atom: InstanceDataLinkAtom): JsonNode | null {
     return this.hasId(atom.id)
-      ? { ...(atom.type === null ? {} : { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) }), [YamlKeys.id]: atom.id }
+      ? { ...YamlTemplateInstanceWriter.writtenTypes(atom), [YamlKeys.id]: atom.id }
       : atom.notation !== null && atom.type !== null
-        ? { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) }
+        ? YamlTemplateInstanceWriter.writtenTypes(atom)
         : null;
+  }
+
+  /** The `datatype` member a value writes, or none: one type as a string, several as a list, as Java writes them. */
+  private static writtenTypes(atom: { type: string | null; typeList: readonly string[] }): JsonNode {
+    const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+    return types === null ? JsonNode.getEmpty() : { [YamlKeys.datatype]: types };
   }
 
   private hasId(id: string | null): id is string {

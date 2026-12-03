@@ -231,6 +231,20 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       );
     }
     this.packAttributeValues(ret);
+    // Keep the order the document states the children in, attributes among them, where that order is
+    // known. Elsewhere the writer places each attribute after the field that names it. The order of the
+    // container's own keys, which leave the attributes out, is kept for the YAML writer and completion.
+    const stated = JsonSourcePolicy.statedKeyOrder(sourceObject);
+    if (stated !== null) {
+      StoredForm.recordChildOrder(
+        ret,
+        stated.filter((key) => !this.isKnownKey(key)),
+      );
+      StoredForm.recordKeyOrder(
+        ret.values,
+        stated.filter((key) => Object.hasOwn(ret.values, key)),
+      );
+    }
     ret.types = JsonTemplateInstanceReader.readTypes(sourceObject);
     StoredForm.recordMembers(
       ret,
@@ -241,13 +255,13 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       ),
     );
 
-    // `"@context": null` is a present key with nothing in it, and every lookup
-    // below starts with `Object.hasOwn`, which throws on null — so a document
-    // carrying one took the reader down instead of parsing. The same trap as a
-    // null child in `parseNode`. There are no mappings to read either way, and
-    // `reportEnvelope` is what says the context is missing.
-    const atContextNode = Object.hasOwn(sourceObject, JsonSchema.atContext) ? ReaderUtil.getNode(sourceObject, JsonSchema.atContext) : null;
-    if (atContextNode !== null && atContextNode !== undefined) {
+    // A stated `@context` holds the container's mappings, so it is an object. Java refuses null, a
+    // list or a scalar there, and these readers once read each as a context binding nothing. A
+    // container may still leave the key out, and `reportEnvelope` says so of the document's own.
+    const atContextNode = Object.hasOwn(sourceObject, JsonSchema.atContext)
+      ? JsonTemplateInstanceReader.contextOf(sourceObject, path)
+      : null;
+    if (atContextNode !== null) {
       const atContext = atContextNode;
       StoredForm.recordContextTerms(
         ret,
@@ -257,37 +271,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
             .map((key) => [key, atContext[key]]),
         ),
       );
-      // add iri mapping for regular fields
-      Object.keys(ret.values).forEach((key) => {
-        const iri = ReaderUtil.getString(atContext, key);
-        if (iri !== null) {
-          ret.setIri(key, iri);
-        }
-      });
-
-      // add iri for AV fields
-      Object.keys(ret.values).forEach((key: string) => {
-        const field = ret.values[key];
+      // Keep each child's property IRI in the order the `@context` states it, as the Java reader keeps
+      // it, so a written instance lists the mappings as the stored one did. A child the data fills, an
+      // attribute the instance names and a child that carries no data all keep their mapping. A
+      // mapping under one of the standard terms is a child's only where a child of that name exists.
+      const attributeNames = new Set<string>();
+      Object.values(ret.values).forEach((field) => {
         if (field instanceof InstanceDataAttributeValueField) {
-          Object.keys(field.values).forEach((avElementName: string) => {
-            const iri = ReaderUtil.getString(atContext, avElementName);
-            if (iri !== null) {
-              ret.setIri(avElementName, iri);
-            }
-          });
+          Object.keys(field.values).forEach((name) => attributeNames.add(name));
         }
       });
-
-      // Keep the mapping for children that carry no data.
-      //
-      // The two passes above walk `ret.values`, so they only see children the
-      // instance actually populated. A template may declare more children than
-      // the data fills, and their @context entries were being dropped — which
-      // made a round trip through this library non-idempotent for any such
-      // instance. Anything not already covered by the standard prefixes and
-      // typed entries is a child property IRI and belongs in the output.
       Object.keys(atContext).forEach((key: string) => {
-        if (Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key)) {
+        const standard = Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key);
+        if (standard && !Object.hasOwn(ret.values, key) && !attributeNames.has(key)) {
           return;
         }
         const iri = ReaderUtil.getString(atContext, key);
@@ -295,6 +291,13 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
           ret.setIri(key, iri);
         }
       });
+      const contextOrder = JsonSourcePolicy.statedKeyOrder(atContext);
+      if (contextOrder !== null) {
+        StoredForm.recordKeyOrder(
+          ret.iris,
+          contextOrder.filter((key) => ret.hasIri(key)),
+        );
+      }
     }
 
     // Add @id. Compatibility readers must be able to open the production form
@@ -333,6 +336,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       }
     }
     return ret;
+  }
+
+  /** The `@context` a container states, which must be an object. */
+  private static contextOf(sourceObject: JsonNode, path: JsonPath): JsonNode {
+    const stated: unknown = sourceObject[JsonSchema.atContext];
+    if (!JsonTemplateInstanceReader.isMapping(stated)) {
+      throw new Error(`The @context at ${path.add(JsonSchema.atContext).toPointer()} must be an object.`);
+    }
+    return stated;
+  }
+
+  private static isMapping(value: unknown): value is JsonNode {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
 
   /**
@@ -537,13 +553,20 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     if ('notation' in atom && !(atom instanceof InstanceDataNotationAtom)) {
       atom.notation = ReaderUtil.getString(content, JsonSchema.skosNotation);
     }
+    const types = ReaderUtil.getTypes(content, JsonSchema.atType);
+    if ('typeList' in atom && types.length > 1) atom.typeList = types;
     return atom;
+  }
+
+  /** The first type a value states, which the atom holds as its type. Every type is kept as its type list. */
+  private static firstType(content: JsonNode): string | null {
+    return ReaderUtil.getTypes(content, JsonSchema.atType)[0] ?? null;
   }
 
   private static parseDataAtomWithoutNotation(content: JsonNode): InstanceDataAtomType {
     if (Object.hasOwn(content, JsonSchema.atValue)) {
       const value = ReaderUtil.getString(content, JsonSchema.atValue);
-      const type = ReaderUtil.getSingleType(content, JsonSchema.atType);
+      const type = JsonTemplateInstanceReader.firstType(content);
       if (type === null) {
         return new InstanceDataStringAtom(value, ReaderUtil.getString(content, JsonSchema.rdfsLabel));
       } else {
@@ -558,18 +581,18 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       // preserved as it came and reported by `reportNullIri`, rather than
       // refused here. See the note on that method.
       if (label === null) {
-        return InstanceDataLinkAtom.fromParsedNode(id, ReaderUtil.getSingleType(content, JsonSchema.atType));
+        return InstanceDataLinkAtom.fromParsedNode(id, JsonTemplateInstanceReader.firstType(content));
       } else {
-        return InstanceDataControlledAtom.fromParsedNode(id, label, ReaderUtil.getSingleType(content, JsonSchema.atType));
+        return InstanceDataControlledAtom.fromParsedNode(id, label, JsonTemplateInstanceReader.firstType(content));
       }
     }
     const label = ReaderUtil.getString(content, JsonSchema.rdfsLabel);
     if (label !== null) {
-      return new InstanceDataLabelAtom(label, ReaderUtil.getSingleType(content, JsonSchema.atType));
+      return new InstanceDataLabelAtom(label, JsonTemplateInstanceReader.firstType(content));
     }
     const notation = ReaderUtil.getString(content, JsonSchema.skosNotation);
     if (notation !== null) {
-      return new InstanceDataNotationAtom(notation, ReaderUtil.getSingleType(content, JsonSchema.atType));
+      return new InstanceDataNotationAtom(notation, JsonTemplateInstanceReader.firstType(content));
     }
     return new InstanceDataEmptyAtom(content);
   }
@@ -603,15 +626,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         if (value.length > 0 && !foundNonAttributeValueName) {
           const avField = new InstanceDataAttributeValueField(key);
           newAttributeValues.push(avField);
+          const names: string[] = [];
           value.forEach((arrayElement: InstanceDataAttributeValueFieldName, _index: number) => {
             const avName: string | null = arrayElement.name;
             if (avName !== null) {
               if (Object.hasOwn(values, avName)) {
                 const avValue: InstanceDataStringAtom = values[avName] as InstanceDataStringAtom;
                 avField.addValue(avName, avValue);
+                names.push(avName);
               }
             }
           });
+          // The list states the attributes' order, which the field's map of them keeps only by record.
+          StoredForm.recordKeyOrder(avField.values, names);
         }
       }
     });

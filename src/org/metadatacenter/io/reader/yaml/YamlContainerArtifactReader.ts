@@ -41,6 +41,10 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
     _parsingResult: YamlArtifactParsingResult,
     path: JsonPath,
   ) {
+    // Children are a list. Anything else stated there was read as no children, where Java refuses it.
+    if (Object.hasOwn(elementSourceObject, YamlKeys.children) && !Array.isArray(elementSourceObject[YamlKeys.children])) {
+      throw new Error(`Expected a list of children at ${path.add(YamlKeys.children).toString()}`);
+    }
     const childrenNodeList: JsonNode[] = ReaderUtil.getNodeList(elementSourceObject, YamlKeys.children);
     childrenNodeList.forEach((childNode) => {
       const type = ReaderUtil.getString(childNode, YamlKeys.type);
@@ -56,8 +60,8 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
         const childDeploymentInfo = new ChildDeploymentInfo(name);
         childDeploymentInfo.atType = CedarArtifactType.forYamlArtifactType(yamlArtifactType);
         const configuration: JsonNode = ReaderUtil.getNode(childNode, YamlKeys.configuration);
-        childDeploymentInfo.label = ReaderUtil.getString(configuration, YamlKeys.overrideLabel);
-        childDeploymentInfo.description = ReaderUtil.getString(configuration, YamlKeys.overrideDescription);
+        childDeploymentInfo.label = ReaderUtil.getText(configuration, YamlKeys.overrideLabel);
+        childDeploymentInfo.description = ReaderUtil.getText(configuration, YamlKeys.overrideDescription);
         childDeploymentInfo.multiInstance = ReaderUtil.getBoolean(configuration, YamlKeys.multiple);
         if (childDeploymentInfo.multiInstance) {
           // Both writers state the bound, so `multiple: true` carrying none is a document written
@@ -75,6 +79,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
          * the model here is what let the YAML writer put it back while the JSON writer dropped it.
          */
 
+        YamlContainerArtifactReader.refuseEmptyUri(configuration, YamlKeys.propertyIri);
         childDeploymentInfo.iri = ReaderUtil.getIdentifier(configuration, YamlKeys.propertyIri);
 
         if (yamlArtifactType.isField()) {

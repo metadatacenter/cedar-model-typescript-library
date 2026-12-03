@@ -1,5 +1,5 @@
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
-import { TextPolicy } from '../../../policy/TextPolicy';
+import { refuseEmptyYamlUri } from './YamlEmptyUri';
 import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
 import { internalNameFor, SchemaArtifactKind, AbstractSchemaArtifact } from '../../../model/cedar/AbstractSchemaArtifact';
@@ -94,9 +94,11 @@ export abstract class YamlAbstractArtifactReader {
     container.bibo_status = BiboStatus.forYamlValue(ReaderUtil.getString(sourceObject, YamlKeys.status));
     // A compatibility reader takes the legacy empty spelling as absence, and the writer omits the
     // optional key; a strict one refuses it, as Java does.
+    if (!this.behavior.useWarningForKnownIssues()) YamlAbstractArtifactReader.refuseEmptyUri(sourceObject, YamlKeys.derivedFrom);
     container.pav_derivedFrom = CedarArtifactId.forValue(
       ReaderUtil.getArtifactIdentifier(sourceObject, YamlKeys.derivedFrom, this.behavior.useWarningForKnownIssues()),
     );
+    YamlAbstractArtifactReader.refuseEmptyUri(sourceObject, YamlKeys.previousVersion);
     container.pav_previousVersion = CedarArtifactId.forValue(ReaderUtil.getIdentifier(sourceObject, YamlKeys.previousVersion));
     container.schema_identifier = ReaderUtil.getString(sourceObject, YamlKeys.identifier);
     container.language = Language.forValue(ReaderUtil.getString(sourceObject, YamlKeys.language));
@@ -107,20 +109,28 @@ export abstract class YamlAbstractArtifactReader {
    *
    * Documents carry it where one has not been assigned — half the element occurrences in the shared
    * corpus once did — and reading it as though the key were absent hides that from whoever wrote it. A
-   * key that is not to be answered yet is written `null` or left out. Optional `derivedFrom` is a
-   * compatibility exception: its legacy empty spelling loads as absence and is omitted on write.
+   * key that is not to be answered yet is left out. Optional `derivedFrom` is a compatibility
+   * exception: its legacy empty spelling loads as absence and is omitted on write.
    *
    * A refusal names the key, or where the key sits when that is below the document's top level.
    */
-  protected static refuseEmptyIdentifier(sourceObject: JsonNode, key: string = YamlKeys.id, location: string = key): void {
+  protected static refuseEmptyIdentifier(
+    sourceObject: JsonNode,
+    key: string = YamlKeys.id,
+    location: string = key,
+    required: boolean = false,
+  ): void {
     const raw = ReaderUtil.getString(sourceObject, key);
     if (raw !== null && typeof raw !== 'string') {
       throw new Error(`Invalid URI at "${location}": expected a string.`);
     }
-    if (raw !== null && TextPolicy.isBlank(raw)) {
-      throw new Error(`An empty string is not a URI at "${location}"; write null or leave the key out where there is no value.`);
-    }
+    YamlAbstractArtifactReader.refuseEmptyUri(sourceObject, key, location, required);
     ReaderUtil.assertIri(raw, location);
+  }
+
+  /** Refuse an IRI-valued key stated as the empty or a blank string, as `refuseEmptyYamlUri` describes. */
+  protected static refuseEmptyUri(sourceObject: JsonNode, key: string, location: string = key, required: boolean = false): void {
+    refuseEmptyYamlUri(sourceObject, key, location, required);
   }
 
   /** A YAML mapping: an object that is neither a list nor a number the source policy kept exact. */
@@ -314,7 +324,7 @@ export abstract class YamlAbstractArtifactReader {
         YamlAbstractArtifactReader.assertText(annotationNode, YamlKeys.value, `${path}/${name}`);
         annotations.add(new AnnotationAtValue(name, annotationNode[YamlKeys.value] as string));
       } else if (Object.hasOwn(annotationNode, YamlKeys.id)) {
-        YamlAbstractArtifactReader.refuseEmptyIdentifier(annotationNode, YamlKeys.id, `${path}/${name}/${YamlKeys.id}`.slice(1));
+        YamlAbstractArtifactReader.refuseEmptyIdentifier(annotationNode, YamlKeys.id, `${path}/${name}/${YamlKeys.id}`.slice(1), true);
         IdentifierPolicy.assertIdentifier(annotationNode[YamlKeys.id] as string, `${path}/${name}/${YamlKeys.id}`);
         annotations.add(new AnnotationAtId(name, annotationNode[YamlKeys.id] as string));
       } else {

@@ -267,82 +267,7 @@
     "/Number 2/1/_valueConstraints/decimalPlace",
     "/Number 2/2/_valueConstraints/decimalPlace"
    ],
-   "written": {
-    "document": {
-     "@id": null,
-     "schema:name": "Corpus instance",
-     "Number 1": {
-      "@value": "123.456",
-      "@type": "xsd:decimal"
-     },
-     "Number 2": [
-      {
-       "@value": "20000",
-       "@type": "xsd:long"
-      },
-      {
-       "@value": "10000",
-       "@type": "xsd:long"
-      },
-      {
-       "@value": null,
-       "@type": "xsd:long"
-      }
-     ],
-     "@context": {
-      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-      "xsd": "http://www.w3.org/2001/XMLSchema#",
-      "pav": "http://purl.org/pav/",
-      "schema": "http://schema.org/",
-      "oslc": "http://open-services.net/ns/core#",
-      "skos": "http://www.w3.org/2004/02/skos/core#",
-      "rdfs:label": {
-       "@type": "xsd:string"
-      },
-      "schema:isBasedOn": {
-       "@type": "@id"
-      },
-      "schema:name": {
-       "@type": "xsd:string"
-      },
-      "schema:description": {
-       "@type": "xsd:string"
-      },
-      "pav:derivedFrom": {
-       "@type": "@id"
-      },
-      "pav:createdOn": {
-       "@type": "xsd:dateTime"
-      },
-      "pav:createdBy": {
-       "@type": "@id"
-      },
-      "pav:lastUpdatedOn": {
-       "@type": "xsd:dateTime"
-      },
-      "oslc:modifiedBy": {
-       "@type": "@id"
-      },
-      "skos:notation": {
-       "@type": "xsd:string"
-      },
-      "Number 1": "https://schema.metadatacenter.org/properties/22e1d5b4-8d74-4d38-9913-3f4fe710795d",
-      "Number 2": "https://schema.metadatacenter.org/properties/9a27ed0a-43a5-4de2-b198-8e5d7832b7ef"
-     },
-     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/d5ec9ed6-9f8c-42ad-8af9-121bed68662f",
-     "schema:description": "",
-     "pav:createdOn": null,
-     "pav:createdBy": null,
-     "pav:lastUpdatedOn": null,
-     "oslc:modifiedBy": null
-    },
-    "javaValid": false,
-    "javaErrors": [
-     "An integer datatype cannot have decimal places.",
-     "An integer datatype cannot have decimal places.",
-     "An integer datatype cannot have decimal places."
-    ]
-   }
+   "written": null
   },
   {
    "id": "cee-suite/006",
@@ -1749,8 +1674,8 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "/_annotations/https:~1~1example.org~1properties~1Probe/@id: null found, string expected",
     "object instance has properties which are not allowed by the schema: ['@id']",
+    "/_annotations/https:~1~1example.org~1properties~1Probe/@id: null found, string expected",
     "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid"
    ],
    "javaLocations": [
@@ -2031,8 +1956,8 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "object instance has properties which are not allowed by the schema: ['@value']",
     "object instance has properties which are not allowed by the schema: ['@id']",
+    "object instance has properties which are not allowed by the schema: ['@value']",
     "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid"
    ],
    "javaLocations": [
@@ -3433,8 +3358,8 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']",
-    "object has missing required properties (['@value'])"
+    "object has missing required properties (['@value'])",
+    "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']"
    ],
    "javaLocations": [
     "/_annotations/@value",
@@ -3557,8 +3482,8 @@
     },
     "javaValid": false,
     "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']",
-     "object has missing required properties (['@value'])"
+     "object has missing required properties (['@value'])",
+     "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']"
     ]
    }
   },
@@ -4064,8 +3989,8 @@
    "javaValid": false,
    "javaErrors": [
     "/@type: must have at least 1 items but found 0",
-    "/@type: must be valid to one and only one schema, but 0 are valid",
-    "/@type: array found, string expected"
+    "/@type: array found, string expected",
+    "/@type: must be valid to one and only one schema, but 0 are valid"
    ],
    "javaLocations": [
     "/@type"
@@ -4276,9 +4201,9 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "/@type: array found, string expected",
     "/@type: must have only unique items in the array",
-    "/@type: must be valid to one and only one schema, but 0 are valid",
-    "/@type: array found, string expected"
+    "/@type: must be valid to one and only one schema, but 0 are valid"
    ],
    "javaLocations": [
     "/@type"
@@ -4399,9 +4324,9 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "/@type: array found, string expected",
      "/@type: must have only unique items in the array",
-     "/@type: must be valid to one and only one schema, but 0 are valid",
-     "/@type: array found, string expected"
+     "/@type: must be valid to one and only one schema, but 0 are valid"
     ]
    }
   },
@@ -4590,9 +4515,9 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "/@type: integer found, string expected",
     "/@type: integer found, array expected",
-    "/@type: must be valid to one and only one schema, but 0 are valid"
+    "/@type: must be valid to one and only one schema, but 0 are valid",
+    "/@type: integer found, string expected"
    ],
    "javaLocations": [
     "/@type"
@@ -8080,8 +8005,8 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Checkbox Element": "https://schema.metadatacenter.org/properties/8de74d7f-aa17-466f-a2b4-b19db6eb6a46",
-      "Checkbox Standalone": "https://schema.metadatacenter.org/properties/70975964-ec7f-4d90-9a22-8afb74ab9963"
+      "Checkbox Standalone": "https://schema.metadatacenter.org/properties/70975964-ec7f-4d90-9a22-8afb74ab9963",
+      "Checkbox Element": "https://schema.metadatacenter.org/properties/8de74d7f-aa17-466f-a2b4-b19db6eb6a46"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/64de739b-6430-4a6b-8bfa-3a881be62031",
      "schema:description": "",
@@ -8480,6 +8405,15 @@
       "Attribute Value Field Root 2",
       "Attribute Value Field Root 3"
      ],
+     "Attribute Value Field Root 1": {
+      "@value": "value 1"
+     },
+     "Attribute Value Field Root 2": {
+      "@value": "value 2"
+     },
+     "Attribute Value Field Root 3": {
+      "@value": null
+     },
      "Attribute Value Element Multiple": [
       {
        "@id": null,
@@ -8523,15 +8457,6 @@
        "Attribute Value Field Single 2": "https://schema.metadatacenter.org/properties/bb26c067-dbda-43f1-ab40-ee1fe3b2ed13"
       }
      },
-     "Attribute Value Field Root 1": {
-      "@value": "value 1"
-     },
-     "Attribute Value Field Root 2": {
-      "@value": "value 2"
-     },
-     "Attribute Value Field Root 3": {
-      "@value": null
-     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -8569,11 +8494,11 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Attribute Value Element Multiple": "https://schema.metadatacenter.org/properties/990f2014-8fc4-4fad-b93c-06b9f803ad86",
       "Attribute Value Element Single": "https://schema.metadatacenter.org/properties/4d88ab5d-6a6a-4f23-b23b-6423ca45c926",
-      "Attribute Value Field Root 1": "https://schema.metadatacenter.org/properties/fd35c168-c46b-4d93-be4b-21803a61922d",
+      "Attribute Value Element Multiple": "https://schema.metadatacenter.org/properties/990f2014-8fc4-4fad-b93c-06b9f803ad86",
+      "Attribute Value Field Root 3": "https://schema.metadatacenter.org/properties/a1b2e9a6-04c7-4894-b4ea-4fb6591895db",
       "Attribute Value Field Root 2": "https://schema.metadatacenter.org/properties/9f9cc15a-98d5-4fca-a4cd-2190d9373644",
-      "Attribute Value Field Root 3": "https://schema.metadatacenter.org/properties/a1b2e9a6-04c7-4894-b4ea-4fb6591895db"
+      "Attribute Value Field Root 1": "https://schema.metadatacenter.org/properties/fd35c168-c46b-4d93-be4b-21803a61922d"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/521c0f77-ab6e-4c26-85ad-c289c02c09a9",
      "schema:description": "",
@@ -8803,10 +8728,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Rich Text Element": "https://schema.metadatacenter.org/properties/e9258304-14fe-4274-9bf5-6d887ae273c8",
-      "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e",
       "Text Box Standalone Top": "https://schema.metadatacenter.org/properties/5d1cd98b-eeda-4a78-80b0-9fb26e7c1d4c",
-      "Text Box Standalone Bottom": "https://schema.metadatacenter.org/properties/8977adf3-8c9b-493c-9bb2-3d8b9e488f65"
+      "Text Box Standalone Bottom": "https://schema.metadatacenter.org/properties/8977adf3-8c9b-493c-9bb2-3d8b9e488f65",
+      "Rich Text Element": "https://schema.metadatacenter.org/properties/e9258304-14fe-4274-9bf5-6d887ae273c8",
+      "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/db2cc723-ba5c-4f35-9f00-de7c830a26d9",
      "schema:description": "",
@@ -8888,6 +8813,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Rich Text Standalone": {},
      "Rich Text Element": [
       {
        "@id": null,
@@ -8923,7 +8849,6 @@
      "Text Box Standalone Top": {
       "@value": "Box on top"
      },
-     "Rich Text Standalone": {},
      "Text Box Standalone Bottom": {
       "@value": "Last text box"
      },
@@ -8964,10 +8889,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Rich Text Element": "https://schema.metadatacenter.org/properties/e9258304-14fe-4274-9bf5-6d887ae273c8",
-      "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e",
       "Text Box Standalone Top": "https://schema.metadatacenter.org/properties/5d1cd98b-eeda-4a78-80b0-9fb26e7c1d4c",
-      "Text Box Standalone Bottom": "https://schema.metadatacenter.org/properties/8977adf3-8c9b-493c-9bb2-3d8b9e488f65"
+      "Text Box Standalone Bottom": "https://schema.metadatacenter.org/properties/8977adf3-8c9b-493c-9bb2-3d8b9e488f65",
+      "Rich Text Element": "https://schema.metadatacenter.org/properties/e9258304-14fe-4274-9bf5-6d887ae273c8",
+      "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/db2cc723-ba5c-4f35-9f00-de7c830a26d9",
      "schema:description": "",
@@ -9055,6 +8980,9 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Rich Text Standalone": {
+      "@value": null
+     },
      "Rich Text Element": [
       {
        "@id": null,
@@ -9089,9 +9017,6 @@
      ],
      "Text Box Standalone Top": {
       "@value": "Box on top"
-     },
-     "Rich Text Standalone": {
-      "@value": null
      },
      "Text Box Standalone Bottom": {
       "@value": "Last text box"
@@ -9133,10 +9058,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Rich Text Element": "https://schema.metadatacenter.org/properties/e9258304-14fe-4274-9bf5-6d887ae273c8",
-      "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e",
       "Text Box Standalone Top": "https://schema.metadatacenter.org/properties/5d1cd98b-eeda-4a78-80b0-9fb26e7c1d4c",
-      "Text Box Standalone Bottom": "https://schema.metadatacenter.org/properties/8977adf3-8c9b-493c-9bb2-3d8b9e488f65"
+      "Text Box Standalone Bottom": "https://schema.metadatacenter.org/properties/8977adf3-8c9b-493c-9bb2-3d8b9e488f65",
+      "Rich Text Element": "https://schema.metadatacenter.org/properties/e9258304-14fe-4274-9bf5-6d887ae273c8",
+      "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/db2cc723-ba5c-4f35-9f00-de7c830a26d9",
      "schema:description": "",
@@ -9211,7 +9136,7 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Phone Field": "https://schema.metadatacenter.org/properties/6983fe2c-d004-4144-86ea-7132026364bc"
+      "Phone Field": "https://schema.metadatacenter.org/properties/358717f4-91aa-4aeb-829f-830ba88113bb"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/ec3f500f-ddca-4ec1-9196-29932f9304fd",
      "pav:createdOn": "2020-07-20T14:09:01-07:00",
@@ -9221,6 +9146,7 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "/@context/Phone Field: does not have a value in the enumeration ['https://schema.metadatacenter.org/properties/6983fe2c-d004-4144-86ea-7132026364bc']",
      "object has missing required properties (['Phone field'])"
     ]
    }
@@ -9339,10 +9265,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
       "Datetime Field 2 (time)": "https://schema.metadatacenter.org/properties/2047eba8-6958-47de-b168-dfb8f6faf861",
-      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba",
-      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0"
+      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
+      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0",
+      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
      "schema:description": "",
@@ -9479,10 +9405,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
       "Datetime Field 2 (time)": "https://schema.metadatacenter.org/properties/2047eba8-6958-47de-b168-dfb8f6faf861",
-      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba",
-      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0"
+      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
+      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0",
+      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
      "schema:description": "",
@@ -9623,10 +9549,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
       "Datetime Field 2 (time)": "https://schema.metadatacenter.org/properties/2047eba8-6958-47de-b168-dfb8f6faf861",
-      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba",
-      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0"
+      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
+      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0",
+      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
      "schema:description": "",
@@ -9779,10 +9705,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
       "Datetime Field 2 (time)": "https://schema.metadatacenter.org/properties/2047eba8-6958-47de-b168-dfb8f6faf861",
-      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba",
-      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0"
+      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
+      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0",
+      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
      "schema:description": "",
@@ -9935,10 +9861,10 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
       "Datetime Field 2 (time)": "https://schema.metadatacenter.org/properties/2047eba8-6958-47de-b168-dfb8f6faf861",
-      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba",
-      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0"
+      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
+      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0",
+      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
      "schema:description": "",
@@ -10299,8 +10225,8 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Paragraph Element": "https://schema.metadatacenter.org/properties/f441b4d8-4761-4a38-a762-86a811fd6b8a",
-      "Paragraph Standalone": "https://schema.metadatacenter.org/properties/fbb24fcd-ed7d-4d13-8eac-f69efde87922"
+      "Paragraph Standalone": "https://schema.metadatacenter.org/properties/fbb24fcd-ed7d-4d13-8eac-f69efde87922",
+      "Paragraph Element": "https://schema.metadatacenter.org/properties/f441b4d8-4761-4a38-a762-86a811fd6b8a"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/8ef9346f-08d1-4dd7-89ff-0a3cd6457b57",
      "schema:description": "",
@@ -10471,8 +10397,8 @@
        "@type": "xsd:string"
       },
       "Sample Standalone Text": "https://schema.metadatacenter.org/properties/0475b8c4-c4e4-432c-9f49-60e13fe29d70",
-      "Sample Element": "https://schema.metadatacenter.org/properties/a9fb27b0-c198-41ed-800e-d98a99546f89",
       "Sample Email": "https://schema.metadatacenter.org/properties/2343581b-6074-451f-8fd8-0e06a31f95ba",
+      "Sample Element": "https://schema.metadatacenter.org/properties/a9fb27b0-c198-41ed-800e-d98a99546f89",
       "Link Field": "https://schema.metadatacenter.org/properties/4607d58f-f7dc-4c79-afa0-249deb1ea651"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/fcf8728b-57d6-49ef-9366-84f56c7a7ece",
@@ -11137,7 +11063,9 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
-     "Untitled": {},
+     "Untitled": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -11255,7 +11183,9 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
-     "Untitled": {},
+     "Untitled": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -12014,12 +11944,12 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Probe": {
+      "@value": "Probe"
+     },
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
-     },
-     "Probe": {
-      "@value": "Probe"
      },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -12164,12 +12094,12 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Probe": {
+      "@value": "Probe"
+     },
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
-     },
-     "Probe": {
-      "@value": "Probe"
      },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -12318,12 +12248,12 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Probe": {
+      "@id": "https://example.org/classes/Probe"
+     },
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
-     },
-     "Probe": {
-      "@id": "https://example.org/classes/Probe"
      },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -12487,7 +12417,7 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
+      "Untitled": "https://example.org/properties/Probe"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
      "schema:description": "",
@@ -12496,8 +12426,10 @@
      "pav:lastUpdatedOn": null,
      "oslc:modifiedBy": null
     },
-    "javaValid": true,
-    "javaErrors": []
+    "javaValid": false,
+    "javaErrors": [
+     "/@context/Untitled: does not have a value in the enumeration ['https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860']"
+    ]
    }
   },
   {
@@ -14090,7 +14022,9 @@
      "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
      "schema:name": "27 - link metadata",
      "schema:description": "",
-     "Link here": {},
+     "Link here": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -14166,7 +14100,9 @@
      "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
      "schema:name": "27 - link metadata",
      "schema:description": "",
-     "Link here": {},
+     "Link here": {
+      "@type": "https://example.org/classes/Probe"
+     },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -15935,11 +15871,11 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
+      "Collection DateTime": "https://schema.metadatacenter.org/properties/47ad2ae5-8f3a-4709-aae4-7adf608406e9",
       "Spatial Box and keyword": "https://schema.metadatacenter.org/properties/989fa9e7-7387-4760-b867-ae40dee43159",
       "Species Targeted": "https://schema.metadatacenter.org/properties/b73dfade-5608-41a6-85f2-9221638401b0",
       "Software": "https://schema.metadatacenter.org/properties/b2d231cb-e585-49e4-b5ff-3000a9a17fde",
-      "eDNA Sampling": "https://schema.metadatacenter.org/properties/25c19fa9-5a05-4472-85c2-ce3b26662daf",
-      "Collection DateTime": "https://schema.metadatacenter.org/properties/47ad2ae5-8f3a-4709-aae4-7adf608406e9"
+      "eDNA Sampling": "https://schema.metadatacenter.org/properties/25c19fa9-5a05-4472-85c2-ce3b26662daf"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/30f40c2b-0fe2-4ad5-a130-d7329d0e6b50",
      "schema:description": "",
@@ -16028,7 +15964,7 @@
    "javaValid": false,
    "javaErrors": [
     "object instance has properties which are not allowed by the schema: ['@value']",
-    "/Element 1/Element 2/0/Element 3/1/Sample Attribute Value/0: object found, string expected",
+    "object instance has properties which are not allowed by the schema: ['@value']",
     "/Element 1/Element 2/0/Element 3/2/Sample Attribute Value/0: object found, string expected"
    ],
    "javaLocations": [
@@ -16178,9 +16114,9 @@
          }
         ],
         "@context": {
-         "Element 3": "https://schema.metadatacenter.org/properties/d273e47a-cfcd-4784-bee7-754e3a11ad47",
          "Paragraph Field in Element 2": "https://schema.metadatacenter.org/properties/df834378-d6fe-4c48-965e-49a20645cbb9",
-         "Text Field in Element 2": "https://schema.metadatacenter.org/properties/6585f8b2-177f-4a38-87cf-d4007b2393f0"
+         "Text Field in Element 2": "https://schema.metadatacenter.org/properties/6585f8b2-177f-4a38-87cf-d4007b2393f0",
+         "Element 3": "https://schema.metadatacenter.org/properties/d273e47a-cfcd-4784-bee7-754e3a11ad47"
         }
        }
       ],
@@ -16199,8 +16135,8 @@
        }
       ],
       "@context": {
-       "Element 2": "https://schema.metadatacenter.org/properties/90ed824b-8a53-4422-ab5c-8373d04849af",
-       "Multiple Text in Element 1": "https://schema.metadatacenter.org/properties/d68978ff-e81f-4cc3-8c10-a4538ed99afa"
+       "Multiple Text in Element 1": "https://schema.metadatacenter.org/properties/d68978ff-e81f-4cc3-8c10-a4538ed99afa",
+       "Element 2": "https://schema.metadatacenter.org/properties/90ed824b-8a53-4422-ab5c-8373d04849af"
       }
      },
      "Numeric Field in Template": {
@@ -16244,8 +16180,8 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Element 1": "https://schema.metadatacenter.org/properties/fd55ba0e-4cb1-4c74-8ea5-1d64acac98d1",
-      "Numeric Field in Template": "https://schema.metadatacenter.org/properties/f87b62e3-0807-4195-8727-206fa510e7be"
+      "Numeric Field in Template": "https://schema.metadatacenter.org/properties/f87b62e3-0807-4195-8727-206fa510e7be",
+      "Element 1": "https://schema.metadatacenter.org/properties/fd55ba0e-4cb1-4c74-8ea5-1d64acac98d1"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/ccd36336-0a7e-4de7-a1ac-9b7904140494",
      "schema:description": "",
@@ -16257,7 +16193,7 @@
     "javaValid": false,
     "javaErrors": [
      "object instance has properties which are not allowed by the schema: ['@value']",
-     "/Element 1/Element 2/0/Element 3/1/Sample Attribute Value/0: object found, string expected",
+     "object instance has properties which are not allowed by the schema: ['@value']",
      "/Element 1/Element 2/0/Element 3/2/Sample Attribute Value/0: object found, string expected"
     ]
    }
@@ -17659,9 +17595,9 @@
        "nameIdentifier": [],
        "@context": {
         "creatorName": "https://schema.metadatacenter.org/properties/8acde937-9aac-4830-901d-18827533d9ee",
-        "nameType": "https://schema.metadatacenter.org/properties/c5257a64-69a4-4262-93ff-b7624fd00900",
         "givenName": "https://schema.metadatacenter.org/properties/6f29b11a-2c3e-4ebd-92f5-8b6ca863c484",
         "familyName": "https://schema.metadatacenter.org/properties/8a8c322b-7f15-4a7a-b687-ad969e71defe",
+        "nameType": "https://schema.metadatacenter.org/properties/c5257a64-69a4-4262-93ff-b7624fd00900",
         "affiliation": "https://schema.metadatacenter.org/properties/2a2341d0-4936-4dce-bdf4-deb6a6544fa2",
         "nameIdentifier": "https://schema.metadatacenter.org/properties/54d8ce77-6c50-4e77-b2b7-8bd33c846d1d"
        }
@@ -17682,9 +17618,9 @@
        "nameIdentifier": [],
        "@context": {
         "creatorName": "https://schema.metadatacenter.org/properties/8acde937-9aac-4830-901d-18827533d9ee",
-        "nameType": "https://schema.metadatacenter.org/properties/c5257a64-69a4-4262-93ff-b7624fd00900",
         "givenName": "https://schema.metadatacenter.org/properties/6f29b11a-2c3e-4ebd-92f5-8b6ca863c484",
         "familyName": "https://schema.metadatacenter.org/properties/8a8c322b-7f15-4a7a-b687-ad969e71defe",
+        "nameType": "https://schema.metadatacenter.org/properties/c5257a64-69a4-4262-93ff-b7624fd00900",
         "affiliation": "https://schema.metadatacenter.org/properties/2a2341d0-4936-4dce-bdf4-deb6a6544fa2",
         "nameIdentifier": "https://schema.metadatacenter.org/properties/54d8ce77-6c50-4e77-b2b7-8bd33c846d1d"
        }
@@ -17698,8 +17634,8 @@
        },
        "titleType": {},
        "@context": {
-        "title": "https://schema.metadatacenter.org/properties/c9a3f95f-d076-4a78-9b30-93ba8caf8d05",
-        "titleType": "https://schema.metadatacenter.org/properties/9b5eb75f-3355-4ddb-903d-c716f4816b12"
+        "titleType": "https://schema.metadatacenter.org/properties/9b5eb75f-3355-4ddb-903d-c716f4816b12",
+        "title": "https://schema.metadatacenter.org/properties/c9a3f95f-d076-4a78-9b30-93ba8caf8d05"
        }
       },
       {
@@ -17709,8 +17645,8 @@
        },
        "titleType": {},
        "@context": {
-        "title": "https://schema.metadatacenter.org/properties/c9a3f95f-d076-4a78-9b30-93ba8caf8d05",
-        "titleType": "https://schema.metadatacenter.org/properties/9b5eb75f-3355-4ddb-903d-c716f4816b12"
+        "titleType": "https://schema.metadatacenter.org/properties/9b5eb75f-3355-4ddb-903d-c716f4816b12",
+        "title": "https://schema.metadatacenter.org/properties/c9a3f95f-d076-4a78-9b30-93ba8caf8d05"
        }
       }
      ],
@@ -17780,16 +17716,13 @@
        "@type": "xsd:string"
       },
       "prefix": "https://schema.metadatacenter.org/properties/c5c19810-b058-48cf-b0ae-de2e9f82a95e",
-      "url": "https://schema.metadatacenter.org/properties/b9751716-653d-4e28-a0dc-ae0db993db01",
-      "creator": "https://schema.metadatacenter.org/properties/cc36ca34-bc4d-4afc-9eb8-06512f052086",
-      "title": "https://schema.metadatacenter.org/properties/4fffaeb2-416c-45b9-87d2-b6c1455ec896",
       "publicationYear": "https://schema.metadatacenter.org/properties/7fe11cba-9053-42b6-aa8e-3ed25e951600",
       "publisher": "https://schema.metadatacenter.org/properties/0bc8215e-6b07-42c0-9613-9209f5393b08",
-      "resourceType": "https://schema.metadatacenter.org/properties/db8a76bc-f148-4cbf-b577-cd2dd4f3bbfe",
+      "title": "https://schema.metadatacenter.org/properties/4fffaeb2-416c-45b9-87d2-b6c1455ec896",
       "subject": "https://schema.metadatacenter.org/properties/bb0781d6-ef8c-4760-a5e9-00eaf9d16c63",
+      "creator": "https://schema.metadatacenter.org/properties/cc36ca34-bc4d-4afc-9eb8-06512f052086",
       "contributor": "https://schema.metadatacenter.org/properties/dc039c7c-04d1-4fa1-bf93-9edc5a817d6e",
       "date": "https://schema.metadatacenter.org/properties/ead63a8f-4995-4f78-84b7-696c03489966",
-      "language": "https://schema.metadatacenter.org/properties/7dd35493-fdfb-4c50-8d06-7844d4df3039",
       "alternateIdentifier": "https://schema.metadatacenter.org/properties/d18a391b-c0af-47da-b188-afe5c97e50ab",
       "relatedIdentifier": "https://schema.metadatacenter.org/properties/eab1d09a-4235-4863-bbd5-4f43d273da85",
       "size": "https://schema.metadatacenter.org/properties/9d4bb27e-e036-4e90-8c00-3629943f1d7b",
@@ -17799,6 +17732,9 @@
       "description": "https://schema.metadatacenter.org/properties/4eec3604-47d3-4d19-b976-459945630c4a",
       "geoLocation": "https://schema.metadatacenter.org/properties/0477e239-366c-4ba2-8f55-fe4611fbf58b",
       "fundingReference": "https://schema.metadatacenter.org/properties/18bca250-d1fb-48e2-ab7b-915e43d80bcb",
+      "language": "https://schema.metadatacenter.org/properties/7dd35493-fdfb-4c50-8d06-7844d4df3039",
+      "url": "https://schema.metadatacenter.org/properties/b9751716-653d-4e28-a0dc-ae0db993db01",
+      "resourceType": "https://schema.metadatacenter.org/properties/db8a76bc-f148-4cbf-b577-cd2dd4f3bbfe",
       "relatedItem": "https://schema.metadatacenter.org/properties/9454a8c9-9e97-4707-a816-76bafa70bacc"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.orgx/templates/9378d41b-c557-4932-8c62-9976db822cbf",
@@ -19069,7 +19005,7 @@
    "javaValid": false,
    "javaErrors": [
     "object has missing required properties (['Element1'])",
-    "object instance has properties which are not allowed by the schema: ['Element as Multi']",
+    "object has missing required properties (['Element'])",
     "object instance has properties which are not allowed by the schema: ['Element as Single']"
    ],
    "javaLocations": [
@@ -19083,31 +19019,6 @@
      "@id": "https://repo.metadatacenter.org/template-instances/593c3c2d-14b9-4e8e-9ce8-a7dbbb8e1c01",
      "schema:name": "Complex template metadata",
      "schema:description": "",
-     "Text Field Simple": {
-      "@value": "Text Value"
-     },
-     "Numeric Field Simple": {
-      "@value": "1234",
-      "@type": "xsd:decimal"
-     },
-     "Phone Field Multiple": [
-      {
-       "@value": "650-686-8815"
-      },
-      {
-       "@value": "650-686-8816"
-      }
-     ],
-     "Element": {
-      "@id": null,
-      "Text Field inside Element": {
-       "@value": null
-      },
-      "@context": {
-       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
-      }
-     },
-     "Element1": [],
      "Element as Single": {
       "@id": "https://repo.metadatacenter.org/template-element-instances/0e408f4e-fc4a-4418-a9a8-c041901031a4",
       "Text Field inside Element": {
@@ -19137,6 +19048,31 @@
        }
       }
      ],
+     "Text Field Simple": {
+      "@value": "Text Value"
+     },
+     "Numeric Field Simple": {
+      "@value": "1234",
+      "@type": "xsd:decimal"
+     },
+     "Phone Field Multiple": [
+      {
+       "@value": "650-686-8815"
+      },
+      {
+       "@value": "650-686-8816"
+      }
+     ],
+     "Element": {
+      "@id": null,
+      "Text Field inside Element": {
+       "@value": null
+      },
+      "@context": {
+       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
+      }
+     },
+     "Element1": [],
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -19188,8 +19124,8 @@
     },
     "javaValid": false,
     "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['Element as Multi']",
-     "object instance has properties which are not allowed by the schema: ['Element as Single']"
+     "object instance has properties which are not allowed by the schema: ['Element as Single']",
+     "object instance has properties which are not allowed by the schema: ['Element as Multi']"
     ]
    }
   },
@@ -19202,7 +19138,7 @@
    "javaValid": false,
    "javaErrors": [
     "object has missing required properties (['Element1'])",
-    "object instance has properties which are not allowed by the schema: ['Element as Multi']",
+    "object has missing required properties (['Element'])",
     "object instance has properties which are not allowed by the schema: ['Element as Single']"
    ],
    "javaLocations": [
@@ -19220,31 +19156,6 @@
      ],
      "schema:name": "Complex template metadata",
      "schema:description": "",
-     "Text Field Simple": {
-      "@value": "Text Value"
-     },
-     "Numeric Field Simple": {
-      "@value": "1234",
-      "@type": "xsd:decimal"
-     },
-     "Phone Field Multiple": [
-      {
-       "@value": "650-686-8815"
-      },
-      {
-       "@value": "650-686-8816"
-      }
-     ],
-     "Element": {
-      "@id": null,
-      "Text Field inside Element": {
-       "@value": null
-      },
-      "@context": {
-       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
-      }
-     },
-     "Element1": [],
      "Element as Single": {
       "@id": "https://repo.metadatacenter.org/template-element-instances/0e408f4e-fc4a-4418-a9a8-c041901031a4",
       "@type": "https://schema.org/Thing",
@@ -19275,6 +19186,31 @@
        }
       }
      ],
+     "Text Field Simple": {
+      "@value": "Text Value"
+     },
+     "Numeric Field Simple": {
+      "@value": "1234",
+      "@type": "xsd:decimal"
+     },
+     "Phone Field Multiple": [
+      {
+       "@value": "650-686-8815"
+      },
+      {
+       "@value": "650-686-8816"
+      }
+     ],
+     "Element": {
+      "@id": null,
+      "Text Field inside Element": {
+       "@value": null
+      },
+      "@context": {
+       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
+      }
+     },
+     "Element1": [],
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -19326,8 +19262,8 @@
     },
     "javaValid": false,
     "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['Element as Multi']",
-     "object instance has properties which are not allowed by the schema: ['Element as Single']"
+     "object instance has properties which are not allowed by the schema: ['Element as Single']",
+     "object instance has properties which are not allowed by the schema: ['Element as Multi']"
     ]
    }
   },

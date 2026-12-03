@@ -20,6 +20,13 @@ export interface ValidationField {
 /** Local facts shared by model callers and editors. Remote checks are explicit, separate facts. */
 export class FieldValuePolicy {
   static readonly authorityTypes = new Set(['ext-orcid', 'ext-ror', 'ext-pfas', 'ext-pubmed', 'ext-rrid', 'ext-nih-grant-id', 'ext-doi']);
+  /**
+   * Whether an input type names an external authority. Java reads every input type starting "ext-" as one,
+   * listed or not. The meta-schemas list the seven in `authorityTypes` and refuse any other.
+   */
+  static isAuthorityType(inputType: string | undefined): boolean {
+    return inputType !== undefined && inputType.startsWith('ext-');
+  }
   /** Fields that present content rather than take an answer. */
   static readonly staticTypes = new Set(['page-break', 'section-break', 'richtext', 'image', 'youtube']);
   private static readonly integerRanges: Record<string, readonly [string, string]> = {
@@ -28,16 +35,22 @@ export class FieldValuePolicy {
     'xsd:int': ['-2147483648', '2147483647'],
     'xsd:long': ['-9223372036854775808', '9223372036854775807'],
   };
+  /**
+   * A controlled-term field is an IRI field its value constraints restrict to terms. No input type names
+   * one: the meta-schemas admit no such type.
+   */
   static isControlled(field: ValidationField): boolean {
     const c = field._valueConstraints ?? {};
-    return (
-      ['controlled', 'controlled-term'].includes(field._ui?.inputType ?? '') ||
-      (Object.hasOwn(field.properties ?? {}, '@id') && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k)))
-    );
+    return this.isIri(field) && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k));
   }
+  /**
+   * An IRI field declares `@id`, or takes the link input type or one starting "ext-", as Java's validator
+   * reads it. The meta-schemas refuse a link or authority field that declares no `@id`, but a field held
+   * here answers as Java does whatever its shape.
+   */
   static isIri(field: ValidationField): boolean {
-    const type = field._ui?.inputType ?? '';
-    return type === 'link' || this.authorityTypes.has(type) || this.isControlled(field) || Object.hasOwn(field.properties ?? {}, '@id');
+    const type = field._ui?.inputType;
+    return type === 'link' || this.isAuthorityType(type) || Object.hasOwn(field.properties ?? {}, '@id');
   }
 
   /**
@@ -47,13 +60,20 @@ export class FieldValuePolicy {
    */
   static integerWithDecimalPlaces(numberType: unknown, decimalPlace: unknown): boolean {
     return (
-      typeof numberType === 'string' &&
-      Object.hasOwn(this.integerRanges, numberType) &&
+      this.integerRange(numberType) !== null &&
       typeof decimalPlace === 'number' &&
       Number.isInteger(decimalPlace) &&
       decimalPlace > 0 &&
       decimalPlace <= 2147483647
     );
+  }
+
+  /**
+   * The range of an integer datatype, and null for any other value. Only a string names a datatype: Java
+   * reads a datatype that is not a string as the empty text, which names none.
+   */
+  private static integerRange(numberType: unknown): readonly [string, string] | null {
+    return typeof numberType === 'string' && Object.hasOwn(this.integerRanges, numberType) ? this.integerRanges[numberType] : null;
   }
 
   static validateConfiguration(field: ValidationField, path = ''): ValidationFinding[] {
@@ -81,7 +101,7 @@ export class FieldValuePolicy {
       bad('maxValue', 'Minimum value exceeds maximum value.');
     if (field._ui?.inputType === 'numeric') {
       const type = c.numberType;
-      const integral = Object.hasOwn(this.integerRanges, type);
+      const integral = this.integerRange(type) !== null;
       if (!integral && !['xsd:float', 'xsd:double', 'xsd:decimal'].includes(type))
         bad('numberType', 'A numeric field requires a recognized datatype.');
       const validPrecision = Number.isInteger(c.decimalPlace) && c.decimalPlace >= 0 && c.decimalPlace <= 2147483647;
@@ -260,6 +280,12 @@ export class FieldValuePolicy {
     if (failure) throw new Error(`${failure.message} (${failure.path})`);
   }
 
+  /**
+   * A check that could not finish, from a work, length or capacity limit or an unavailable worker, is
+   * reported as Java reports one at its work limit: `regexEvaluation`, unavailable. Java may reach an
+   * answer the browser cannot, so the finding claims no verdict on the value. It never blocks a save,
+   * and the artifact is not valid while an applicable check is incomplete.
+   */
   private static regex(pattern: string, value: string | null, path: string): ValidationFinding[] {
     const result = RegexChecks.inspect(pattern, value);
     if (result === 'valid' || result === 'match' || (result === 'invalid' && value !== null)) return [];
@@ -284,7 +310,7 @@ export class FieldValuePolicy {
     const out: ValidationFinding[] = [];
     const add = (code: string, message: string) => out.push(ValidationPolicy.finding(code, path, message));
     const type = c.numberType ?? 'xsd:decimal';
-    const bounds = this.integerRanges[type];
+    const bounds = this.integerRange(type);
     const text = String(value);
     if (
       context === 'instance' &&

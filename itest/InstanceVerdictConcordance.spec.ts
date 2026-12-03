@@ -2,10 +2,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { JsonNode, ValidationPolicy } from '../src';
-import { corpusDocument, editorCanSave, editorInstance, editorReport, editorWrite, Operation, patched } from './EditorSave';
+import { corpusDocument, editorCanSave, editorInstance, editorReport, editorTemplate, editorWrite, Operation, patched } from './EditorSave';
 
 // The Java validator's verdict on every corpus instance, recorded by cedar-development's
-// ops/cedar_corpus_instance_verdicts.py from cedar-model-validation-library. The server applies that
+// ops/artifacts/cedar_corpus_instance_verdicts.py from cedar-model-validation-library. The server applies that
 // verdict to a write and the embeddable editor's Save follows this library's, so the two must agree
 // on every case: an instance the server would store can be saved, and one it would refuse cannot.
 // Each case also carries the document the editor's save writes and the Java verdict on that document.
@@ -127,7 +127,8 @@ test.each(saved)(
 
 // Where both refuse an instance, they must refuse it for the same thing: some blocking finding of this
 // library's must lie at, above or below a place Java's validator reports, or two different defects
-// could pass for agreement. An instance the editor cannot open is refused by its reader, not here.
+// could pass for agreement. An instance the editor cannot open, or one under a template it cannot open,
+// is refused by a reader, not here.
 const overlaps = (path: string, location: string): boolean =>
   path === location || (path !== '' && location !== '' && (path.startsWith(location + '/') || location.startsWith(path + '/')));
 test.each(corpus.cases.filter((c) => !c.javaValid && !(c.id in OPEN_DEFECTS)))(
@@ -139,7 +140,7 @@ test.each(corpus.cases.filter((c) => !c.javaValid && !(c.id in OPEN_DEFECTS)))(
         ? patched(source(instance), patch?.instance)
         : patched(patched(patched(source(instance), patch?.instance), completion), patch.stored);
     const report = editorReport(document, stored, patch?.stored === undefined ? {} : { verbatim: true });
-    if (report === null) return expect(editorInstance(document)).toBeNull();
+    if (report === null) return expect(editorInstance(document) === null || editorTemplate(stored) === null).toBe(true);
     const blocking = report.findings.filter((finding) => ValidationPolicy.blocksSave(finding, 'instance')).map((finding) => finding.path);
     expect(blocking.filter((path) => javaLocations.some((location) => overlaps(path, location)))).not.toEqual([]);
   },

@@ -47,35 +47,118 @@ export function carryYamlSpellings(from: object, to: object): void {
   if (recorded !== undefined) spellings.set(to, recorded);
 }
 
-/** YAML 1.2 core values with exact numbers, literal mapping keys and bounded, acyclic alias expansion. */
+/** The code points SnakeYAML reads of one document before it refuses it, its default `codePointLimit`. */
+const CODE_POINT_LIMIT = 3 * 1024 * 1024;
+/** The depth of node SnakeYAML composes before it refuses a document, its default `nestingDepthLimit`. */
+const NESTING_LIMIT = 50;
+/** The aliases to a mapping or a list SnakeYAML takes in one document, its default `maxAliasesForCollections`. */
+const COLLECTION_ALIAS_LIMIT = 50;
+/** The longest plain scalar SnakeYAML resolves to a number, boolean or null. A longer one is text. */
+const PLAIN_RESOLUTION_LIMIT = 1024;
+/** The nodes Java's `ArtifactSourceParser` reads, an alias's target counted at each use. */
+const EXPANSION_LIMIT = 1_000_000;
+
+/** The directive, comment and blank lines before a document start marker, and the marker itself. */
+const DOCUMENT_START = /^((?:(?:%[^\r\n]*|[ \t]*(?:#[^\r\n]*)?)(?:\r\n|\r|\n))*)---(?=[ \t\r\n]|$)/;
+
+/**
+ * The code points of `source` that SnakeYAML counts against its limit. It does not count a final line
+ * break, and it starts counting again at a document start marker: after the marker, or at the marker
+ * where directives precede it. Measured against SnakeYAML 2.7, as Java's reader uses it.
+ */
+function countedCodePoints(source: string): number {
+  let end = source.length;
+  if (source.endsWith('\r\n')) end -= 2;
+  else if (source.endsWith('\n') || source.endsWith('\r')) end -= 1;
+  let start = 0;
+  const marker = DOCUMENT_START.exec(source);
+  if (marker !== null) start = /(?:^|[\r\n])%/.test(marker[1]) ? marker[1].length : marker[0].length;
+  let count = 0;
+  for (let i = start; i < end; i++) {
+    const unit = source.charCodeAt(i);
+    // A surrogate pair is one code point.
+    if (unit >= 0xd800 && unit <= 0xdbff && i + 1 < end) {
+      const next = source.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) i++;
+    }
+    count++;
+  }
+  return count;
+}
+
+/**
+ * Each alias's target, found once in document order: the latest node before the alias that holds its
+ * anchor. Also holds the document to SnakeYAML's composition limits, which see the document as written:
+ * the depth of each node, an alias counting as a node where it stands and adding no depth for its
+ * target, and the number of aliases to a mapping or a list.
+ */
+function resolveAliases(root: unknown): Map<object, unknown> {
+  const anchors = new Map<string, unknown>();
+  const targets = new Map<object, unknown>();
+  let collectionAliases = 0;
+  function walk(node: unknown, depth: number): void {
+    if (node === null || typeof node !== 'object') return;
+    if (depth > NESTING_LIMIT) throw new SyntaxError('YAML nesting limit');
+    if (isAlias(node)) {
+      if (!anchors.has(node.source)) throw new SyntaxError('YAML alias to no anchor');
+      const target = anchors.get(node.source);
+      targets.set(node, target);
+      if ((isMap(target) || isSeq(target)) && ++collectionAliases > COLLECTION_ALIAS_LIMIT)
+        throw new SyntaxError('YAML aliases to collections exceed the limit');
+      return;
+    }
+    // An anchor names its node from the anchor on, so an alias inside the node refers to it.
+    if ((isMap(node) || isSeq(node) || isScalar(node)) && node.anchor) anchors.set(node.anchor, node);
+    if (isMap(node)) {
+      for (const pair of node.items) {
+        walk(pair.key, depth + 1);
+        walk(pair.value, depth + 1);
+      }
+    } else if (isSeq(node)) node.items.forEach((item) => walk(item, depth + 1));
+  }
+  walk(root, 0);
+  return targets;
+}
+
+/**
+ * YAML 1.2 core values with exact numbers, literal mapping keys and bounded, acyclic alias expansion. The
+ * limits are Java's: SnakeYAML's on the code points of a document, the depth of its nodes and its aliases
+ * to collections, and `ArtifactSourceParser`'s on the nodes an alias expansion reads. A YAML number has no
+ * length limit in either library, but a plain scalar longer than SnakeYAML resolves is text in both.
+ */
 export class YamlSourcePolicy {
   public static parse(source: string): JsonNode {
+    if (countedCodePoints(source) > CODE_POINT_LIMIT) throw new SyntaxError('The YAML document exceeds the code point limit');
     const documents = parseAllDocuments(source, { version: '1.2', schema: 'core', uniqueKeys: false });
     if (documents.length !== 1) throw new SyntaxError('Expected one YAML document');
     const document = documents[0];
     if (document.errors.length || document.warnings.length) throw new SyntaxError('Invalid or unsupported YAML syntax');
+    const targets = resolveAliases(document.contents);
     const active = new Set<object>();
-    let remaining = 1_000_000;
+    let remaining = EXPANSION_LIMIT;
     const allowed = new Set(['str', 'bool', 'null', 'int', 'float', 'seq', 'map'].map((t) => 'tag:yaml.org,2002:' + t));
-    function read(node: unknown, depth: number): unknown {
+    function read(node: unknown): unknown {
       if (node === null) return null;
-      if (!node || typeof node !== 'object' || --remaining < 0 || depth > 50 || active.has(node))
-        throw new SyntaxError('YAML alias expansion, nesting limit or cycle');
+      if (!node || typeof node !== 'object') throw new SyntaxError('Unsupported YAML value');
+      // An alias stands for its target and is not itself a node Java reads.
+      if (isAlias(node)) return read(targets.get(node) ?? null);
+      if (--remaining < 0 || active.has(node)) throw new SyntaxError('YAML alias expansion limit or cycle');
       active.add(node);
       try {
-        if (isAlias(node)) return read(node.resolve(document), depth + 1);
         const tag = 'tag' in node ? (node.tag as string | undefined) : undefined;
         if (tag && !allowed.has(tag)) throw new SyntaxError('Unsupported YAML tag');
         if (isMap(node) && (!tag || tag.endsWith(':map'))) {
           const result: Record<string, unknown> = {};
+          const keys: string[] = [];
           for (const pair of node.items) {
             if (!isScalar(pair.key)) throw new SyntaxError('Artifact mapping keys must be scalar strings');
             if (pair.key.tag && !allowed.has(pair.key.tag)) throw new SyntaxError('Unsupported YAML key tag');
             const key = pair.key.source ?? String(pair.key.value ?? '');
             if (Object.hasOwn(result, key)) throw new SyntaxError('Duplicate YAML mapping key');
-            const value = read(pair.value, depth + 1);
+            const value = read(pair.value);
             Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
-            const scalar = isAlias(pair.value) ? pair.value.resolve(document) : pair.value;
+            keys.push(key);
+            const scalar = isAlias(pair.value) ? targets.get(pair.value) : pair.value;
             if ((typeof value === 'number' || typeof value === 'boolean' || ExactDecimal.isExact(value)) && isScalar(scalar)) {
               const text = scalar.source ?? String(value);
               const integer = typeof value !== 'boolean' && (scalar.tag ? scalar.tag === INT_TAG : INTEGER.test(text));
@@ -83,12 +166,16 @@ export class YamlSourcePolicy {
               spellings.set(result, recorded.set(key, { value, text, integer }));
             }
           }
+          // An object lists an array-index key first, so only a record keeps the order the YAML wrote.
+          JsonSourcePolicy.recordStatedKeyOrder(result as JsonNode, keys);
           return result;
         }
-        if (isSeq(node) && (!tag || tag.endsWith(':seq'))) return node.items.map((n) => read(n, depth + 1));
+        if (isSeq(node) && (!tag || tag.endsWith(':seq'))) return node.items.map((n) => read(n));
         if (isScalar(node)) {
           const text = node.source ?? '';
           if (tag?.endsWith(':str') || (!tag && node.type !== Scalar.PLAIN)) return text;
+          // SnakeYAML resolves a plain scalar by its spelling only up to this length, and reads a longer one as text.
+          if (!tag && text.length > PLAIN_RESOLUTION_LIMIT) return text;
           const scalar = tag?.slice('tag:yaml.org,2002:'.length);
           if ((!scalar || scalar === 'null') && /^(?:~|null|Null|NULL|)$/.test(text)) return null;
           if ((!scalar || scalar === 'bool') && /^(?:true|True|TRUE|false|False|FALSE)$/.test(text)) return text.toLowerCase() === 'true';
@@ -105,7 +192,7 @@ export class YamlSourcePolicy {
         active.delete(node);
       }
     }
-    const result = read(document.contents, 0);
+    const result = read(document.contents);
     if (!isMap(document.contents)) throw new SyntaxError('Expected a YAML mapping');
     return result as JsonNode;
   }

@@ -54,7 +54,11 @@ test('explicitly failed semantic facts block defaults even when classified as ve
 });
 
 test('controlled defaults require a populated identifier while instance labels remain optional', () => {
-  const field = { _ui: { inputType: 'controlled-term' }, _valueConstraints: { defaultValue: { termUri: '', 'rdfs:label': 'Label' } } };
+  const field = {
+    _ui: { inputType: 'textfield' },
+    properties: { '@id': { type: 'string' } },
+    _valueConstraints: { ontologies: [{ acronym: 'X' }], defaultValue: { termUri: '', 'rdfs:label': 'Label' } },
+  };
   expect(FieldValuePolicy.validateDefault(field).map((f) => f.code)).toEqual(['controlledStructure']);
   expect(FieldValuePolicy.validateNode(field, { '@id': 'https://example.org/term' })).toEqual([]);
   expect(FieldValuePolicy.validateNode(field, { '@id': 'https://example.org/term', 'rdfs:label': 17 }).map((f) => f.category)).toEqual([

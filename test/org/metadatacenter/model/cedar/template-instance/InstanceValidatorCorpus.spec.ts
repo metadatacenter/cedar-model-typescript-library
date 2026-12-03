@@ -36,13 +36,18 @@ const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/a
  */
 const UNPARSEABLE = ['086'];
 
+/**
+ * Templates every reader refuses, as Java's reader refuses them, with the refusal. An instance of one
+ * has no template to be judged against.
+ */
+const REFUSED_TEMPLATES: Record<string, string> = { '004': 'An integer datatype cannot have decimal places' };
+
 /** Structural failures are not the same as incomplete/low-quality answers. */
 // 029 contains {} for a literal occurrence whose schema explicitly requires @value.
 // An unanswered literal is {"@value":null}; this missing structural member must block saving.
-// 004 declares two decimal places for an xsd:long field with three occurrences.
 // 046 lists {"@value":null} in an attribute-value field of two element occurrences, where the schema
 // admits only attribute names; the Java validator refuses both.
-const KNOWN_NONCONFORMANT: Record<string, number> = { '004': 3, '029': 1, '046': 2 };
+const KNOWN_NONCONFORMANT: Record<string, number> = { '029': 1, '046': 2 };
 
 const pairs = (): Array<[string, string, string]> => {
   if (!fs.existsSync(CORPUS)) {
@@ -56,7 +61,10 @@ const pairs = (): Array<[string, string, string]> => {
     .filter((entry) => /^\d+$/.test(entry))
     .sort()
     .map((entry) => [entry, path.join(CORPUS, entry, `template-${entry}.json`), path.join(CORPUS, entry, `instance-${entry}.json`)])
-    .filter(([entry, template, instance]) => !UNPARSEABLE.includes(entry) && fs.existsSync(template) && fs.existsSync(instance)) as Array<
+    .filter(
+      ([entry, template, instance]) =>
+        !UNPARSEABLE.includes(entry) && !(entry in REFUSED_TEMPLATES) && fs.existsSync(template) && fs.existsSync(instance),
+    ) as Array<
     [string, string, string]
   >;
 };
@@ -82,6 +90,11 @@ const errorCount = (templateFile: string, instanceFile: string): { count: number
 
 describe('the validator over the shared corpus', () => {
   const all = pairs();
+
+  it.each(Object.entries(REFUSED_TEMPLATES))('the compatibility reader refuses template %s', (entry, refusal) => {
+    const source = JSON.parse(fs.readFileSync(path.join(CORPUS, entry, `template-${entry}.json`), 'utf8'));
+    expect(() => CedarReaders.json().getFebruary2024().getTemplateReader().readFromObject(source)).toThrow(refusal);
+  });
 
   it('finds pairs to check', () => {
     expect(all.length).toBeGreaterThan(50);

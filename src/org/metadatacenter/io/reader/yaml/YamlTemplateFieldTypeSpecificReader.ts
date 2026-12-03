@@ -26,7 +26,7 @@ export abstract class YamlTemplateFieldTypeSpecificReader {
    * writing what had just been read drop it.
    */
   protected static readAndStoreListValueConstraints(fieldSourceObject: JsonNode, field: ListField) {
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromNode(fieldSourceObject, YamlKeys.default);
+    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
     const literals: Array<JsonNode> = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.values);
     if (literals !== null) {
       literals.forEach((literal) => {

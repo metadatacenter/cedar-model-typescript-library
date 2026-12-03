@@ -20,6 +20,8 @@ import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance
 import { InstanceDataAttributeValueFieldName } from '../../../model/cedar/template-instance/InstanceDataAttributeValueFieldName';
 import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
+import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
+import { mergedInOrder, orderedView } from '../orderedView';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
@@ -45,18 +47,18 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       throw new Error('A template instance must name the template it is based on.');
     }
     AttributeValueNamePolicy.assertValid(instance.dataContainer);
-    // build the final object
-    return {
-      ...this.macroType(instance),
-      ...this.macroNameAndDescription(instance),
-      ...this.macroId(instance, isCompact, true),
-      ...YamlTemplateInstanceWriter.typesNode(instance.dataContainer),
-      ...this.macroIsBasedOn(instance),
-      ...this.macroDerivedFrom(instance, isCompact),
-      ...this.macroProvenance(instance, isCompact),
-      ...this.getDataTree(instance, isCompact),
-      ...this.macroAnnotations(instance),
-    } as JsonNode;
+    // build the final object, in which an attribute-value field named like an array index keeps its place
+    return mergedInOrder<JsonNode>(
+      this.macroType(instance),
+      this.macroNameAndDescription(instance),
+      this.macroId(instance, isCompact, true),
+      YamlTemplateInstanceWriter.typesNode(instance.dataContainer),
+      this.macroIsBasedOn(instance),
+      this.macroDerivedFrom(instance, isCompact),
+      this.macroProvenance(instance, isCompact),
+      this.getDataTree(instance, isCompact),
+      this.macroAnnotations(instance),
+    );
   }
 
   public getAsYamlString(instance: TemplateInstance, isCompact: boolean = false): string {
@@ -71,27 +73,31 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
   public getElementInstanceDataTree(dataContainer: InstanceDataContainer, isCompact: boolean): JsonNode {
     AttributeValueNamePolicy.assertValid(dataContainer, 'element');
     const ret: JsonNode = JsonNode.getEmpty();
-    this.serializeDataLevelInto(dataContainer, ret, isCompact, true, ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
-    return ret;
+    return this.serializeDataLevelInto(dataContainer, ret, isCompact, true, ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
   }
 
   private getDataTree(instance: TemplateInstance, isCompact: boolean): JsonNode {
     const ret: JsonNode = JsonNode.getEmpty();
-    this.serializeDataLevelInto(instance.dataContainer, ret, isCompact, true);
-    return ret;
+    return this.serializeDataLevelInto(instance.dataContainer, ret, isCompact, true);
   }
 
+  /**
+   * One container's identifier, classes, children and attribute-value fields, written into `into`. What
+   * comes back is a view of `into` that lists the attribute-value fields after the rest, in the order
+   * they were written, since an ordinary object lists one named like an array index first.
+   */
   private serializeDataLevelInto(
     dataContainer: InstanceDataContainer,
     into: JsonNode,
     isCompact: boolean,
     isDocumentRoot: boolean = false,
     rootReservedKeys: ReadonlySet<string> = ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS,
-  ): void {
+  ): JsonNode {
     const target = JsonNode.getEmpty();
     const unpackedAttributeValueGroups = this.getUnpackedAttributeValueGroups(dataContainer);
     const unpackedAttributeNames = new Set(Array.from(unpackedAttributeValueGroups.values()).flat());
-    Object.keys(dataContainer.values).forEach((key) => {
+    const childOrder = StoredForm.keysInOrder(dataContainer.values);
+    childOrder.forEach((key) => {
       // CEE edits attribute-value fields as a list of name slots plus sibling
       // value atoms. They belong at the container level under their field name,
       // not in `children` as unrelated ordinary fields.
@@ -140,10 +146,10 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         into[YamlKeys.id] = dataContainer.id;
       }
       Object.assign(into, types);
-      into[YamlKeys.children] = target;
+      into[YamlKeys.children] = orderedView(target, childOrder);
     }
     const attributes = JsonNode.getEmpty();
-    this.serializeAttributeValueFields(
+    const attributeOrder = this.serializeAttributeValueFields(
       dataContainer,
       attributes,
       unpackedAttributeValueGroups,
@@ -159,7 +165,9 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       }
       Object.assign(into, types);
     }
+    const written = Object.keys(into);
     Object.assign(into, attributes);
+    return orderedView(into, [...written, ...attributeOrder]);
   }
 
   /**
@@ -177,8 +185,9 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     into: JsonNode,
     unpackedGroups: ReadonlyMap<string, string[]>,
     reservedKeys: ReadonlySet<string>,
-  ) {
-    Object.keys(dataContainer.values).forEach((key) => {
+  ): string[] {
+    const order: string[] = [];
+    StoredForm.keysInOrder(dataContainer.values).forEach((key) => {
       const dataAtom: InstanceDataAtomType = dataContainer.values[key];
       if ((dataAtom instanceof InstanceDataAttributeValueField || unpackedGroups.has(key)) && reservedKeys.has(key)) {
         throw new Error(`Attribute-value field key "${key}" is reserved for CEDAR YAML metadata.`);
@@ -186,7 +195,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       if (dataAtom instanceof InstanceDataAttributeValueField) {
         const wrapper: JsonNode = JsonNode.getEmpty();
         let addedav = false;
-        Object.keys(dataAtom.values).forEach((subKey) => {
+        const attributeOrder = StoredForm.keysInOrder(dataAtom.values);
+        attributeOrder.forEach((subKey) => {
           const serialized = this.serializeAttribute(dataAtom.values[subKey], dataContainer, subKey);
           if (serialized !== null) {
             wrapper[subKey] = serialized;
@@ -194,7 +204,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
           }
         });
         if (addedav) {
-          into[key] = wrapper;
+          into[key] = orderedView(wrapper, attributeOrder);
+          order.push(key);
         }
       }
     });
@@ -209,9 +220,11 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         }
       }
       if (JsonNode.hasEntries(wrapper)) {
-        into[groupName] = wrapper;
+        into[groupName] = orderedView(wrapper, attributeNames);
+        order.push(groupName);
       }
     }
+    return order;
   }
 
   /**
@@ -274,7 +287,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
 
   private serializeCommonTypeWithoutNotation(atom: InstanceDataAtomType, isCompact: boolean): JsonNode | null {
     if (atom instanceof InstanceDataNotationAtom) {
-      return atom.type === null ? JsonNode.getEmpty() : { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) };
+      return YamlTemplateInstanceWriter.writtenTypes(atom);
     }
     if (atom instanceof InstanceDataStringAtom) {
       return this.serializeAtomString(atom);
@@ -283,21 +296,21 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       return atom.value === null && atom.label === null && atom.notation === null && atom.preferredLabel === null
         ? null
         : {
-            [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type),
+            ...YamlTemplateInstanceWriter.writtenTypes(atom),
             [YamlKeys.value]: atom.value,
             ...(atom.label === null ? {} : { [YamlKeys.label]: atom.label }),
           };
     }
     if (atom instanceof InstanceDataLabelAtom) {
       return {
-        ...(atom.type === null ? {} : { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) }),
+        ...YamlTemplateInstanceWriter.writtenTypes(atom),
         [YamlKeys.label]: atom.label,
       };
     }
     if (atom instanceof InstanceDataControlledAtom) {
       const controlled: JsonNode = JsonNode.getEmpty();
       if (atom.type !== null && (this.hasId(atom.id) || atom.label !== null || atom.notation !== null)) {
-        controlled[YamlKeys.datatype] = WriterUtil.writtenDatatype(atom.type);
+        Object.assign(controlled, YamlTemplateInstanceWriter.writtenTypes(atom));
       }
       if (this.hasId(atom.id)) {
         controlled[YamlKeys.id] = atom.id;
@@ -312,8 +325,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     }
     if (atom instanceof InstanceDataContainer) {
       const elementContainer: JsonNode = JsonNode.getEmpty();
-      this.serializeDataLevelInto(atom, elementContainer, isCompact);
-      return elementContainer;
+      return this.serializeDataLevelInto(atom, elementContainer, isCompact);
     }
 
     return null;
@@ -327,10 +339,16 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
 
   private serializeAtomLink(atom: InstanceDataLinkAtom): JsonNode | null {
     return this.hasId(atom.id)
-      ? { ...(atom.type === null ? {} : { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) }), [YamlKeys.id]: atom.id }
+      ? { ...YamlTemplateInstanceWriter.writtenTypes(atom), [YamlKeys.id]: atom.id }
       : atom.notation !== null && atom.type !== null
-        ? { [YamlKeys.datatype]: WriterUtil.writtenDatatype(atom.type) }
+        ? YamlTemplateInstanceWriter.writtenTypes(atom)
         : null;
+  }
+
+  /** The `datatype` member a value writes, or none: one type as a string, several as a list, as Java writes them. */
+  private static writtenTypes(atom: { type: string | null; typeList: readonly string[] }): JsonNode {
+    const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+    return types === null ? JsonNode.getEmpty() : { [YamlKeys.datatype]: types };
   }
 
   private hasId(id: string | null): id is string {

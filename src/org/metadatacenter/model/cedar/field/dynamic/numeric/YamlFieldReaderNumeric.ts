@@ -1,6 +1,7 @@
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
+import { yamlNumberSpelling } from '../../../../../io/reader/yaml/YamlSourcePolicy';
 import { NumericField } from './NumericField';
 import { NumberType } from '../../../types/wrapped-types/NumberType';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
@@ -15,7 +16,7 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): NumericField {
     const field = NumericFieldImpl.buildEmpty();
 
@@ -31,8 +32,13 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     }
     field.valueConstraints.minValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.minValue);
     field.valueConstraints.maxValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.maxValue);
-    field.valueConstraints.decimalPlaces = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.decimalPlaces);
-    field.valueConstraints.unitOfMeasure = ReaderUtil.getString(fieldSourceObject, YamlKeys.unit);
+    field.valueConstraints.decimalPlaces = ReaderUtil.getJavaIntOrNull(
+      fieldSourceObject,
+      YamlKeys.decimalPlaces,
+      path,
+      yamlNumberSpelling(fieldSourceObject, YamlKeys.decimalPlaces),
+    );
+    field.valueConstraints.unitOfMeasure = ReaderUtil.getText(fieldSourceObject, YamlKeys.unit);
     field.valueConstraints.defaultValue = ReaderUtil.getNumericDefault(fieldSourceObject, YamlKeys.default);
     NumericDefaultValueValidator.assertValid(
       field.valueConstraints.numberType,

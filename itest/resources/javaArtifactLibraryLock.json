@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "javaArtifactLibrary": {
     "repository": "https://github.com/metadatacenter/cedar-artifact-library.git",
-    "gitCommit": "415599d9f728a4fbd015c0e5b08c617638f05117",
+    "gitCommit": "d5279e0eb2096bca056cfd088b2e70e9c84c3847",
     "mavenCoordinate": "org.metadatacenter:cedar-artifact-library:2.9.37-SNAPSHOT"
   },
   "sharedCorpus": {

@@ -21,7 +21,7 @@ export class SchemaValuePolicy {
       if (
         value != null &&
         value !== '' &&
-        (FieldValuePolicy.isControlled(schema) || FieldValuePolicy.authorityTypes.has(schema._ui.inputType))
+        (FieldValuePolicy.isControlled(schema) || FieldValuePolicy.isAuthorityType(schema._ui.inputType))
       ) {
         const semanticPath =
           path + '/_valueConstraints/defaultValue' + (FieldValuePolicy.isControlled(schema) && typeof value === 'object' ? '/termUri' : '');

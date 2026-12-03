@@ -17,9 +17,12 @@ import { CedarReaders } from '../../../../../../src';
  * that demonstrably exists. So under `FEBRUARY_2024` they are warnings, and the
  * document reads.
  *
- * `STRICT` is unchanged and still refuses all of them, which is the point of
- * having two behaviors. The difference is never discarded either way: a warning
- * stays retrievable through `getBlueprintComparisonWarnings`.
+ * A form the meta-schema allows, such as either value of the `@context`
+ * `additionalProperties`, is a warning under `STRICT` too, because the
+ * validator accepts it and the Java library reads it. `STRICT` still refuses
+ * the other forms, which is the point of having two behaviors. The difference
+ * is never discarded either way: a warning stays retrievable through
+ * `getBlueprintComparisonWarnings`.
  */
 const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/artifacts');
 
@@ -27,12 +30,14 @@ const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/a
  * Deliberately broken, and named rather than filtered by a catch that would also
  * swallow a template going bad by accident.
  *
+ *  - `cee-suite/004` states two decimal places for an integer field, which
+ *    every reader refuses, as Java's does.
  *  - `cee-suite/086` is not valid JSON.
  *  - `templates/003` is malformed in its own right — its `_ui.order` disagrees
  *    with its own children, which is structural breakage rather than a form
  *    CEDAR once emitted.
  */
-const DELIBERATE_FAILURES = ['cee-suite/086', 'templates/003'];
+const DELIBERATE_FAILURES = ['cee-suite/004', 'cee-suite/086', 'templates/003'];
 
 const templates = (): Array<[string, string]> => {
   if (!fs.existsSync(CORPUS)) {
@@ -152,6 +157,6 @@ describe('reading the shared template corpus', () => {
         return true;
       }
     });
-    expect(rejected.length).toBeGreaterThan(15);
+    expect(rejected.length).toBeGreaterThan(5);
   });
 });

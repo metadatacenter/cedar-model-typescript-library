@@ -1,4 +1,5 @@
 import { NullableNumber } from '../types/basic-types/NullableNumber';
+import { AbstractChildDeploymentInfo } from './AbstractChildDeploymentInfo';
 import { AbstractFieldChildDeploymentInfo } from './AbstractFieldChildDeploymentInfo';
 
 export class ChildDeploymentInfo extends AbstractFieldChildDeploymentInfo {
@@ -29,7 +30,17 @@ export class ChildDeploymentInfo extends AbstractFieldChildDeploymentInfo {
     this._multiInstance = value;
   }
 
+  /**
+   * The lower bound this child holds.
+   *
+   * Both writers state the lower bound of every repeated child, zero included, so a repeated child
+   * built without one holds zero and reads back equal to the child that was built. A child that does
+   * not repeat holds what it was given.
+   */
   get minItems(): NullableNumber {
+    if (this._multiInstance && this._minItems === null) {
+      return AbstractChildDeploymentInfo.defaultMinItems;
+    }
     return this._minItems;
   }
 

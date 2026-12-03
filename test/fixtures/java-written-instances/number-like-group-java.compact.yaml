@@ -1,0 +1,14 @@
+type: instance
+name: "Number-like child"
+id: "https://repo.metadatacenter.org/template-instances/3b8e1f6d-2a9c-4e70-8d15-7c4a0b9e2f61"
+isBasedOn: "https://repo.metadatacenter.org/templates/00000000-0000-4000-8000-000000000051"
+children:
+  Textfield:
+    value: "text"
+"8":
+  b:
+    value: "bee"
+    propertyIri: "https://schema.metadatacenter.org/properties/b"
+  "2":
+    value: "two"
+    propertyIri: "https://schema.metadatacenter.org/properties/two"

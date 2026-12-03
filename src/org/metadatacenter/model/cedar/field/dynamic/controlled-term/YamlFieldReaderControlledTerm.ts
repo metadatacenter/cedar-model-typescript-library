@@ -21,6 +21,7 @@ import { ControlledTermVersion } from './value-constraint/ControlledTermVersion'
 import { ConstraintLinks, readConstraintLinks } from './value-constraint/ConstraintLinks';
 import { JavaStrings } from '../../../util/JavaStrings';
 import { yamlNumberSpelling } from '../../../../../io/reader/yaml/YamlSourcePolicy';
+import { refuseEmptyYamlUri } from '../../../../../io/reader/yaml/YamlEmptyUri';
 
 /** The kinds a `values:` entry can state, spelled as the writer spells them. */
 const VALUE_CONSTRAINT_TYPES: readonly string[] = [
@@ -58,13 +59,22 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
 
     const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
     if (defaultNode !== null) {
+      refuseEmptyYamlUri(defaultNode, YamlKeys.value, YamlKeys.value, true);
       const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.value);
-      const label = ReaderUtil.getStringOrEmpty(defaultNode, YamlKeys.label);
+      // A default names a term by its IRI and its label, and the Java reader requires both.
+      const label: unknown = Object.hasOwn(defaultNode, YamlKeys.label) ? defaultNode[YamlKeys.label] : undefined;
+      if (typeof label !== 'string' || label === '') {
+        throw new Error(`A controlled-term default must state a ${YamlKeys.label} that is a string and not empty.`);
+      }
       field.valueConstraints.defaultValue = new ControlledTermDefaultValue(uri, label);
     }
 
     const actions: JsonNode[] = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.actions);
     actions.forEach((actionNode) => {
+      refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
+      // The meta-schema requires an action's source IRI, which need not be an identifier: the legacy
+      // editor writes "template" there for one of the template's own classes.
+      refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.sourceIri, YamlKeys.Controlled.sourceIri, true);
       const actionBuilder = new ControlledTermActionBuilder()
         .withAction(ControlledTermAction.forAction(Object.hasOwn(actionNode, YamlKeys.action) ? actionNode[YamlKeys.action] : undefined))
         .withSource(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.Controlled.sourceAcronym))
@@ -96,6 +106,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       // A display label of the template's own where the author set one, the ontology's preferred
       // label otherwise.
       const displayLabel = ReaderUtil.getString(valueNode, YamlKeys.Controlled.termDisplayLabel);
+      refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
       const classBuilder = new ControlledTermClassBuilder()
         .withUri(ReaderUtil.getIdentifierURI(valueNode, YamlKeys.Controlled.termIri))
         .withSource(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
@@ -105,6 +116,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       this.readSourceAndVersion(valueNode, classBuilder);
       field.valueConstraints.classes.push(classBuilder.build());
     } else if (type === YamlValues.Controlled.branch) {
+      refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
       const branchBuilder = new ControlledTermBranchBuilder()
         .withUri(ReaderUtil.getIdentifierURI(valueNode, YamlKeys.Controlled.termBaseIri))
         .withSource(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceName))
@@ -114,6 +126,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       this.readSourceAndVersion(valueNode, branchBuilder);
       field.valueConstraints.branches.push(branchBuilder.build());
     } else if (type === YamlValues.Controlled.valueSet) {
+      refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
       const valueSetBuilder = new ControlledTermValueSetBuilder()
         .withUri(ReaderUtil.getIdentifierURI(valueNode, YamlKeys.Controlled.termBaseIri))
         // Absent means the count is unknown, as it does for an ontology; zero would claim the set
@@ -159,6 +172,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
    */
   private ontologyUri(node: JsonNode): Iri {
     if (ReaderUtil.getString(node, YamlKeys.Controlled.sourceUri) != null) {
+      refuseEmptyYamlUri(node, YamlKeys.Controlled.sourceUri);
       return ReaderUtil.getIdentifierURI(node, YamlKeys.Controlled.sourceUri);
     }
     return new Iri(
@@ -166,8 +180,12 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     );
   }
 
-  /** The keys every constraint kind shares: which vocabulary, on which system, at which snapshot. */
+  /**
+   * The keys every constraint kind shares: which vocabulary, on which system, at which snapshot. A
+   * source IRI stated as the empty string is refused, as Java refuses it, rather than read as none.
+   */
   private readSourceAndVersion(valueNode: JsonNode, builder: SourceExplicitBuilder): void {
+    refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.sourceIri);
     const sourceIri = ReaderUtil.getURI(valueNode, YamlKeys.Controlled.sourceIri);
     if (!sourceIri.isEmpty()) {
       builder.withIri(sourceIri);

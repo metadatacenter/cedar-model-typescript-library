@@ -15,10 +15,11 @@ describe('JsonTemplateReader' + testResource.toString(), () => {
     const parsingResult = jsonTemplateReaderResult.parsingResult;
 
     expect(parsingResult.wasSuccessful()).toBe(false);
-    // Six, not nine: a child the template does not label is no longer an error, nor is one the
-    // context does not map. The two orphan `propertyLabels`/`propertyDescriptions` keys are still
-    // dropped, as the entries they stood for name nothing this template holds.
-    expect(parsingResult.getBlueprintComparisonErrorCount()).toBe(6);
+    // Five, not nine: a child the template does not label is no longer an error, nor is one the
+    // context does not map, nor is one its required list leaves out, which is a warning. The two
+    // orphan `propertyLabels`/`propertyDescriptions` keys are still dropped, as the entries they
+    // stood for name nothing this template holds.
+    expect(parsingResult.getBlueprintComparisonErrorCount()).toBe(5);
 
     // TestUtil.p(parsingResult.getBlueprintComparisonErrors());
 
@@ -28,7 +29,7 @@ describe('JsonTemplateReader' + testResource.toString(), () => {
       new JsonPath(JsonSchema.required),
       'TextfieldChild',
     );
-    expect(parsingResult.getBlueprintComparisonErrors()).toContainEqual(requiredTextfieldChild);
+    expect(parsingResult.getBlueprintComparisonWarnings()).toContainEqual(requiredTextfieldChild);
 
     const requiredTextfieldRequired = new ComparisonError(
       'jtr03',

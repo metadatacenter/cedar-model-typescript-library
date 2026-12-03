@@ -32,6 +32,8 @@ import { AbstractFieldChildDeploymentInfoBuilder } from '../../../model/cedar/de
 import { AbstractChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractChildDeploymentInfo';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
 import { JsonTemplateFieldReaderInternal } from './JsonTemplateFieldReaderInternal';
+import { TemplateProperty } from '../../../model/cedar/constants/TemplateProperty';
+import { JsonTemplateFieldContentDynamic } from '../../../model/cedar/util/serialization/JsonTemplateFieldContentDynamic';
 
 const childSchemaTypes = new Set([
   CedarArtifactType.TEMPLATE.getValue(),
@@ -140,7 +142,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       path.add(CedarModel.schema),
     );
 
-    container.language = Language.forValue(ReaderUtil.getString(topContextNode, JsonSchema.atLanguage));
+    container.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
     // This library's JSON writer used to put a container's language in the schema of its instances'
     // context under `properties`, where the meta-schema refuses it, so no server holds one there. A
     // draft written before the writer was corrected still may. Reading it from there keeps the
@@ -150,7 +152,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
         ReaderUtil.getNode(elementSourceObject, JsonSchema.properties),
         JsonSchema.atContext,
       );
-      container.language = Language.forValue(ReaderUtil.getString(instanceContext, JsonSchema.atLanguage));
+      container.language = Language.forValue(ReaderUtil.getContextText(instanceContext, JsonSchema.atLanguage));
     }
   }
 
@@ -210,11 +212,11 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
         const finalChildInfo = finalChildInfoBuilder.build();
         // console.log('CHILD INFO2:', finalChildInfo);
         container.addChild(cedarFieldReaderResult.field, finalChildInfo);
-        const required: unknown = childDefinition[JsonSchema.required];
+        // Each entry is read as the server's validator reads it, a non-string entry included.
         StoredValueRequirements.record(
           container,
           childInfo.name,
-          Array.isArray(required) ? required.filter((key): key is string => typeof key === 'string') : [],
+          StoredValueRequirements.requiredNames(childDefinition[JsonSchema.required]),
         );
         parsingResult.merge(cedarFieldReaderResult.parsingResult);
       } else if (childInfo.atType === CedarArtifactType.TEMPLATE_ELEMENT) {
@@ -389,12 +391,13 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     parsingResult: JsonArtifactParsingResult,
     path: JsonPath,
   ) {
-    // Check if all candidate children are present in the "required". Static fields don't need to be there
+    // Both writers list every dynamic child in "required". A stored container may leave a child out,
+    // which the meta-schema allows and the validator accepts, and the Java library reads it. So the
+    // omission is a warning under every behavior: the container reads, but is not the written form.
     const childNames: Array<string> = candidateChildrenInfo.getChildrenNamesForRequired();
     for (const childName of childNames) {
       if (!elementRequiredMap.has(childName)) {
-        this.reportBlueprintDifference(
-          parsingResult,
+        parsingResult.addBlueprintComparisonWarning(
           new ComparisonError('jtr02', ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT, path.add(JsonSchema.required), childName),
         );
       }
@@ -455,6 +458,46 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
    * `getBlueprintComparisonWarnings`, so a caller that wants the stricter reading
    * can still get it without re-reading the document.
    */
+  /**
+   * Takes into the blueprint the `additionalProperties` of the source's `@context` schema, when it is
+   * one of the two values the meta-schema allows there.
+   *
+   * The meta-schema accepts `false` and the URI-only schema in every template and element, whatever
+   * children they hold, and so does the validator. Both writers state the URI-only schema exactly
+   * when the container holds an attribute-value field, which is what the blueprint expects. A stored
+   * container may state the other allowed value. The Java library reads it, so this reader reads it
+   * too, and records the difference from the written form as a warning. Any other value is left in
+   * the comparison, which refuses it.
+   */
+  protected acceptAllowedContextAdditionalProperties(
+    blueprint: JsonNode,
+    sourceProperties: JsonNode,
+    parsingResult: JsonArtifactParsingResult,
+    path: JsonPath,
+  ): void {
+    const blueprintContext: JsonNode = ReaderUtil.getNode(blueprint, JsonSchema.atContext);
+    const sourceContext: JsonNode = ReaderUtil.getNode(sourceProperties, JsonSchema.atContext);
+    const expected: unknown = blueprintContext[TemplateProperty.additionalProperties];
+    const stated: unknown = sourceContext[TemplateProperty.additionalProperties];
+    const uriOnlySchema: JsonNode = JsonTemplateFieldContentDynamic.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_INSIDE;
+    const isObject = (value: unknown): value is Record<string, unknown> =>
+      value !== null && typeof value === 'object' && !Array.isArray(value);
+    const uriOnly = (value: unknown): boolean =>
+      isObject(value) &&
+      Object.keys(value).length === Object.keys(uriOnlySchema).length &&
+      Object.entries(uriOnlySchema).every(([key, required]) => Object.hasOwn(value, key) && value[key] === required);
+    const allowed = (value: unknown): boolean => value === false || uriOnly(value);
+    if (!allowed(stated) || !allowed(expected) || uriOnly(stated) === uriOnly(expected)) return;
+    parsingResult.addBlueprintComparisonWarning(
+      new ComparisonError(
+        'jtr10',
+        ComparisonErrorType.VALUE_MISMATCH,
+        path.add(JsonSchema.properties, JsonSchema.atContext, TemplateProperty.additionalProperties),
+      ),
+    );
+    blueprintContext[TemplateProperty.additionalProperties] = stated === false ? false : ReaderUtil.deepClone(uriOnlySchema);
+  }
+
   protected reportBlueprintDifference(parsingResult: JsonArtifactParsingResult, error: ComparisonError): void {
     if (this.behavior.useWarningForKnownIssues() && JsonObjectComparator.isKnownProductionVariation(error.errorPath)) {
       parsingResult.addBlueprintComparisonWarning(error);

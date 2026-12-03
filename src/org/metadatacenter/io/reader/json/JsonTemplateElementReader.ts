@@ -64,6 +64,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     if (topPath.getLastComponent() === null) {
       ReaderUtil.getArtifactIdentifier(elementSourceObject, JsonSchema.atId, this.lenient);
     }
+    if (!this.lenient) this.assertTitleNameAndDescription(elementSourceObject, topPath);
     this.readNonReportableAttributes(element, elementSourceObject);
     applySchemaReaderDefaults(element, elementSourceObject, topPath, 'json');
     this.readReportableAttributes(element, elementSourceObject, parsingResult, topPath);
@@ -75,12 +76,12 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
   }
 
   protected readNonReportableAttributes(element: TemplateElement, elementSourceObject: JsonNode) {
-    element.skos_prefLabel = ReaderUtil.getString(elementSourceObject, CedarModel.skosPrefLabel);
-    element.skos_altLabel = ReaderUtil.getFilteredStringList(elementSourceObject, CedarModel.skosAltLabel);
+    element.skos_prefLabel = ReaderUtil.getText(elementSourceObject, CedarModel.skosPrefLabel);
+    element.skos_altLabel = ReaderUtil.getFilteredTextList(elementSourceObject, CedarModel.skosAltLabel);
     const elementUi: JsonNode = ReaderUtil.getNode(elementSourceObject, CedarModel.ui);
     if (elementUi !== null) {
-      element.header = ReaderUtil.getString(elementUi, CedarModel.header);
-      element.footer = ReaderUtil.getString(elementUi, CedarModel.footer);
+      element.header = ReaderUtil.getText(elementUi, CedarModel.header);
+      element.footer = ReaderUtil.getText(elementUi, CedarModel.footer);
     }
     super.readNonReportableAttributes(element, elementSourceObject);
   }
@@ -143,7 +144,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     // 'properties' should have extra entry for Fields/Elements as definition
     // 'properties/context/properties' should have extra entry for Fields/Elements as IRI mappings
     // all other content should match verbatim
-    // If there are attribute-value children, /properties/@context/additionalProperties/ must be
+    // If there are attribute-value children, /properties/@context/additionalProperties/ is written as
     //  {
     //    "type": "string",
     //    "format": "uri"
@@ -161,6 +162,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
       ReaderUtil.deleteNodeKey(atContext, JsonSchema.required);
     }
     JsonTemplateElementContent.acceptEitherIdTyping(blueprint, elementProperties);
+    this.acceptAllowedContextAdditionalProperties(blueprint, elementProperties, parsingResult, path);
     JsonObjectComparator.compareToLeft(parsingResult, blueprint, elementProperties, path.add(JsonSchema.properties), this.behavior);
   }
 }

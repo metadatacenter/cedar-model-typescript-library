@@ -62,3 +62,42 @@ test('URI diagnostics retain their order and the supplied property name', () => 
   );
   expect(() => IdentifierPolicy.assertIdentifierCharacters('1bad:ab#c', '@id')).toThrow('Invalid URI at "@id": malformed scheme.');
 });
+
+/** What Java's IriReference answers for a field value's characters, measured. */
+test.each([
+  ['https://example.org/a<b', false],
+  ['https://example.org/a>b', false],
+  ['https://example.org/a"b', false],
+  ['https://example.org/a{b', false],
+  ['https://example.org/a|b', false],
+  ['https://example.org/a\\b', false],
+  ['https://example.org/a^b', false],
+  ['https://example.org/a`b', false],
+  ['https://example.org/%4g', false],
+  ['https://example.org/%4', false],
+  ['https://example.org/%4a', true],
+  ['https://example.org/\u0080', false],
+  ['https://example.org/\u009f', false],
+  ['https://example.org/ ', true],
+  ['https://example.org/a?', true],
+  ['https://example.org/a#b?', false],
+  ['https://example.org/a?b#', false],
+])('%j: a field value takes it %s', (value, accepted) => {
+  expect(IdentifierPolicy.isValidFieldValue(value)).toBe(accepted);
+});
+
+/** What Java's IdentifierPolicy answers for an identifier, measured. */
+test.each([
+  ['a/b:c', false],
+  ['a:b', true],
+  ['https://example.org/a', true],
+])('%s: an identifier takes it %s', (value, accepted) => {
+  expect(IdentifierPolicy.isValid(value)).toBe(accepted);
+});
+
+test('reads null as no identifier, and refuses a value that is no string', () => {
+  expect(() => IdentifierPolicy.assertIdentifierCharacters(null, 'value')).not.toThrow();
+  // A JSON caller can hand over any value; Reflect.apply passes one the signature does not admit.
+  const read = () => Reflect.apply(IdentifierPolicy.assertFieldIri, IdentifierPolicy, [['https://example.org/a'], 'value']);
+  expect(read).toThrow('Invalid URI/IRI at "value": expected string.');
+});

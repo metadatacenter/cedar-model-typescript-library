@@ -1,5 +1,5 @@
 import { TextPolicy } from '../../../policy/TextPolicy';
-import { stringifyInstance } from './stringifyInstance';
+import { stringifyInstance, writtenChildOrder } from './stringifyInstance';
 import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance/InstanceDataNotationAtom';
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { JsonWriterBehavior } from '../../../behavior/JsonWriterBehavior';
@@ -51,7 +51,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     // clone, because we will need to modify deep content
     const context = ReaderUtil.deepClone(JsonTemplateInstanceContent.CONTEXT_VERBATIM);
 
-    Object.keys(instance.dataContainer.iris).forEach((key) => {
+    StoredForm.keysInOrder(instance.dataContainer.iris).forEach((key) => {
       context[key] = instance.dataContainer.iris[key];
     });
 
@@ -84,11 +84,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       into[JsonSchema.atId] = dataContainer.id === '' ? null : dataContainer.id;
       Object.assign(into, JsonTemplateInstanceWriter.writeTypes(dataContainer));
     }
+    const children: JsonNode = JsonNode.getEmpty();
     Object.keys(dataContainer.values).forEach((key) => {
       const dataAtom: InstanceDataAtomType = dataContainer.values[key];
       if (Array.isArray(dataAtom)) {
         const dataArray: JsonNode[] = JsonNode.getEmptyList();
-        into[key] = dataArray;
+        children[key] = dataArray;
         dataAtom.forEach((arrayElement: InstanceDataAtomType, _index: number) => {
           if (arrayElement instanceof InstanceDataAttributeValueFieldName) {
             // An attribute-value slot holds the attribute's *name*, and a list
@@ -116,22 +117,18 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       } else {
         const serializedData: JsonNode | null = this.serializeCommonType(dataAtom);
         if (serializedData !== null) {
-          into[key] = serializedData;
+          children[key] = serializedData;
         }
         if (dataAtom instanceof InstanceDataAttributeValueField) {
-          const keyList: string[] = [];
-          Object.keys(dataAtom.values).forEach((subKey) => {
-            keyList.push(subKey);
-          });
-          into[key] = keyList;
+          children[key] = StoredForm.keysInOrder(dataAtom.values);
+          this.serializeAttributes(dataAtom, children);
         }
       }
     });
-
-    this.serializeAttributeValueFields(dataContainer, into);
+    JsonTemplateInstanceWriter.placeChildren(dataContainer, children, into);
 
     const atContext: JsonNode = JsonNode.getEmpty();
-    Object.keys(dataContainer.iris).forEach((key) => {
+    StoredForm.keysInOrder(dataContainer.iris).forEach((key) => {
       atContext[key] = dataContainer.iris[key];
     });
     into[JsonSchema.atContext] = atContext;
@@ -201,7 +198,8 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
 
   private static writeValueNodeWithoutNotation(atom: InstanceDataAtomType): JsonNode | null {
     if (atom instanceof InstanceDataNotationAtom) {
-      return atom.type === null ? JsonNode.getEmpty() : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) };
+      const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+      return types === null ? JsonNode.getEmpty() : { [JsonSchema.atType]: types };
     }
     if (atom instanceof InstanceDataStringAtom) {
       return { [JsonSchema.atValue]: atom.value, ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }) };
@@ -210,34 +208,44 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       return {
         [JsonSchema.atValue]: atom.value,
         ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }),
-        [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type),
+        [JsonSchema.atType]: WriterUtil.writtenTypes(atom.type, atom.typeList),
       };
     }
     if (atom instanceof InstanceDataLabelAtom) {
       return {
         [JsonSchema.rdfsLabel]: atom.label,
-        ...(atom.type === null ? {} : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) }),
+        ...JsonTemplateInstanceWriter.writtenTypes(atom),
       };
     }
     if (atom instanceof InstanceDataControlledAtom) {
       return {
         [JsonSchema.atId]: atom.id,
         [JsonSchema.rdfsLabel]: atom.label,
-        ...(atom.type === null ? {} : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) }),
+        ...JsonTemplateInstanceWriter.writtenTypes(atom),
       };
     }
     if (atom instanceof InstanceDataLinkAtom) {
-      return { [JsonSchema.atId]: atom.id, ...(atom.type === null ? {} : { [JsonSchema.atType]: WriterUtil.writtenDatatype(atom.type) }) };
+      return { [JsonSchema.atId]: atom.id, ...JsonTemplateInstanceWriter.writtenTypes(atom) };
     }
     if (atom instanceof InstanceDataEmptyAtom || atom instanceof InstanceDataEmptyNode) {
       // An empty controlled-term field is `{}` in the instance, and it is a
       // present-but-unfilled field rather than an absent one. Returning null
       // here made the caller skip the key entirely, so the field disappeared
       // from the output — the reader had already classified it correctly as an
-      // empty atom, and only the writer lost it.
-      return JsonNode.getEmpty();
+      // empty atom, and only the writer lost it. Classes the unfilled value
+      // stated are written back as the Java library writes them: one as a
+      // string, several as a list.
+      const types = atom instanceof InstanceDataEmptyAtom ? atom.statedTypes.map((type) => WriterUtil.writtenDatatype(type)) : [];
+      if (types.length === 0) return JsonNode.getEmpty();
+      return { [JsonSchema.atType]: types.length === 1 ? types[0] : types };
     }
     return null;
+  }
+
+  /** The `@type` member a value writes, or none. */
+  private static writtenTypes(atom: { type: string | null; typeList: readonly string[] }): JsonNode {
+    const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+    return types === null ? {} : { [JsonSchema.atType]: types };
   }
 
   private serializeCommonType(atom: InstanceDataAtomType): JsonNode | null {
@@ -249,23 +257,32 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     return JsonTemplateInstanceWriter.writeValueNode(atom);
   }
 
-  /** An attribute is written as the field value it is, so its label, datatype and identifier survive. */
-  private serializeAttributeValueFields(dataContainer: InstanceDataContainer, into: JsonNode) {
-    Object.keys(dataContainer.values).forEach((key) => {
-      const dataAtom: InstanceDataAtomType = dataContainer.values[key];
-      if (dataAtom instanceof InstanceDataAttributeValueField) {
-        Object.keys(dataAtom.values).forEach((subKey) => {
-          const serialized = JsonTemplateInstanceWriter.writeValueNode(dataAtom.values[subKey]);
-          if (serialized !== null) {
-            into[subKey] = serialized;
-          }
-        });
+  /** A container's children, in the order `writtenChildOrder` gives. */
+  private static placeChildren(dataContainer: InstanceDataContainer, children: JsonNode, into: JsonNode): void {
+    writtenChildOrder(dataContainer, Object.keys(children)).forEach((key) => (into[key] = children[key]));
+  }
+
+  /**
+   * An attribute is written as the field value it is, so its label, datatype and identifier survive. The
+   * attributes follow the field that names them, where the Java library writes them for an instance it has
+   * read from YAML or completed against its template.
+   */
+  private serializeAttributes(field: InstanceDataAttributeValueField, into: JsonNode) {
+    StoredForm.keysInOrder(field.values).forEach((name) => {
+      const serialized = JsonTemplateInstanceWriter.writeValueNode(field.values[name]);
+      if (serialized !== null) {
+        into[name] = serialized;
       }
     });
   }
 
   public getAsJsonString(instance: TemplateInstance, indent: number = 2): string {
-    return stringifyInstance(this.getAsJsonNode(instance), instance.dataContainer, indent);
+    return stringifyInstance(
+      this.getAsJsonNode(instance),
+      instance.dataContainer,
+      indent,
+      Object.keys(JsonTemplateInstanceContent.CONTEXT_VERBATIM),
+    );
   }
 
   public getAsJsonNode(instance: TemplateInstance): JsonNode {
@@ -279,8 +296,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
 
     // Java writes an explicitly present description with the name, but appends the required
     // empty fallback after isBasedOn when the source omitted it. Reassigning an existing key
-    // below preserves its position, just as Jackson's ObjectNode.put does.
+    // below preserves its position, just as Jackson's ObjectNode.put does. Java always writes the
+    // description and writes each absent provenance value as null, but leaves out an absent name.
     const nameAndDescription = this.macroSchemaNameAndDescription(instance);
+    if (instance.schema_name === null) {
+      delete nameAndDescription[JsonSchema.schemaName];
+    }
     if (instance.descriptionWasAbsent && instance.schema_description === '') {
       delete nameAndDescription[JsonSchema.schemaDescription];
     }

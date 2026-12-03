@@ -9,8 +9,9 @@ import { CedarReaders, CedarWriters, JsonNode, Template } from '../../../../../.
  * nothing there made the same template disagree with itself depending on which format it was read
  * from. The disagreement was invisible to a writer, which applies the default on the way out.
  *
- * An omitted bound in JSON is a different statement - that there is no floor at all - and stays
- * one. Nothing the libraries write omits it, so only a hand-edited template can say it.
+ * An omitted bound in JSON means what JSON Schema makes it mean: a floor of zero. Nothing the
+ * libraries write omits it, so only a hand-edited template can say it, and the model holds zero
+ * there as the Java artifact library does.
  */
 const textField = (): JsonNode => ({
   '@type': 'https://schema.metadatacenter.org/core/TemplateField',
@@ -20,6 +21,7 @@ const textField = (): JsonNode => ({
   _valueConstraints: { requiredValue: false },
   properties: { '@value': { type: ['string', 'null'] } },
   required: ['@value'],
+  title: 'Aliases field schema',
   'schema:name': 'Aliases',
   'schema:description': '',
   'schema:schemaVersion': '1.6.0',
@@ -37,6 +39,7 @@ const templateWith = (bounds?: { minItems?: number; maxItems?: number }): JsonNo
     '@context': { properties: { Aliases: { enum: ['https://example.org/Aliases'] } } },
     Aliases: { type: 'array', ...(bounds ?? {}), items: textField() },
   },
+  title: 'Bounds template schema',
   'schema:name': 'Bounds',
   'schema:description': '',
   'schema:schemaVersion': '1.6.0',
@@ -69,8 +72,8 @@ describe('the lower bound of a child the template marks multiple', () => {
     expect(boundsFromYamlOf(templateWith({ minItems: 1, maxItems: 3 }))).toEqual({ minItems: 1, maxItems: 3 });
   });
 
-  test('a template that states no floor at all keeps saying so', () => {
+  test('a template that states no floor at all holds zero', () => {
     // Only a hand-edited document reaches this: every writer states the number.
-    expect(boundsFromJson(templateWith()).minItems).toBeNull();
+    expect(boundsFromJson(templateWith()).minItems).toBe(0);
   });
 });

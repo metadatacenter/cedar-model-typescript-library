@@ -33,6 +33,13 @@ describe('CEE compatibility corpus', () => {
       );
       return;
     }
+    if (testNumber === 4) {
+      // This fixture states two decimal places for an integer field, which every reader refuses, as Java's does.
+      expect(() => CedarReaders.json().getFebruary2024().getTemplateReader().readFromString(TestUtil.readReferenceJson(resource))).toThrow(
+        'An integer datatype cannot have decimal places',
+      );
+      return;
+    }
     const result = CedarReaders.json().getFebruary2024().getTemplateReader().readFromString(TestUtil.readReferenceJson(resource));
 
     expect(diagnostics(result.parsingResult)).toStrictEqual(

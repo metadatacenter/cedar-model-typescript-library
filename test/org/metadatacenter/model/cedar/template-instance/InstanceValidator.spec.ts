@@ -403,7 +403,7 @@ describe('judged against the stored template', () => {
     expect(judge(element, written()).findings).toContainEqual(expect.objectContaining({ path: '/_addr/@context/_city' }));
   });
 
-  it('leaves the child mappings to a writer that takes them from the template, and judges the rest', () => {
+  it('leaves a child the instance does not map to a writer that takes its mapping from the template, and judges the rest', () => {
     const options = { asWritten: true };
     const mapped = (context: object) =>
       InstanceValidator.validateReport(
@@ -418,7 +418,10 @@ describe('judged against the stored template', () => {
     const unmapped: Record<string, unknown> = { ...complete()['@context'] };
     delete unmapped._note;
     expect(mapped(unmapped).canSave).toBe(true);
-    expect(mapped({ ...complete()['@context'], _note: 'https://example.org/properties/other' }).canSave).toBe(true);
+    // The write keeps a mapping the instance states, as the Java inflater keeps it.
+    const other = mapped({ ...complete()['@context'], _note: 'https://example.org/properties/other' });
+    expect(other.canSave).toBe(false);
+    expect(other.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: '/@context/_note' }));
     expect(mapped({ ...complete()['@context'], _gone: 'https://example.org/properties/gone' }).findings).toContainEqual(
       expect.objectContaining({ code: 'valueShape', path: '/@context/_gone' }),
     );

@@ -35,6 +35,7 @@ import { JsonAnnotationsWriter } from '../../../io/writer/json/JsonAnnotationsWr
 import { CedarModel } from '../constants/CedarModel';
 import { InstanceInflater } from './InstanceInflater';
 import { JsonSchema } from '../constants/JsonSchema';
+import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
 
 const LOCATION = 'InstanceValidator';
@@ -44,11 +45,12 @@ export interface InstanceValidationOptions {
   /**
    * The caller writes the instance through `InstanceInflater` and this
    * library's JSON writer, and asks whether the server would store what that
-   * write produces. The write maps each child to the template's property IRI,
-   * gives the root the standard `@context` terms, and leaves out an optional
-   * property held as null, so those are judged as written rather than as the
-   * instance holds them. A term the template does not declare is still judged,
-   * since the write keeps it. The instance is completed as an editor completes
+   * write produces. The write maps each child the instance does not map to the
+   * template's property IRI, gives the root the standard `@context` terms, and
+   * leaves out an optional property held as null, so those are judged as
+   * written rather than as the instance holds them. A mapping the instance
+   * states is still judged, since the write keeps it, as is a term the
+   * template does not declare. The instance is completed as an editor completes
    * it, with `InstanceInflater` and `'empty'`, so a child it omits is judged as
    * the empty slot the write supplies, and a repeated child as the occurrences
    * it holds. Without this the instance is judged as it was stored.
@@ -182,16 +184,17 @@ export class InstanceValidator {
       );
     }
 
+    // An attribute is written under its own name, where the server holds it to the schema of the child
+    // that name declares. A static field's schema admits no property, so its name is taken too.
     for (const [groupName, attributeNames] of InstanceValidator.attributeValueGroups(container)) {
       for (const attributeName of attributeNames) {
-        const conflictingChild = info.get(attributeName);
-        if (conflictingChild !== null && conflictingChild.atType !== CedarArtifactType.STATIC_TEMPLATE_FIELD) {
+        if (info.get(attributeName) !== null) {
           result.addBlueprintComparisonError(
             new ComparisonError(
               LOCATION,
               ComparisonErrorType.VALUE_MISMATCH,
               path.add(groupName, attributeName),
-              'a name different from every serializable template child',
+              'a name different from every template child',
               attributeName,
             ),
           );
@@ -204,8 +207,7 @@ export class InstanceValidator {
       // The writer supplies the standard terms at the root and none below it.
       const written = path.toPointer() === '' ? JsonTemplateInstanceContent.CONTEXT_VERBATIM : JsonNode.getEmpty();
       const terms = options.asWritten === true ? written : StoredForm.contextTermsOf(container);
-      const supplied = options.asWritten === true ? info.getChildIriMap() : {};
-      InstanceValidator.validateContext(container, context, terms, supplied, path, result);
+      InstanceValidator.validateContext(container, context, terms, path, result);
     }
 
     if (options.verbatim === true && options.asWritten !== true) {
@@ -266,24 +268,19 @@ export class InstanceValidator {
    * the standard prefixes and term definitions: the stored ones, or the ones
    * the writer gives the document. A declared key must take a value the
    * template admits, an undeclared one must be admitted by
-   * `additionalProperties`, and every required key must be there. `supplied`
-   * holds the child mappings the caller's writer takes from the template
-   * instead, and `terms` is null where the stored terms are not known.
+   * `additionalProperties`, and every required key must be there. `terms` is
+   * null where the stored terms are not known.
    */
   private static validateContext(
     container: InstanceDataContainer,
     context: JsonNode,
     terms: { [key: string]: unknown } | null,
-    supplied: Record<string, string>,
     path: JsonPath,
     result: JsonArtifactParsingResult,
   ): void {
     const declared = InstanceValidator.object(context.properties) ?? JsonNode.getEmpty();
     const at = path.add(JsonSchema.atContext);
-    const entries: Array<[string, unknown]> = [
-      ...Object.entries(terms ?? {}),
-      ...Object.entries(container.iris).filter(([key]) => !Object.hasOwn(supplied, key)),
-    ];
+    const entries: Array<[string, unknown]> = [...Object.entries(terms ?? {}), ...Object.entries(container.iris)];
     for (const [key, value] of entries) {
       const term = InstanceValidator.object(declared[key]);
       if (term !== null) {
@@ -302,9 +299,8 @@ export class InstanceValidator {
         );
       }
     }
-    const required = Array.isArray(context.required) ? context.required : [];
-    for (const key of required) {
-      if (typeof key !== 'string' || Object.hasOwn(supplied, key) || container.hasIri(key)) continue;
+    for (const key of InstanceValidator.requiredNames(context)) {
+      if (container.hasIri(key)) continue;
       if (Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) && (terms === null || Object.hasOwn(terms, key))) continue;
       result.addValidationFinding(
         ValidationPolicy.finding('missingProperty', at.add(key).toPointer(), "The template's @context requires this property."),
@@ -403,9 +399,8 @@ export class InstanceValidator {
   ): void {
     const members = StoredForm.membersOf(container);
     if (members === null || stored === null) return;
-    const required = Array.isArray(stored.required) ? stored.required : [];
-    for (const name of required) {
-      if (typeof name === 'string' && ReservedNames.isReservedName(name) && !Object.hasOwn(members, name)) {
+    for (const name of InstanceValidator.requiredNames(stored)) {
+      if (ReservedNames.isReservedName(name) && !Object.hasOwn(members, name)) {
         result.addBlueprintComparisonError(
           new ComparisonError(LOCATION, ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT, path.add(name), name),
         );
@@ -451,7 +446,8 @@ export class InstanceValidator {
         .filter((option): option is JsonNode => option !== null);
       if (options.filter((option) => InstanceValidator.conformsTo(option, value)).length !== 1) return false;
     }
-    if (Array.isArray(schema.enum) && !schema.enum.some((option) => JSON.stringify(option) === JSON.stringify(value))) return false;
+    const text = InstanceValidator.canonical(value);
+    if (Array.isArray(schema.enum) && !schema.enum.some((option) => InstanceValidator.canonical(option) === text)) return false;
     const types: unknown[] | null = schema.type === undefined ? null : Array.isArray(schema.type) ? schema.type : [schema.type];
     if (types !== null && !types.some((type) => InstanceValidator.isOfType(type, value))) return false;
     if (typeof value === 'string' && typeof schema.minLength === 'number' && [...value].length < schema.minLength) return false;
@@ -460,14 +456,15 @@ export class InstanceValidator {
     if (Array.isArray(value)) {
       if (typeof schema.minItems === 'number' && value.length < schema.minItems) return false;
       if (typeof schema.maxItems === 'number' && value.length > schema.maxItems) return false;
-      if (schema.uniqueItems === true && new Set(value.map((item) => JSON.stringify(item))).size !== value.length) return false;
+      if (schema.uniqueItems === true && new Set(value.map((item) => InstanceValidator.canonical(item))).size !== value.length)
+        return false;
       const items = InstanceValidator.object(schema.items);
       if (items !== null && !value.every((item) => InstanceValidator.conformsTo(items, item))) return false;
     }
     const node = InstanceValidator.object(value);
     if (node === null) return true;
     const properties = InstanceValidator.object(schema.properties) ?? JsonNode.getEmpty();
-    if (Array.isArray(schema.required) && schema.required.some((key) => typeof key === 'string' && !Object.hasOwn(node, key))) return false;
+    if (InstanceValidator.requiredNames(schema).some((key) => !Object.hasOwn(node, key))) return false;
     const patterns = Object.entries(InstanceValidator.object(schema.patternProperties) ?? JsonNode.getEmpty());
     return Object.entries(node).every(([key, member]) => {
       const declared = InstanceValidator.object(properties[key]);
@@ -484,6 +481,26 @@ export class InstanceValidator {
       const extra = InstanceValidator.object(schema.additionalProperties);
       return schema.additionalProperties !== false && (extra === null || InstanceValidator.conformsTo(extra, member));
     });
+  }
+
+  /** The property names a schema's `required` lists, read as the server's validator reads them. */
+  private static requiredNames(schema: JsonNode): string[] {
+    return StoredValueRequirements.requiredNames(schema.required);
+  }
+
+  /**
+   * A value as JSON text with each object's keys in sorted order. JSON Schema's `enum` and
+   * `uniqueItems` compare values, not their spelling, so two objects that differ only in key order
+   * are equal.
+   */
+  private static canonical(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map((item) => InstanceValidator.canonical(item)).join(',')}]`;
+    const node = InstanceValidator.object(value);
+    if (node === null) return JSON.stringify(value);
+    const members = Object.keys(node)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${InstanceValidator.canonical(node[key])}`);
+    return `{${members.join(',')}}`;
   }
 
   private static isOfType(type: unknown, value: unknown): boolean {
@@ -520,8 +537,7 @@ export class InstanceValidator {
    */
   private static requiredChildren(info: ContainerArtifactChildrenInfo, stored: JsonNode | null): string[] {
     if (stored === null) return info.getChildrenNamesForRequiredInProperties();
-    const required = Array.isArray(stored.required) ? stored.required : [];
-    return required.filter((name): name is string => typeof name === 'string' && !ReservedNames.isReservedName(name));
+    return InstanceValidator.requiredNames(stored).filter((name) => !ReservedNames.isReservedName(name));
   }
 
   /**
@@ -552,7 +568,7 @@ export class InstanceValidator {
     return {
       ...field,
       properties: properties ?? undefined,
-      required: Array.isArray(stored.required) ? stored.required.filter((key): key is string => typeof key === 'string') : undefined,
+      required: Array.isArray(stored.required) ? InstanceValidator.requiredNames(stored) : undefined,
       additionalProperties: typeof stored.additionalProperties === 'boolean' ? stored.additionalProperties : undefined,
     };
   }
@@ -719,7 +735,7 @@ export class InstanceValidator {
         node &&
         typeof node === 'object' &&
         typeof node['@id'] === 'string' &&
-        (FieldValuePolicy.isControlled(field) || FieldValuePolicy.authorityTypes.has(field._ui?.inputType ?? ''))
+        (FieldValuePolicy.isControlled(field) || FieldValuePolicy.isAuthorityType(field._ui?.inputType))
       ) {
         result.addValidationFinding(
           ValidationPolicy.finding(

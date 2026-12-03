@@ -195,6 +195,9 @@ const read = (list: string): [string, unknown, unknown][] => {
     ['an entry whose version is latest', [amended(list, 'version', 'latest')], [w]],
     ['an entry whose version is not an object', [amended(list, 'version', 5)], [w]],
     ['an entry with an empty iri', [amended(list, 'iri', '')], [w]],
+    ['an entry with a null iri', [amended(list, 'iri', null)], [w]],
+    ['an entry with a null sourceSystem', [amended(list, 'sourceSystem', null)], [w]],
+    ['an entry whose version is null', [amended(list, 'version', null)], [w]],
     ['an entry with an empty name', [emptyName], [emptyName]],
     ...(list === 'classes'
       ? ([['an entry whose type is spelled in lower case', [amended(list, 'type', 'value')], [amended(list, 'type', 'Value')]]] as [

@@ -1,0 +1,28 @@
+{
+  "@context": {
+    "Textfield": "https://schema.metadatacenter.org/properties/fac2de3a-937e-4573-810a-c1653e658cde",
+    "b": "https://schema.metadatacenter.org/properties/b",
+    "2": "https://schema.metadatacenter.org/properties/two"
+  },
+  "Textfield": {
+    "@value": "text"
+  },
+  "8": [
+    "b",
+    "2"
+  ],
+  "b": {
+    "@value": "bee"
+  },
+  "2": {
+    "@value": "two"
+  },
+  "schema:isBasedOn": "https://repo.metadatacenter.org/templates/00000000-0000-4000-8000-000000000051",
+  "schema:name": "Number-like child",
+  "schema:description": "",
+  "pav:createdOn": "2026-11-16T12:30:00-08:00",
+  "pav:createdBy": "https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c95",
+  "pav:lastUpdatedOn": "2026-11-16T12:30:00-08:00",
+  "oslc:modifiedBy": "https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c95",
+  "@id": "https://repo.metadatacenter.org/template-instances/3b8e1f6d-2a9c-4e70-8d15-7c4a0b9e2f61"
+}

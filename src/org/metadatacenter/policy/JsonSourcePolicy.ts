@@ -5,6 +5,22 @@ import { JsonNode } from '../model/cedar/types/basic-types/JsonNode';
 /** The text of each number a parsed object holds that was written with a fraction or an exponent. */
 const decimalSpellings = new WeakMap<object, Map<string, { value: unknown; text: string }>>();
 
+/**
+ * The keys of each parsed object that holds an array-index key, in the order the text wrote them. A
+ * JavaScript object lists such keys first, in numeric order, whatever order the text gave.
+ */
+const statedKeyOrders = new WeakMap<object, readonly string[]>();
+const isArrayIndex = (key: string): boolean => /^(?:0|[1-9][0-9]*)$/.test(key) && Number(key) < 4294967295;
+
+/**
+ * The limits Jackson's default stream constraints set, which the server reads and writes JSON under.
+ * A document may hold at most this many containers one inside another, counting its root object. A
+ * number may hold at most this many digits, counting those of its integer part, its fraction and its
+ * exponent, but not its signs, its point or its exponent marker.
+ */
+const maximumNesting = 1000;
+const maximumNumberDigits = 1000;
+
 /** Raw JSON boundary. Duplicate decoded keys and rounded or nonfinite source numbers are never accepted silently. */
 export class JsonSourcePolicy {
   /**
@@ -15,6 +31,24 @@ export class JsonSourcePolicy {
   public static decimalSpelling(object: JsonNode, key: string): string | null {
     const spelling = decimalSpellings.get(object)?.get(key);
     return spelling !== undefined && Object.is(spelling.value, object[key]) ? spelling.text : null;
+  }
+
+  /**
+   * The keys of an object in the order its source text wrote them, and null where that order is not
+   * known: for an object that holds an array-index key and was not parsed from text, since its own key
+   * order lists such keys first.
+   */
+  public static statedKeyOrder(object: JsonNode): readonly string[] | null {
+    const keys = Object.keys(object);
+    return statedKeyOrders.get(object) ?? (keys.some(isArrayIndex) ? null : keys);
+  }
+
+  /**
+   * Record the order another text form, such as YAML, wrote an object's keys in, for `statedKeyOrder`.
+   * Only an object holding an array-index key needs the record.
+   */
+  public static recordStatedKeyOrder(object: JsonNode, keys: readonly string[]): void {
+    if (keys.some(isArrayIndex)) statedKeyOrders.set(object, keys);
   }
 
   public static sourceNumber(text: string): NumericValue {
@@ -42,14 +76,16 @@ export class JsonSourcePolicy {
         else if (c.charCodeAt(0) < 32) return fail();
       }
     }
+    /** Read the value at `depth`, the number of containers that hold it. */
     function value(depth: number): unknown {
-      if (depth > 1000) throw new RangeError('JSON nesting limit exceeded');
       whitespace();
       const c = source[position];
       if (c === '"') return string();
       if (c === '{' || c === '[') {
+        if (depth >= maximumNesting) throw new RangeError('JSON nesting limit exceeded');
         position++;
         const object: Record<string, unknown> = {};
+        const keys: string[] = [];
         const array: unknown[] = [];
         const end = c === '{' ? '}' : ']';
         whitespace();
@@ -65,6 +101,7 @@ export class JsonSourcePolicy {
               decimalText = null;
               const child = value(depth + 1);
               Object.defineProperty(object, key, { value: child, enumerable: true, writable: true, configurable: true });
+              keys.push(key);
               if (decimalText !== null && (typeof child === 'number' || ExactDecimal.isExact(child))) {
                 const recorded = decimalSpellings.get(object) ?? new Map<string, { value: unknown; text: string }>();
                 decimalSpellings.set(object, recorded.set(key, { value: child, text: decimalText }));
@@ -75,6 +112,7 @@ export class JsonSourcePolicy {
             if (source[position++] !== ',') return fail();
           }
         position++;
+        if (c === '{' && keys.some(isArrayIndex)) statedKeyOrders.set(object, keys);
         return c === '{' ? object : array;
       }
       for (const [token, result] of [
@@ -89,7 +127,7 @@ export class JsonSourcePolicy {
       }
       const number = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(source.slice(position));
       if (!number) return fail();
-      if (number[0].length > 1000) throw new RangeError('JSON number length limit exceeded');
+      if (number[0].replace(/[^0-9]/g, '').length > maximumNumberDigits) throw new RangeError('JSON number length limit exceeded');
       position += number[0].length;
       decimalText = /[.eE]/.test(number[0]) ? number[0] : null;
       return JsonSourcePolicy.sourceNumber(number[0]);
@@ -133,7 +171,7 @@ export class JsonSourcePolicy {
       if (typeof value === 'string' || typeof value === 'boolean' || value === null) return JSON.stringify(value);
       if (typeof value === 'undefined') return undefined;
       if (typeof value !== 'object') throw new TypeError('Expected a JSON value');
-      if (depth > 1000 || active.has(value)) throw new TypeError('Cyclic JSON value or nesting limit exceeded');
+      if (depth >= maximumNesting || active.has(value)) throw new TypeError('Cyclic JSON value or nesting limit exceeded');
       active.add(value);
       try {
         const list = Array.isArray(value);

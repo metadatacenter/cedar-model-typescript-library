@@ -316,7 +316,7 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
       /A field cannot contain both id and value\./,
     ],
     ['an attribute with an id that is not an IRI', 'G: {A: {id: "a b"}}', /Invalid URI\/IRI at "id"/],
-    ['an attribute with two datatypes', 'G: {A: {value: x, datatype: [a, b]}}', /at most one datatype/],
+    ['an attribute with an empty datatype list', 'G: {A: {value: x, datatype: []}}', /An empty list \(\[\]\) is not a valid value at \/G\/A\/datatype/],
     [
       'a child written as a number too large for JavaScript',
       'children: {F: 9007199254740993}',

@@ -2,6 +2,7 @@ import { YamlValues } from '../../../model/cedar/constants/YamlValues';
 import { BioportalTermTypeYamlValues } from '../../../model/cedar/types/bioportal-types/BioportalTermType';
 import { BiboStatusYamlValues } from '../../../model/cedar/types/wrapped-types/BiboStatus';
 import { NumberTypeValues } from '../../../model/cedar/types/wrapped-types/NumberType';
+import { SemVer } from '../../../model/cedar/types/wrapped-types/SemVer';
 import { TemporalGranularityValues } from '../../../model/cedar/types/wrapped-types/TemporalGranularity';
 import { TemporalTypeValues } from '../../../model/cedar/types/wrapped-types/TemporalType';
 import { TimeFormatValues } from '../../../model/cedar/types/wrapped-types/TimeFormat';
@@ -67,8 +68,6 @@ const datatypeValues = new Set<string>([
   YamlValues.iri,
 ]);
 
-const versionPattern = /^\d+\.\d+\.\d+$/;
-
 // These are the only string-valued YAML positions owned completely by CEDAR. Every other string is
 // left double-quoted, even when its current spelling happens to be safe as a plain scalar.
 const closedVocabularies: ReadonlyMap<string, ReadonlySet<string>> = new Map([
@@ -84,8 +83,9 @@ const closedVocabularies: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 export const yamlPlainScalarFields: ReadonlySet<string> = new Set([...closedVocabularies.keys(), 'version', 'modelVersion']);
 
 export function mayWriteYamlValuePlain(field: string, value: string): boolean {
+  // A version is in its vocabulary when the Java library would read it, as Java's YamlPlainScalarPolicy decides.
   const inVocabulary =
-    closedVocabularies.get(field)?.has(value) ?? ((field === 'version' || field === 'modelVersion') && versionPattern.test(value));
+    closedVocabularies.get(field)?.has(value) ?? ((field === 'version' || field === 'modelVersion') && SemVer.isValid(value));
   return inVocabulary && !plainScalarNeedsQuoting(value);
 }
 

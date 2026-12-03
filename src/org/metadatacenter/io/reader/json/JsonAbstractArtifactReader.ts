@@ -58,9 +58,18 @@ export abstract class JsonAbstractArtifactReader {
     container.schema_name = ReaderUtil.getString(sourceObject, JsonSchema.schemaName);
     container.schema_description = ReaderUtil.getStringOrEmpty(sourceObject, JsonSchema.schemaDescription);
     container.pav_createdBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavCreatedBy));
-    container.pav_createdOn = IsoDate.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavCreatedOn));
+    container.pav_createdOn = IsoDate.forValue(JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavCreatedOn));
     container.oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.oslcModifiedBy));
-    container.pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavLastUpdatedOn));
+    container.pav_lastUpdatedOn = IsoDate.forValue(JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavLastUpdatedOn));
+  }
+
+  /** A provenance timestamp, which is text where it is stated, as Java's reader requires. */
+  private static getTimestamp(sourceObject: JsonNode, key: string): string | null {
+    const raw: unknown = Object.hasOwn(sourceObject, key) ? sourceObject[key] : null;
+    if (raw !== null && typeof raw !== 'string') {
+      throw new Error(`Invalid timestamp at "${key}": expected a string.`);
+    }
+    return raw;
   }
 
   protected readAnnotations(artifact: AbstractArtifact, artifactSourceObject: JsonNode) {

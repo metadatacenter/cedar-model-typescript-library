@@ -5,6 +5,7 @@ import { ElementInstance } from '../../../model/cedar/template-instance/ElementI
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
 import { SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { CedarYamlWriters } from './CedarYamlWriters';
+import { mergedInOrder } from '../orderedView';
 import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
 
 /**
@@ -36,8 +37,7 @@ export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
     if (types.length > 0) {
       node[YamlKeys.instanceType] = types.length === 1 ? types[0] : [...types];
     }
-    Object.assign(node, this.macroProvenance(instance, isCompact), data);
-    return node;
+    return mergedInOrder<JsonNode>(node, this.macroProvenance(instance, isCompact), data);
   }
 
   public getAsYamlString(instance: ElementInstance, isCompact: boolean = false): string {

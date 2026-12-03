@@ -16,7 +16,7 @@ export class YamlFieldReaderEmail extends YamlTemplateFieldTypeSpecificReader {
     _path: JsonPath,
   ): EmailField {
     const field = EmailFieldImpl.buildEmpty();
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromNode(fieldSourceObject, YamlKeys.default);
+    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
     return field;
   }
 }

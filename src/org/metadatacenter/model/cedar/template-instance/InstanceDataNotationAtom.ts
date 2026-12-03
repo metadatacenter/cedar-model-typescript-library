@@ -4,6 +4,11 @@ export class InstanceDataNotationAtom {
   public language: string | null = null;
   /** Optional SKOS preferred label, the vocabulary's own name for the value. */
   public preferredLabel: string | null = null;
+  /**
+   * The types a stored value stated, in order, when it stated more than one. Empty otherwise, when `type`
+   * holds the one there is, or none. JSON-LD and the validator allow a list, and the writers write it back.
+   */
+  public typeList: readonly string[] = [];
   constructor(
     public readonly notation: string,
     public readonly type: string | null = null,

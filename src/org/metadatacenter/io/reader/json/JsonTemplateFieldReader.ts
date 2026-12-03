@@ -10,6 +10,7 @@ import { ReaderUtil } from '../ReaderUtil';
 import { JsonSchema } from '../../../model/cedar/constants/JsonSchema';
 import { TemplateProperty } from '../../../model/cedar/constants/TemplateProperty';
 import { JsonObjectComparator } from '../../../model/cedar/util/compare/JsonObjectComparator';
+import { Primitive } from '../../../model/cedar/types/basic-types/Primitive';
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
 import { JavascriptType } from '../../../model/cedar/types/wrapped-types/JavascriptType';
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
@@ -156,8 +157,9 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     JsonArtifactShape.assertModelVersion(fieldSourceObject, path, this.lenient);
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
     const field: TemplateField = JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path);
-    // Java's reader refuses an integer datatype that states decimal places. The compatibility reader opens it.
-    if (!this.lenient && field instanceof NumericFieldImpl) {
+    // Java's reader refuses an integer datatype that states decimal places, and so does every reader here,
+    // the compatibility reader included: the server has never stored such a field since Java refused it.
+    if (field instanceof NumericFieldImpl) {
       NumericDefaultValueValidator.assertDecimalPlacesFitDatatype(
         field.valueConstraints,
         path.add(CedarModel.valueConstraints, CedarModel.decimalPlace).toPointer(),
@@ -184,6 +186,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
       ReaderUtil.getArtifactIdentifier(fieldSourceObject, JsonSchema.atId, this.lenient);
     }
+    if (!this.lenient) this.assertTitleNameAndDescription(fieldSourceObject, path);
     this.readNonReportableAttributes(field, fieldSourceObject);
     applySchemaReaderDefaults(field, fieldSourceObject, path, 'json');
     this.readReportableAttributes(field, fieldSourceObject, parsingResult, path);
@@ -194,8 +197,8 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode) {
     super.readNonReportableAttributes(field, fieldSourceObject);
     // Read field-specific nodes
-    field.skos_prefLabel = ReaderUtil.getString(fieldSourceObject, CedarModel.skosPrefLabel);
-    field.skos_altLabel = ReaderUtil.getFilteredStringList(fieldSourceObject, CedarModel.skosAltLabel);
+    field.skos_prefLabel = ReaderUtil.getText(fieldSourceObject, CedarModel.skosPrefLabel);
+    field.skos_altLabel = ReaderUtil.getFilteredTextList(fieldSourceObject, CedarModel.skosAltLabel);
   }
 
   protected readReportableAttributes(
@@ -237,13 +240,12 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       );
     }
 
-    // Read and validate, but do not store top level additionalProperties
-    JsonObjectComparator.comparePrimitive(
-      parsingResult,
-      false,
-      ReaderUtil.getBoolean(fieldSourceObject, TemplateProperty.additionalProperties),
-      path.add(TemplateProperty.additionalProperties),
-    );
+    // Read and validate, but do not store top level additionalProperties. The value is compared as
+    // stated, an object included, so it is not read as a boolean.
+    const additionalProperties = Object.hasOwn(fieldSourceObject, TemplateProperty.additionalProperties)
+      ? (fieldSourceObject[TemplateProperty.additionalProperties] as Primitive)
+      : false;
+    JsonObjectComparator.comparePrimitive(parsingResult, false, additionalProperties, path.add(TemplateProperty.additionalProperties));
 
     // Read and validate, but do not store top level $schema
     JsonObjectComparator.comparePrimitive(
@@ -252,7 +254,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       ReaderUtil.getString(fieldSourceObject, CedarModel.schema),
       path.add(CedarModel.schema),
     );
-    field.language = Language.forValue(ReaderUtil.getString(topContextNode, JsonSchema.atLanguage));
+    field.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
   }
 
   protected static readFieldSpecificAttributes(

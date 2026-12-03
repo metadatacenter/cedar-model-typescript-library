@@ -1,0 +1,17 @@
+{
+  "@context": {
+    "Note": "https://schema.metadatacenter.org/properties/note"
+  },
+  "Note": {
+    "@value": "Observed at intake"
+  },
+  "schema:isBasedOn": "https://repo.metadatacenter.org/templates/5d3a6b0e-91f4-4c2a-b7d8-2e6f0a1c9b54",
+  "schema:name": null,
+  "schema:description": null,
+  "pav:createdOn": null,
+  "pav:createdBy": null,
+  "pav:lastUpdatedOn": null,
+  "oslc:modifiedBy": null,
+  "pav:derivedFrom": null,
+  "@id": "https://repo.metadatacenter.org/template-instances/3b8e1f6d-2a9c-4e70-8d15-7c4a0b9e2f61"
+}

@@ -63,6 +63,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     const template = Template.buildEmptyWithNullValues();
 
     ReaderUtil.getArtifactIdentifier(templateSourceObject, JsonSchema.atId, this.lenient);
+    if (!this.lenient) this.assertTitleNameAndDescription(templateSourceObject, topPath);
     this.readNonReportableAttributes(template, templateSourceObject);
     applySchemaReaderDefaults(template, templateSourceObject, topPath, 'json');
     this.readReportableAttributes(template, templateSourceObject, parsingResult, topPath);
@@ -78,8 +79,8 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     // Read template-only properties
     const templateUI: JsonNode = ReaderUtil.getNode(templateSourceObject, CedarModel.ui);
     if (templateUI !== null) {
-      template.header = ReaderUtil.getString(templateUI, CedarModel.header);
-      template.footer = ReaderUtil.getString(templateUI, CedarModel.footer);
+      template.header = ReaderUtil.getText(templateUI, CedarModel.header);
+      template.footer = ReaderUtil.getText(templateUI, CedarModel.footer);
     }
   }
 
@@ -141,7 +142,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     // 'properties' should have extra entry for Fields/Elements as definition
     // 'properties/context/properties' should have extra entry for Fields/Elements as IRI mappings
     // all other content should match verbatim
-    // If there are attribute-value children, /properties/@context/additionalProperties/ must be
+    // If there are attribute-value children, /properties/@context/additionalProperties/ is written as
     //  {
     //    "type": "string",
     //    "format": "uri"
@@ -158,6 +159,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     if (!(CedarModel.annotations in sourceContextProperties)) {
       delete ReaderUtil.getNode(ReaderUtil.getNode(blueprint, JsonSchema.atContext), JsonSchema.properties)[CedarModel.annotations];
     }
+    this.acceptAllowedContextAdditionalProperties(blueprint, templateProperties, parsingResult, path);
     JsonObjectComparator.compareToLeft(parsingResult, blueprint, templateProperties, path.add(JsonSchema.properties), this.behavior);
   }
 }

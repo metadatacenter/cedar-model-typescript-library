@@ -1,13 +1,11 @@
 import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, NumberType, NumericField } from '../../../../src';
-import { NumericFieldImpl } from '../../../../src/org/metadatacenter/model/cedar/field/dynamic/numeric/NumericFieldImpl';
 import { SchemaArtifactValidator } from '../../../../src/org/metadatacenter/model/cedar/validation/SchemaArtifactValidator';
 
 /**
  * An integer datatype has no decimal places. Java's validator refuses a numeric field whose integer
  * datatype states a number of them other than zero, and Java's reader refuses the field by the same
- * rule, as a standalone field and as a child, from JSON and from YAML. The strict readers here refuse
- * it too. The compatibility reader opens it, as it opens every template in the shared corpus, and
- * leaves the verdict to the validator. The builder already refuses the shape, so each document is
+ * rule, as a standalone field and as a child, from JSON and from YAML. Every reader here refuses it
+ * too, the compatibility reader included. The builder already refuses the shape, so each document is
  * written for an xsd:decimal field and then given the datatype under test.
  */
 const REFUSAL = 'An integer datatype cannot have decimal places';
@@ -55,7 +53,7 @@ const respell = (yaml: string, datatype: string): string => {
   return yaml.replace(line, `$1datatype: ${datatype}`);
 };
 
-/** Whether a strict reader refuses by this rule; any other refusal fails the test. */
+/** Whether a reader refuses by this rule; any other refusal fails the test. */
 const refuses = (read: () => unknown, at: string): boolean => {
   try {
     read();
@@ -106,12 +104,16 @@ describe('an integer datatype that states decimal places', () => {
     }
   });
 
-  test('the compatibility reader opens it, keeping the decimal places for the validator to judge', () => {
-    const read = CedarReaders.json().getFebruary2024().getTemplateReader().readFromObject(templateJson(2, 'xsd:long')).template;
-    const child = read.getChild('C');
-    expect(child).toBeInstanceOf(NumericFieldImpl);
-    if (!(child instanceof NumericFieldImpl)) return;
-    expect(child.valueConstraints.numberType).toBe(NumberType.LONG);
-    expect(child.valueConstraints.decimalPlaces).toBe(2);
+  test.each(cases)('%s with %s decimal places: the compatibility JSON readers refuse it as the strict readers do', (type, places, refused) => {
+    const readers = CedarReaders.json().getFebruary2024();
+    expect(
+      refuses(() => readers.getTemplateFieldReader().readFromObject(fieldJson(places, type)), '/_valueConstraints/decimalPlace'),
+    ).toBe(refused);
+    expect(
+      refuses(
+        () => readers.getTemplateReader().readFromObject(templateJson(places, type)),
+        '/properties/C/_valueConstraints/decimalPlace',
+      ),
+    ).toBe(refused);
   });
 });

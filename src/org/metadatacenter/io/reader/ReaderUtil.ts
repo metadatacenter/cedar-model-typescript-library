@@ -67,6 +67,61 @@ export abstract class ReaderUtil {
     return type.length === 1 ? (type[0] as string) : null;
   }
 
+  /**
+   * A field value's types under `key`, in order. A lone IRI may arrive as a string or as a one-element
+   * list, and an empty list means none. A longer list is kept whole: JSON-LD, the value schema and the
+   * validator allow it, and Java's reader keeps it. Each entry of a list must be text, as in Java's reader.
+   */
+  public static getTypes(node: JsonNode, key: string): string[] {
+    const stated: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (!Array.isArray(stated)) {
+      const single = ReaderUtil.getSingleType(node, key);
+      return single === null ? [] : [single];
+    }
+    return stated.map((entry: unknown, index) => {
+      if (typeof entry !== 'string') throw new Error(`Value in the ${key} list at index ${index} must be text.`);
+      return entry;
+    });
+  }
+
+  /**
+   * The text at `key`, or null where the node states none or states null, as Java's readers read an
+   * optional string. Any other value is refused.
+   */
+  public static getText(node: JsonNode, key: string): string | null {
+    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (value === null || value === undefined) return null;
+    if (typeof value !== 'string') throw new Error(`Value at "${key}" must be a string.`);
+    return value;
+  }
+
+  /**
+   * The text a JSON-LD context states at `key`, or null. Java reads a context's entries as text and
+   * passes over any that is not, so a number or an object stated there is no value rather than an
+   * error.
+   */
+  public static getContextText(context: JsonNode, key: string): string | null {
+    const value: unknown = Object.hasOwn(context, key) ? context[key] : null;
+    return typeof value === 'string' ? value : null;
+  }
+
+  /**
+   * The strings at `key`, leaving out empty ones, as Java's readers read a list of labels. A list
+   * holds them, and an entry that is not a string is refused. A single string stated in place of
+   * the list is its one entry. Any other value is refused.
+   */
+  public static getFilteredTextList(node: JsonNode, key: string): Array<string> {
+    const stated: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (!Array.isArray(stated)) {
+      const single = ReaderUtil.getText(node, key);
+      return single === null || single === '' ? [] : [single];
+    }
+    return stated.filter((entry: unknown, index): entry is string => {
+      if (typeof entry !== 'string') throw new Error(`Value in the ${key} list at index ${index} must be a string.`);
+      return entry !== '';
+    });
+  }
+
   public static getStringOrEmpty(node: JsonNode, key: string): string {
     if (Object.hasOwn(node, key)) {
       return node[key] as string;
@@ -75,12 +130,15 @@ export abstract class ReaderUtil {
     }
   }
 
+  /**
+   * The boolean at `key`, as Java's readers read one: false where the node states none or states
+   * null. Any other value is refused, since a string or a number stated there is not a boolean.
+   */
   public static getBoolean(node: JsonNode, key: string): boolean {
-    if (Object.hasOwn(node, key)) {
-      return node[key] as boolean;
-    } else {
-      return false;
-    }
+    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (value === null || value === undefined) return false;
+    if (typeof value !== 'boolean') throw new Error(`Value at "${key}" must be a boolean.`);
+    return value;
   }
 
   public static getBooleanOrNullOrUndefined(node: JsonNode, key: string): boolean | null | undefined {
@@ -231,18 +289,23 @@ export abstract class ReaderUtil {
     }
   }
 
+  /**
+   * The object at `key` as a map of strings, as Java's `readString2StringMap` reads one: empty where
+   * the node states none or states null. A value that is not an object, or an entry that is not a
+   * string, is refused.
+   */
   static getStringMap(node: JsonNode, key: string): Map<string, string> {
-    if (Object.hasOwn(node, key) && typeof node[key] === 'object' && !Array.isArray(node[key]) && node[key] !== null) {
-      const obj = node[key] as JsonNode;
-      const entries: [string, string][] = Object.entries(obj as Record<string, string>);
-      const map: Map<string, string> = new Map<string, string>();
-      for (const [k, v] of entries) {
-        map.set(k, v);
-      }
-      return map;
-    } else {
-      return new Map();
+    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const map: Map<string, string> = new Map<string, string>();
+    if (value === null || value === undefined) return map;
+    if (typeof value !== 'object' || Array.isArray(value) || ExactDecimal.isExact(value)) {
+      throw new Error(`Value at "${key}" must be an object.`);
     }
+    for (const [k, v] of Object.entries(value)) {
+      if (typeof v !== 'string') throw new Error(`Value at "${key}" must be an object of strings; "${k}" is not one.`);
+      map.set(k, v);
+    }
+    return map;
   }
 
   public static deepClone(obj: object) {

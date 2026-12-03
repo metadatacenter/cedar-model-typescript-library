@@ -1,6 +1,7 @@
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { carryYamlSpellings } from './YamlSourcePolicy';
+import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 
 /**
  * Which keys of a YAML document the reader used, so that a key it never used is refused rather than
@@ -74,6 +75,8 @@ function copy(value: unknown): unknown {
   const proxy = new Proxy(target, handler);
   targets.set(proxy, target);
   carryYamlSpellings(value, proxy);
+  const order = JsonSourcePolicy.statedKeyOrder(value as JsonNode);
+  if (order !== null) JsonSourcePolicy.recordStatedKeyOrder(proxy as JsonNode, order);
   return proxy;
 }
 

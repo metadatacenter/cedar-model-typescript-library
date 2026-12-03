@@ -12,6 +12,15 @@ export abstract class WriterUtil {
    * knows the datatype. Any other IRI is written as it is. So is the namespace IRI itself, since it has
    * no local name and a bare `xsd:` is not an IRI.
    */
+  /**
+   * A value's types as both libraries write them: one as a string, several as a list, none as null.
+   * `typeList` holds every type where a stored value stated more than one, and `type` the one there is.
+   */
+  public static writtenTypes(type: string | null, typeList: readonly string[]): string | string[] | null {
+    if (typeList.length > 1) return typeList.map((entry) => WriterUtil.writtenDatatype(entry));
+    return type === null ? null : WriterUtil.writtenDatatype(type);
+  }
+
   public static writtenDatatype(type: string): string {
     return type.startsWith(WriterUtil.XSD_NAMESPACE) && type.length > WriterUtil.XSD_NAMESPACE.length
       ? 'xsd:' + type.substring(WriterUtil.XSD_NAMESPACE.length)

@@ -1,3 +1,4 @@
+import { JsonTemplateContent } from '../../../model/cedar/util/serialization/JsonTemplateContent';
 import { UNBOUNDED_MAX_ITEMS } from '../../../model/cedar/deployment/ItemBounds';
 import { JsonAbstractArtifactWriter } from './JsonAbstractArtifactWriter';
 import { AbstractContainerArtifact } from '../../../model/cedar/AbstractContainerArtifact';
@@ -13,6 +14,27 @@ import { ReaderUtil } from '../../reader/ReaderUtil';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
 
 export abstract class JsonAbstractContainerArtifactWriter extends JsonAbstractArtifactWriter {
+  /** Prefix-named children share the existing namespace; a different mapping would rebind metadata. */
+  protected mergeChildIriMappings(contextProperties: JsonNode, childIriMap: JsonNode): JsonNode {
+    const result = { ...contextProperties };
+    const standard = ReaderUtil.getNode(
+      ReaderUtil.getNode(JsonTemplateContent.PROPERTIES_PARTIAL, JsonSchema.atContext),
+      JsonSchema.properties,
+    );
+    for (const [name, mapping] of Object.entries(childIriMap)) {
+      const prefix = ReaderUtil.getNode(standard, name);
+      if (prefix?.type === 'string' && prefix?.format === 'uri') {
+        if (
+          ReaderUtil.getStringList(mapping as JsonNode, JsonSchema.enum)?.[0] !== ReaderUtil.getStringList(prefix, JsonSchema.enum)?.[0]
+        ) {
+          throw new Error(`Property IRI for child '${name}' conflicts with its JSON-LD namespace`);
+        }
+        result[name] = ReaderUtil.deepClone(prefix);
+      } else result[name] = mapping;
+    }
+    return result;
+  }
+
   /**
    * The container's own context. Its language belongs here, beside the prefixes, where the readers in
    * both libraries look for it and where the Java writer puts it. The schema of an instance's context

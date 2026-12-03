@@ -31,14 +31,16 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
     // Include the IRI mapping. The context may require exactly the terms it declares: a child with
     // no property IRI has no term yet, so the repository will add both when it assigns the IRI.
     const childIriMap = template.getChildrenInfo().getIRIMap();
-    properties[JsonSchema.atContext][JsonSchema.properties] = {
-      ...properties[JsonSchema.atContext][JsonSchema.properties],
-      ...childIriMap,
-    };
+    properties[JsonSchema.atContext][JsonSchema.properties] = this.mergeChildIriMappings(
+      properties[JsonSchema.atContext][JsonSchema.properties],
+      childIriMap,
+    );
 
     const requiredChildren: string[] = template.getChildrenInfo().getChildNamesWithIri();
 
-    properties[JsonSchema.atContext][JsonSchema.required] = [...properties[JsonSchema.atContext][JsonSchema.required], ...requiredChildren];
+    properties[JsonSchema.atContext][JsonSchema.required] = [
+      ...new Set([...properties[JsonSchema.atContext][JsonSchema.required], ...requiredChildren]),
+    ];
 
     // Attribute value modification
     if (template.getChildrenInfo().hasAttributeValue()) {

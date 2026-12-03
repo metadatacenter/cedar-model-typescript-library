@@ -77,6 +77,9 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
     ['modelVersion', '2147483648.0.0'],
     ['version', '0.2147483648.0'],
     ['version', '0.0.12345678901'],
+    // Only a version or model version is plain for having a version's shape.
+    ['identifier', '1.2.3'],
+    ['name', '1.6.0'],
   ])('%s: %s remains quoted', (field, value) => {
     expect(SimpleYamlSerializer.serialize({ [field]: value } as JsonNode)).toBe(`${field}: "${value}"\n`);
   });
@@ -142,7 +145,9 @@ describe('a plain scalar some YAML reader would not return as the same string', 
     '0O7_',
     // Floats, exponents, infinities and sexagesimals.
     '1.5',
+    '1.25',
     '.5',
+    '2.5e10',
     '-1_0.5e3',
     '1E-7',
     '+.inf',
@@ -219,6 +224,18 @@ describe('a plain scalar some YAML reader would not return as the same string', 
     '',
     '�',
     '\u{1f600}',
+    // A number or timestamp claims only the whole text, not a text that starts or ends with one.
+    'x2026-09-21',
+    'x0x1F',
+    '0x1Fz',
+    'x0b101',
+    '0b101z',
+    'x017',
+    '017z',
+    'x.inf',
+    '.infz',
+    'x1:30',
+    '1:30z',
   ])('%j is safe as a plain scalar', (text) => {
     expect(plainScalarNeedsQuoting(text)).toBe(false);
   });

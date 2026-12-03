@@ -5,7 +5,7 @@ import { JsonNode, ValidationPolicy } from '../src';
 import { corpusDocument, editorCanSave, editorInstance, editorReport, editorTemplate, editorWrite, Operation, patched } from './EditorSave';
 
 // The Java validator's verdict on every corpus instance, recorded by cedar-development's
-// ops/cedar_corpus_instance_verdicts.py from cedar-model-validation-library. The server applies that
+// ops/artifacts/cedar_corpus_instance_verdicts.py from cedar-model-validation-library. The server applies that
 // verdict to a write and the embeddable editor's Save follows this library's, so the two must agree
 // on every case: an instance the server would store can be saved, and one it would refuse cannot.
 // Each case also carries the document the editor's save writes and the Java verdict on that document.

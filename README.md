@@ -223,7 +223,7 @@ operations, for instance into an unfilled controlled term or a template that
 requires fewer children. Each is judged against the stored template, as the
 server judges it. The Java verdicts are recorded in
 `itest/resources/concordance/instance-verdicts.json` by cedar-development's
-`ops/cedar_corpus_instance_verdicts.py`, with a lock naming the validator and
+`ops/artifacts/cedar_corpus_instance_verdicts.py`, with a lock naming the validator and
 corpus commits; regenerate them after either changes. A case on which this
 library still disagrees is listed as an open defect in the spec, and fixing it
 makes the spec fail until the entry is removed.

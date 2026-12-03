@@ -18,6 +18,7 @@ import { InstanceDataAtomList } from './InstanceDataAtomList';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { StoredForm } from './StoredForm';
 import { StoredValueRequirements } from '../StoredValueRequirements';
+import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
 
 /**
  * Reconstruct a complete instance from a sparse one and its template.
@@ -37,7 +38,8 @@ import { StoredValueRequirements } from '../StoredValueRequirements';
  *  - **empty slots** — a child the sparse instance omitted is re-added empty, so
  *    every property the template's JSON Schema requires is present, and a
  *    repeated child short of its lower bound is filled to it.
- *  - **child order** — children are placed in the template's declared order.
+ *  - **child order** — children are placed in the template's declared order,
+ *    after the children the template does not name, which keep their order.
  *  - **stated nulls** — a field value keeps each optional key the document
  *    stated as null where the stored template's value schema for that field
  *    requires the key, so the JSON writer writes it. The model holds a stated
@@ -96,6 +98,8 @@ export class InstanceInflater {
     valueOrder.forEach((name) => (values[name] = InstanceInflater.copyValue(container.values[name])));
     copy.values = values;
     StoredForm.recordKeyOrder(copy.values, valueOrder);
+    const childOrder = StoredForm.childOrderOf(container);
+    if (childOrder !== null) StoredForm.recordChildOrder(copy, childOrder);
     return copy;
   }
 
@@ -183,19 +187,19 @@ export class InstanceInflater {
     const ordered: { [key: string]: InstanceDataAtomType } = {};
     const order: string[] = [];
     info.getChildrenNames().forEach((name) => {
+      // A static field is not a property of the instance, so it gets no slot.
+      // `getChildIriMap` above already refuses it a property IRI for exactly
+      // that reason; adding a slot here contradicted it and produced an
+      // instance carrying `"Page break 1": {}` — a property with no `@context`
+      // entry, which is neither valid JSON-LD nor what CEDAR writes. An
+      // instance that genuinely carries one keeps it where it stands, among
+      // the children the template does not name, as the Java inflater keeps it.
+      if (template.getChildInfo(name)?.atType === CedarArtifactType.STATIC_TEMPLATE_FIELD) {
+        return;
+      }
       const child = template.getChild(name);
       let value: InstanceDataAtomType = container.values[name];
       if (value === undefined) {
-        // A static field is not a property of the instance, so it gets no slot.
-        // `getChildIriMap` above already refuses it a property IRI for exactly
-        // that reason; adding a slot here contradicted it and produced an
-        // instance carrying `"Page break 1": {}` — a property with no `@context`
-        // entry, which is neither valid JSON-LD nor what CEDAR writes. An
-        // instance that genuinely carries one keeps it, through the pass below
-        // that preserves what the template does not name.
-        if (template.getChildInfo(name)?.atType === CedarArtifactType.STATIC_TEMPLATE_FIELD) {
-          return;
-        }
         // Missing repeated children (including choice/attribute-value fields and
         // elements) must retain their schema's array shape. Single children
         // need the appropriate literal, IRI, or recursive element shape.
@@ -235,17 +239,30 @@ export class InstanceInflater {
       order.push(name);
     });
 
-    // Keep anything the template does not name — an attribute-value field's
-    // attributes, say — ahead of nothing being lost, in its existing place.
-    StoredForm.keysInOrder(container.values).forEach((name) => {
-      if (!Object.hasOwn(ordered, name)) {
-        ordered[name] = container.values[name];
-        order.push(name);
-      }
-    });
+    // A child the template does not name stays where it is, ahead of the children the template orders,
+    // as the Java inflater removes and adds again only the template's children.
+    const leading = StoredForm.keysInOrder(container.values).filter((name) => !Object.hasOwn(ordered, name));
+    const values: { [key: string]: InstanceDataAtomType } = {};
+    [...leading, ...order].forEach((name) => (values[name] = Object.hasOwn(ordered, name) ? ordered[name] : container.values[name]));
+    const stated = StoredForm.childOrderOf(container);
+    container.values = values;
+    StoredForm.recordKeyOrder(container.values, [...leading, ...order]);
 
-    container.values = ordered;
-    StoredForm.recordKeyOrder(container.values, order);
-    StoredForm.forgetChildOrder(container);
+    // The JSON writer writes a container's children, attributes among them, in the order its document
+    // stated them, where that order is recorded. The children the template does not name keep the order
+    // the document gave them and their attributes. The template's children follow, each attribute-value
+    // field's attributes right after it, as the Java inflater adds them again.
+    if (stated !== null) {
+      const kept = new Set(leading.flatMap((name) => [name, ...InstanceInflater.attributeNames(values[name])]));
+      StoredForm.recordChildOrder(container, [
+        ...stated.filter((name) => kept.has(name)),
+        ...order.flatMap((name) => [name, ...InstanceInflater.attributeNames(values[name])]),
+      ]);
+    }
+  }
+
+  /** The names of an attribute-value field's attributes, in their order, and none for any other value. */
+  private static attributeNames(value: InstanceDataAtomType): string[] {
+    return value instanceof InstanceDataAttributeValueField ? StoredForm.keysInOrder(value.values) : [];
   }
 }

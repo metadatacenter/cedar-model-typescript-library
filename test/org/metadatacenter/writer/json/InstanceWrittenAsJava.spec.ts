@@ -1,12 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CedarWriters, InstanceInflater, JsonTemplateInstanceReader, JsonTemplateReader, TemplateInstance } from '../../../../../src';
+import {
+  CedarWriters,
+  InstanceInflater,
+  JsonTemplateInstanceReader,
+  JsonTemplateReader,
+  TemplateInstance,
+  YamlTemplateInstanceReader,
+} from '../../../../../src';
 
 /**
  * Each source in `test/fixtures/java-written-instances` sits beside the documents the Java library writes
  * for it: read by `JsonArtifactReader`, written as JSON by `JsonArtifactRenderer` with its
- * `CustomPrettyPrinter`, and written as YAML by `YamlSerializer`. This library has to write the same
- * documents, byte for byte.
+ * `CustomPrettyPrinter`, and written as YAML by `YamlSerializer`. An instance completed against a
+ * template is completed by `InstanceInflater`, and a YAML source is read by `YamlArtifactReader`. This
+ * library has to write the same documents, byte for byte.
  */
 const fixtures = path.resolve(__dirname, '../../../../fixtures/java-written-instances');
 
@@ -15,6 +23,10 @@ const read = (name: string): string => fs.readFileSync(path.join(fixtures, name)
 const instanceOf = (name: string): TemplateInstance => JsonTemplateInstanceReader.getStrict().readFromString(read(`${name}.json`)).instance;
 
 const json = (instance: TemplateInstance): string => CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonString(instance);
+
+const yaml = (instance: TemplateInstance): string => CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getAsYamlString(instance);
+
+const templateOf = (name: string) => JsonTemplateReader.getStrict().readFromString(read(name)).template;
 
 describe('an instance written as the Java library writes it', () => {
   // Java leaves out a name the instance does not have. It always writes the description, and writes
@@ -77,5 +89,41 @@ describe('an instance written as the Java library writes it', () => {
     it('keeps its own IRIs when completed as a copy', () => {
       expect(json(InstanceInflater.inflated(instanceOf('own-property-iris'), template))).toBe(read('own-property-iris-java-inflated.json'));
     });
+  });
+
+  // Completion leaves a child the template does not name where it is, ahead of the children the template
+  // orders, in the order the document gives them. The instance states `Extra` and the attribute `Colour`
+  // before the template's children, the attribute-value field `Extras` that names `Colour` after `Note`,
+  // and `Trailer` last, and the element `Site` states `Floor` after `Street`.
+  describe('an instance with children its template does not name', () => {
+    const template = templateOf('disease-visits-template.json');
+
+    it('is written in the order its document states', () => {
+      expect(json(instanceOf('unnamed-children'))).toBe(read('unnamed-children-java.json'));
+      expect(yaml(instanceOf('unnamed-children'))).toBe(read('unnamed-children-java.yaml'));
+    });
+
+    it('keeps those children first when completed in place', () => {
+      expect(json(InstanceInflater.inflate(instanceOf('unnamed-children'), template))).toBe(read('unnamed-children-java-inflated.json'));
+      expect(yaml(InstanceInflater.inflate(instanceOf('unnamed-children'), template))).toBe(read('unnamed-children-java-inflated.yaml'));
+    });
+
+    it('keeps those children first when completed as a copy', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('unnamed-children'), template))).toBe(read('unnamed-children-java-inflated.json'));
+    });
+
+    // The YAML form holds the attribute-value field and its attributes beside the children, after them.
+    it('keeps those children first when read from YAML and completed', () => {
+      const instance = YamlTemplateInstanceReader.getStrict().readFromString(read('unnamed-children-java.yaml')).instance;
+      expect(json(InstanceInflater.inflate(instance, template))).toBe(read('unnamed-children-java-yaml-inflated.json'));
+    });
+  });
+
+  // A static field is not a property of the instance, so completion leaves a value the instance states for
+  // one where it is, among the children the template does not name.
+  it('keeps a static field value an instance states where it is when completed', () => {
+    const template = templateOf('static-field-template.json');
+    expect(json(InstanceInflater.inflate(instanceOf('static-field-value'), template))).toBe(read('static-field-value-java-inflated.json'));
+    expect(json(InstanceInflater.inflated(instanceOf('static-field-value'), template))).toBe(read('static-field-value-java-inflated.json'));
   });
 });

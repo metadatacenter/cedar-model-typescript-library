@@ -90,23 +90,17 @@ export class StoredForm {
   /**
    * The keys of a container's children in the order its document stated them, an attribute-value
    * field's attributes among them. The model keeps an attribute inside the field that names it, so
-   * only this record says where the document placed it.
+   * only this record says where the document placed it. Completing the container against its template
+   * records the order completion gives: the children the template does not name, in the order the
+   * document gave them, then the template's.
    */
   static recordChildOrder(container: object, keys: readonly string[]): void {
     StoredForm.childOrders.set(container, keys);
   }
 
-  /** Null for a container the reader did not build from a document, or whose order was forgotten. */
+  /** Null for a container the reader did not build from a document. */
   static childOrderOf(container: object): readonly string[] | null {
     return StoredForm.childOrders.get(container) ?? null;
-  }
-
-  /**
-   * Forget the order a container's document stated its children in. Completing a container against
-   * its template orders its children as the template does, as the Java inflater orders them.
-   */
-  static forgetChildOrder(container: object): void {
-    StoredForm.childOrders.delete(container);
   }
 
   /**

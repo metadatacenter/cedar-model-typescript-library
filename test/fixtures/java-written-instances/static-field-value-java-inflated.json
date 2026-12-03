@@ -1,0 +1,80 @@
+{
+  "@id": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000037",
+  "schema:name": "Static",
+  "schema:description": "",
+  "Hardware Component": {
+    "@value": "static value"
+  },
+  "hardware": {
+    "@id": null,
+    "instrumentName": {
+      "@value": null
+    },
+    "instrumentType": {
+      "@value": null
+    },
+    "@context": {
+      "instrumentName": "https://schema.metadatacenter.net/properties/instrumentName",
+      "instrumentType": "https://schema.metadatacenter.net/properties/instrumentType"
+    }
+  },
+  "hardware1": {
+    "@id": null,
+    "instrumentName": {
+      "@value": "x"
+    },
+    "instrumentType": {
+      "@value": null
+    },
+    "@context": {
+      "instrumentName": "https://schema.metadatacenter.net/properties/instrumentName",
+      "instrumentType": "https://schema.metadatacenter.net/properties/instrumentType"
+    }
+  },
+  "@context": {
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "pav": "http://purl.org/pav/",
+    "schema": "http://schema.org/",
+    "oslc": "http://open-services.net/ns/core#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "rdfs:label": {
+      "@type": "xsd:string"
+    },
+    "schema:isBasedOn": {
+      "@type": "@id"
+    },
+    "schema:name": {
+      "@type": "xsd:string"
+    },
+    "schema:description": {
+      "@type": "xsd:string"
+    },
+    "pav:derivedFrom": {
+      "@type": "@id"
+    },
+    "pav:createdOn": {
+      "@type": "xsd:dateTime"
+    },
+    "pav:createdBy": {
+      "@type": "@id"
+    },
+    "pav:lastUpdatedOn": {
+      "@type": "xsd:dateTime"
+    },
+    "oslc:modifiedBy": {
+      "@type": "@id"
+    },
+    "skos:notation": {
+      "@type": "xsd:string"
+    },
+    "hardware1": "https://schema.metadatacenter.net/properties/hardware1",
+    "Hardware Component": "https://schema.metadatacenter.net/properties/hc",
+    "hardware": "https://schema.metadatacenter.net/properties/hardware"
+  },
+  "schema:isBasedOn": "https://repo.metadatacenter.net/templates/123cc888-af46-4389-a216-c77be8e1a6dd",
+  "pav:createdOn": null,
+  "pav:createdBy": null,
+  "pav:lastUpdatedOn": null,
+  "oslc:modifiedBy": null
+}

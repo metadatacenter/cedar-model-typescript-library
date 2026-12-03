@@ -58,4 +58,24 @@ describe('an instance written as the Java library writes it', () => {
       expect(json(InstanceInflater.inflated(instanceOf('number-like-child'), template))).toBe(read('number-like-child-java-inflated.json'));
     });
   });
+
+  // Completion keeps each property IRI the instance states, even one the template gives another value,
+  // and adds the template's only for a child the instance does not map. The instance maps `Disease`, the
+  // element `Site`'s `Street` and the first `Visits` occurrence's `Species` to IRIs of its own, and omits
+  // `Note` and the second occurrence's `Species`.
+  describe('an instance that maps children to property IRIs other than its template gives', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('disease-visits-template.json')).template;
+
+    it('is written with its own IRIs', () => {
+      expect(json(instanceOf('own-property-iris'))).toBe(read('own-property-iris-java.json'));
+    });
+
+    it('keeps its own IRIs when completed in place', () => {
+      expect(json(InstanceInflater.inflate(instanceOf('own-property-iris'), template))).toBe(read('own-property-iris-java-inflated.json'));
+    });
+
+    it('keeps its own IRIs when completed as a copy', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('own-property-iris'), template))).toBe(read('own-property-iris-java-inflated.json'));
+    });
+  });
 });

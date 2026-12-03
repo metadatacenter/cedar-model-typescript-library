@@ -9136,7 +9136,7 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Phone Field": "https://schema.metadatacenter.org/properties/6983fe2c-d004-4144-86ea-7132026364bc"
+      "Phone Field": "https://schema.metadatacenter.org/properties/358717f4-91aa-4aeb-829f-830ba88113bb"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/ec3f500f-ddca-4ec1-9196-29932f9304fd",
      "pav:createdOn": "2020-07-20T14:09:01-07:00",
@@ -9146,6 +9146,7 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "/@context/Phone Field: does not have a value in the enumeration ['https://schema.metadatacenter.org/properties/6983fe2c-d004-4144-86ea-7132026364bc']",
      "object has missing required properties (['Phone field'])"
     ]
    }
@@ -12416,7 +12417,7 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
-      "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
+      "Untitled": "https://example.org/properties/Probe"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
      "schema:description": "",
@@ -12425,8 +12426,10 @@
      "pav:lastUpdatedOn": null,
      "oslc:modifiedBy": null
     },
-    "javaValid": true,
-    "javaErrors": []
+    "javaValid": false,
+    "javaErrors": [
+     "/@context/Untitled: does not have a value in the enumeration ['https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860']"
+    ]
    }
   },
   {

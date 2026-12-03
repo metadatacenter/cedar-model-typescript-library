@@ -45,11 +45,12 @@ export interface InstanceValidationOptions {
   /**
    * The caller writes the instance through `InstanceInflater` and this
    * library's JSON writer, and asks whether the server would store what that
-   * write produces. The write maps each child to the template's property IRI,
-   * gives the root the standard `@context` terms, and leaves out an optional
-   * property held as null, so those are judged as written rather than as the
-   * instance holds them. A term the template does not declare is still judged,
-   * since the write keeps it. The instance is completed as an editor completes
+   * write produces. The write maps each child the instance does not map to the
+   * template's property IRI, gives the root the standard `@context` terms, and
+   * leaves out an optional property held as null, so those are judged as
+   * written rather than as the instance holds them. A mapping the instance
+   * states is still judged, since the write keeps it, as is a term the
+   * template does not declare. The instance is completed as an editor completes
    * it, with `InstanceInflater` and `'empty'`, so a child it omits is judged as
    * the empty slot the write supplies, and a repeated child as the occurrences
    * it holds. Without this the instance is judged as it was stored.
@@ -206,8 +207,7 @@ export class InstanceValidator {
       // The writer supplies the standard terms at the root and none below it.
       const written = path.toPointer() === '' ? JsonTemplateInstanceContent.CONTEXT_VERBATIM : JsonNode.getEmpty();
       const terms = options.asWritten === true ? written : StoredForm.contextTermsOf(container);
-      const supplied = options.asWritten === true ? info.getChildIriMap() : {};
-      InstanceValidator.validateContext(container, context, terms, supplied, path, result);
+      InstanceValidator.validateContext(container, context, terms, path, result);
     }
 
     if (options.verbatim === true && options.asWritten !== true) {
@@ -268,24 +268,19 @@ export class InstanceValidator {
    * the standard prefixes and term definitions: the stored ones, or the ones
    * the writer gives the document. A declared key must take a value the
    * template admits, an undeclared one must be admitted by
-   * `additionalProperties`, and every required key must be there. `supplied`
-   * holds the child mappings the caller's writer takes from the template
-   * instead, and `terms` is null where the stored terms are not known.
+   * `additionalProperties`, and every required key must be there. `terms` is
+   * null where the stored terms are not known.
    */
   private static validateContext(
     container: InstanceDataContainer,
     context: JsonNode,
     terms: { [key: string]: unknown } | null,
-    supplied: Record<string, string>,
     path: JsonPath,
     result: JsonArtifactParsingResult,
   ): void {
     const declared = InstanceValidator.object(context.properties) ?? JsonNode.getEmpty();
     const at = path.add(JsonSchema.atContext);
-    const entries: Array<[string, unknown]> = [
-      ...Object.entries(terms ?? {}),
-      ...Object.entries(container.iris).filter(([key]) => !Object.hasOwn(supplied, key)),
-    ];
+    const entries: Array<[string, unknown]> = [...Object.entries(terms ?? {}), ...Object.entries(container.iris)];
     for (const [key, value] of entries) {
       const term = InstanceValidator.object(declared[key]);
       if (term !== null) {
@@ -305,7 +300,7 @@ export class InstanceValidator {
       }
     }
     for (const key of InstanceValidator.requiredNames(context)) {
-      if (Object.hasOwn(supplied, key) || container.hasIri(key)) continue;
+      if (container.hasIri(key)) continue;
       if (Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) && (terms === null || Object.hasOwn(terms, key))) continue;
       result.addValidationFinding(
         ValidationPolicy.finding('missingProperty', at.add(key).toPointer(), "The template's @context requires this property."),

@@ -28,10 +28,12 @@ import { StoredValueRequirements } from '../StoredValueRequirements';
  * data. This bridges the two, so an instance read from YAML can be written back
  * as a valid CEDAR JSON instance:
  *
- *  - **`@context` IRIs** — each child's property IRI is copied onto the
- *    instance's data container (`dataContainer.iris`), which is what the JSON
- *    instance writer builds the `@context` from. Without them the emitted
- *    `@context` has no per-property entries and the instance is not valid JSON-LD.
+ *  - **`@context` IRIs** — the property IRI of each child the instance does not
+ *    map is copied from the template onto the instance's data container
+ *    (`dataContainer.iris`), which is what the JSON instance writer builds the
+ *    `@context` from. Without them the emitted `@context` has no per-property
+ *    entries and the instance is not valid JSON-LD. A mapping the instance
+ *    states is kept, even where the template gives the child another IRI.
  *  - **empty slots** — a child the sparse instance omitted is re-added empty, so
  *    every property the template's JSON Schema requires is present, and a
  *    repeated child short of its lower bound is filled to it.
@@ -167,11 +169,15 @@ export class InstanceInflater {
   ): void {
     const info = template.getChildrenInfo();
 
-    // A mapping the template adds follows those the instance states, in the template's order, as the
-    // Java inflater appends it.
+    // The instance keeps each property IRI it states, even one the template gives another value, as
+    // the Java inflater keeps it. The template supplies the mapping of a child the instance does not
+    // map, which follows those the instance states, in the template's order, as the Java inflater
+    // appends it.
     const iriMap = info.getChildIriMap();
     const statedIris = StoredForm.keysInOrder(container.iris);
-    Object.keys(iriMap).forEach((name) => container.setIri(name, iriMap[name]));
+    Object.keys(iriMap).forEach((name) => {
+      if (!container.hasIri(name)) container.setIri(name, iriMap[name]);
+    });
     StoredForm.recordKeyOrder(container.iris, [...statedIris, ...info.getChildNamesWithIri().filter((name) => !statedIris.includes(name))]);
 
     const ordered: { [key: string]: InstanceDataAtomType } = {};

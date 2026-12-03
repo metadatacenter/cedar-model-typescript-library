@@ -264,6 +264,23 @@ describe("the @context's own schema", () => {
       at('/@context/xsd', { ...stored(), '@context': { ...CONTEXT, xsd: 'https://example.org/xsd#' } }, document, { asWritten: true }),
     ).toEqual(['valueShape']);
   });
+
+  // The write keeps the property IRI an instance states, as the Java inflater keeps it, and supplies
+  // the template's only for a child the instance does not map, so the server judges the stated one.
+  test('holds a property IRI the instance states, as written, to the one the template gives', () => {
+    const own = { ...stored(), '@context': { ...CONTEXT, _note: iri('_own') } };
+    expect(at('/@context/_note', own, written())).toEqual(['valueShape']);
+    expect(at('/@context/_note', own, written(), { asWritten: true })).toEqual(['valueShape']);
+    const unmapped = { ...stored(), '@context': { ...CONTEXT } };
+    delete unmapped['@context']._note;
+    expect(at('/@context/_note', unmapped, written())).toEqual(['missingProperty']);
+    expect(at('/@context/_note', unmapped, written(), { asWritten: true })).toEqual([]);
+  });
+
+  test("holds an element occurrence's stated property IRI, as written, to the one the template gives", () => {
+    const own = { ...stored(), _addr: { ...occurrence('e1'), '@context': { _city: iri('_own') } } };
+    expect(at('/_addr/@context/_city', own, written(), { asWritten: true })).toEqual(['valueShape']);
+  });
 });
 
 describe('a required entry that is no string', () => {

@@ -8813,6 +8813,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Rich Text Standalone": {},
      "Rich Text Element": [
       {
        "@id": null,
@@ -8848,7 +8849,6 @@
      "Text Box Standalone Top": {
       "@value": "Box on top"
      },
-     "Rich Text Standalone": {},
      "Text Box Standalone Bottom": {
       "@value": "Last text box"
      },
@@ -8980,6 +8980,9 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Rich Text Standalone": {
+      "@value": null
+     },
      "Rich Text Element": [
       {
        "@id": null,
@@ -9014,9 +9017,6 @@
      ],
      "Text Box Standalone Top": {
       "@value": "Box on top"
-     },
-     "Rich Text Standalone": {
-      "@value": null
      },
      "Text Box Standalone Bottom": {
       "@value": "Last text box"
@@ -11944,12 +11944,12 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Probe": {
+      "@value": "Probe"
+     },
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
-     },
-     "Probe": {
-      "@value": "Probe"
      },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -12094,12 +12094,12 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Probe": {
+      "@value": "Probe"
+     },
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
-     },
-     "Probe": {
-      "@value": "Probe"
      },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -12248,12 +12248,12 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "Probe": {
+      "@id": "https://example.org/classes/Probe"
+     },
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
-     },
-     "Probe": {
-      "@id": "https://example.org/classes/Probe"
      },
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -19019,31 +19019,6 @@
      "@id": "https://repo.metadatacenter.org/template-instances/593c3c2d-14b9-4e8e-9ce8-a7dbbb8e1c01",
      "schema:name": "Complex template metadata",
      "schema:description": "",
-     "Text Field Simple": {
-      "@value": "Text Value"
-     },
-     "Numeric Field Simple": {
-      "@value": "1234",
-      "@type": "xsd:decimal"
-     },
-     "Phone Field Multiple": [
-      {
-       "@value": "650-686-8815"
-      },
-      {
-       "@value": "650-686-8816"
-      }
-     ],
-     "Element": {
-      "@id": null,
-      "Text Field inside Element": {
-       "@value": null
-      },
-      "@context": {
-       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
-      }
-     },
-     "Element1": [],
      "Element as Single": {
       "@id": "https://repo.metadatacenter.org/template-element-instances/0e408f4e-fc4a-4418-a9a8-c041901031a4",
       "Text Field inside Element": {
@@ -19073,6 +19048,31 @@
        }
       }
      ],
+     "Text Field Simple": {
+      "@value": "Text Value"
+     },
+     "Numeric Field Simple": {
+      "@value": "1234",
+      "@type": "xsd:decimal"
+     },
+     "Phone Field Multiple": [
+      {
+       "@value": "650-686-8815"
+      },
+      {
+       "@value": "650-686-8816"
+      }
+     ],
+     "Element": {
+      "@id": null,
+      "Text Field inside Element": {
+       "@value": null
+      },
+      "@context": {
+       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
+      }
+     },
+     "Element1": [],
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -19156,31 +19156,6 @@
      ],
      "schema:name": "Complex template metadata",
      "schema:description": "",
-     "Text Field Simple": {
-      "@value": "Text Value"
-     },
-     "Numeric Field Simple": {
-      "@value": "1234",
-      "@type": "xsd:decimal"
-     },
-     "Phone Field Multiple": [
-      {
-       "@value": "650-686-8815"
-      },
-      {
-       "@value": "650-686-8816"
-      }
-     ],
-     "Element": {
-      "@id": null,
-      "Text Field inside Element": {
-       "@value": null
-      },
-      "@context": {
-       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
-      }
-     },
-     "Element1": [],
      "Element as Single": {
       "@id": "https://repo.metadatacenter.org/template-element-instances/0e408f4e-fc4a-4418-a9a8-c041901031a4",
       "@type": "https://schema.org/Thing",
@@ -19211,6 +19186,31 @@
        }
       }
      ],
+     "Text Field Simple": {
+      "@value": "Text Value"
+     },
+     "Numeric Field Simple": {
+      "@value": "1234",
+      "@type": "xsd:decimal"
+     },
+     "Phone Field Multiple": [
+      {
+       "@value": "650-686-8815"
+      },
+      {
+       "@value": "650-686-8816"
+      }
+     ],
+     "Element": {
+      "@id": null,
+      "Text Field inside Element": {
+       "@value": null
+      },
+      "@context": {
+       "Text Field inside Element": "https://schema.metadatacenter.org/properties/69163f31-6ead-4285-9064-b39cc8dc70b5"
+      }
+     },
+     "Element1": [],
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
       "xsd": "http://www.w3.org/2001/XMLSchema#",

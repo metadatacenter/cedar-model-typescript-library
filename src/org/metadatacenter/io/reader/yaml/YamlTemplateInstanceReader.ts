@@ -31,6 +31,8 @@ import { ComparisonError } from '../../../model/cedar/util/compare/ComparisonErr
 import { YamlComparisonErrorType } from '../../../model/cedar/util/compare/YamlComparisonErrorType';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
+import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
+import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
@@ -169,7 +171,11 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     if (!YamlTemplateInstanceReader.isMapping(children)) {
       throw new Error(`Expected a mapping of child instances at ${childrenPath}.`);
     }
-    Object.keys(children).forEach((key) => {
+    // A JavaScript object lists an array-index key first, so the order the YAML states its children,
+    // attribute-value fields and attributes in is kept by record, as the Java reader keeps it.
+    const order: string[] = [];
+    YamlTemplateInstanceReader.keysOf(children).forEach((key) => {
+      order.push(key);
       const content: unknown = children[key];
       const childPath = `${childrenPath}/${key}`;
       if (Array.isArray(content)) {
@@ -203,7 +209,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     // misspelled key holding a mapping from a field whose name the form-filler chose, so every
     // mapping there is one and the template judges it. A scalar or a list there is not one, and is
     // left unread, so the document is refused for it, as Java's reader refuses it.
-    YamlKeyTracking.untracked(() => Object.keys(node)).forEach((key) => {
+    const iriOrder: string[] = [];
+    YamlKeyTracking.untracked(() => YamlTemplateInstanceReader.keysOf(node)).forEach((key) => {
       const reserved = rootReservedKeys ?? YamlTemplateInstanceReader.ELEMENT_RESERVED_KEYS;
       if (reserved.has(key)) {
         return;
@@ -214,7 +221,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       }
       YamlKeyTracking.use(node, key);
       const avField = new InstanceDataAttributeValueField(key);
-      Object.keys(avNode).forEach((attrName) => {
+      const attributeOrder = YamlTemplateInstanceReader.keysOf(avNode);
+      attributeOrder.forEach((attrName) => {
         avField.addValue(attrName, YamlTemplateInstanceReader.parseAttributeValue(avNode, attrName, `${path}/${key}/${attrName}`));
         // An attribute's property IRI is the instance's own, as no template states it, so the container
         // holding the attribute keeps it among its IRIs, where the JSON reader puts its `@context` entry.
@@ -222,10 +230,15 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         const iri = ReaderUtil.getIdentifier(avNode[attrName] as JsonNode, YamlKeys.propertyIri);
         if (iri !== null) {
           container.setIri(attrName, iri);
+          iriOrder.push(attrName);
         }
       });
+      StoredForm.recordKeyOrder(avField.values, attributeOrder);
       container.setValue(key, avField);
+      order.push(key);
     });
+    StoredForm.recordKeyOrder(container.values, order);
+    StoredForm.recordKeyOrder(container.iris, iriOrder);
 
     YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
     const id = ReaderUtil.getIdentifier(node, YamlKeys.id);
@@ -233,6 +246,11 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       container.id = id;
     }
     return container;
+  }
+
+  /** A mapping's keys in the order the YAML states them. */
+  private static keysOf(mapping: JsonNode): readonly string[] {
+    return JsonSourcePolicy.statedKeyOrder(mapping) ?? Object.keys(mapping);
   }
 
   /**

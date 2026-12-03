@@ -149,6 +149,7 @@ export class YamlSourcePolicy {
         if (tag && !allowed.has(tag)) throw new SyntaxError('Unsupported YAML tag');
         if (isMap(node) && (!tag || tag.endsWith(':map'))) {
           const result: Record<string, unknown> = {};
+          const keys: string[] = [];
           for (const pair of node.items) {
             if (!isScalar(pair.key)) throw new SyntaxError('Artifact mapping keys must be scalar strings');
             if (pair.key.tag && !allowed.has(pair.key.tag)) throw new SyntaxError('Unsupported YAML key tag');
@@ -156,6 +157,7 @@ export class YamlSourcePolicy {
             if (Object.hasOwn(result, key)) throw new SyntaxError('Duplicate YAML mapping key');
             const value = read(pair.value);
             Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
+            keys.push(key);
             const scalar = isAlias(pair.value) ? targets.get(pair.value) : pair.value;
             if ((typeof value === 'number' || typeof value === 'boolean' || ExactDecimal.isExact(value)) && isScalar(scalar)) {
               const text = scalar.source ?? String(value);
@@ -164,6 +166,8 @@ export class YamlSourcePolicy {
               spellings.set(result, recorded.set(key, { value, text, integer }));
             }
           }
+          // An object lists an array-index key first, so only a record keeps the order the YAML wrote.
+          JsonSourcePolicy.recordStatedKeyOrder(result as JsonNode, keys);
           return result;
         }
         if (isSeq(node) && (!tag || tag.endsWith(':seq'))) return node.items.map((n) => read(n));

@@ -119,6 +119,37 @@ describe('an instance written as the Java library writes it', () => {
     });
   });
 
+  // A YAML document states its keys in an order that a JavaScript object loses for an array-index key, so
+  // the reader keeps it by record, as Java's reader keeps it. The children, an element's children, an
+  // attribute-value field named `8` and its attributes each place such a key after one that is not one.
+  describe('an instance read from YAML whose keys include array-index keys', () => {
+    const fromYaml = (name: string): TemplateInstance => YamlTemplateInstanceReader.getStrict().readFromString(read(name)).instance;
+
+    it('is written as JSON and YAML in the order its document states', () => {
+      expect(json(fromYaml('number-like-keys-java.yaml'))).toBe(read('number-like-keys-java-from-yaml.json'));
+      expect(yaml(fromYaml('number-like-keys-java.yaml'))).toBe(read('number-like-keys-java.yaml'));
+      expect(json(fromYaml('number-like-yaml-children.yaml'))).toBe(read('number-like-yaml-children-java.json'));
+      expect(yaml(fromYaml('number-like-yaml-children.yaml'))).toBe(read('number-like-yaml-children-java.yaml'));
+    });
+
+    it('is written in the template order, after the children the template does not name, when completed', () => {
+      const template = templateOf('number-like-child-template.json');
+      const completed = () => InstanceInflater.inflate(fromYaml('number-like-yaml-children.yaml'), template);
+      expect(json(completed())).toBe(read('number-like-yaml-children-java-inflated.json'));
+      expect(yaml(completed())).toBe(read('number-like-yaml-children-java-inflated.yaml'));
+    });
+  });
+
+  // The YAML writer places an attribute-value field beside the children, under its own name, after the
+  // keys before it, however that name is spelled.
+  it('writes an attribute-value field named like an array index as YAML where Java writes it', () => {
+    const writer = CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
+    expect(writer.getAsYamlString(instanceOf('number-like-group'))).toBe(read('number-like-group-java.yaml'));
+    expect(writer.getAsYamlString(instanceOf('number-like-group'), true)).toBe(read('number-like-group-java.compact.yaml'));
+    const template = templateOf('number-like-child-template.json');
+    expect(yaml(InstanceInflater.inflate(instanceOf('number-like-group'), template))).toBe(read('number-like-group-java-inflated.yaml'));
+  });
+
   // A static field is not a property of the instance, so completion leaves a value the instance states for
   // one where it is, among the children the template does not name.
   it('keeps a static field value an instance states where it is when completed', () => {

@@ -34,13 +34,21 @@ export class JsonSourcePolicy {
   }
 
   /**
-   * The keys of an object in the order its JSON text wrote them, and null where that order is not known:
-   * for an object that holds an array-index key and was not parsed here, since its own key order lists
-   * such keys first.
+   * The keys of an object in the order its source text wrote them, and null where that order is not
+   * known: for an object that holds an array-index key and was not parsed from text, since its own key
+   * order lists such keys first.
    */
   public static statedKeyOrder(object: JsonNode): readonly string[] | null {
     const keys = Object.keys(object);
     return statedKeyOrders.get(object) ?? (keys.some(isArrayIndex) ? null : keys);
+  }
+
+  /**
+   * Record the order another text form, such as YAML, wrote an object's keys in, for `statedKeyOrder`.
+   * Only an object holding an array-index key needs the record.
+   */
+  public static recordStatedKeyOrder(object: JsonNode, keys: readonly string[]): void {
+    if (keys.some(isArrayIndex)) statedKeyOrders.set(object, keys);
   }
 
   public static sourceNumber(text: string): NumericValue {

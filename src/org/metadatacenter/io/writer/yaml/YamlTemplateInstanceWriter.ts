@@ -21,7 +21,7 @@ import { InstanceDataAttributeValueFieldName } from '../../../model/cedar/templa
 import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
-import { orderedView } from '../orderedView';
+import { mergedInOrder, orderedView } from '../orderedView';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
@@ -47,18 +47,18 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       throw new Error('A template instance must name the template it is based on.');
     }
     AttributeValueNamePolicy.assertValid(instance.dataContainer);
-    // build the final object
-    return {
-      ...this.macroType(instance),
-      ...this.macroNameAndDescription(instance),
-      ...this.macroId(instance, isCompact, true),
-      ...YamlTemplateInstanceWriter.typesNode(instance.dataContainer),
-      ...this.macroIsBasedOn(instance),
-      ...this.macroDerivedFrom(instance, isCompact),
-      ...this.macroProvenance(instance, isCompact),
-      ...this.getDataTree(instance, isCompact),
-      ...this.macroAnnotations(instance),
-    } as JsonNode;
+    // build the final object, in which an attribute-value field named like an array index keeps its place
+    return mergedInOrder<JsonNode>(
+      this.macroType(instance),
+      this.macroNameAndDescription(instance),
+      this.macroId(instance, isCompact, true),
+      YamlTemplateInstanceWriter.typesNode(instance.dataContainer),
+      this.macroIsBasedOn(instance),
+      this.macroDerivedFrom(instance, isCompact),
+      this.macroProvenance(instance, isCompact),
+      this.getDataTree(instance, isCompact),
+      this.macroAnnotations(instance),
+    );
   }
 
   public getAsYamlString(instance: TemplateInstance, isCompact: boolean = false): string {
@@ -73,23 +73,26 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
   public getElementInstanceDataTree(dataContainer: InstanceDataContainer, isCompact: boolean): JsonNode {
     AttributeValueNamePolicy.assertValid(dataContainer, 'element');
     const ret: JsonNode = JsonNode.getEmpty();
-    this.serializeDataLevelInto(dataContainer, ret, isCompact, true, ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
-    return ret;
+    return this.serializeDataLevelInto(dataContainer, ret, isCompact, true, ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
   }
 
   private getDataTree(instance: TemplateInstance, isCompact: boolean): JsonNode {
     const ret: JsonNode = JsonNode.getEmpty();
-    this.serializeDataLevelInto(instance.dataContainer, ret, isCompact, true);
-    return ret;
+    return this.serializeDataLevelInto(instance.dataContainer, ret, isCompact, true);
   }
 
+  /**
+   * One container's identifier, classes, children and attribute-value fields, written into `into`. What
+   * comes back is a view of `into` that lists the attribute-value fields after the rest, in the order
+   * they were written, since an ordinary object lists one named like an array index first.
+   */
   private serializeDataLevelInto(
     dataContainer: InstanceDataContainer,
     into: JsonNode,
     isCompact: boolean,
     isDocumentRoot: boolean = false,
     rootReservedKeys: ReadonlySet<string> = ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS,
-  ): void {
+  ): JsonNode {
     const target = JsonNode.getEmpty();
     const unpackedAttributeValueGroups = this.getUnpackedAttributeValueGroups(dataContainer);
     const unpackedAttributeNames = new Set(Array.from(unpackedAttributeValueGroups.values()).flat());
@@ -146,7 +149,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       into[YamlKeys.children] = orderedView(target, childOrder);
     }
     const attributes = JsonNode.getEmpty();
-    this.serializeAttributeValueFields(
+    const attributeOrder = this.serializeAttributeValueFields(
       dataContainer,
       attributes,
       unpackedAttributeValueGroups,
@@ -162,7 +165,9 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       }
       Object.assign(into, types);
     }
+    const written = Object.keys(into);
     Object.assign(into, attributes);
+    return orderedView(into, [...written, ...attributeOrder]);
   }
 
   /**
@@ -180,7 +185,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     into: JsonNode,
     unpackedGroups: ReadonlyMap<string, string[]>,
     reservedKeys: ReadonlySet<string>,
-  ) {
+  ): string[] {
+    const order: string[] = [];
     StoredForm.keysInOrder(dataContainer.values).forEach((key) => {
       const dataAtom: InstanceDataAtomType = dataContainer.values[key];
       if ((dataAtom instanceof InstanceDataAttributeValueField || unpackedGroups.has(key)) && reservedKeys.has(key)) {
@@ -199,6 +205,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         });
         if (addedav) {
           into[key] = orderedView(wrapper, attributeOrder);
+          order.push(key);
         }
       }
     });
@@ -214,8 +221,10 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       }
       if (JsonNode.hasEntries(wrapper)) {
         into[groupName] = orderedView(wrapper, attributeNames);
+        order.push(groupName);
       }
     }
+    return order;
   }
 
   /**
@@ -316,8 +325,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     }
     if (atom instanceof InstanceDataContainer) {
       const elementContainer: JsonNode = JsonNode.getEmpty();
-      this.serializeDataLevelInto(atom, elementContainer, isCompact);
-      return elementContainer;
+      return this.serializeDataLevelInto(atom, elementContainer, isCompact);
     }
 
     return null;

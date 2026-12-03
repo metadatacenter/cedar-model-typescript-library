@@ -96,7 +96,7 @@ import { YamlTemplateFieldReader } from './org/metadatacenter/io/reader/yaml/Yam
 import { YamlTemplateElementReader } from './org/metadatacenter/io/reader/yaml/YamlTemplateElementReader';
 import { YamlTemplateReader } from './org/metadatacenter/io/reader/yaml/YamlTemplateReader';
 import { YamlTemplateInstanceReader } from './org/metadatacenter/io/reader/yaml/YamlTemplateInstanceReader';
-import { InstanceInflater } from './org/metadatacenter/model/cedar/template-instance/InstanceInflater';
+import { InstanceInflater, InstanceTemplateDisagreement } from './org/metadatacenter/model/cedar/template-instance/InstanceInflater';
 import { InstanceValidator } from './org/metadatacenter/model/cedar/template-instance/InstanceValidator';
 import { CedarArtifactType } from './org/metadatacenter/model/cedar/types/cedar-types/CedarArtifactType';
 import { JsonAbstractSchemaArtifactReader } from './org/metadatacenter/io/reader/json/JsonAbstractSchemaArtifactReader';
@@ -204,7 +204,7 @@ export { JsonTemplateFieldReader, YamlTemplateFieldReader };
 export { JsonTemplateElementReader, YamlTemplateElementReader };
 export { JsonTemplateReader, YamlTemplateReader };
 export { YamlTemplateInstanceReader };
-export { InstanceInflater };
+export { InstanceInflater, InstanceTemplateDisagreement };
 export { InstanceValidator };
 export type { InstanceValidationOptions } from './org/metadatacenter/model/cedar/template-instance/InstanceValidator';
 export { JsonTemplateInstanceReader };

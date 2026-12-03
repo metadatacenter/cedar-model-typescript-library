@@ -33,7 +33,7 @@ import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { TimestampPolicy } from '../../../policy/TimestampPolicy';
 import { JsonAnnotationsWriter } from '../../../io/writer/json/JsonAnnotationsWriter';
 import { CedarModel } from '../constants/CedarModel';
-import { InstanceInflater } from './InstanceInflater';
+import { InstanceInflater, InstanceTemplateDisagreement } from './InstanceInflater';
 import { JsonSchema } from '../constants/JsonSchema';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
@@ -104,7 +104,19 @@ export class InstanceValidator {
     options: InstanceValidationOptions = {},
   ): JsonArtifactParsingResult {
     const result = new JsonArtifactParsingResult();
-    const judged = options.asWritten === true ? InstanceInflater.inflated(instance, template, 'empty') : instance;
+    let judged = instance;
+    if (options.asWritten === true) {
+      try {
+        judged = InstanceInflater.inflated(instance, template, 'empty');
+      } catch (error) {
+        // An instance that disagrees with its template about a child's kind cannot be completed, so
+        // nothing is written, and it is judged as it is held, which its template refuses.
+        if (error instanceof InstanceTemplateDisagreement) {
+          return InstanceValidator.validate(instance, template, stored, { ...options, asWritten: false });
+        }
+        throw error;
+      }
+    }
     InstanceValidator.validateContainer(judged.dataContainer, template, new JsonPath(), result, InstanceValidator.object(stored), options);
     const members = options.asWritten === true ? null : StoredForm.membersOf(instance.dataContainer);
     const annotations =

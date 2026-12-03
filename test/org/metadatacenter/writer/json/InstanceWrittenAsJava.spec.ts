@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   CedarWriters,
   InstanceInflater,
+  InstanceTemplateDisagreement,
   JsonTemplateInstanceReader,
   JsonTemplateReader,
   TemplateInstance,
@@ -160,6 +161,28 @@ describe('an instance written as the Java library writes it', () => {
       expect(json(InstanceInflater.inflated(instanceOf('empty-repeated-element'), template))).toBe(
         read('empty-repeated-element-java-inflated.json'),
       );
+    });
+  });
+
+  // A child held as another kind than its template declares is refused, by both libraries, with the same
+  // message.
+  describe('an instance that holds a child as another kind than its template declares', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('disease-visits-template.json')).template;
+    const holding = (name: string, value: unknown): TemplateInstance => {
+      const document = JSON.parse(read('own-property-iris.json'));
+      document[name] = value;
+      return JsonTemplateInstanceReader.getStrict().readFromString(JSON.stringify(document)).instance;
+    };
+
+    it.each([
+      ['Disease', [{ '@id': 'http://purl.obolibrary.org/obo/DOID_9352' }], 'a single field', 'a list of fields'],
+      ['Site', { '@value': 'Main Street' }, 'a single element', 'a single field'],
+      ['Visits', { '@context': {}, '@id': null }, 'a list of elements', 'a single element'],
+      ['Visits', [{ '@value': 'first' }], 'a list of elements', 'a list of fields'],
+    ])('refuses %s held as %j, as Java refuses it', (name, value, declared, held) => {
+      const message = `the instance and its template disagree about child ${name}: the template declares ${declared} and the instance holds ${held}`;
+      expect(() => InstanceInflater.inflate(holding(name, value), template)).toThrow(new InstanceTemplateDisagreement(message));
+      expect(() => InstanceInflater.inflated(holding(name, value), template)).toThrow(message);
     });
   });
 

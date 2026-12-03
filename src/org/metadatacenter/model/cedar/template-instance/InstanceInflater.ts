@@ -228,5 +228,6 @@ export class InstanceInflater {
     });
 
     container.values = ordered;
+    StoredForm.forgetChildOrder(container);
   }
 }

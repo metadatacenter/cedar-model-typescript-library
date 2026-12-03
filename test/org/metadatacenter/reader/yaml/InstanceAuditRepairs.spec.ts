@@ -49,8 +49,15 @@ describe('Full instance audit regressions', () => {
   });
 
   test('numeric attribute names follow their membership group, at root and nested levels', () => {
-    const group = { group: ['51'], '51': { '@value': 'data' } };
-    const instance = read({ ...group, element: { '@id': 'https://example.org/element', '@context': {}, ...group } });
+    // Stated as text, since a JavaScript object lists the array-index key first, and the writer keeps the
+    // order the text states.
+    const group = '"group": ["51"], "51": { "@value": "data" }';
+    const instance = CedarJsonReaders.getStrict()
+      .getTemplateInstanceReader()
+      .readFromString(
+        `{ "schema:name": "Example", "schema:isBasedOn": "https://example.org/template", ${group}, ` +
+          `"element": { "@id": "https://example.org/element", "@context": {}, ${group} } }`,
+      ).instance;
     const text = json.getAsJsonString(instance);
     expect(JSON.parse(text)).toEqual(json.getAsJsonNode(instance));
     for (const part of text.split('"group":').slice(1)) expect(part.indexOf('"51":')).toBeGreaterThan(part.indexOf(']'));

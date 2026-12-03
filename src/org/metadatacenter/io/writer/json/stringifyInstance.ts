@@ -2,6 +2,17 @@ import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { InstanceDataContainer } from '../../../model/cedar/template-instance/InstanceDataContainer';
 import { InstanceDataAttributeValueField } from '../../../model/cedar/template-instance/InstanceDataAttributeValueField';
+import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
+
+/**
+ * The order a container's children are written in: the order its document stated them, where the reader
+ * recorded one that holds every child written, as the Java library writes an instance it has read from
+ * JSON. Otherwise the order given, in which each attribute follows the field that names it.
+ */
+export function writtenChildOrder(container: InstanceDataContainer, keys: readonly string[]): readonly string[] {
+  const stated = StoredForm.childOrderOf(container);
+  return stated !== null && keys.every((key) => stated.includes(key)) ? stated.filter((key) => keys.includes(key)) : keys;
+}
 
 /** Serialization-only views preserve Java's group/member order even for integer-looking names. */
 export function stringifyInstance(node: JsonNode, container: InstanceDataContainer, indent: number): string {
@@ -23,7 +34,10 @@ export function stringifyInstance(node: JsonNode, container: InstanceDataContain
     const children = Object.keys(container.values);
     const dataKeys = new Set([...children, ...[...groups.values()].flat()]);
     const order = Object.keys(result).filter((key) => !dataKeys.has(key));
-    const childOrder = children.flatMap((key) => [key, ...(groups.get(key) ?? [])]).filter((key) => Object.hasOwn(result, key));
+    const childOrder = writtenChildOrder(
+      container,
+      children.flatMap((key) => [key, ...(groups.get(key) ?? [])]).filter((key) => Object.hasOwn(result, key)),
+    );
     // Instance envelope precedes data, then annotations/context/provenance. Integer keys
     // must not jump ahead of @id/name simply because the result is a JavaScript object.
     const boundary = order.findIndex((key) => key === '_annotations' || key === '@context');

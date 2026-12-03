@@ -1,5 +1,5 @@
 import { TextPolicy } from '../../../policy/TextPolicy';
-import { stringifyInstance } from './stringifyInstance';
+import { stringifyInstance, writtenChildOrder } from './stringifyInstance';
 import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance/InstanceDataNotationAtom';
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { JsonWriterBehavior } from '../../../behavior/JsonWriterBehavior';
@@ -84,11 +84,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       into[JsonSchema.atId] = dataContainer.id === '' ? null : dataContainer.id;
       Object.assign(into, JsonTemplateInstanceWriter.writeTypes(dataContainer));
     }
+    const children: JsonNode = JsonNode.getEmpty();
     Object.keys(dataContainer.values).forEach((key) => {
       const dataAtom: InstanceDataAtomType = dataContainer.values[key];
       if (Array.isArray(dataAtom)) {
         const dataArray: JsonNode[] = JsonNode.getEmptyList();
-        into[key] = dataArray;
+        children[key] = dataArray;
         dataAtom.forEach((arrayElement: InstanceDataAtomType, _index: number) => {
           if (arrayElement instanceof InstanceDataAttributeValueFieldName) {
             // An attribute-value slot holds the attribute's *name*, and a list
@@ -116,18 +117,19 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       } else {
         const serializedData: JsonNode | null = this.serializeCommonType(dataAtom);
         if (serializedData !== null) {
-          into[key] = serializedData;
+          children[key] = serializedData;
         }
         if (dataAtom instanceof InstanceDataAttributeValueField) {
           const keyList: string[] = [];
           Object.keys(dataAtom.values).forEach((subKey) => {
             keyList.push(subKey);
           });
-          into[key] = keyList;
-          this.serializeAttributes(dataAtom, into);
+          children[key] = keyList;
+          this.serializeAttributes(dataAtom, children);
         }
       }
     });
+    JsonTemplateInstanceWriter.placeChildren(dataContainer, children, into);
 
     const atContext: JsonNode = JsonNode.getEmpty();
     Object.keys(dataContainer.iris).forEach((key) => {
@@ -259,10 +261,15 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     return JsonTemplateInstanceWriter.writeValueNode(atom);
   }
 
+  /** A container's children, in the order `writtenChildOrder` gives. */
+  private static placeChildren(dataContainer: InstanceDataContainer, children: JsonNode, into: JsonNode): void {
+    writtenChildOrder(dataContainer, Object.keys(children)).forEach((key) => (into[key] = children[key]));
+  }
+
   /**
    * An attribute is written as the field value it is, so its label, datatype and identifier survive. The
    * attributes follow the field that names them, where the Java library writes them for an instance it has
-   * read from YAML or completed against its template. They were written after every other child.
+   * read from YAML or completed against its template.
    */
   private serializeAttributes(field: InstanceDataAttributeValueField, into: JsonNode) {
     Object.keys(field.values).forEach((name) => {

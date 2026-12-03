@@ -231,6 +231,14 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       );
     }
     this.packAttributeValues(ret);
+    // Keep the order the document states the children in, attributes among them, where that order is
+    // known. Elsewhere the writer places each attribute after the field that names it.
+    const stated = JsonSourcePolicy.statedKeyOrder(sourceObject);
+    if (stated !== null)
+      StoredForm.recordChildOrder(
+        ret,
+        stated.filter((key) => !this.isKnownKey(key)),
+      );
     ret.types = JsonTemplateInstanceReader.readTypes(sourceObject);
     StoredForm.recordMembers(
       ret,

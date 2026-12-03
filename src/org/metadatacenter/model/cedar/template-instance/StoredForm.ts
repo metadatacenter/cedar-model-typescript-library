@@ -11,10 +11,12 @@ import type { AttributeValueNameConflict } from './AttributeValueNamePolicy';
  * equality and its serializations as they were. A copy of a model carries no
  * record, and is judged as the writer would write it.
  *
- * One record does reach a serialization. `InstanceInflater` keeps each stated
+ * Two records reach a serialization. `InstanceInflater` keeps each stated
  * null whose key the stored template requires of the field's value, and the
  * JSON writer writes the kept ones, since leaving them out would make the
- * written document fail the template the stored one satisfied.
+ * written document fail the template the stored one satisfied. The JSON writer
+ * also writes a container's children in the order its document stated them,
+ * as the Java library writes an instance it has read from JSON.
  */
 export class StoredForm {
   private static readonly nulls = new WeakMap<object, readonly string[]>();
@@ -22,6 +24,7 @@ export class StoredForm {
   private static readonly contextTerms = new WeakMap<object, { [key: string]: unknown }>();
   private static readonly members = new WeakMap<object, { [key: string]: unknown }>();
   private static readonly attributeNameConflicts = new WeakMap<object, readonly AttributeValueNameConflict[]>();
+  private static readonly childOrders = new WeakMap<object, readonly string[]>();
 
   private constructor() {}
 
@@ -78,5 +81,27 @@ export class StoredForm {
 
   static attributeNameConflictsOf(container: object): readonly AttributeValueNameConflict[] {
     return StoredForm.attributeNameConflicts.get(container) ?? [];
+  }
+
+  /**
+   * The keys of a container's children in the order its document stated them, an attribute-value
+   * field's attributes among them. The model keeps an attribute inside the field that names it, so
+   * only this record says where the document placed it.
+   */
+  static recordChildOrder(container: object, keys: readonly string[]): void {
+    StoredForm.childOrders.set(container, keys);
+  }
+
+  /** Null for a container the reader did not build from a document, or whose order was forgotten. */
+  static childOrderOf(container: object): readonly string[] | null {
+    return StoredForm.childOrders.get(container) ?? null;
+  }
+
+  /**
+   * Forget the order a container's document stated its children in. Completing a container against
+   * its template orders its children as the template does, as the Java inflater orders them.
+   */
+  static forgetChildOrder(container: object): void {
+    StoredForm.childOrders.delete(container);
   }
 }

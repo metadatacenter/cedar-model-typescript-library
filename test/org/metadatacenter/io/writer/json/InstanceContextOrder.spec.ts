@@ -77,7 +77,7 @@ describe("an instance's @context mappings", () => {
 });
 
 describe("an attribute-value field's attributes", () => {
-  test('are written right after the field that names them, as Java writes a completed instance', () => {
+  test('are written where the document placed them, as Java writes an instance it has read from JSON', () => {
     const document: Node = {
       '@context': {
         ...(JsonTemplateInstanceContent.CONTEXT_VERBATIM as Node),
@@ -99,6 +99,6 @@ describe("an attribute-value field's attributes", () => {
     };
 
     const keys = Object.keys(written(document)).filter((key) => childMappings(document['@context']).includes(key));
-    expect(keys).toEqual(['First', 'Attributes', 'Colour', 'Size', 'Last']);
+    expect(keys).toEqual(['First', 'Attributes', 'Last', 'Size', 'Colour']);
   });
 });

@@ -204,7 +204,8 @@ export class InstanceValidator {
 
     const context = InstanceValidator.object(InstanceValidator.object(stored?.properties)?.[JsonSchema.atContext]);
     if (context !== null) {
-      // The writer supplies the standard terms at the root and none below it.
+      // The writer supplies the standard terms at the root. Below it, and over them at the root, it
+      // writes the IRIs the container keeps, standard prefixes the document stated among them.
       const written = path.toPointer() === '' ? JsonTemplateInstanceContent.CONTEXT_VERBATIM : JsonNode.getEmpty();
       const terms = options.asWritten === true ? written : StoredForm.contextTermsOf(container);
       InstanceValidator.validateContext(container, context, terms, path, result);
@@ -280,7 +281,8 @@ export class InstanceValidator {
   ): void {
     const declared = InstanceValidator.object(context.properties) ?? JsonNode.getEmpty();
     const at = path.add(JsonSchema.atContext);
-    const entries: Array<[string, unknown]> = [...Object.entries(terms ?? {}), ...Object.entries(container.iris)];
+    // An IRI the container keeps replaces a stored term of the same name, as the writer writes it.
+    const entries: Array<[string, unknown]> = Object.entries({ ...(terms ?? {}), ...container.iris });
     for (const [key, value] of entries) {
       const term = InstanceValidator.object(declared[key]);
       if (term !== null) {

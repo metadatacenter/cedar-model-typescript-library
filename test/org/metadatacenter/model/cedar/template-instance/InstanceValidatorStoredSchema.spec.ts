@@ -255,14 +255,16 @@ describe("the @context's own schema", () => {
     expect(at('/@context/xsd', stored(), undeclared(additional))).toEqual(codes);
   });
 
+  // The writer writes the standard terms at the root, and over them each one the instance states, as
+  // the Java writer writes it, so a stated term is judged as stated.
   test('holds the terms the writer writes to the template as written', () => {
     const document = written();
     member(document, 'properties', '@context', 'properties', 'xsd').enum = ['https://example.org/xsd#'];
     expect(at('/@context/xsd', stored(), document)).toEqual(['valueShape']);
-    expect(at('/@context/xsd', { ...stored(), '@context': { ...CONTEXT, xsd: 'https://example.org/xsd#' } }, document)).toEqual([]);
-    expect(
-      at('/@context/xsd', { ...stored(), '@context': { ...CONTEXT, xsd: 'https://example.org/xsd#' } }, document, { asWritten: true }),
-    ).toEqual(['valueShape']);
+    expect(at('/@context/xsd', stored(), document, { asWritten: true })).toEqual(['valueShape']);
+    const stating = { ...stored(), '@context': { ...CONTEXT, xsd: 'https://example.org/xsd#' } };
+    expect(at('/@context/xsd', stating, document)).toEqual([]);
+    expect(at('/@context/xsd', stating, document, { asWritten: true })).toEqual([]);
   });
 
   // The write keeps the property IRI an instance states, as the Java inflater keeps it, and supplies

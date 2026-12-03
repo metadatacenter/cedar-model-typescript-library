@@ -91,6 +91,26 @@ describe('an instance written as the Java library writes it', () => {
     });
   });
 
+  // An element occurrence's `@context` may state standard prefixes, such as `pav`, beside its children's
+  // IRIs, and Java writes each one again where the document states it. The element `Site` states `pav`
+  // before `Street` and `oslc` after it, the first `Visits` occurrence states `schema` and `pav`, and the
+  // second states only `skos`.
+  describe('an instance whose element occurrences state standard prefixes', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('disease-visits-template.json')).template;
+
+    it('is written with those prefixes', () => {
+      expect(json(instanceOf('element-prefixes'))).toBe(read('element-prefixes-java.json'));
+    });
+
+    it('keeps those prefixes when completed in place', () => {
+      expect(json(InstanceInflater.inflate(instanceOf('element-prefixes'), template))).toBe(read('element-prefixes-java-inflated.json'));
+    });
+
+    it('keeps those prefixes when completed as a copy', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('element-prefixes'), template))).toBe(read('element-prefixes-java-inflated.json'));
+    });
+  });
+
   // Completion leaves a child the template does not name where it is, ahead of the children the template
   // orders, in the order the document gives them. The instance states `Extra` and the attribute `Colour`
   // before the template's children, the attribute-value field `Extras` that names `Colour` after `Note`,

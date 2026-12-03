@@ -20,6 +20,8 @@ import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance
 import { InstanceDataAttributeValueFieldName } from '../../../model/cedar/template-instance/InstanceDataAttributeValueFieldName';
 import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
+import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
+import { orderedView } from '../orderedView';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
@@ -91,7 +93,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     const target = JsonNode.getEmpty();
     const unpackedAttributeValueGroups = this.getUnpackedAttributeValueGroups(dataContainer);
     const unpackedAttributeNames = new Set(Array.from(unpackedAttributeValueGroups.values()).flat());
-    Object.keys(dataContainer.values).forEach((key) => {
+    const childOrder = StoredForm.keysInOrder(dataContainer.values);
+    childOrder.forEach((key) => {
       // CEE edits attribute-value fields as a list of name slots plus sibling
       // value atoms. They belong at the container level under their field name,
       // not in `children` as unrelated ordinary fields.
@@ -140,7 +143,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         into[YamlKeys.id] = dataContainer.id;
       }
       Object.assign(into, types);
-      into[YamlKeys.children] = target;
+      into[YamlKeys.children] = orderedView(target, childOrder);
     }
     const attributes = JsonNode.getEmpty();
     this.serializeAttributeValueFields(
@@ -178,7 +181,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     unpackedGroups: ReadonlyMap<string, string[]>,
     reservedKeys: ReadonlySet<string>,
   ) {
-    Object.keys(dataContainer.values).forEach((key) => {
+    StoredForm.keysInOrder(dataContainer.values).forEach((key) => {
       const dataAtom: InstanceDataAtomType = dataContainer.values[key];
       if ((dataAtom instanceof InstanceDataAttributeValueField || unpackedGroups.has(key)) && reservedKeys.has(key)) {
         throw new Error(`Attribute-value field key "${key}" is reserved for CEDAR YAML metadata.`);
@@ -186,7 +189,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       if (dataAtom instanceof InstanceDataAttributeValueField) {
         const wrapper: JsonNode = JsonNode.getEmpty();
         let addedav = false;
-        Object.keys(dataAtom.values).forEach((subKey) => {
+        const attributeOrder = StoredForm.keysInOrder(dataAtom.values);
+        attributeOrder.forEach((subKey) => {
           const serialized = this.serializeAttribute(dataAtom.values[subKey], dataContainer, subKey);
           if (serialized !== null) {
             wrapper[subKey] = serialized;
@@ -194,7 +198,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
           }
         });
         if (addedav) {
-          into[key] = wrapper;
+          into[key] = orderedView(wrapper, attributeOrder);
         }
       }
     });
@@ -209,7 +213,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         }
       }
       if (JsonNode.hasEntries(wrapper)) {
-        into[groupName] = wrapper;
+        into[groupName] = orderedView(wrapper, attributeNames);
       }
     }
   }

@@ -51,7 +51,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     // clone, because we will need to modify deep content
     const context = ReaderUtil.deepClone(JsonTemplateInstanceContent.CONTEXT_VERBATIM);
 
-    Object.keys(instance.dataContainer.iris).forEach((key) => {
+    StoredForm.keysInOrder(instance.dataContainer.iris).forEach((key) => {
       context[key] = instance.dataContainer.iris[key];
     });
 
@@ -120,11 +120,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
           children[key] = serializedData;
         }
         if (dataAtom instanceof InstanceDataAttributeValueField) {
-          const keyList: string[] = [];
-          Object.keys(dataAtom.values).forEach((subKey) => {
-            keyList.push(subKey);
-          });
-          children[key] = keyList;
+          children[key] = StoredForm.keysInOrder(dataAtom.values);
           this.serializeAttributes(dataAtom, children);
         }
       }
@@ -132,7 +128,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     JsonTemplateInstanceWriter.placeChildren(dataContainer, children, into);
 
     const atContext: JsonNode = JsonNode.getEmpty();
-    Object.keys(dataContainer.iris).forEach((key) => {
+    StoredForm.keysInOrder(dataContainer.iris).forEach((key) => {
       atContext[key] = dataContainer.iris[key];
     });
     into[JsonSchema.atContext] = atContext;
@@ -272,7 +268,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
    * read from YAML or completed against its template.
    */
   private serializeAttributes(field: InstanceDataAttributeValueField, into: JsonNode) {
-    Object.keys(field.values).forEach((name) => {
+    StoredForm.keysInOrder(field.values).forEach((name) => {
       const serialized = JsonTemplateInstanceWriter.writeValueNode(field.values[name]);
       if (serialized !== null) {
         into[name] = serialized;
@@ -281,7 +277,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
   }
 
   public getAsJsonString(instance: TemplateInstance, indent: number = 2): string {
-    return stringifyInstance(this.getAsJsonNode(instance), instance.dataContainer, indent);
+    return stringifyInstance(
+      this.getAsJsonNode(instance),
+      instance.dataContainer,
+      indent,
+      Object.keys(JsonTemplateInstanceContent.CONTEXT_VERBATIM),
+    );
   }
 
   public getAsJsonNode(instance: TemplateInstance): JsonNode {

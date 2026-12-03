@@ -86,10 +86,14 @@ export class InstanceInflater {
     const copy = new InstanceDataContainer();
     copy.id = container.id;
     copy.types = [...container.types];
-    Object.keys(container.iris).forEach((name) => copy.setIri(name, container.iris[name]));
+    const iriOrder = StoredForm.keysInOrder(container.iris);
+    iriOrder.forEach((name) => copy.setIri(name, container.iris[name]));
+    StoredForm.recordKeyOrder(copy.iris, iriOrder);
+    const valueOrder = StoredForm.keysInOrder(container.values);
     const values: { [key: string]: InstanceDataAtomType } = {};
-    Object.keys(container.values).forEach((name) => (values[name] = InstanceInflater.copyValue(container.values[name])));
+    valueOrder.forEach((name) => (values[name] = InstanceInflater.copyValue(container.values[name])));
     copy.values = values;
+    StoredForm.recordKeyOrder(copy.values, valueOrder);
     return copy;
   }
 
@@ -163,10 +167,15 @@ export class InstanceInflater {
   ): void {
     const info = template.getChildrenInfo();
 
+    // A mapping the template adds follows those the instance states, in the template's order, as the
+    // Java inflater appends it.
     const iriMap = info.getChildIriMap();
+    const statedIris = StoredForm.keysInOrder(container.iris);
     Object.keys(iriMap).forEach((name) => container.setIri(name, iriMap[name]));
+    StoredForm.recordKeyOrder(container.iris, [...statedIris, ...info.getChildNamesWithIri().filter((name) => !statedIris.includes(name))]);
 
     const ordered: { [key: string]: InstanceDataAtomType } = {};
+    const order: string[] = [];
     info.getChildrenNames().forEach((name) => {
       const child = template.getChild(name);
       let value: InstanceDataAtomType = container.values[name];
@@ -217,17 +226,20 @@ export class InstanceInflater {
         }
       }
       ordered[name] = value;
+      order.push(name);
     });
 
     // Keep anything the template does not name — an attribute-value field's
     // attributes, say — ahead of nothing being lost, in its existing place.
-    Object.keys(container.values).forEach((name) => {
+    StoredForm.keysInOrder(container.values).forEach((name) => {
       if (!Object.hasOwn(ordered, name)) {
         ordered[name] = container.values[name];
+        order.push(name);
       }
     });
 
     container.values = ordered;
+    StoredForm.recordKeyOrder(container.values, order);
     StoredForm.forgetChildOrder(container);
   }
 }

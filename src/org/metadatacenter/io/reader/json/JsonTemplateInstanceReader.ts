@@ -232,13 +232,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     }
     this.packAttributeValues(ret);
     // Keep the order the document states the children in, attributes among them, where that order is
-    // known. Elsewhere the writer places each attribute after the field that names it.
+    // known. Elsewhere the writer places each attribute after the field that names it. The order of the
+    // container's own keys, which leave the attributes out, is kept for the YAML writer and completion.
     const stated = JsonSourcePolicy.statedKeyOrder(sourceObject);
-    if (stated !== null)
+    if (stated !== null) {
       StoredForm.recordChildOrder(
         ret,
         stated.filter((key) => !this.isKnownKey(key)),
       );
+      StoredForm.recordKeyOrder(
+        ret.values,
+        stated.filter((key) => Object.hasOwn(ret.values, key)),
+      );
+    }
     ret.types = JsonTemplateInstanceReader.readTypes(sourceObject);
     StoredForm.recordMembers(
       ret,
@@ -285,6 +291,13 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
           ret.setIri(key, iri);
         }
       });
+      const contextOrder = JsonSourcePolicy.statedKeyOrder(atContext);
+      if (contextOrder !== null) {
+        StoredForm.recordKeyOrder(
+          ret.iris,
+          contextOrder.filter((key) => ret.hasIri(key)),
+        );
+      }
     }
 
     // Add @id. Compatibility readers must be able to open the production form
@@ -613,15 +626,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         if (value.length > 0 && !foundNonAttributeValueName) {
           const avField = new InstanceDataAttributeValueField(key);
           newAttributeValues.push(avField);
+          const names: string[] = [];
           value.forEach((arrayElement: InstanceDataAttributeValueFieldName, _index: number) => {
             const avName: string | null = arrayElement.name;
             if (avName !== null) {
               if (Object.hasOwn(values, avName)) {
                 const avValue: InstanceDataStringAtom = values[avName] as InstanceDataStringAtom;
                 avField.addValue(avName, avValue);
+                names.push(avName);
               }
             }
           });
+          // The list states the attributes' order, which the field's map of them keeps only by record.
+          StoredForm.recordKeyOrder(avField.values, names);
         }
       }
     });

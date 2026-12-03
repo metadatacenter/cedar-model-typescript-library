@@ -1,19 +1,15 @@
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
-
-// Ordinary JS objects enumerate array-index keys first. A temporary serialization view
-// preserves Java's schema order even when a field is named "11". Returned JsonNodes
-// remain ordinary objects, so callers can still clone and manipulate them normally.
-function orderedView(value: Record<string, unknown>, keys: string[]): Record<string, unknown> {
-  const order = [...new Set([...keys.filter((key) => Object.hasOwn(value, key)), ...Object.keys(value)])];
-  return new Proxy(value, { ownKeys: () => order });
-}
+import { orderedView } from '../orderedView';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// Ordinary JS objects enumerate array-index keys first. A temporary serialization view
+// preserves Java's schema order even when a field is named "11". Returned JsonNodes
+// remain ordinary objects, so callers can still clone and manipulate them normally.
 export function stringifySchema(schema: JsonNode, indent: number): string {
   function view(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(view);

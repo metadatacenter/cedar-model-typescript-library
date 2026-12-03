@@ -42,9 +42,18 @@ export function patched(document: JsonNode, operations: Operation[] = []): JsonN
   return copy as JsonNode;
 }
 
-/** The stored template as the editor reads it, with the FEBRUARY_2024 behavior. */
-export function editorTemplate(template: JsonNode): Template {
-  return JsonTemplateReader.getFebruary2024().readFromObject(template).template;
+/**
+ * The stored template as the editor reads it, with the FEBRUARY_2024 behavior, or null where that reader
+ * refuses it: under a template the editor cannot open, it can neither open nor save an instance. A crash
+ * is not a refusal.
+ */
+export function editorTemplate(template: JsonNode): Template | null {
+  try {
+    return JsonTemplateReader.getFebruary2024().readFromObject(template).template;
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) throw error;
+    return null;
+  }
 }
 
 /**
@@ -60,10 +69,11 @@ export function editorInstance(document: JsonNode): TemplateInstance | null {
   }
 }
 
-/** The editor's judgement of the instance against the stored template, or null where it cannot open it. */
+/** The editor's judgement of the instance against the stored template, or null where it cannot open either. */
 export function editorReport(document: JsonNode, template: JsonNode, options: InstanceValidationOptions = {}): ValidationSummary | null {
   const instance = editorInstance(document);
-  return instance === null ? null : InstanceValidator.validateReport(instance, editorTemplate(template), template, options);
+  const model = editorTemplate(template);
+  return instance === null || model === null ? null : InstanceValidator.validateReport(instance, model, template, options);
 }
 
 /** Whether the editor would let the instance be saved, judged against the stored template. */
@@ -80,11 +90,12 @@ export function editorCanSave(document: JsonNode, template: JsonNode, options: I
  */
 export function editorWrite(document: JsonNode, template: JsonNode): JsonNode | null {
   const instance = editorInstance(document);
-  if (instance === null) return null;
+  const model = editorTemplate(template);
+  if (instance === null || model === null) return null;
   if (instance.schema_isBasedOn.getValue() === null) instance.schema_isBasedOn = CedarArtifactId.forValue(template['@id'] as string);
   instance.schema_name ??= 'Corpus instance';
   try {
-    const inflated = InstanceInflater.inflate(instance, editorTemplate(template), 'empty');
+    const inflated = InstanceInflater.inflate(instance, model, 'empty');
     return CedarWriters.json().getFebruary2024().getTemplateInstanceWriter().getAsJsonNode(inflated);
   } catch (error) {
     if (error instanceof TypeError || error instanceof RangeError) throw error;

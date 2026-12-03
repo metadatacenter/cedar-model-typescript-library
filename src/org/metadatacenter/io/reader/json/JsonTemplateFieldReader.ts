@@ -157,8 +157,9 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     JsonArtifactShape.assertModelVersion(fieldSourceObject, path, this.lenient);
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
     const field: TemplateField = JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path);
-    // Java's reader refuses an integer datatype that states decimal places. The compatibility reader opens it.
-    if (!this.lenient && field instanceof NumericFieldImpl) {
+    // Java's reader refuses an integer datatype that states decimal places, and so does every reader here,
+    // the compatibility reader included: the server has never stored such a field since Java refused it.
+    if (field instanceof NumericFieldImpl) {
       NumericDefaultValueValidator.assertDecimalPlacesFitDatatype(
         field.valueConstraints,
         path.add(CedarModel.valueConstraints, CedarModel.decimalPlace).toPointer(),

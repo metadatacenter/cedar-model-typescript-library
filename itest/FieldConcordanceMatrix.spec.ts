@@ -124,7 +124,7 @@ for (const input of inputs) {
       if (input.refused) {
         it(`the ${reader} reader refuses it, as Java refuses it`, () => {
           const refusal = expect(() => readInput(input.scope, source));
-          if (input.feature.startsWith('ontology-version-')) refusal.toThrow(/version/);
+          if (input.mentioning !== undefined) refusal.toThrow(input.mentioning);
           else refusal.toThrow();
         });
         continue;

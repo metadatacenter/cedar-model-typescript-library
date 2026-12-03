@@ -30,12 +30,14 @@ const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/a
  * Deliberately broken, and named rather than filtered by a catch that would also
  * swallow a template going bad by accident.
  *
+ *  - `cee-suite/004` states two decimal places for an integer field, which
+ *    every reader refuses, as Java's does.
  *  - `cee-suite/086` is not valid JSON.
  *  - `templates/003` is malformed in its own right — its `_ui.order` disagrees
  *    with its own children, which is structural breakage rather than a form
  *    CEDAR once emitted.
  */
-const DELIBERATE_FAILURES = ['cee-suite/086', 'templates/003'];
+const DELIBERATE_FAILURES = ['cee-suite/004', 'cee-suite/086', 'templates/003'];
 
 const templates = (): Array<[string, string]> => {
   if (!fs.existsSync(CORPUS)) {

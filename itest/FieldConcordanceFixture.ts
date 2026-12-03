@@ -111,6 +111,8 @@ export type Input = {
   feature: string;
   against: string;
   refused: boolean;
+  /** Words every refusal's message must contain, where Java records any. */
+  mentioning?: string;
   scope: InputScope;
   json?: JsonNode;
   yaml?: string;
@@ -153,6 +155,7 @@ export const fieldInputs: Input[] = fixture.inputs.map((row) => {
     feature: row.feature,
     against: row.against,
     refused: row.refused,
+    ...(row.mentioning === undefined ? {} : { mentioning: row.mentioning }),
     scope,
     ...(json === undefined ? {} : { json: applyChanges(against[documents.json], json) }),
     ...(yaml === undefined ? {} : { yaml: applyLineChanges(against[documents.yaml], yaml) }),

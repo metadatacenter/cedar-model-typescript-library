@@ -94,7 +94,6 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       // No description is the empty string, never null.
       YamlTemplateInstanceReader.assertText(source, YamlKeys.description, '');
       instance.schema_description = ReaderUtil.getString(source, YamlKeys.description) ?? '';
-      instance.descriptionWasAbsent = ReaderUtil.getString(source, YamlKeys.description) === null;
       YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.id);
       instance.at_id = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.id));
       if (!Object.hasOwn(source, YamlKeys.isBasedOn)) {

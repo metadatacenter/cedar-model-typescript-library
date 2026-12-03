@@ -505,6 +505,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -605,7 +606,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -753,6 +753,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -858,7 +859,6 @@
       }
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -1006,6 +1006,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -1111,7 +1112,6 @@
       }
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -1969,6 +1969,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -2074,7 +2075,6 @@
       }
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -2231,6 +2231,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -2336,7 +2337,6 @@
       }
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -2628,6 +2628,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -2733,7 +2734,6 @@
       }
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -3019,6 +3019,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -3119,7 +3120,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -3369,6 +3369,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -3474,7 +3475,6 @@
       }
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -3582,6 +3582,7 @@
      "@id": null,
      "@type": "https://example.org/classes/Probe",
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -3682,7 +3683,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -3789,6 +3789,7 @@
      "@id": null,
      "@type": "https://example.org/classes/Probe",
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -3889,7 +3890,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -3999,6 +3999,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -4099,7 +4100,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -4216,6 +4216,7 @@
       "https://example.org/classes/Probe"
      ],
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -4316,7 +4317,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -4624,6 +4624,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -4724,7 +4725,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -4832,6 +4832,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -4932,7 +4933,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -5039,6 +5039,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -5139,7 +5140,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -5244,6 +5244,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -5345,7 +5346,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -5452,6 +5452,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Choice Element": [
       {
        "@id": null,
@@ -5556,7 +5557,6 @@
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -7902,6 +7902,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Checkbox Element": [
       {
        "@id": null,
@@ -8009,7 +8010,6 @@
       "Checkbox Element": "https://schema.metadatacenter.org/properties/8de74d7f-aa17-466f-a2b4-b19db6eb6a46"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/64de739b-6430-4a6b-8bfa-3a881be62031",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -8089,6 +8089,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Single Select Element": [
       {
        "@id": null,
@@ -8162,7 +8163,6 @@
       "Single Select Standalone": "https://schema.metadatacenter.org/properties/21f1d309-fcb7-48bb-8b48-0aa171f57ff9"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/e7e3c0ef-2b59-443c-816b-af72176d7aeb",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -8237,6 +8237,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multi Select Element": [
       {
        "@id": null,
@@ -8325,7 +8326,6 @@
       "Multi Select Standalone": "https://schema.metadatacenter.org/properties/be3a4f4c-6ed7-4fc0-8d9a-997786e32427"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/f7c65a2a-4345-4e4e-8d6d-aee3fa906aa4",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -8400,6 +8400,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Attribute Value Field Root": [
       "Attribute Value Field Root 1",
       "Attribute Value Field Root 2",
@@ -8501,7 +8502,6 @@
       "Attribute Value Field Root 1": "https://schema.metadatacenter.org/properties/fd35c168-c46b-4d93-be4b-21803a61922d"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/521c0f77-ab6e-4c26-85ad-c289c02c09a9",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -8653,6 +8653,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Rich Text Element": [
       {
        "@id": null,
@@ -8734,7 +8735,6 @@
       "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/db2cc723-ba5c-4f35-9f00-de7c830a26d9",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -8813,6 +8813,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Rich Text Standalone": {},
      "Rich Text Element": [
       {
@@ -8895,7 +8896,6 @@
       "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/db2cc723-ba5c-4f35-9f00-de7c830a26d9",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -8980,6 +8980,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Rich Text Standalone": {
       "@value": null
      },
@@ -9064,7 +9065,6 @@
       "Paragraph Field": "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/db2cc723-ba5c-4f35-9f00-de7c830a26d9",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -9206,6 +9206,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Datetime Field 1 (month/year)": {
       "@value": "2023-08-31",
       "@type": "xsd:date"
@@ -9271,7 +9272,6 @@
       "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -9347,6 +9347,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Datetime Field 1 (month/year)": {
       "@value": null
      },
@@ -9411,7 +9412,6 @@
       "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -9491,6 +9491,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Datetime Field 1 (month/year)": {
       "@value": "2023-08-31"
      },
@@ -9555,7 +9556,6 @@
       "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -9645,6 +9645,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Datetime Field 1 (month/year)": {
       "@value": "2023-08-31",
       "rdfs:label": null,
@@ -9711,7 +9712,6 @@
       "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -9802,6 +9802,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Datetime Field 1 (month/year)": {
       "@value": "2023-08-31",
       "@type": "xsd:date"
@@ -9867,7 +9868,6 @@
       "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -9944,6 +9944,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Datetime Element": [
       {
        "@id": null,
@@ -10055,7 +10056,6 @@
       "Date and Time": "https://schema.metadatacenter.org/properties/e6ccdf27-4964-4109-a9ac-dd51301bac8c"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/ac4d1764-133e-4451-ac61-0d46d63d6534",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -10130,6 +10130,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Paragraph Element": [
       {
        "@id": null,
@@ -10229,7 +10230,6 @@
       "Paragraph Element": "https://schema.metadatacenter.org/properties/f441b4d8-4761-4a38-a762-86a811fd6b8a"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/8ef9346f-08d1-4dd7-89ff-0a3cd6457b57",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -10299,6 +10299,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Sample Standalone Text": [
       {
        "@value": "My sample default value"
@@ -10402,7 +10403,6 @@
       "Link Field": "https://schema.metadatacenter.org/properties/4607d58f-f7dc-4c79-afa0-249deb1ea651"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/fcf8728b-57d6-49ef-9366-84f56c7a7ece",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -10467,6 +10467,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
@@ -10511,7 +10512,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -10585,6 +10585,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {},
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -10626,7 +10627,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -10702,6 +10702,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {},
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -10743,7 +10744,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -10819,6 +10819,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "rdfs:label": ""
      },
@@ -10862,7 +10863,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -10942,6 +10942,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "rdfs:label": "Probe"
      },
@@ -10985,7 +10986,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -11063,6 +11063,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@type": "https://example.org/classes/Probe"
      },
@@ -11106,7 +11107,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -11183,6 +11183,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@type": "https://example.org/classes/Probe"
      },
@@ -11226,7 +11227,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -11307,6 +11307,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "rdfs:label": "Probe",
       "@type": "https://example.org/classes/Probe"
@@ -11351,7 +11352,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -11433,6 +11433,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@value": null
      },
@@ -11476,7 +11477,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -11692,6 +11692,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {},
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -11733,7 +11734,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -11823,6 +11823,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {},
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -11864,7 +11865,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -11944,6 +11944,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Probe": {
       "@value": "Probe"
      },
@@ -11991,7 +11992,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -12094,6 +12094,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Probe": {
       "@value": "Probe"
      },
@@ -12141,7 +12142,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -12248,6 +12248,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Probe": {
       "@id": "https://example.org/classes/Probe"
      },
@@ -12295,7 +12296,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -12376,6 +12376,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
@@ -12420,7 +12421,6 @@
       "Untitled": "https://example.org/properties/Probe"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -12500,6 +12500,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
@@ -12545,7 +12546,6 @@
       "Probe": "https://example.org/properties/Probe"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -12620,6 +12620,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
@@ -12664,7 +12665,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -12741,6 +12741,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Untitled": {
       "@id": "http://purl.obolibrary.org/obo/DOID_0060318",
       "rdfs:label": "acute promyelocytic leukemia"
@@ -12785,7 +12786,6 @@
       "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -13018,6 +13018,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Single Text Element": [
       {
        "@id": null,
@@ -13096,7 +13097,6 @@
       "Single Text Element": "https://schema.metadatacenter.org/properties/c651f360-612c-4664-9d11-175819245c8b"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/9e19835f-dada-41a2-9808-e40163b0eb5f",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -13231,6 +13231,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Element of Element": [
       {
        "@id": null,
@@ -13406,7 +13407,6 @@
       "Element of Element": "https://schema.metadatacenter.org/properties/6fc7f493-4a20-4167-965d-7310b06efddf"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/db10d346-2c69-467b-8c1a-be151f37fc74",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -13491,6 +13491,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Multiple Text Field": [
       {
        "@id": null,
@@ -13619,7 +13620,6 @@
       "Multiple Text Field": "https://schema.metadatacenter.org/properties/16c2163e-3612-4fa1-b5be-d5760bcb70bb"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/aa54d587-38c0-40de-9aa6-406eb90be214",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -14742,6 +14742,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Element with Multi-Field, min None": [],
      "@context": {
       "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
@@ -14783,7 +14784,6 @@
       "Element with Multi-Field, min None": "https://schema.metadatacenter.org/properties/7aaaddf4-f27f-41c6-acd5-102abacf7639"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3ab21c73-8052-442d-a01a-f1ec5620a5f3",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -14848,6 +14848,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Numeric": {
       "@value": "-99",
       "@type": "xsd:int"
@@ -14892,7 +14893,6 @@
       "Numeric": "https://schema.metadatacenter.org/properties/2e42476c-67c1-43ca-8cce-b29237838adf"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/86432620-0b56-4e27-8a4c-84dbf128f5fb",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -14972,6 +14972,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Numeric": {
       "@value": null
      },
@@ -15015,7 +15016,6 @@
       "Numeric": "https://schema.metadatacenter.org/properties/2e42476c-67c1-43ca-8cce-b29237838adf"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/86432620-0b56-4e27-8a4c-84dbf128f5fb",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -15082,6 +15082,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Float": {
       "@value": "123.456",
       "@type": "xsd:float"
@@ -15126,7 +15127,6 @@
       "Float": "https://schema.metadatacenter.org/properties/56b8354f-c07c-4ada-9663-d5b86d03d08b"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/7a0dc8aa-9ab2-4981-9666-fcfe9f0b7f97",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -15191,6 +15191,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Double": {
       "@value": "-101.276",
       "@type": "xsd:double"
@@ -15235,7 +15236,6 @@
       "Double": "https://schema.metadatacenter.org/properties/f3594ca8-4d47-4eea-a08d-f15e414d1352"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/77996898-e754-44de-a9fa-2c0d86a8ab75",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -15300,6 +15300,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Optional": {
       "@value": "postmaster@post.com"
      },
@@ -15356,7 +15357,6 @@
       "Multiple": "https://schema.metadatacenter.org/properties/9b98341b-b945-4de9-bf03-afe6444e3615"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2386a85-e024-471d-b9e1-d06b41a5d431",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -15446,6 +15446,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Another Controlled Element": [
       {
        "@id": null,
@@ -15575,7 +15576,6 @@
       "Controlled Standalone": "https://schema.metadatacenter.org/properties/46606e90-c433-4dc1-a21e-1b89b53ffe4e"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/fe8ddab9-e2da-4112-ab6c-140e20844ba8",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -15640,6 +15640,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Controlled Field": {
       "@id": "http://purl.bioontology.org/ontology/CSP/0551-5561",
       "rdfs:label": "hypoglycemia"
@@ -15684,7 +15685,6 @@
       "Controlled Field": "https://schema.metadatacenter.org/properties/e7e4f062-e3cf-4606-882f-ec7688a52d23"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/8013ab3d-5313-406f-81a9-f2ee14d27919",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -15764,6 +15764,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Spatial Box and keyword": {
       "@id": null,
       "SpatialCoverage": [
@@ -15878,7 +15879,6 @@
       "eDNA Sampling": "https://schema.metadatacenter.org/properties/25c19fa9-5a05-4472-85c2-ce3b26662daf"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/30f40c2b-0fe2-4ad5-a130-d7329d0e6b50",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -15977,6 +15977,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Element 1": {
       "@id": null,
       "Element 2": [
@@ -16184,7 +16185,6 @@
       "Element 1": "https://schema.metadatacenter.org/properties/fd55ba0e-4cb1-4c74-8ea5-1d64acac98d1"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/ccd36336-0a7e-4de7-a1ac-9b7904140494",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -16725,6 +16725,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Data acquisition technique": [
       {},
       {
@@ -16778,7 +16779,6 @@
       "Data acquisition technique": "https://schema.metadatacenter.orgx/properties/229b010e-5981-4d37-bff4-d615f2306dc7"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.orgx/templates/2a06c576-bb48-4e87-b88c-ae40aa2b5a94",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -17008,6 +17008,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Element with attribute-value": [
       {
        "@id": null,
@@ -17084,7 +17085,6 @@
       "Element with attribute-value": "https://schema.metadatacenter.orgx/properties/bbd2e7ca-88bb-4dbe-958c-06ec81b6ee2d"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.orgx/templates/60976d38-b88d-4fed-b15f-f30794977b48",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -17299,6 +17299,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "Controlled Element": [
       {
        "@id": null,
@@ -17355,7 +17356,6 @@
       "Controlled Element": "https://schema.metadatacenter.org/properties/3b5d0ad4-f279-489e-96e8-0dd523c662b0"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.org/templates/fe8ddab9-e2da-4112-ab6c-140e20844ba8",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,
@@ -17572,6 +17572,7 @@
     "document": {
      "@id": null,
      "schema:name": "Corpus instance",
+     "schema:description": "",
      "prefix": {
       "@value": "10.82658"
      },
@@ -17738,7 +17739,6 @@
       "relatedItem": "https://schema.metadatacenter.org/properties/9454a8c9-9e97-4707-a816-76bafa70bacc"
      },
      "schema:isBasedOn": "https://repo.metadatacenter.orgx/templates/9378d41b-c557-4932-8c62-9976db822cbf",
-     "schema:description": "",
      "pav:createdOn": null,
      "pav:createdBy": null,
      "pav:lastUpdatedOn": null,

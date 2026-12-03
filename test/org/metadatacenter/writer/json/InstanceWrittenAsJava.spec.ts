@@ -38,6 +38,27 @@ describe('an instance written as the Java library writes it', () => {
     expect(json(instanceOf(name))).toBe(read(`${name}-java.json`));
   });
 
+  // A template instance requires its description, and Java writes it with the name, as "" where the
+  // source states none. The YAML form leaves out an empty description, so an instance read from it is
+  // written as the same document as one read from JSON, whether that JSON states the description empty
+  // or leaves it out.
+  describe('an instance with an empty description', () => {
+    it.each([
+      ['read from YAML', () => YamlTemplateInstanceReader.getStrict().readFromString(read('empty-description.yaml')).instance],
+      ['read from JSON that leaves it out', () => instanceOf('empty-description')],
+      [
+        'read from JSON that states it empty',
+        () => {
+          const document = JSON.parse(read('empty-description.json'));
+          document['schema:description'] = '';
+          return JsonTemplateInstanceReader.getStrict().readFromString(JSON.stringify(document)).instance;
+        },
+      ],
+    ])('is written with the description beside the name when %s', (_source, instance) => {
+      expect(json(instance())).toBe(read('empty-description-java.json'));
+    });
+  });
+
   // A JavaScript object lists an array-index key, such as `51`, first. The instance holds such keys among
   // its children and its `@context`, in a nested element's children and `@context`, and as the names of
   // an attribute-value field's attributes, each after a key that is not one. Java keeps the order the

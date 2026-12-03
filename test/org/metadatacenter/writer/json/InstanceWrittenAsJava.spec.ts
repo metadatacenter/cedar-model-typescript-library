@@ -130,6 +130,18 @@ describe('an instance written as the Java library writes it', () => {
     });
   });
 
+  // An empty list names no kind, and a repeated element with no occurrences is written as one, which its
+  // template accepts. Java completes it as an empty list of elements.
+  describe('an instance that holds a repeated element as an empty list', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('disease-visits-template.json')).template;
+
+    it('is completed as Java completes it', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('empty-repeated-element'), template))).toBe(
+        read('empty-repeated-element-java-inflated.json'),
+      );
+    });
+  });
+
   // Completion leaves a child the template does not name where it is, ahead of the children the template
   // orders, in the order the document gives them. The instance states `Extra` and the attribute `Colour`
   // before the template's children, the attribute-value field `Extras` that names `Colour` after `Note`,

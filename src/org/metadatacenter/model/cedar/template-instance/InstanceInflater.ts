@@ -19,6 +19,7 @@ import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { StoredForm } from './StoredForm';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
+import { JsonTemplateInstanceContent } from '../util/serialization/JsonTemplateInstanceContent';
 
 /**
  * Reconstruct a complete instance from a sparse one and its template.
@@ -177,10 +178,19 @@ export class InstanceInflater {
     // the Java inflater keeps it. The template supplies the mapping of a child the instance does not
     // map, which follows those the instance states, in the template's order, as the Java inflater
     // appends it.
+    //
+    // A standard prefix, such as `pav`, can also name a child, and a `@context` may state the prefix for
+    // its namespace. Where the instance holds no child of that name, the entry is the namespace and maps
+    // no child, so the template's IRI replaces it where it stands, as the Java inflater replaces it.
     const iriMap = info.getChildIriMap();
     const statedIris = StoredForm.keysInOrder(container.iris);
+    const held = new Set([
+      ...Object.keys(container.values),
+      ...Object.values(container.values).flatMap((value) => InstanceInflater.attributeNames(value)),
+    ]);
     Object.keys(iriMap).forEach((name) => {
-      if (!container.hasIri(name)) container.setIri(name, iriMap[name]);
+      const namespaceOnly = typeof JsonTemplateInstanceContent.CONTEXT_VERBATIM[name] === 'string' && !held.has(name);
+      if (!container.hasIri(name) || namespaceOnly) container.setIri(name, iriMap[name]);
     });
     StoredForm.recordKeyOrder(container.iris, [...statedIris, ...info.getChildNamesWithIri().filter((name) => !statedIris.includes(name))]);
 

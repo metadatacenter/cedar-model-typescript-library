@@ -111,6 +111,25 @@ describe('an instance written as the Java library writes it', () => {
     });
   });
 
+  // A standard prefix can also name a child. The element `E` declares a child `pav` with an IRI of its
+  // own, and the occurrence states `pav` for its namespace but holds no child of that name, so the entry
+  // maps no child and the template's IRI replaces it where it stands.
+  describe('an element occurrence that states a standard prefix its template names a child after', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('prefix-named-child-template.json')).template;
+
+    it('takes the template IRI in place of the namespace when completed in place', () => {
+      expect(json(InstanceInflater.inflate(instanceOf('prefix-named-child'), template))).toBe(
+        read('prefix-named-child-java-inflated.json'),
+      );
+    });
+
+    it('takes the template IRI in place of the namespace when completed as a copy', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('prefix-named-child'), template))).toBe(
+        read('prefix-named-child-java-inflated.json'),
+      );
+    });
+  });
+
   // Completion leaves a child the template does not name where it is, ahead of the children the template
   // orders, in the order the document gives them. The instance states `Extra` and the attribute `Colour`
   // before the template's children, the attribute-value field `Extras` that names `Colour` after `Note`,

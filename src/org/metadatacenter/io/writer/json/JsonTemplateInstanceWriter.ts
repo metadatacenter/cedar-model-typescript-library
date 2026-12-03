@@ -295,8 +295,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
 
     // Java writes an explicitly present description with the name, but appends the required
     // empty fallback after isBasedOn when the source omitted it. Reassigning an existing key
-    // below preserves its position, just as Jackson's ObjectNode.put does.
+    // below preserves its position, just as Jackson's ObjectNode.put does. Java always writes the
+    // description and writes each absent provenance value as null, but leaves out an absent name.
     const nameAndDescription = this.macroSchemaNameAndDescription(instance);
+    if (instance.schema_name === null) {
+      delete nameAndDescription[JsonSchema.schemaName];
+    }
     if (instance.descriptionWasAbsent && instance.schema_description === '') {
       delete nameAndDescription[JsonSchema.schemaDescription];
     }

@@ -1,0 +1,15 @@
+{
+  "@context": {
+    "Note": "https://schema.metadatacenter.org/properties/note"
+  },
+  "Note": {
+    "@value": "Observed at intake"
+  },
+  "schema:isBasedOn": "https://repo.metadatacenter.org/templates/5d3a6b0e-91f4-4c2a-b7d8-2e6f0a1c9b54",
+  "schema:description": "",
+  "pav:createdOn": "2026-11-16T12:30:00-08:00",
+  "pav:createdBy": "https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c95",
+  "pav:lastUpdatedOn": "2026-11-16T12:30:00-08:00",
+  "oslc:modifiedBy": "https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c95",
+  "@id": "https://repo.metadatacenter.org/template-instances/3b8e1f6d-2a9c-4e70-8d15-7c4a0b9e2f61"
+}

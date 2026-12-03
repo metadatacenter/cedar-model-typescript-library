@@ -54,6 +54,7 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
       const template = Template.buildEmptyWithNullValues();
 
       this.assertSchemaMetadata(templateSourceObject, topPath);
+      YamlTemplateReader.refuseEmptyUri(templateSourceObject, YamlKeys.id);
       ReaderUtil.getIdentifier(templateSourceObject, YamlKeys.id);
       this.readNonReportableAttributes(template, templateSourceObject);
       applySchemaReaderDefaults(template, templateSourceObject, topPath, 'yaml');

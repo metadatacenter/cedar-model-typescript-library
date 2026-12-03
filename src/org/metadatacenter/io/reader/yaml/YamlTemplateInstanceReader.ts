@@ -93,6 +93,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       YamlTemplateInstanceReader.assertText(source, YamlKeys.description, '');
       instance.schema_description = ReaderUtil.getString(source, YamlKeys.description) ?? '';
       instance.descriptionWasAbsent = ReaderUtil.getString(source, YamlKeys.description) === null;
+      YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.id);
       instance.at_id = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.id));
       if (!Object.hasOwn(source, YamlKeys.isBasedOn)) {
         throw new Error(`No ${YamlKeys.isBasedOn} present. A template instance names the template it is based on, as Java requires.`);
@@ -100,6 +101,10 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       // A compatibility reader takes the legacy empty spelling as absence, and the writer omits the
       // optional key; a strict one refuses it, as Java does.
       const lenient = this.behavior.useWarningForKnownIssues();
+      if (!lenient) {
+        YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.isBasedOn, YamlKeys.isBasedOn, true);
+        YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.derivedFrom);
+      }
       instance.schema_isBasedOn = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.isBasedOn, lenient));
       instance.pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.derivedFrom, lenient));
       // The writer emits an instance's provenance and its annotations; both were read by nobody, so
@@ -213,6 +218,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         avField.addValue(attrName, YamlTemplateInstanceReader.parseAttributeValue(avNode, attrName, `${path}/${key}/${attrName}`));
         // An attribute's property IRI is the instance's own, as no template states it, so the container
         // holding the attribute keeps it among its IRIs, where the JSON reader puts its `@context` entry.
+        YamlTemplateInstanceReader.refuseEmptyUri(avNode[attrName] as JsonNode, YamlKeys.propertyIri);
         const iri = ReaderUtil.getIdentifier(avNode[attrName] as JsonNode, YamlKeys.propertyIri);
         if (iri !== null) {
           container.setIri(attrName, iri);
@@ -221,6 +227,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       container.setValue(key, avField);
     });
 
+    YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
     const id = ReaderUtil.getIdentifier(node, YamlKeys.id);
     if (id !== null) {
       container.id = id;
@@ -263,6 +270,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       YamlTemplateInstanceReader.assertText(node, YamlKeys.datatype, path);
       ReaderUtil.assertIri(ReaderUtil.getString(node, YamlKeys.datatype), YamlKeys.datatype);
     }
+    YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
     ReaderUtil.assertFieldIri(ReaderUtil.getString(node, YamlKeys.id), YamlKeys.id);
     const value: unknown = node[YamlKeys.value];
     const isLiteral = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || ExactDecimal.isExact(value);
@@ -294,6 +302,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
    */
   private static readTypes(node: JsonNode, path: string): string[] {
     if (!Object.hasOwn(node, YamlKeys.instanceType)) return [];
+    YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.instanceType, `${path}/${YamlKeys.instanceType}`);
     const stated: unknown = node[YamlKeys.instanceType];
     const types = Array.isArray(stated) ? stated : [stated];
     if (types.length === 0) throw new Error(`Instance types must not be empty at ${path}/${YamlKeys.instanceType}.`);

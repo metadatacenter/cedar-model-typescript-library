@@ -115,6 +115,7 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
       this.assertSchemaMetadata(fieldSourceObject, path);
       // A child's `id` may be a temporary one the server replaces on a write.
       if (path.getLastComponent() === null) {
+        YamlTemplateFieldReader.refuseEmptyUri(fieldSourceObject, YamlKeys.id);
         ReaderUtil.getIdentifier(fieldSourceObject, YamlKeys.id);
       }
       this.readNonReportableAttributes(field, fieldSourceObject, path.getLastComponent() === null);

@@ -42,8 +42,17 @@ const compatible = (source: object) =>
 const pointers = (errors: ReadonlyArray<{ errorPath: { toPointer(): string } }>) => errors.map((error) => error.errorPath.toPointer());
 
 describe('a list repeating an element', () => {
+  // Java refuses a null member of any list before asking what the list holds.
+  test('refuses an entry that is null, as Java refuses it', () => {
+    const element = [occurrence('https://example.org/e/1'), null];
+    for (const read of [strict, compatible]) {
+      expect(() => read({ element })).toThrow(
+        'Expecting field or element instance or attribute-value field name in array, got null at /element/1',
+      );
+    }
+  });
+
   test.each<[string, unknown]>([
-    ['null', null],
     ['a number', 5],
     ['a list', [1]],
     ['a field value', { '@value': 'v' }],

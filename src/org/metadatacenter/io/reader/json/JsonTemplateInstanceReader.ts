@@ -75,7 +75,6 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     const instance = TemplateInstance.buildEmptyWithNullValues();
 
     this.readNonReportableAttributes(instance, instanceSourceObject);
-    instance.descriptionWasAbsent = ReaderUtil.getString(instanceSourceObject, JsonSchema.schemaDescription) === null;
     instance.schema_description = instance.schema_description ?? '';
 
     // The caller's path was accepted and then discarded in favour of a fresh
@@ -185,6 +184,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     Object.keys(sourceObject).forEach((key) => {
       if (!this.isKnownKey(key)) {
         const content: JsonNode = ReaderUtil.getNode(sourceObject, key);
+        // A child stated as null is no child, as Java's reader reads it. Its @context entry stays.
+        if (content === null) return;
         if (Array.isArray(content)) {
           const arrayContainer: InstanceDataAtomList = [];
           ret.setValue(key, arrayContainer);
@@ -192,6 +193,12 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
             (entry) => entry !== null && typeof entry === 'object' && Object.hasOwn(entry, JsonSchema.atContext),
           );
           content.forEach((arrayElement: JsonNode, index: number) => {
+            // Java's reader refuses a list with a null member, with this message.
+            if (arrayElement === null || arrayElement === undefined) {
+              throw new Error(
+                `Expecting field or element instance or attribute-value field name in array, got null at ${path.add(key, index).toPointer()}`,
+              );
+            }
             if (elementArray) {
               if (
                 arrayElement === null ||
@@ -271,19 +278,14 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
             .map((key) => [key, atContext[key]]),
         ),
       );
-      // Keep each child's property IRI in the order the `@context` states it, as the Java reader keeps
-      // it, so a written instance lists the mappings as the stored one did. A child the data fills, an
-      // attribute the instance names and a child that carries no data all keep their mapping. A
-      // mapping under one of the standard terms is a child's only where a child of that name exists.
-      const attributeNames = new Set<string>();
-      Object.values(ret.values).forEach((field) => {
-        if (field instanceof InstanceDataAttributeValueField) {
-          Object.keys(field.values).forEach((name) => attributeNames.add(name));
-        }
-      });
+      // Keep every IRI the `@context` states, in the order it states them, as the Java reader keeps
+      // them, so a written instance lists the mappings as the stored one did. A child the data fills, an
+      // attribute the instance names and a child that carries no data all keep their mapping. So does a
+      // standard prefix, such as `pav`, which an element occurrence's `@context` may state and the Java
+      // writer writes again. A standard term's type declaration, such as that of `pav:createdOn`, is
+      // no IRI, and the Java reader keeps only text.
       Object.keys(atContext).forEach((key: string) => {
-        const standard = Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key);
-        if (standard && !Object.hasOwn(ret.values, key) && !attributeNames.has(key)) {
+        if (Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) && typeof atContext[key] !== 'string') {
           return;
         }
         const iri = ReaderUtil.getString(atContext, key);
@@ -473,8 +475,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     path: JsonPath,
     parsingResult: JsonArtifactParsingResult,
   ): InstanceDataAtomType {
-    // `null` is how an element with no occurrences is written, and it reaches
-    // here both on its own and as a member of a list. Every check below starts
+    // A child stated as null is skipped before it reaches here, and a list with
+    // a null member is refused, so this guard is defensive. Every check below starts
     // with `Object.hasOwn`, which throws on it, so an instance containing one
     // took the reader down rather than parsing.
     if (sourceObject === null || sourceObject === undefined) {

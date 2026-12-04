@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   CedarWriters,
   InstanceInflater,
+  InstanceTemplateDisagreement,
   JsonTemplateInstanceReader,
   JsonTemplateReader,
   TemplateInstance,
@@ -36,6 +37,34 @@ describe('an instance written as the Java library writes it', () => {
     ['null-envelope', 'an instance that states its name, description, provenance and derivation as null'],
   ])('%s: %s', (name) => {
     expect(json(instanceOf(name))).toBe(read(`${name}-java.json`));
+  });
+
+  // Java reads a child stated as null as no child, and keeps the child's @context entry.
+  it('null-child: an instance that states a child as null', () => {
+    const instance = instanceOf('null-child');
+    expect(instance.dataContainer.values).not.toHaveProperty('Site');
+    expect(json(instance)).toBe(read('null-child-java.json'));
+  });
+
+  // A template instance requires its description, and Java writes it with the name, as "" where the
+  // source states none. The YAML form leaves out an empty description, so an instance read from it is
+  // written as the same document as one read from JSON, whether that JSON states the description empty
+  // or leaves it out.
+  describe('an instance with an empty description', () => {
+    it.each([
+      ['read from YAML', () => YamlTemplateInstanceReader.getStrict().readFromString(read('empty-description.yaml')).instance],
+      ['read from JSON that leaves it out', () => instanceOf('empty-description')],
+      [
+        'read from JSON that states it empty',
+        () => {
+          const document = JSON.parse(read('empty-description.json'));
+          document['schema:description'] = '';
+          return JsonTemplateInstanceReader.getStrict().readFromString(JSON.stringify(document)).instance;
+        },
+      ],
+    ])('is written with the description beside the name when %s', (_source, instance) => {
+      expect(json(instance())).toBe(read('empty-description-java.json'));
+    });
   });
 
   // A JavaScript object lists an array-index key, such as `51`, first. The instance holds such keys among
@@ -88,6 +117,79 @@ describe('an instance written as the Java library writes it', () => {
 
     it('keeps its own IRIs when completed as a copy', () => {
       expect(json(InstanceInflater.inflated(instanceOf('own-property-iris'), template))).toBe(read('own-property-iris-java-inflated.json'));
+    });
+  });
+
+  // An element occurrence's `@context` may state standard prefixes, such as `pav`, beside its children's
+  // IRIs, and Java writes each one again where the document states it. The element `Site` states `pav`
+  // before `Street` and `oslc` after it, the first `Visits` occurrence states `schema` and `pav`, and the
+  // second states only `skos`.
+  describe('an instance whose element occurrences state standard prefixes', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('disease-visits-template.json')).template;
+
+    it('is written with those prefixes', () => {
+      expect(json(instanceOf('element-prefixes'))).toBe(read('element-prefixes-java.json'));
+    });
+
+    it('keeps those prefixes when completed in place', () => {
+      expect(json(InstanceInflater.inflate(instanceOf('element-prefixes'), template))).toBe(read('element-prefixes-java-inflated.json'));
+    });
+
+    it('keeps those prefixes when completed as a copy', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('element-prefixes'), template))).toBe(read('element-prefixes-java-inflated.json'));
+    });
+  });
+
+  // A standard prefix can also name a child. The element `E` declares a child `pav` with an IRI of its
+  // own, and the occurrence states `pav` for its namespace but holds no child of that name, so the entry
+  // maps no child and the template's IRI replaces it where it stands.
+  describe('an element occurrence that states a standard prefix its template names a child after', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('prefix-named-child-template.json')).template;
+
+    it('takes the template IRI in place of the namespace when completed in place', () => {
+      expect(json(InstanceInflater.inflate(instanceOf('prefix-named-child'), template))).toBe(
+        read('prefix-named-child-java-inflated.json'),
+      );
+    });
+
+    it('takes the template IRI in place of the namespace when completed as a copy', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('prefix-named-child'), template))).toBe(
+        read('prefix-named-child-java-inflated.json'),
+      );
+    });
+  });
+
+  // An empty list names no kind, and a repeated element with no occurrences is written as one, which its
+  // template accepts. Java completes it as an empty list of elements.
+  describe('an instance that holds a repeated element as an empty list', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('disease-visits-template.json')).template;
+
+    it('is completed as Java completes it', () => {
+      expect(json(InstanceInflater.inflated(instanceOf('empty-repeated-element'), template))).toBe(
+        read('empty-repeated-element-java-inflated.json'),
+      );
+    });
+  });
+
+  // A child held as another kind than its template declares is refused, by both libraries, with the same
+  // message.
+  describe('an instance that holds a child as another kind than its template declares', () => {
+    const template = JsonTemplateReader.getStrict().readFromString(read('disease-visits-template.json')).template;
+    const holding = (name: string, value: unknown): TemplateInstance => {
+      const document = JSON.parse(read('own-property-iris.json'));
+      document[name] = value;
+      return JsonTemplateInstanceReader.getStrict().readFromString(JSON.stringify(document)).instance;
+    };
+
+    it.each([
+      ['Disease', [{ '@id': 'http://purl.obolibrary.org/obo/DOID_9352' }], 'a single field', 'a list of fields'],
+      ['Site', { '@value': 'Main Street' }, 'a single element', 'a single field'],
+      ['Visits', { '@context': {}, '@id': null }, 'a list of elements', 'a single element'],
+      ['Visits', [{ '@value': 'first' }], 'a list of elements', 'a list of fields'],
+    ])('refuses %s held as %j, as Java refuses it', (name, value, declared, held) => {
+      const message = `the instance and its template disagree about child ${name}: the template declares ${declared} and the instance holds ${held}`;
+      expect(() => InstanceInflater.inflate(holding(name, value), template)).toThrow(new InstanceTemplateDisagreement(message));
+      expect(() => InstanceInflater.inflated(holding(name, value), template)).toThrow(message);
     });
   });
 

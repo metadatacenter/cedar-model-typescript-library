@@ -294,16 +294,13 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     AttributeValueNamePolicy.assertValid(instance.dataContainer);
     const extendedContext: JsonNode = this.buildContext(instance);
 
-    // Java writes an explicitly present description with the name, but appends the required
-    // empty fallback after isBasedOn when the source omitted it. Reassigning an existing key
-    // below preserves its position, just as Jackson's ObjectNode.put does. Java always writes the
-    // description and writes each absent provenance value as null, but leaves out an absent name.
+    // A template instance requires its description, so Java writes it with the name whether or not the
+    // source stated one, as "" where it did not, and the YAML form, which leaves out an empty
+    // description, yields the same document as JSON. Java writes each absent provenance value as null,
+    // but leaves out an absent name.
     const nameAndDescription = this.macroSchemaNameAndDescription(instance);
     if (instance.schema_name === null) {
       delete nameAndDescription[JsonSchema.schemaName];
-    }
-    if (instance.descriptionWasAbsent && instance.schema_description === '') {
-      delete nameAndDescription[JsonSchema.schemaDescription];
     }
     return {
       [JsonSchema.atId]: this.atomicWriter.write(instance.at_id),
@@ -313,7 +310,6 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       ...this.macroAnnotations(instance),
       [JsonSchema.atContext]: extendedContext,
       ...this.macroIsBasedOn(instance),
-      [JsonSchema.schemaDescription]: instance.schema_description,
       ...this.macroProvenance(instance, this.atomicWriter),
       ...this.macroDerivedFrom(instance),
     };

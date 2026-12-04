@@ -33,7 +33,7 @@ import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { TimestampPolicy } from '../../../policy/TimestampPolicy';
 import { JsonAnnotationsWriter } from '../../../io/writer/json/JsonAnnotationsWriter';
 import { CedarModel } from '../constants/CedarModel';
-import { InstanceInflater } from './InstanceInflater';
+import { InstanceInflater, InstanceTemplateDisagreement } from './InstanceInflater';
 import { JsonSchema } from '../constants/JsonSchema';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
@@ -104,7 +104,19 @@ export class InstanceValidator {
     options: InstanceValidationOptions = {},
   ): JsonArtifactParsingResult {
     const result = new JsonArtifactParsingResult();
-    const judged = options.asWritten === true ? InstanceInflater.inflated(instance, template, 'empty') : instance;
+    let judged = instance;
+    if (options.asWritten === true) {
+      try {
+        judged = InstanceInflater.inflated(instance, template, 'empty');
+      } catch (error) {
+        // An instance that disagrees with its template about a child's kind cannot be completed, so
+        // nothing is written, and it is judged as it is held, which its template refuses.
+        if (error instanceof InstanceTemplateDisagreement) {
+          return InstanceValidator.validate(instance, template, stored, { ...options, asWritten: false });
+        }
+        throw error;
+      }
+    }
     InstanceValidator.validateContainer(judged.dataContainer, template, new JsonPath(), result, InstanceValidator.object(stored), options);
     const members = options.asWritten === true ? null : StoredForm.membersOf(instance.dataContainer);
     const annotations =
@@ -204,7 +216,8 @@ export class InstanceValidator {
 
     const context = InstanceValidator.object(InstanceValidator.object(stored?.properties)?.[JsonSchema.atContext]);
     if (context !== null) {
-      // The writer supplies the standard terms at the root and none below it.
+      // The writer supplies the standard terms at the root. Below it, and over them at the root, it
+      // writes the IRIs the container keeps, standard prefixes the document stated among them.
       const written = path.toPointer() === '' ? JsonTemplateInstanceContent.CONTEXT_VERBATIM : JsonNode.getEmpty();
       const terms = options.asWritten === true ? written : StoredForm.contextTermsOf(container);
       InstanceValidator.validateContext(container, context, terms, path, result);
@@ -280,7 +293,8 @@ export class InstanceValidator {
   ): void {
     const declared = InstanceValidator.object(context.properties) ?? JsonNode.getEmpty();
     const at = path.add(JsonSchema.atContext);
-    const entries: Array<[string, unknown]> = [...Object.entries(terms ?? {}), ...Object.entries(container.iris)];
+    // An IRI the container keeps replaces a stored term of the same name, as the writer writes it.
+    const entries: Array<[string, unknown]> = Object.entries({ ...(terms ?? {}), ...container.iris });
     for (const [key, value] of entries) {
       const term = InstanceValidator.object(declared[key]);
       if (term !== null) {

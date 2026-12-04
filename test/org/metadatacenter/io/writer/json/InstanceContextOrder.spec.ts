@@ -57,7 +57,7 @@ describe("an instance's @context mappings", () => {
     expect(childMappings(written(document)['@context'])).toEqual(['Absent', 'Colour', 'Present', 'Attributes']);
   });
 
-  test('keep a mapping under a standard term only where a child of that name exists', () => {
+  test('keep every IRI stated under a standard term, as Java keeps it', () => {
     const verbatim = JsonTemplateInstanceContent.CONTEXT_VERBATIM as Node;
     const document: Node = {
       '@context': { ...verbatim, xsd: 'https://example.org/xsd-child', Other: 'https://example.org/other' },
@@ -68,11 +68,14 @@ describe("an instance's @context mappings", () => {
       Other: { '@value': 'value' },
     };
     const instance = JsonTemplateInstanceReader.getFebruary2024().readFromObject(document as JsonNode).instance;
-    expect(instance.dataContainer.iris).toEqual({ Other: 'https://example.org/other' });
-
-    document.xsd = { '@value': 'a child named xsd' };
-    const named = JsonTemplateInstanceReader.getFebruary2024().readFromObject(document as JsonNode).instance;
-    expect(named.dataContainer.iris).toEqual({ xsd: 'https://example.org/xsd-child', Other: 'https://example.org/other' });
+    expect(instance.dataContainer.iris).toEqual({
+      ...Object.fromEntries(Object.entries(verbatim).filter(([, value]) => typeof value === 'string')),
+      xsd: 'https://example.org/xsd-child',
+      Other: 'https://example.org/other',
+    });
+    const context = written(document)['@context'] as Node;
+    expect(context.xsd).toBe('https://example.org/xsd-child');
+    expect(Object.keys(context).indexOf('xsd')).toBe(Object.keys(verbatim).indexOf('xsd'));
   });
 });
 

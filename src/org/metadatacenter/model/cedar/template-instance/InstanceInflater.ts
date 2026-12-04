@@ -19,6 +19,20 @@ import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { StoredForm } from './StoredForm';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
+import { InstanceDataAttributeValueFieldName } from './InstanceDataAttributeValueFieldName';
+import { JsonTemplateInstanceContent } from '../util/serialization/JsonTemplateInstanceContent';
+
+/**
+ * The refusal to complete an instance that disagrees with its template about what a child is, such as a
+ * list where the template declares a single value, or a field value where it declares an element. The
+ * message names the child and both kinds, as the Java inflater's does.
+ */
+export class InstanceTemplateDisagreement extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InstanceTemplateDisagreement';
+  }
+}
 
 /**
  * Reconstruct a complete instance from a sparse one and its template.
@@ -40,6 +54,10 @@ import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueFie
  *    repeated child short of its lower bound is filled to it.
  *  - **child order** — children are placed in the template's declared order,
  *    after the children the template does not name, which keep their order.
+ *  - **disagreements** — a child the instance holds as another kind than the
+ *    template declares, such as a list where it declares a single value, is
+ *    refused with an `InstanceTemplateDisagreement`, as the Java inflater
+ *    refuses it, rather than completed into a document its template refuses.
  *  - **stated nulls** — a field value keeps each optional key the document
  *    stated as null where the stored template's value schema for that field
  *    requires the key, so the JSON writer writes it. The model holds a stated
@@ -177,10 +195,19 @@ export class InstanceInflater {
     // the Java inflater keeps it. The template supplies the mapping of a child the instance does not
     // map, which follows those the instance states, in the template's order, as the Java inflater
     // appends it.
+    //
+    // A standard prefix, such as `pav`, can also name a child, and a `@context` may state the prefix for
+    // its namespace. Where the instance holds no child of that name, the entry is the namespace and maps
+    // no child, so the template's IRI replaces it where it stands, as the Java inflater replaces it.
     const iriMap = info.getChildIriMap();
     const statedIris = StoredForm.keysInOrder(container.iris);
+    const held = new Set([
+      ...Object.keys(container.values),
+      ...Object.values(container.values).flatMap((value) => InstanceInflater.attributeNames(value)),
+    ]);
     Object.keys(iriMap).forEach((name) => {
-      if (!container.hasIri(name)) container.setIri(name, iriMap[name]);
+      const namespaceOnly = typeof JsonTemplateInstanceContent.CONTEXT_VERBATIM[name] === 'string' && !held.has(name);
+      if (!container.hasIri(name) || namespaceOnly) container.setIri(name, iriMap[name]);
     });
     StoredForm.recordKeyOrder(container.iris, [...statedIris, ...info.getChildNamesWithIri().filter((name) => !statedIris.includes(name))]);
 
@@ -198,6 +225,7 @@ export class InstanceInflater {
         return;
       }
       const child = template.getChild(name);
+      InstanceInflater.requireMatchingKind(template, name, child, container.values[name]);
       let value: InstanceDataAtomType = container.values[name];
       if (value === undefined) {
         // Missing repeated children (including choice/attribute-value fields and
@@ -258,6 +286,67 @@ export class InstanceInflater {
         ...stated.filter((name) => kept.has(name)),
         ...order.flatMap((name) => [name, ...InstanceInflater.attributeNames(values[name])]),
       ]);
+    }
+  }
+
+  /**
+   * How the instance holds a child, in the terms the Java inflater uses, which come from how its reader
+   * classifies a child without the template: an object with `@context` is a single element, another
+   * object a single field, a list with an occurrence carrying `@context` a list of elements, another
+   * list a list of fields, and a list of attribute names, packed or not, an attribute-value group. An
+   * empty list names no kind, and the reader holds it as a list of fields. Null where the instance does
+   * not hold it.
+   */
+  private static kindHeld(value: InstanceDataAtomType | undefined): string | null {
+    if (value === undefined) return null;
+    if (value instanceof InstanceDataAttributeValueField) return 'an attribute-value group';
+    if (value instanceof InstanceDataContainer) return 'a single element';
+    if (Array.isArray(value)) {
+      if (value.some((item) => item instanceof InstanceDataContainer)) return 'a list of elements';
+      // An editor may hold an attribute-value field as the list of names its document writes.
+      if (value.length > 0 && value.every((item) => item instanceof InstanceDataAttributeValueFieldName)) return 'an attribute-value group';
+      return 'a list of fields';
+    }
+    return 'a single field';
+  }
+
+  /**
+   * Refuse a child the instance holds as another kind than its template declares, as the Java inflater
+   * refuses it. Such an instance is invalid against its template, which requires the shape the template
+   * declares, so completing it wrote a document the server refuses. An empty list is accepted wherever a
+   * list is declared, a repeated element's or an attribute-value field's among them, since it names no
+   * kind and the template accepts it.
+   *
+   * @throws InstanceTemplateDisagreement when the instance holds the child as another kind
+   */
+  private static requireMatchingKind(
+    template: AbstractContainerArtifact,
+    name: string,
+    child: TemplateChild | null,
+    value: InstanceDataAtomType | undefined,
+  ): void {
+    const held = InstanceInflater.kindHeld(value);
+    if (held === null) return;
+    if (child instanceof TemplateField && child.cedarFieldType === CedarFieldType.ATTRIBUTE_VALUE) {
+      if (held === 'an attribute-value group' || (Array.isArray(value) && value.length === 0)) return;
+      throw new InstanceTemplateDisagreement(
+        `child ${name} is an attribute-value field in the schema, but the instance holds it as something other than a list of attribute names`,
+      );
+    }
+    const multiple = template.getChildInfo(name)?.isMultiInAnyWay() === true;
+    let declared: string;
+    if (child instanceof TemplateElement) {
+      declared = multiple ? 'a list of elements' : 'a single element';
+      if (multiple && Array.isArray(value) && value.length === 0) return;
+    } else if (child instanceof TemplateField) {
+      declared = multiple ? 'a list of fields' : 'a single field';
+    } else {
+      return;
+    }
+    if (held !== declared) {
+      throw new InstanceTemplateDisagreement(
+        `the instance and its template disagree about child ${name}: the template declares ${declared} and the instance holds ${held}`,
+      );
     }
   }
 

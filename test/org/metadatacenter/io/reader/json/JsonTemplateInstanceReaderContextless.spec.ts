@@ -161,14 +161,13 @@ describe('reading a legacy unassigned element occurrence identifier', () => {
 });
 
 /**
- * `null` is how an element with no occurrences is written. Every branch of
- * `parseNode` began with `Object.hasOwn`, which throws on it, so an instance
- * carrying one took the reader down instead of parsing.
+ * Every branch of `parseNode` began with `Object.hasOwn`, which throws on
+ * `null`, so an instance carrying one took the reader down instead of parsing.
  */
 describe('reading an instance containing nulls', () => {
-  test('a null child parses as an empty node', () => {
+  test('a null child is no child, as Java reads it', () => {
     const container = read({ '@id': 'https://example.org/i/1', element: null } as unknown as JsonNode);
-    expect(container.values['element'] instanceof InstanceDataEmptyNode).toBe(true);
+    expect(Object.hasOwn(container.values, 'element')).toBe(false);
   });
 
   test('a null inside a list parses as an empty node', () => {

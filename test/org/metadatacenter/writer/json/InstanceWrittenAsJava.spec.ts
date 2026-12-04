@@ -39,6 +39,13 @@ describe('an instance written as the Java library writes it', () => {
     expect(json(instanceOf(name))).toBe(read(`${name}-java.json`));
   });
 
+  // Java reads a child stated as null as no child, and keeps the child's @context entry.
+  it('null-child: an instance that states a child as null', () => {
+    const instance = instanceOf('null-child');
+    expect(instance.dataContainer.values).not.toHaveProperty('Site');
+    expect(json(instance)).toBe(read('null-child-java.json'));
+  });
+
   // A template instance requires its description, and Java writes it with the name, as "" where the
   // source states none. The YAML form leaves out an empty description, so an instance read from it is
   // written as the same document as one read from JSON, whether that JSON states the description empty

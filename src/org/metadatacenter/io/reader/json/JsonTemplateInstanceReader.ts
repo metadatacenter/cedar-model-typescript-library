@@ -184,6 +184,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     Object.keys(sourceObject).forEach((key) => {
       if (!this.isKnownKey(key)) {
         const content: JsonNode = ReaderUtil.getNode(sourceObject, key);
+        // A child stated as null is no child, as Java's reader reads it. Its @context entry stays.
+        if (content === null) return;
         if (Array.isArray(content)) {
           const arrayContainer: InstanceDataAtomList = [];
           ret.setValue(key, arrayContainer);
@@ -467,8 +469,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     path: JsonPath,
     parsingResult: JsonArtifactParsingResult,
   ): InstanceDataAtomType {
-    // `null` is how an element with no occurrences is written, and it reaches
-    // here both on its own and as a member of a list. Every check below starts
+    // A child stated as null is skipped before it reaches here, but a list can
+    // still hold a null member. Every check below starts
     // with `Object.hasOwn`, which throws on it, so an instance containing one
     // took the reader down rather than parsing.
     if (sourceObject === null || sourceObject === undefined) {

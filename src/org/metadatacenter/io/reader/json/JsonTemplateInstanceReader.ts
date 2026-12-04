@@ -193,6 +193,12 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
             (entry) => entry !== null && typeof entry === 'object' && Object.hasOwn(entry, JsonSchema.atContext),
           );
           content.forEach((arrayElement: JsonNode, index: number) => {
+            // Java's reader refuses a list with a null member, with this message.
+            if (arrayElement === null || arrayElement === undefined) {
+              throw new Error(
+                `Expecting field or element instance or attribute-value field name in array, got null at ${path.add(key, index).toPointer()}`,
+              );
+            }
             if (elementArray) {
               if (
                 arrayElement === null ||
@@ -469,8 +475,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     path: JsonPath,
     parsingResult: JsonArtifactParsingResult,
   ): InstanceDataAtomType {
-    // A child stated as null is skipped before it reaches here, but a list can
-    // still hold a null member. Every check below starts
+    // A child stated as null is skipped before it reaches here, and a list with
+    // a null member is refused, so this guard is defensive. Every check below starts
     // with `Object.hasOwn`, which throws on it, so an instance containing one
     // took the reader down rather than parsing.
     if (sourceObject === null || sourceObject === undefined) {

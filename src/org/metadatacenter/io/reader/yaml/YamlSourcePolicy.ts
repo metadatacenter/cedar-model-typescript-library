@@ -58,8 +58,52 @@ const PLAIN_RESOLUTION_LIMIT = 1024;
 /** The nodes Java's `ArtifactSourceParser` reads, an alias's target counted at each use. */
 const EXPANSION_LIMIT = 1_000_000;
 
-/** The directive, comment and blank lines before a document start marker, and the marker itself. */
-const DOCUMENT_START = /^((?:(?:%[^\r\n]*|[ \t]*(?:#[^\r\n]*)?)(?:\r\n|\r|\n))*)---(?=[ \t\r\n]|$)/;
+/**
+ * Offset where SnakeYAML starts counting code points after leading directive, comment and blank
+ * lines preceding a document start marker (`---`). Scans line-by-line in O(n) time so pathological
+ * inputs with many `%`, `#` or blank lines cannot trigger regex backtracking.
+ */
+function documentStartOffset(source: string): number {
+  let i = 0;
+  let sawDirective = false;
+  const len = source.length;
+  while (i < len) {
+    const lineStart = i;
+    if (source.charCodeAt(i) === 0x25 /* % */) {
+      sawDirective = true;
+      while (i < len && source.charCodeAt(i) !== 0x0a && source.charCodeAt(i) !== 0x0d) i++;
+      if (i >= len) return 0;
+      i += source.charCodeAt(i) === 0x0d && source.charCodeAt(i + 1) === 0x0a ? 2 : 1;
+      continue;
+    }
+    let j = i;
+    while (j < len && (source.charCodeAt(j) === 0x20 || source.charCodeAt(j) === 0x09)) j++;
+    if (j < len && source.charCodeAt(j) === 0x23 /* # */) {
+      while (j < len && source.charCodeAt(j) !== 0x0a && source.charCodeAt(j) !== 0x0d) j++;
+      if (j >= len) return 0;
+      i = j + (source.charCodeAt(j) === 0x0d && source.charCodeAt(j + 1) === 0x0a ? 2 : 1);
+      continue;
+    }
+    if (j < len && (source.charCodeAt(j) === 0x0a || source.charCodeAt(j) === 0x0d)) {
+      i = j + (source.charCodeAt(j) === 0x0d && source.charCodeAt(j + 1) === 0x0a ? 2 : 1);
+      continue;
+    }
+    if (source.startsWith('---', lineStart)) {
+      const after = lineStart + 3;
+      if (
+        after === len ||
+        source.charCodeAt(after) === 0x20 ||
+        source.charCodeAt(after) === 0x09 ||
+        source.charCodeAt(after) === 0x0a ||
+        source.charCodeAt(after) === 0x0d
+      ) {
+        return sawDirective ? lineStart : after;
+      }
+    }
+    return 0;
+  }
+  return 0;
+}
 
 /**
  * The code points of `source` that SnakeYAML counts against its limit. It does not count a final line
@@ -70,9 +114,7 @@ function countedCodePoints(source: string): number {
   let end = source.length;
   if (source.endsWith('\r\n')) end -= 2;
   else if (source.endsWith('\n') || source.endsWith('\r')) end -= 1;
-  let start = 0;
-  const marker = DOCUMENT_START.exec(source);
-  if (marker !== null) start = /(?:^|[\r\n])%/.test(marker[1]) ? marker[1].length : marker[0].length;
+  const start = documentStartOffset(source);
   let count = 0;
   for (let i = start; i < end; i++) {
     const unit = source.charCodeAt(i);

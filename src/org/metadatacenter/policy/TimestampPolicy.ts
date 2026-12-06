@@ -36,7 +36,9 @@ export class TimestampPolicy {
     }
     const digits = String(Math.abs(year)).padStart(4, '0');
     const canonicalYear = (year < 0 ? '-' : year > 9999 ? '+' : '') + digits;
-    const significantFraction = fraction.replace(/0+$/, '');
+    let fracEnd = fraction.length;
+    while (fracEnd > 0 && fraction[fracEnd - 1] === '0') fracEnd--;
+    const significantFraction = fraction.slice(0, fracEnd);
     return `${canonicalYear}-${monthText}-${dayText}T${hourText}:${minuteText}:${secondText}${significantFraction ? '.' + significantFraction : ''}${offset}`;
   }
 

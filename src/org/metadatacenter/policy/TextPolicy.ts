@@ -69,6 +69,11 @@ export class TextPolicy {
 
   /** Explicit authoring affordance only, never a reader/writer or identity normalization. */
   public static trimInputPadding(value: string): string {
-    return value.replace(/^[\t\n\r ]+|[\t\n\r ]+$/g, '');
+    const pad = ' \t\n\r';
+    let start = 0,
+      end = value.length;
+    while (start < end && pad.includes(value[start])) start++;
+    while (end > start && pad.includes(value[end - 1])) end--;
+    return value.slice(start, end);
   }
 }

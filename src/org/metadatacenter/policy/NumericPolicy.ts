@@ -58,11 +58,10 @@ export class NumericPolicy {
       throw new Error('Decimal exponent or scale is outside the shared numeric range.');
     let digits = ((match[2] ?? '') + fraction).replace(/^0+/, '');
     if (!digits) return { sign: 0, digits: '0', exponent: 0n };
-    const zeros = /0+$/.exec(digits)?.[0].length ?? 0;
-    if (zeros) {
-      digits = digits.slice(0, -zeros);
-      exponent += BigInt(zeros);
-    }
+    let end = digits.length;
+    while (end > 0 && digits[end - 1] === '0') end--;
+    exponent += BigInt(digits.length - end);
+    digits = digits.slice(0, end);
     return { sign: match[1] === '-' ? -1 : 1, digits, exponent };
   }
 

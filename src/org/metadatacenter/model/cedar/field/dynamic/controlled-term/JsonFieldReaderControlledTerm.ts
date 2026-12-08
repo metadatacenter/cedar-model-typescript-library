@@ -54,7 +54,10 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
       // refuses more, such as an ontology with no acronym, and these checks refuse the rest.
       JsonTermConstraintChecks.assertReadable(fieldSourceObject, path);
       field.valueConstraints.defaultValue = this.getDefaultValue(ReaderUtil.getNodeOrNull(valueConstraints, CedarModel.defaultValue));
-      field.valueConstraints.actions = this.getActions(ReaderUtil.getNodeList(valueConstraints, CedarModel.actions));
+      field.valueConstraints.actions = this.getActions(
+        ReaderUtil.getNodeList(valueConstraints, CedarModel.actions),
+        at.add(CedarModel.actions),
+      );
     }
     return field;
   }
@@ -122,11 +125,12 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
     return ret;
   }
 
-  private getActions(nodeList: Array<JsonNode>): Array<ControlledTermAction> {
+  private getActions(nodeList: Array<JsonNode>, path: JsonPath): Array<ControlledTermAction> {
     const ret: Array<ControlledTermAction> = [];
-    nodeList.forEach((vs) => {
+    nodeList.forEach((vs, index) => {
       const action = new ControlledTermAction(
-        ReaderUtil.getNumber(vs, CedarModel.ValueConstraints.to),
+        // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
+        ReaderUtil.getJsonJavaIntOrNull(vs, CedarModel.ValueConstraints.to, path.add(index)),
         ControlledTermAction.forAction(JsonFieldReaderControlledTerm.own(vs, CedarModel.ValueConstraints.action)),
         ReaderUtil.getIdentifierURI(vs, CedarModel.ValueConstraints.termUri),
         // Not an identifier: the legacy editor writes "template" here for one of the template's own classes.

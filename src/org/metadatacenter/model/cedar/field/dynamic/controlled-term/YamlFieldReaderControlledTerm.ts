@@ -70,7 +70,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     }
 
     const actions: JsonNode[] = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.actions);
-    actions.forEach((actionNode) => {
+    actions.forEach((actionNode, index) => {
       refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
       // The meta-schema requires an action's source IRI, which need not be an identifier: the legacy
       // editor writes "template" there for one of the template's own classes.
@@ -80,7 +80,8 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withSource(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.Controlled.sourceAcronym))
         .withType(BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.type)))
         .withTermUri(ReaderUtil.getIdentifierURI(actionNode, YamlKeys.Controlled.termIri))
-        .withTo(ReaderUtil.getNumber(actionNode, YamlKeys.Controlled.to))
+        // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
+        .withTo(YamlFieldReaderControlledTerm.readInteger(actionNode, YamlKeys.Controlled.to, path.add(YamlKeys.actions, index)))
         .withSourceUri(ReaderUtil.getURI(actionNode, YamlKeys.Controlled.sourceIri));
       field.valueConstraints.actions.push(actionBuilder.build());
     });

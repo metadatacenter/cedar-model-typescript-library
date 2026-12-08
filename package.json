@@ -1,6 +1,6 @@
 {
   "name": "cedar-model-typescript-library",
-  "version": "1.0.33",
+  "version": "1.0.34",
   "description": "TypeScript models, builders, readers, writers, and validators for CEDAR metadata artifacts",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -92,7 +92,7 @@
     "yaml": "^2.9.1"
   },
   "overrides": {
-    "minimatch@>=7 <11.0.9": "11.0.9",
+    "minimatch@>=7 <11.0.10": "11.0.10",
     "glob@>=9 <14.0.6": "14.0.6"
   }
 }

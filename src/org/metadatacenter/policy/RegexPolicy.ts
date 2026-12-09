@@ -94,7 +94,10 @@ export class RegexPolicy {
           this.releaseSource = () => environment.URL.revokeObjectURL(url);
           return new environment.Worker(url);
         }),
-      workTimeoutMs: options.workTimeoutMs ?? 333,
+      // Inner worker effort is capped separately at REGEX_ENGINE_EFFORT_MS (100 ms); keep the outer
+      // message watchdog generous enough that contended WebKit workers do not falsely time out on
+      // cold start while still bounding catastrophic backtracking that blocks the worker thread.
+      workTimeoutMs: options.workTimeoutMs ?? 750,
       startupTimeoutMs: options.startupTimeoutMs ?? 5000,
       queueLimit: options.queueLimit ?? 1024,
     };

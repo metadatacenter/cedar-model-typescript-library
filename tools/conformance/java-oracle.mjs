@@ -7,19 +7,60 @@ import {fileURLToPath} from 'node:url';
 import {createInterface} from 'node:readline';
 import {promisify} from 'node:util';
 
+const execFileAsync = promisify(execFile);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function resolveOracleClasspath(directory) {
+  const inline = process.env.CEDAR_JAVA_ORACLE_CLASSPATH?.trim();
+  if (inline) return inline;
+  const prebuiltFile = process.env.CEDAR_JAVA_ORACLE_CLASSPATH_FILE?.trim();
+  if (prebuiltFile) {
+    const cached = (await readFile(prebuiltFile, 'utf8')).trim();
+    if (cached) return cached;
+  }
+  const classpathFile = join(directory, 'classpath');
+  const pomPath = fileURLToPath(new URL('pom.xml', import.meta.url));
+  const baseArgs = [
+    '-q',
+    '-f', pomPath,
+    'org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath',
+    `-Dmdep.outputFile=${classpathFile}`,
+  ];
+  const connectTimeout = process.env.CEDAR_JAVA_ORACLE_CONNECT_TIMEOUT_MS || '15000';
+  const requestTimeout = process.env.CEDAR_JAVA_ORACLE_REQUEST_TIMEOUT_MS || '60000';
+  const retryDelaysMs = [2000, 5000];
+  let lastError;
+  // The POM checks CEDAR snapshots on every run. Retry transient Nexus connect/request errors
+  // before falling back to offline cached jars so cold runners do not abort on a brief latency spike.
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+    try {
+      await execFileAsync(
+        'mvn',
+        [`-Daether.connector.connectTimeout=${connectTimeout}`, `-Daether.connector.requestTimeout=${requestTimeout}`, ...baseArgs],
+        {timeout: 300000, maxBuffer: 4 * 1024 * 1024},
+      );
+      return (await readFile(classpathFile, 'utf8')).trim();
+    } catch (error) {
+      lastError = error;
+      if (attempt < retryDelaysMs.length) {
+        await sleep(retryDelaysMs[attempt]);
+      }
+    }
+  }
+  try {
+    await execFileAsync('mvn', ['-o', ...baseArgs], {timeout: 300000, maxBuffer: 4 * 1024 * 1024});
+    return (await readFile(classpathFile, 'utf8')).trim();
+  } catch {
+    throw lastError;
+  }
+}
+
 /** Start the real Java validator and reader. Schema drift and a missing toolchain fail the gate. */
 export async function createJavaOracle(schemaDigests, stringify = JSON.stringify) {
   const directory = await mkdtemp(join(tmpdir(), 'cedar-schema-oracle-'));
   let child;
   try {
-    const classpathFile = join(directory, 'classpath');
-    // The POM checks CEDAR snapshots on every run. When Nexus cannot be reached, a short connect
-    // timeout lets resolution fall back to the cached jars in seconds rather than most of a minute.
-    await promisify(execFile)('mvn', ['-q', '-Daether.connector.connectTimeout=3000',
-      '-f', fileURLToPath(new URL('pom.xml', import.meta.url)),
-      'org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath', `-Dmdep.outputFile=${classpathFile}`],
-    {timeout: 300000, maxBuffer: 4 * 1024 * 1024});
-    const classpath = (await readFile(classpathFile, 'utf8')).trim();
+    const classpath = await resolveOracleClasspath(directory);
     child = spawn(process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin/java') : 'java',
       ['--class-path', classpath, fileURLToPath(new URL('CedarSchemaOracle.java', import.meta.url))],
       {stdio: ['pipe', 'pipe', 'pipe']});

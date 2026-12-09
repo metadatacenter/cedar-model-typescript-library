@@ -8,12 +8,8 @@ const rootPackage = JSON.parse(fs.readFileSync(rootPackagePath, 'utf8'));
 const distPackageText = fs.readFileSync(distPackagePath, 'utf8');
 const distPackage = JSON.parse(distPackageText);
 
-// The licence is checked rather than synchronised, because a mismatch here is a
-// mistake in one of two files and only a person knows which. This exists because the
-// two did disagree: the root manifest was corrected to `BSD-2-Clause` while
-// `package-dist.json` — the one that becomes `dist/package.json` and is therefore the
-// one published — kept the `ISC` an `npm init` had left, so the fix reached
-// development and not a single consumer.
+// Verify the license rather than overwriting it, because a mismatch between the root
+// manifest and package-dist.json indicates an unintended edit in one of the two files.
 if (distPackage.license !== rootPackage.license) {
   throw new Error(
     `licence mismatch: package.json says ${JSON.stringify(rootPackage.license)}, ` +

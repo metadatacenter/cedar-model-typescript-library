@@ -245,9 +245,10 @@ export class InstanceValidator {
       const childInfo = info.get(name);
 
       /**
-       * An attribute-value field is not checked. Its instance representation is
-       * a set of keys the user invented, not a value node, so the template
-       * declares nothing here to compare against — which is the same reason
+       * An attribute-value field is checked only for attribute-name validity
+       * (`validateAttributeNames`), not as an ordinary value node: its instance
+       * representation is a set of user-invented keys, so the template declares
+       * no value schema to compare against — which is the same reason
        * `getChildrenNamesForRequiredInProperties` leaves it out of `required`.
        */
       if (childInfo?.uiInputType === UiInputType.ATTRIBUTE_VALUE) {

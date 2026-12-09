@@ -68,18 +68,11 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
 
   protected readNonReportableAttributes(template: Template, templateSourceObject: JsonNode) {
     super.readNonReportableAttributes(template, templateSourceObject);
-    // Read template-only properties
     template.header = ReaderUtil.getString(templateSourceObject, YamlKeys.header);
     template.footer = ReaderUtil.getString(templateSourceObject, YamlKeys.footer);
   }
 
-  /**
-   * The type an instance of this template declares itself to be.
-   *
-   * A key of its own here. This read the JSON Schema shape the key stands for — an enum of one buried
-   * in the `@type` property specification — which no YAML document carries, so a template's instance
-   * type was lost on every read.
-   */
+  /** The type(s) an instance of this template declares itself to be. */
   private readInstanceTypeSpecification(template: Template, templateSourceObject: JsonNode, _parsingResult: YamlArtifactParsingResult) {
     const types = templateSourceObject[YamlKeys.instanceType];
     if (types != null && typeof types !== 'string' && (!Array.isArray(types) || types.length === 0))

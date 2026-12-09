@@ -17,7 +17,7 @@ import {
  *
  * The table below is the whole point of this file. The Java artifact library
  * settles which types take a default and what shape each one is, and it says so
- * in four sealed interfaces whose `permits` clauses cannot be added to by
+ * in five sealed interfaces whose `permits` clauses cannot be added to by
  * accident — `LiteralDefaultableFieldBuilder`, `IriDefaultableFieldBuilder`,
  * `NumericDefaultableFieldBuilder` and `TemporalDefaultableFieldBuilder`, plus
  * `ControlledTermDefaultableFieldBuilder`. This library has to agree with all
@@ -30,7 +30,7 @@ import {
  * `permits` clauses from the sibling repository. So a restatement here that
  * drifts from Java fails there, and a type this library forgets fails here.
  *
- * `none` is a claim as much as the other four are. An attribute-value field
+ * `none` is a claim as much as the other five are. An attribute-value field
  * carries no `_valueConstraints` at all in CEDAR's own meta-schema, and a static
  * field shows something rather than collecting it, so neither has anywhere to put
  * a default. A `withDefaultValue` on either would be a method that lies.

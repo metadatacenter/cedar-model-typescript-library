@@ -6,7 +6,6 @@ import { TextField } from './TextField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class TextFieldImpl extends TemplateField implements TextField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsTextField;
 
   public valueRecommendationEnabled: boolean = false;

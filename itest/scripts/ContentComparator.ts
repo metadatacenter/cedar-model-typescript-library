@@ -28,7 +28,6 @@ export class ContentComparator {
           if (!compareResult.wasSuccessful()) {
             console.log('DIFF FOUND: ' + testResource);
             const comparisonErrors = compareResult.getBlueprintComparisonErrors();
-            //TestUtil.p(comparisonErrors);
           }
         }
       } catch (error) {

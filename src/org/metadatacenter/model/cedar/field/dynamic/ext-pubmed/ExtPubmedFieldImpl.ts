@@ -6,7 +6,6 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ExtPubmedField } from './ExtPubmedField';
 
 export class ExtPubmedFieldImpl extends TemplateField implements ExtPubmedField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsIriField;
 
   private constructor() {

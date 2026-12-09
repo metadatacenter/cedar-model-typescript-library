@@ -2,8 +2,7 @@ const path = require('path');
 
 // webpack's default size advice is aimed at what a browser downloads before
 // first paint, and 244 KiB is not a useful ceiling for a model library a
-// consumer bundles into its own application. The limits are named here so a real
-// regression still warns: the largest of the three outputs is 387 KiB today.
+// consumer bundles into its own application. Named limits still catch regressions.
 const performance = {
   maxAssetSize: 512000,
   maxEntrypointSize: 512000,
@@ -16,7 +15,7 @@ module.exports = [
     output: {
       path: path.resolve(__dirname, 'dist'),
       filename: 'index.js',
-      libraryTarget: 'commonjs2', // CommonJS output
+      libraryTarget: 'commonjs2',
     },
     resolve: {
       extensions: ['.ts', '.js'],
@@ -32,7 +31,7 @@ module.exports = [
     },
     mode: 'production',
     performance,
-    devtool: 'source-map', // Generate source maps
+    devtool: 'source-map',
   },
 
   // ES Module Output
@@ -41,16 +40,13 @@ module.exports = [
     output: {
       path: path.resolve(__dirname, 'dist'),
       filename: 'index.esm.js',
-      // Without this the bundle exports nothing but `default`: webpack builds
-      // an ES module and then keeps the entry's named exports to itself, so
-      // `import { CedarReaders } from 'cedar-model-typescript-library'`
-      // resolves to undefined at runtime and fails on first use. The package
-      // manifest pointed `main` at the CommonJS build, so nothing consumed this
-      // file and nothing noticed.
+      // Without this the bundle exports only `default`, so named imports
+      // (`import { CedarReaders } from 'cedar-model-typescript-library'`)
+      // resolve to undefined at runtime.
       library: { type: 'module' },
     },
     experiments: {
-      outputModule: true, // Native ES Module output
+      outputModule: true,
     },
     resolve: {
       extensions: ['.ts', '.js'],
@@ -75,8 +71,8 @@ module.exports = [
     output: {
       path: path.resolve(__dirname, 'dist'),
       filename: 'index.umd.js',
-      library: 'CedarModelTypescriptLibrary', // Global name for UMD builds
-      libraryTarget: 'umd', // UMD format for browser, AMD, and Node.js
+      library: 'CedarModelTypescriptLibrary',
+      libraryTarget: 'umd',
       globalObject: 'this', // Necessary for UMD to work in both Node.js and browser
     },
     resolve: {

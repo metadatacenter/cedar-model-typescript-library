@@ -2,7 +2,6 @@ import { ReaderUtil } from '../../../../io/reader/ReaderUtil';
 import { JsonNode } from '../../types/basic-types/JsonNode';
 
 export class JsonContainerArtifactContent {
-  // This is a verbatim representation
   public static CONTEXT_VERBATIM: JsonNode = {
     xsd: 'http://www.w3.org/2001/XMLSchema#',
     pav: 'http://purl.org/pav/',

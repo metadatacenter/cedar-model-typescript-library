@@ -130,27 +130,21 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
   public getAsJsonNode(field: TemplateField): JsonNode;
   public getAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo): JsonNode;
   public getAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.standalone()): JsonNode {
-    // Build properties wrapper, based on type
     const propertiesObject: JsonNode = JsonNode.getEmpty();
     this.expandPropertiesNode(propertiesObject);
 
-    // Build required wrapper
     const requiredObject: JsonNode = JsonNode.getEmpty();
     this.expandRequiredNode(requiredObject);
 
-    // Build ui wrapper
     const uiObject: JsonNode = this.buildUIObject(field, childInfo);
 
-    // Build value constraints wrapper
     const vcObject: JsonNode = this.buildValueConstraintsObject(field, childInfo);
 
-    // Build type wrapper
     const typeNode: JsonNode = {
       [CedarModel.type]: this.atomicWriter.write(JavascriptType.OBJECT),
     };
     this.expandTypeNode(typeNode, field);
 
-    // build the final object
     return field.extensions.applyJson({
       [JsonSchema.atId]: this.atomicWriter.write(field.at_id),
       [JsonSchema.atType]: this.atomicWriter.write(field.cedarArtifactType),
@@ -181,7 +175,6 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
 
   protected macroContext(field: TemplateField) {
     const context = ReaderUtil.deepClone(JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM);
-    // @language
     if (field.language !== Language.NULL) {
       context[JsonSchema.atLanguage] = this.atomicWriter.write(field.language);
     }

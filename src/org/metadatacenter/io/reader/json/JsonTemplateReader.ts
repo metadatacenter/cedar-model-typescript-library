@@ -76,7 +76,6 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
 
   protected readNonReportableAttributes(template: Template, templateSourceObject: JsonNode) {
     super.readNonReportableAttributes(template, templateSourceObject);
-    // Read template-only properties
     const templateUI: JsonNode = ReaderUtil.getNode(templateSourceObject, CedarModel.ui);
     if (templateUI !== null) {
       template.header = ReaderUtil.getText(templateUI, CedarModel.header);

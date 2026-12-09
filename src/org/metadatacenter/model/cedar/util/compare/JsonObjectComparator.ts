@@ -32,9 +32,7 @@ export class JsonObjectComparator {
       const isNonOrderSensitive = currentPath.getLastComponent() == JsonSchema.required;
 
       if (Array.isArray(obj1) && Array.isArray(obj2)) {
-        // Handle arrays (lists) comparison
         if (isNonOrderSensitive) {
-          // Non-order-sensitive comparison
           const obj1Elements = new Set(obj1);
           const obj2Elements = new Set(obj2);
 
@@ -56,7 +54,6 @@ export class JsonObjectComparator {
             }
           });
         } else {
-          // Original order-sensitive comparison
           const maxLength = Math.max(obj1.length, obj2.length);
           for (let index = 0; index < maxLength; index++) {
             const newPath = currentPath.add(index);
@@ -84,7 +81,6 @@ export class JsonObjectComparator {
           }
         }
       } else {
-        // Handle objects (maps) comparison
         const allKeys = new Set([...Object.keys(obj1), ...Object.keys(obj2)]);
         allKeys.forEach((key) => {
           const newPath = currentPath.add(key);
@@ -208,9 +204,7 @@ export class JsonObjectComparator {
       const isNonOrderSensitive = currentPath.getLastComponent() == JsonSchema.required;
 
       if (Array.isArray(obj1) && Array.isArray(obj2)) {
-        // Handle arrays (lists) comparison
         if (isNonOrderSensitive) {
-          // Non-order-sensitive comparison
           const obj2Elements = new Set(obj2);
 
           obj1.forEach((element, index) => {
@@ -224,7 +218,6 @@ export class JsonObjectComparator {
             }
           });
         } else {
-          // Original, order-sensitive comparison
           obj1.forEach((item, index) => {
             const newPath = currentPath.add(index);
             if (!(index in obj2)) {
@@ -245,7 +238,6 @@ export class JsonObjectComparator {
           });
         }
       } else {
-        // Handle objects (maps) comparison
         Object.keys(obj1).forEach((key) => {
           const newPath = currentPath.add(key);
           if (!(key in obj2)) {

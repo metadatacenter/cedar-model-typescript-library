@@ -4,7 +4,6 @@ import { JsonSchema } from '../../constants/JsonSchema';
 import { CedarModel } from '../../constants/CedarModel';
 
 export class JsonTemplateFieldContentDynamic {
-  // This is a verbatim representation
   public static CONTEXT_VERBATIM: JsonNode = {
     xsd: 'http://www.w3.org/2001/XMLSchema#',
     pav: 'http://purl.org/pav/',
@@ -38,7 +37,6 @@ export class JsonTemplateFieldContentDynamic {
     },
   };
 
-  // This is a verbatim representation for regular fields
   public static PROPERTIES_VERBATIM_LITERAL: JsonNode = {
     '@type': {
       type: 'string',
@@ -56,7 +54,6 @@ export class JsonTemplateFieldContentDynamic {
     },
   };
 
-  // This is a verbatim representation for controlled fields and IRIs
   public static PROPERTIES_VERBATIM_IRI: JsonNode = {
     '@type': {
       type: 'string',

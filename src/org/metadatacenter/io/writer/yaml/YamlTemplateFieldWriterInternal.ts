@@ -41,13 +41,10 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     isCompact: boolean = false,
     isDocumentRoot: boolean = true,
   ): JsonNode {
-    // Build ui wrapper
     const uiObject: JsonNode = this.buildUIObject(field, childInfo);
 
-    // Build value constraints wrapper
     const vcObject: JsonNode = this.buildValueConstraintsObject(field, childInfo);
 
-    // build the final object
     return field.extensions.applyYaml({
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),

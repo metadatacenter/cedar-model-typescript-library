@@ -12,7 +12,7 @@ import {
  * The YAML instance reader reads back what the YAML instance writer wrote.
  *
  * An instance is taken in as JSON (so it arrives with a real `@context`), turned
- * into YAML, read back through the new reader, and written to YAML again. The two
+ * into YAML, read back through the YAML reader, and written to YAML again. The two
  * YAML documents must be identical: everything the YAML serialization carries —
  * literals, typed values, controlled terms, links, a nested element, an
  * attribute-value field — has to survive the reader. `@context` is not among

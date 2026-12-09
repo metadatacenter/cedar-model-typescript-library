@@ -7,13 +7,9 @@ export abstract class TemplateField extends AbstractSchemaArtifact {
   public skos_prefLabel: string | null = null;
 
   /**
-   * What a field written on its own says about itself, where a child says it through the
-   * container's deployment info instead.
-   *
-   * A container states whether a child of it is hidden and whether that child demands a value, so
-   * for a child these live on the deployment info and not here. A field written on its own has no
-   * container to say either, and the model had nowhere to keep them: reading one lost both, and
-   * the JSON came back with the field shown and optional however it was stored.
+   * Presentation flags a standalone field retains on itself, where a child field
+   * receives them from its container's deployment info instead. `requiredValue`
+   * and `recommendedValue` are parent-owned and remain `false` for standalone fields.
    */
   public hidden: boolean = false;
   public requiredValue: boolean = false;

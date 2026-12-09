@@ -52,7 +52,6 @@ export abstract class JsonAbstractArtifactReader {
   public abstract readFromString(artifactSourceString: string): JsonArtifactReaderResult;
 
   protected readNonReportableAttributes(container: AbstractArtifact, sourceObject: JsonNode): void {
-    // Read in non-reportable properties
     JsonAbstractArtifactReader.refuseEmptyIdentifier(sourceObject);
     container.at_id = CedarArtifactId.forValue(ReaderUtil.getString(sourceObject, JsonSchema.atId));
     container.schema_name = ReaderUtil.getString(sourceObject, JsonSchema.schemaName);

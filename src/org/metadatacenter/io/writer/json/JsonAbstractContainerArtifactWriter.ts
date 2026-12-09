@@ -73,7 +73,6 @@ export abstract class JsonAbstractContainerArtifactWriter extends JsonAbstractAr
             } = WriterUtil.getMultiMinMax(child, childMetaAbstract);
             let minItems = constMinItems;
             const maxItems = constMaxItems;
-            // If multi-instance, wrap the definition
             if (isMultiInstance) {
               if (minItems === null) {
                 minItems = AbstractChildDeploymentInfo.defaultMinItems;
@@ -100,7 +99,6 @@ export abstract class JsonAbstractContainerArtifactWriter extends JsonAbstractAr
   }
 
   protected expandInstanceTypeSpecification(container: AbstractContainerArtifact, extendedProperties: JsonNode) {
-    // Inject instance type specification, if present
     if (container.instanceTypeSpecifications.length > 0) {
       const atTypeNode = ReaderUtil.getNode(extendedProperties, JsonSchema.atType);
       const oneOfNode = ReaderUtil.getNodeList(atTypeNode, JsonSchema.oneOf);

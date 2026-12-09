@@ -60,7 +60,6 @@ describe('RoundTrip', () => {
     templateReSerialized = templateReSerialized.replace('https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c99', 'ABC');
 
     const compareResult = RoundTrip.compare(fieldSourceJSONString, templateReSerialized);
-    // TestUtil.p(compareResult.getBlueprintComparisonErrors());
     // Two, and the second is the point of the first: the modified-by IRI this test rewrites by
     // hand, and the title, which is composed from the name rather than read. This field was built
     // with a title of its own, so the trip replaces it with the one its name composes.

@@ -100,13 +100,9 @@ describe('NumericFieldBuilder', () => {
     const templateElementBuilder: TemplateElementBuilder = CedarBuilders.templateElementBuilder();
     const templateElement: TemplateElement = templateElementBuilder.addChild(numericField, numericFieldDeployment).build();
 
-    // console.log(TestUtil.d(templateElement.getChildrenInfo().children));
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateElementWriter = writers.getTemplateElementWriter();
-    //
     const stringified = JSON.stringify(writer.getAsJsonNode(templateElement), null, 2);
-    // console.log(stringified);
     const backparsed = JSON.parse(stringified);
 
     expect(backparsed['properties']).not.toBeNull();
@@ -131,13 +127,9 @@ describe('NumericFieldBuilder', () => {
     const templateElementBuilder: TemplateElementBuilder = CedarBuilders.templateElementBuilder();
     const templateElement: TemplateElement = templateElementBuilder.addChild(numericField, numericFieldDeployment).build();
 
-    // console.log(TestUtil.d(templateElement.getChildrenInfo().children));
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateElementWriter = writers.getTemplateElementWriter();
-    //
     const stringified = JSON.stringify(writer.getAsJsonNode(templateElement), null, 2);
-    // console.log(stringified);
     const backparsed = JSON.parse(stringified);
 
     expect(backparsed['properties']).not.toBeNull();

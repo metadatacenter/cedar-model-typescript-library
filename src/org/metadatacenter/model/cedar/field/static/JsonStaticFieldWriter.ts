@@ -39,7 +39,6 @@ export class JsonStaticFieldWriter extends JsonTemplateFieldWriterInternal {
   }
 
   override getAsJsonNode(field: StaticImageField, childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.empty()): JsonNode {
-    // Build ui wrapper
     const uiObject: JsonNode = this.buildUIObject(field);
     if (childInfo.hidden) (uiObject[CedarModel.ui] as JsonNode)[CedarModel.Ui.hidden] = true;
     return field.extensions.applyJson({

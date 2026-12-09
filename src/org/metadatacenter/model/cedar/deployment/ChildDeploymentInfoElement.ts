@@ -4,8 +4,7 @@ import { AbstractDynamicChildDeploymentInfo } from './AbstractDynamicChildDeploy
 
 /**
  * What a parent decides about an element it holds: the labels it overrides, the
- * property IRI it assigns, whether it is required or recommended, and how many
- * instances of it the parent allows.
+ * property IRI it assigns, and how many instances of it the parent allows.
  *
  * The cardinality repeats what `ChildDeploymentInfo` holds for a field, which is
  * the price of keeping `continuePreviousLine` off an element — that setting sits

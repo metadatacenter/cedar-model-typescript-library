@@ -7,12 +7,6 @@ export abstract class WriterUtil {
   private static readonly XSD_NAMESPACE = 'http://www.w3.org/2001/XMLSchema#';
 
   /**
-   * A value's datatype as both writers spell it, which is how the Java library spells it in JSON. An IRI
-   * in the XSD namespace with a local name is written as `xsd:` and that name, whether or not the library
-   * knows the datatype. Any other IRI is written as it is. So is the namespace IRI itself, since it has
-   * no local name and a bare `xsd:` is not an IRI.
-   */
-  /**
    * A value's types as both libraries write them: one as a string, several as a list, none as null.
    * `typeList` holds every type where a stored value stated more than one, and `type` the one there is.
    */
@@ -21,6 +15,12 @@ export abstract class WriterUtil {
     return type === null ? null : WriterUtil.writtenDatatype(type);
   }
 
+  /**
+   * A value's datatype as both writers spell it, which is how the Java library spells it in JSON. An IRI
+   * in the XSD namespace with a local name is written as `xsd:` and that name, whether or not the library
+   * knows the datatype. Any other IRI is written as it is. So is the namespace IRI itself, since it has
+   * no local name and a bare `xsd:` is not an IRI.
+   */
   public static writtenDatatype(type: string): string {
     return type.startsWith(WriterUtil.XSD_NAMESPACE) && type.length > WriterUtil.XSD_NAMESPACE.length
       ? 'xsd:' + type.substring(WriterUtil.XSD_NAMESPACE.length)
@@ -38,8 +38,7 @@ export abstract class WriterUtil {
       // always multi-instance: Checkbox, Attribute-Value, MultipleChoiceList
       if (childMetaAbstract instanceof ChildDeploymentInfoAlwaysMultiple) {
         isMultiInstance = true;
-        // The rule now lives on the deployment info, so a consumer reading the
-        // parsed model and this writer cannot give different answers.
+        // Delegate to the deployment info so model consumers and this writer agree on bounds.
         minItems = childMetaAbstract.minItems;
         maxItems = childMetaAbstract.maxItems;
       }

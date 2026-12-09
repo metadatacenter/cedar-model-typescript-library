@@ -86,13 +86,9 @@ describe('EmailFieldBuilder', () => {
     const templateElementBuilder: TemplateElementBuilder = CedarBuilders.templateElementBuilder();
     const templateElement: TemplateElement = templateElementBuilder.addChild(emailField, emailFieldDeployment).build();
 
-    // console.log(TestUtil.d(templateElement.getChildrenInfo().children));
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateElementWriter = writers.getTemplateElementWriter();
-    //
     const stringified = JSON.stringify(writer.getAsJsonNode(templateElement), null, 2);
-    // console.log(stringified);
     const backparsed = JSON.parse(stringified);
 
     expect(backparsed['properties']).not.toBeNull();
@@ -117,13 +113,9 @@ describe('EmailFieldBuilder', () => {
     const templateElementBuilder: TemplateElementBuilder = CedarBuilders.templateElementBuilder();
     const templateElement: TemplateElement = templateElementBuilder.addChild(emailField, emailFieldDeployment).build();
 
-    // console.log(TestUtil.d(templateElement.getChildrenInfo().children));
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateElementWriter = writers.getTemplateElementWriter();
-    //
     const stringified = JSON.stringify(writer.getAsJsonNode(templateElement), null, 2);
-    // console.log(stringified);
     const backparsed = JSON.parse(stringified);
 
     expect(backparsed['properties']).not.toBeNull();

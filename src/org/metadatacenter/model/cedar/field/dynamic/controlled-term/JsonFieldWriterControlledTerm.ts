@@ -22,7 +22,7 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
   }
 
   override expandRequiredNode(_requiredObject: JsonNode): void {
-    // TODO: Should the @id be required in case of a controlled term? or @value?
+    // IRI fields omit a required array so unfilled instances can be {}.
   }
 
   override expandValueConstraintsNode(vcNode: JsonNode, field: ControlledTermField, childInfo: ChildDeploymentInfo): void {
@@ -65,9 +65,6 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
       vcNode[CedarModel.defaultValue] = defaultValue;
     }
 
-    // TODO: this should be not in the model
-    // TODO: clarify why was this here then
-    // vcNode[CedarModel.multipleChoice] = false;
     super.expandValueConstraintsNode(vcNode, field, childInfo);
   }
 }

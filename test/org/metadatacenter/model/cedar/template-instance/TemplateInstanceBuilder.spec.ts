@@ -143,7 +143,6 @@ describe('TemplateInstanceBuilder', () => {
       .withDataId('complete-instance-container-id')
       .build();
 
-    // Test serialization
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateInstanceWriter = writers.getTemplateInstanceWriter();
 

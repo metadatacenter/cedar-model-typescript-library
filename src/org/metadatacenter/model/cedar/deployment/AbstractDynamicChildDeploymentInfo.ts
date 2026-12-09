@@ -39,12 +39,9 @@ export abstract class AbstractDynamicChildDeploymentInfo extends AbstractChildDe
    * How many instances of this child the template allows.
    *
    * Answerable for every dynamic child, not only the ones whose cardinality is
-   * spelled out in the schema: a checkbox or a multiple-choice list is multiple
-   * by definition and its bounds follow from `requiredValue`, and an
-   * attribute-value field always starts at zero. `WriterUtil.getMultiMinMax`
-   * knew those rules but kept them to itself, so a consumer reading the parsed
-   * model saw nothing where the template — and the JSON either library writes
-   * — has `minItems`. Null means unbounded.
+   * spelled out in the schema: a checkbox, multiple-choice list, or
+   * attribute-value field is multiple by definition and defaults to a lower
+   * bound of zero unless the template declares one. Null means unbounded.
    */
   get minItems(): NullableNumber {
     return null;

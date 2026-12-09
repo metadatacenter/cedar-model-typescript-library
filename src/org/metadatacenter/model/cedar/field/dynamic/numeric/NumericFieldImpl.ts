@@ -6,7 +6,6 @@ import { NumericField } from './NumericField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class NumericFieldImpl extends TemplateField implements NumericField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsNumericField;
 
   private constructor() {

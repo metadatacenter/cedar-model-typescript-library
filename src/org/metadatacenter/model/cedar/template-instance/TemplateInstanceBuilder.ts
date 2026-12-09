@@ -40,7 +40,6 @@ export class TemplateInstanceBuilder extends AbstractArtifactBuilder {
   public build(): TemplateInstance {
     const templateInstance: TemplateInstance = TemplateInstance.buildEmptyWithNullValues();
 
-    // Set properties from AbstractArtifact
     templateInstance.at_id = this.at_id;
     templateInstance.pav_createdOn = this.pav_createdOn;
     templateInstance.pav_createdBy = this.pav_createdBy;
@@ -50,7 +49,6 @@ export class TemplateInstanceBuilder extends AbstractArtifactBuilder {
     templateInstance.schema_name = this.schema_name;
     templateInstance.schema_description = this.schema_description;
 
-    // Set TemplateInstance specific properties
     templateInstance.schema_isBasedOn = this.schema_isBasedOn;
     templateInstance.dataContainer = this.dataContainer;
 

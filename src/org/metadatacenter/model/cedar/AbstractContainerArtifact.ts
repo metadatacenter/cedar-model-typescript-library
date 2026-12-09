@@ -11,7 +11,6 @@ import { ReservedNames } from './ReservedNames';
 import { JavaStrings } from './util/JavaStrings';
 
 export abstract class AbstractContainerArtifact extends AbstractSchemaArtifact {
-  // Children
   private childrenInfo: ContainerArtifactChildrenInfo = new ContainerArtifactChildrenInfo();
   private childMap: Map<string, TemplateChild> = new Map<string, TemplateChild>();
   private instanceTypes: string[] = [];

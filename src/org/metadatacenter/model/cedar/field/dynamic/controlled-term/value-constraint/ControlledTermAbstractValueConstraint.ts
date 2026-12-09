@@ -9,13 +9,13 @@ interface ClassWithClassName {
 
 /**
  * What the four controlled-term constraints have in common: which vocabulary the terms come from,
- * and which snapshot of it.
+ * which snapshot of it, and optional public links.
  *
- * All three are optional, and a constraint written before they existed carries none of them. `iri`
+ * All four are optional, and a constraint written before they existed carries none of them. `iri`
  * is the source ontology's canonical identity, the one that holds whichever system serves it — not
  * to be confused with an ontology constraint's `uri`, which is the address BioPortal answers at.
  * `sourceSystem` names that system, and its absence means BioPortal. `version` pins the snapshot,
- * and its absence means the latest one.
+ * and its absence means the latest one. `links` holds optional public URLs for the constraint.
  */
 export abstract class ControlledTermAbstractValueConstraint extends ValueConstraints implements ClassWithClassName {
   className = 'ControlledTermAbstractValueConstraint';

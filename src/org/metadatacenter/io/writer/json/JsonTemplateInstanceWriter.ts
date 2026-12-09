@@ -48,14 +48,12 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
   }
 
   private buildContext(instance: TemplateInstance): JsonNode {
-    // clone, because we will need to modify deep content
     const context = ReaderUtil.deepClone(JsonTemplateInstanceContent.CONTEXT_VERBATIM);
 
     StoredForm.keysInOrder(instance.dataContainer.iris).forEach((key) => {
       context[key] = instance.dataContainer.iris[key];
     });
 
-    // include the field/element definitions
     const extendedContext = {
       ...context,
     };
@@ -145,15 +143,6 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     return into;
   }
 
-  /**
-   * One value atom as the JSON a CEDAR instance carries.
-   *
-   * The mirror of `JsonTemplateInstanceReader.readValueNode`, and public for
-   * the same reason: a consumer writing values into an instance otherwise
-   * spells the shapes out by hand — `{'@value': …}` here, `{'@id': …,
-   * 'rdfs:label': …}` there — and the two ends drift. Values only; an element
-   * is a container and needs a writer with the rest of the instance in hand.
-   */
   /** The order both libraries write a value's keys in. */
   private static readonly VALUE_KEY_ORDER = [
     JsonSchema.atId,
@@ -165,6 +154,15 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     CedarModel.skosPrefLabel,
   ];
 
+  /**
+   * One value atom as the JSON a CEDAR instance carries.
+   *
+   * The mirror of `JsonTemplateInstanceReader.readValueNode`, and public for
+   * the same reason: a consumer writing values into an instance otherwise
+   * spells the shapes out by hand — `{'@value': …}` here, `{'@id': …,
+   * 'rdfs:label': …}` there — and the two ends drift. Values only; an element
+   * is a container and needs a writer with the rest of the instance in hand.
+   */
   public static writeValueNode(atom: InstanceDataAtomType): JsonNode | null {
     const node = this.writeValueNodeWithKeys(atom);
     if (node === null || atom === null || typeof atom !== 'object') return node;

@@ -6,8 +6,8 @@ import { ValueConstraintsNumericField } from './ValueConstraintsNumericField';
 export class NumericDefaultValueValidator {
   /**
    * Refuse an integer datatype that states decimal places, as Java's reader does, by the rule the validator applies.
-   * The strict readers call this; the compatibility reader opens such a field and leaves the verdict to the
-   * validator. `at` locates the decimal places in the document being read.
+   * Both JSON readers (strict and compatibility) and the strict YAML reader call this check.
+   * `at` locates the decimal places in the document being read.
    */
   public static assertDecimalPlacesFitDatatype(valueConstraints: ValueConstraintsNumericField, at: string): void {
     if (FieldValuePolicy.integerWithDecimalPlaces(valueConstraints.numberType.getValue(), valueConstraints.decimalPlaces))

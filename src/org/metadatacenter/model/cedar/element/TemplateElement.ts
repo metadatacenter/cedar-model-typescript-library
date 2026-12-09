@@ -25,7 +25,7 @@ export class TemplateElement extends AbstractContainerArtifact {
     return new TemplateElement();
   }
 
-  // TODO :probably should be removed
+  // TODO: probably should be removed
   public static buildEmptyWithDefaultValues(): TemplateElement {
     const r = new TemplateElement();
     r.schema_schemaVersion = SchemaVersion.CURRENT;

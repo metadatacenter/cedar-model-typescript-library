@@ -127,7 +127,6 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
 
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode, isDocumentRoot: boolean = false) {
     super.readNonReportableAttributes(field, fieldSourceObject);
-    // Read field-specific nodes
     field.skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
     field.skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject);
     // A field's own presentation settings sit among its keys, and a child's may also sit in its

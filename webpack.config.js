@@ -112,9 +112,9 @@ module.exports.push(
       ...(config.output.libraryTarget === 'umd' ? { library: 'CedarValidationPolicy' } : {}),
     },
     performance: {
-      // Includes the small generated constraint-links validator (about 3.5 KiB) and linear-time policy scanners; full artifact validators stay separate.
-      maxAssetSize: 27500,
-      maxEntrypointSize: 27500,
+      // Includes the small generated constraint-links validator (about 3.5 KiB), linear-time policy scanners, and fast JSON/IRI paths; full artifact validators stay separate.
+      maxAssetSize: 28200,
+      maxEntrypointSize: 28200,
       hints: 'error',
       assetFilter: (name) => /^policy.*\.js$/.test(name),
     },

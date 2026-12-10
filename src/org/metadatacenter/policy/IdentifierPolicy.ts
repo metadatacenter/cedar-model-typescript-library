@@ -3,6 +3,11 @@
 // eslint-disable-next-line no-control-regex
 const forbiddenUriCharacters = /[\u0000-\u0020\u007f-\u009f\p{Z}]/u;
 
+// Fast-path for common valid absolute ASCII IRIs without percent-escapes.
+const fastAbsoluteAsciiIri =
+  // eslint-disable-next-line no-control-regex
+  /^[A-Za-z][A-Za-z0-9+.-]*:(?!\/\/(?:#|$))[^\u0000-\u0020\u007f-\uffff#%<>"{}|\\^`]+(?:#[^\u0000-\u0020\u007f-\uffff#%<>"{}|\\^`]*)?$/;
+
 /** Pure identifier checks shared by model readers and UI; no URL normalization. */
 export abstract class IdentifierPolicy {
   /** Match Java URI's whitespace, fragment and scheme checks; never rewrite identifiers. */
@@ -26,6 +31,7 @@ export abstract class IdentifierPolicy {
     if (raw === null) return;
     if (raw === '') throw new Error(`An empty string is not a URI at "${key}"; write null or leave the key out where there is no value.`);
     if (typeof raw !== 'string') throw new Error(`Invalid URI/IRI at "${key}": expected string.`);
+    if (fastAbsoluteAsciiIri.test(raw)) return;
     let query = false;
     let fragment = false;
     for (const character of raw) {
@@ -71,6 +77,7 @@ export abstract class IdentifierPolicy {
   public static assertIri(raw: string | null, key: string): void {
     if (raw === null || raw === '') return;
     if (typeof raw !== 'string') throw new Error(`Invalid URI at "${key}": expected a string.`);
+    if (fastAbsoluteAsciiIri.test(raw)) return;
     this.assertFieldIri(raw, key);
     this.assertIdentifierCharacters(raw, key);
   }
@@ -87,6 +94,7 @@ export abstract class IdentifierPolicy {
     if (raw === '') {
       throw new Error(`An empty string is not a URI at "${key}"; write null or leave the key out where there is no value.`);
     }
+    if (fastAbsoluteAsciiIri.test(raw)) return;
     this.assertIri(raw, key);
     if (!/^[A-Za-z][A-Za-z0-9+.-]*:/.test(raw)) {
       throw new Error(`Invalid URI at "${key}": an identifier must be an absolute IRI.`);

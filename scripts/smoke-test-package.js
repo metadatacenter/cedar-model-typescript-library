@@ -104,7 +104,7 @@ try {
   const qualityFinding = policy.ValidationPolicy.finding('minValue', '/Count/@value', 'Below minimum');
   assert.equal(policy.ValidationPolicy.summarize([qualityFinding], 'instance').canSave, true);
   assert.equal(policy.ValidationPolicy.summarize([qualityFinding], 'template').canSave, false);
-  assert.ok(fs.statSync(path.join(installedPackage, 'policy.js')).size < 27000);
+  assert.ok(fs.statSync(path.join(installedPackage, 'policy.js')).size < 28200);
   assert.deepEqual(policy.readConstraintLinks({ landingPage: 'https://example.org' }), { landingPage: 'https://example.org' });
   assert.throws(() => policy.readConstraintLinks({ icon: 'javascript:alert(1)' }));
   const fullModel = require(installedPackage);

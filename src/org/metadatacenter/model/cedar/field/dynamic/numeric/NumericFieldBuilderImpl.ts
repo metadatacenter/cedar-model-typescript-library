@@ -1,4 +1,4 @@
-import { ModelCopies, mutable } from '../../../ModelCopies';
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { NumericInput, NumericValue, NumericPolicy } from '../../../../../policy/NumericPolicy';
 import { NumericField } from './NumericField';
@@ -66,7 +66,7 @@ export class NumericFieldBuilderImpl extends TemplateFieldBuilder implements Num
         decimalPlace: this.decimalPlaces,
       },
     });
-    const numericField = NumericFieldImpl.buildEmpty();
+    const numericField = ModelDrafts.create(() => NumericFieldImpl.buildEmpty());
     super.buildInternal(numericField);
 
     mutable(numericField.valueConstraints).numberType = this.numberType;

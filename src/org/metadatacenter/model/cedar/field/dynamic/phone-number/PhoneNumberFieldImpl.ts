@@ -19,7 +19,7 @@ export class PhoneNumberFieldImpl extends TemplateField implements PhoneNumberFi
   }
 
   public static buildEmpty(): PhoneNumberField {
-    return ModelDrafts.create(() => new PhoneNumberFieldImpl());
+    return finishModel(ModelDrafts.create(() => new PhoneNumberFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

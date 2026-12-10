@@ -31,7 +31,7 @@ export class CheckboxFieldBuilderImpl extends TemplateFieldBuilder implements Ch
   }
 
   public build(): CheckboxField {
-    const checkboxField = CheckboxFieldImpl.buildEmpty();
+    const checkboxField = ModelDrafts.create(() => CheckboxFieldImpl.buildEmpty());
     super.buildInternal(checkboxField);
 
     mutable(checkboxField.valueConstraints).defaultValue = this.defaultValue;

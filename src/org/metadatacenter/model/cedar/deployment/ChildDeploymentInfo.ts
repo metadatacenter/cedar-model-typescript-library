@@ -1,4 +1,4 @@
-import { finishModel, ModelDrafts } from '../ModelCopies';
+import { finishModel, isDraftConstruction, ModelCopies, ModelDrafts } from '../ModelCopies';
 import { NullableNumber } from '../types/basic-types/NullableNumber';
 import { AbstractChildDeploymentInfo } from './AbstractChildDeploymentInfo';
 import { AbstractFieldChildDeploymentInfo } from './AbstractFieldChildDeploymentInfo';
@@ -9,14 +9,31 @@ export class ChildDeploymentInfo extends AbstractFieldChildDeploymentInfo {
   protected _maxItems: NullableNumber = null;
   protected _standalone: boolean = false;
 
+  private static EMPTY: ChildDeploymentInfo | null = null;
+  private static STANDALONE: ChildDeploymentInfo | null = null;
+
   public static empty(): ChildDeploymentInfo {
-    return finishModel(ModelDrafts.create(() => new ChildDeploymentInfo('')));
+    if (isDraftConstruction()) {
+      return new ChildDeploymentInfo('');
+    }
+    if (ChildDeploymentInfo.EMPTY === null) {
+      ChildDeploymentInfo.EMPTY = ModelCopies.snapshot(ModelDrafts.create(() => new ChildDeploymentInfo('')));
+    }
+    return ChildDeploymentInfo.EMPTY;
   }
 
   public static standalone(): ChildDeploymentInfo {
-    const info: ChildDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(''));
-    info._standalone = true;
-    return finishModel(info);
+    if (isDraftConstruction()) {
+      const info: ChildDeploymentInfo = new ChildDeploymentInfo('');
+      info._standalone = true;
+      return info;
+    }
+    if (ChildDeploymentInfo.STANDALONE === null) {
+      const info: ChildDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(''));
+      info._standalone = true;
+      ChildDeploymentInfo.STANDALONE = ModelCopies.snapshot(info);
+    }
+    return ChildDeploymentInfo.STANDALONE;
   }
 
   constructor(name: string) {

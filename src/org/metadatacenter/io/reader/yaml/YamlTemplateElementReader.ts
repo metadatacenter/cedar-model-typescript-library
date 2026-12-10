@@ -43,11 +43,7 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
 
   public readFromString(elementSourceString: string): YamlTemplateElementReaderResult {
     const elementObject = YamlSourcePolicy.parse(elementSourceString);
-    return this.readFromObject(
-      elementObject,
-      ModelDrafts.create(() => ChildDeploymentInfo.empty()),
-      new JsonPath(),
-    );
+    return this.readFromObject(elementObject, ChildDeploymentInfo.empty(), new JsonPath());
   }
 
   public readFromObject(sourceObject: JsonNode, _childInfo: ChildDeploymentInfo, topPath: JsonPath): YamlTemplateElementReaderResult {

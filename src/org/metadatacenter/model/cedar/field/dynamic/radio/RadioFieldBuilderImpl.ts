@@ -31,7 +31,7 @@ export class RadioFieldBuilderImpl extends TemplateFieldBuilder implements Radio
   }
 
   public build(): RadioField {
-    const radioField = RadioFieldImpl.buildEmpty();
+    const radioField = ModelDrafts.create(() => RadioFieldImpl.buildEmpty());
     super.buildInternal(radioField);
 
     mutable(radioField.valueConstraints).defaultValue = this.defaultValue;

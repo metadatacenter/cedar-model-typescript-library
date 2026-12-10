@@ -28,7 +28,7 @@ export abstract class JsonAbstractArtifactReader {
    * accepted as absence so stored production artifacts can open, then omitted by the writer.
    */
   protected static refuseEmptyIdentifier(sourceObject: JsonNode, key: string = JsonSchema.atId): void {
-    const raw = ReaderUtil.getString(sourceObject, key);
+    const raw = Object.hasOwn(sourceObject, key) ? (sourceObject[key] as string | null) : null;
     if (raw !== null && typeof raw !== 'string') {
       throw new Error(`Invalid URI at "${key}": expected a string.`);
     }

@@ -1,4 +1,4 @@
-import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
+import { ModelCopies, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonArtifactShape } from './JsonArtifactShape';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -79,33 +79,35 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     return new JsonTemplateFieldReader(behavior);
   }
 
-  static dynamicTypeReaderMap = new Map<CedarFieldType, JsonTemplateFieldTypeSpecificReader>([
-    [CedarFieldType.TEXT, new JsonFieldReaderTextField()],
-    [CedarFieldType.TEXTAREA, new JsonFieldReaderTextArea()],
-    [CedarFieldType.CONTROLLED_TERM, new JsonFieldReaderControlledTerm()],
-    [CedarFieldType.LINK, new JsonFieldReaderLink()],
-    [CedarFieldType.EXT_ROR, new JsonFieldReaderExtRor()],
-    [CedarFieldType.EXT_ORCID, new JsonFieldReaderExtOrcid()],
-    [CedarFieldType.EXT_PFAS, new JsonFieldReaderExtPfas()],
-    [CedarFieldType.EXT_PUBMED, new JsonFieldReaderExtPubmed()],
-    [CedarFieldType.EXT_RRID, new JsonFieldReaderExtRrid()],
-    [CedarFieldType.EXT_NIH_GRANT_ID, new JsonFieldReaderExtNihGrantId()],
-    [CedarFieldType.EXT_DOI, new JsonFieldReaderExtDoi()],
-    [CedarFieldType.TEMPORAL, new JsonFieldReaderTemporal()],
-    [CedarFieldType.EMAIL, new JsonFieldReaderEmail()],
-    [CedarFieldType.NUMERIC, new JsonFieldReaderNumeric()],
-    [CedarFieldType.PHONE_NUMBER, new JsonFieldReaderPhoneNumber()],
-    [CedarFieldType.RADIO, new JsonFieldReaderRadio()],
-    [CedarFieldType.CHECKBOX, new JsonFieldReaderCheckbox()],
-    [CedarFieldType.SINGLE_SELECT_LIST, new JsonFieldReaderList()],
-    [CedarFieldType.MULTIPLE_SELECT_LIST, new JsonFieldReaderList()],
-    [CedarFieldType.ATTRIBUTE_VALUE, new JsonFieldReaderAttributeValue()],
-    [CedarFieldType.STATIC_PAGE_BREAK, new JsonFieldReaderPageBreak()],
-    [CedarFieldType.STATIC_SECTION_BREAK, new JsonFieldReaderSectionBreak()],
-    [CedarFieldType.STATIC_IMAGE, new JsonFieldReaderImage()],
-    [CedarFieldType.STATIC_RICH_TEXT, new JsonFieldReaderRichText()],
-    [CedarFieldType.STATIC_YOUTUBE, new JsonFieldReaderYoutube()],
-  ]);
+  static readonly dynamicTypeReaderMap: ReadonlyMap<CedarFieldType, JsonTemplateFieldTypeSpecificReader> = ModelCopies.snapshot(
+    new Map<CedarFieldType, JsonTemplateFieldTypeSpecificReader>([
+      [CedarFieldType.TEXT, new JsonFieldReaderTextField()],
+      [CedarFieldType.TEXTAREA, new JsonFieldReaderTextArea()],
+      [CedarFieldType.CONTROLLED_TERM, new JsonFieldReaderControlledTerm()],
+      [CedarFieldType.LINK, new JsonFieldReaderLink()],
+      [CedarFieldType.EXT_ROR, new JsonFieldReaderExtRor()],
+      [CedarFieldType.EXT_ORCID, new JsonFieldReaderExtOrcid()],
+      [CedarFieldType.EXT_PFAS, new JsonFieldReaderExtPfas()],
+      [CedarFieldType.EXT_PUBMED, new JsonFieldReaderExtPubmed()],
+      [CedarFieldType.EXT_RRID, new JsonFieldReaderExtRrid()],
+      [CedarFieldType.EXT_NIH_GRANT_ID, new JsonFieldReaderExtNihGrantId()],
+      [CedarFieldType.EXT_DOI, new JsonFieldReaderExtDoi()],
+      [CedarFieldType.TEMPORAL, new JsonFieldReaderTemporal()],
+      [CedarFieldType.EMAIL, new JsonFieldReaderEmail()],
+      [CedarFieldType.NUMERIC, new JsonFieldReaderNumeric()],
+      [CedarFieldType.PHONE_NUMBER, new JsonFieldReaderPhoneNumber()],
+      [CedarFieldType.RADIO, new JsonFieldReaderRadio()],
+      [CedarFieldType.CHECKBOX, new JsonFieldReaderCheckbox()],
+      [CedarFieldType.SINGLE_SELECT_LIST, new JsonFieldReaderList()],
+      [CedarFieldType.MULTIPLE_SELECT_LIST, new JsonFieldReaderList()],
+      [CedarFieldType.ATTRIBUTE_VALUE, new JsonFieldReaderAttributeValue()],
+      [CedarFieldType.STATIC_PAGE_BREAK, new JsonFieldReaderPageBreak()],
+      [CedarFieldType.STATIC_SECTION_BREAK, new JsonFieldReaderSectionBreak()],
+      [CedarFieldType.STATIC_IMAGE, new JsonFieldReaderImage()],
+      [CedarFieldType.STATIC_RICH_TEXT, new JsonFieldReaderRichText()],
+      [CedarFieldType.STATIC_YOUTUBE, new JsonFieldReaderYoutube()],
+    ]),
+  );
 
   public readFromString(fieldSourceString: string): JsonTemplateFieldReaderResult {
     const fieldObject = JsonSourcePolicy.parse(fieldSourceString);
@@ -157,7 +159,9 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     JsonArtifactShape.assertJsonSchemaUri(fieldSourceObject, path, path.getLastComponent() === null, this.lenient);
     JsonArtifactShape.assertModelVersion(fieldSourceObject, path, this.lenient);
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
-    const field: TemplateField = JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path);
+    const field: TemplateField = ModelDrafts.create(() =>
+      JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
+    );
     // Java's reader refuses an integer datatype that states decimal places, and so does every reader here,
     // the compatibility reader included: the server has never stored such a field since Java refused it.
     if (field instanceof NumericFieldImpl) {

@@ -1,4 +1,3 @@
-import { ModelDrafts } from '../../ModelCopies';
 import { JsonNode } from '../../types/basic-types/JsonNode';
 import { TemplateField } from '../TemplateField';
 import { YamlTemplateFieldWriterInternal } from '../../../../io/writer/yaml/YamlTemplateFieldWriterInternal';
@@ -37,7 +36,7 @@ export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
 
   override getYamlAsJsonNode(
     field: TemplateField,
-    _childInfo: AbstractChildDeploymentInfo = ModelDrafts.create(() => ChildDeploymentInfo.empty()),
+    _childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.empty(),
     isCompact: boolean = false,
     isDocumentRoot: boolean = true,
   ): JsonNode {

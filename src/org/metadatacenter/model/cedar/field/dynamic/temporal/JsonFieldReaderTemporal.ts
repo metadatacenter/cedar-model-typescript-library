@@ -25,8 +25,9 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
 
     const uiNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.ui);
     if (uiNode != null) {
-      field.temporalGranularity = TemporalGranularity.forGranularity(ReaderUtil.getString(uiNode, CedarModel.temporalGranularity));
-      const inputTimeFormat = ReaderUtil.getString(uiNode, CedarModel.inputTimeFormat);
+      const granularity = Object.hasOwn(uiNode, CedarModel.temporalGranularity) ? uiNode[CedarModel.temporalGranularity] : null;
+      field.temporalGranularity = TemporalGranularity.forGranularity(granularity);
+      const inputTimeFormat = Object.hasOwn(uiNode, CedarModel.inputTimeFormat) ? uiNode[CedarModel.inputTimeFormat] : null;
       if (inputTimeFormat !== null) {
         field.inputTimeFormat = TimeFormat.forInputTimeFormat(inputTimeFormat);
       }
@@ -37,7 +38,7 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
 
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
-      const temporalType = ReaderUtil.getString(valueConstraints, CedarModel.temporalType);
+      const temporalType = Object.hasOwn(valueConstraints, CedarModel.temporalType) ? valueConstraints[CedarModel.temporalType] : null;
       if (temporalType !== null) {
         mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
       }

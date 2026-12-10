@@ -19,7 +19,7 @@ export class StaticImageFieldImpl extends TemplateField implements StaticImageFi
   }
 
   public static buildEmpty(): StaticImageField {
-    return ModelDrafts.create(() => new StaticImageFieldImpl());
+    return finishModel(ModelDrafts.create(() => new StaticImageFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoStaticBuilder {

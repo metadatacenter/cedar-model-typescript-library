@@ -23,7 +23,7 @@ export class SingleChoiceListFieldImpl extends ListFieldImpl implements ListFiel
   }
 
   public static buildEmpty(): SingleChoiceListField {
-    return ModelDrafts.create(() => new SingleChoiceListFieldImpl());
+    return finishModel(ModelDrafts.create(() => new SingleChoiceListFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

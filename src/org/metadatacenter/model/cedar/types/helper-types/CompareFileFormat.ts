@@ -1,3 +1,5 @@
+import { immutableValue } from '../../ModelCopies';
+
 export const CompareFileFormatValues = {
   YAML: 'yaml',
   JSON: 'json',
@@ -10,12 +12,14 @@ export class CompareFileFormat {
 
   private constructor(value: CompareFileFormatValue) {
     this.value = value;
+    immutableValue(this);
   }
 
   public getValue(): CompareFileFormatValue {
     return this.value;
   }
 
-  public static YAML = new CompareFileFormat(CompareFileFormatValues.YAML);
-  public static JSON = new CompareFileFormat(CompareFileFormatValues.JSON);
+  public static readonly YAML = new CompareFileFormat(CompareFileFormatValues.YAML);
+  public static readonly JSON = new CompareFileFormat(CompareFileFormatValues.JSON);
 }
+Object.freeze(CompareFileFormat);

@@ -27,7 +27,7 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     // library, whose JSON and YAML readers both default a missing numeric type to
     // xsd:decimal. Assigning unconditionally clobbered that default with null on
     // the YAML side, so the same numeric field read as JSON and as YAML disagreed.
-    const datatype = ReaderUtil.getString(fieldSourceObject, YamlKeys.datatype);
+    const datatype = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
     if (datatype !== null) {
       mutable(field.valueConstraints).numberType = NumberType.forDatatype(datatype);
     }

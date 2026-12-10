@@ -19,7 +19,7 @@ export class EmailFieldImpl extends TemplateField implements EmailField {
   }
 
   public static buildEmpty(): EmailField {
-    return ModelDrafts.create(() => new EmailFieldImpl());
+    return finishModel(ModelDrafts.create(() => new EmailFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

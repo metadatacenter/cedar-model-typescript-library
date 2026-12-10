@@ -23,37 +23,37 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
   }
 
   public withDefaultValue(defaultValue: ControlledTermDefaultValue): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints).defaultValue = defaultValue;
+    mutable(this.valueConstraints).defaultValue = ModelCopies.snapshot(defaultValue);
     return this;
   }
 
   public addOntology(ontology: ControlledTermOntology): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.ontologies).push(ontology);
+    mutable(this.valueConstraints.ontologies).push(ModelCopies.snapshot(ontology));
     return this;
   }
 
   public addValueSet(valueSet: ControlledTermValueSet): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.valueSets).push(valueSet);
+    mutable(this.valueConstraints.valueSets).push(ModelCopies.snapshot(valueSet));
     return this;
   }
 
   public addClass(cls: ControlledTermClass): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.classes).push(cls);
+    mutable(this.valueConstraints.classes).push(ModelCopies.snapshot(cls));
     return this;
   }
 
   public addBranch(branch: ControlledTermBranch): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.branches).push(branch);
+    mutable(this.valueConstraints.branches).push(ModelCopies.snapshot(branch));
     return this;
   }
 
   public addAction(action: ControlledTermAction): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.actions).push(action);
+    mutable(this.valueConstraints.actions).push(ModelCopies.snapshot(action));
     return this;
   }
 
   public build(): ControlledTermField {
-    const controlledTermField = ControlledTermFieldImpl.buildEmpty();
+    const controlledTermField = ModelDrafts.create(() => ControlledTermFieldImpl.buildEmpty());
     super.buildInternal(controlledTermField);
     controlledTermField.valueConstraints = this.valueConstraints;
     return ModelCopies.snapshot(controlledTermField);

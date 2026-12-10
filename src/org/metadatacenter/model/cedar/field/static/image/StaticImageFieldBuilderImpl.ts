@@ -1,4 +1,4 @@
-import { ModelCopies } from '../../../ModelCopies';
+import { ModelCopies, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { StaticImageField } from './StaticImageField';
 import { StaticImageFieldBuilder } from './StaticImageFieldBuilder';
@@ -33,7 +33,7 @@ export class StaticImageFieldBuilderImpl extends TemplateFieldBuilder implements
   }
 
   public build(): StaticImageField {
-    const staticImageField = StaticImageFieldImpl.buildEmpty();
+    const staticImageField = ModelDrafts.create(() => StaticImageFieldImpl.buildEmpty());
     super.buildInternal(staticImageField);
     staticImageField.content = this.content;
     staticImageField.width = this.width;

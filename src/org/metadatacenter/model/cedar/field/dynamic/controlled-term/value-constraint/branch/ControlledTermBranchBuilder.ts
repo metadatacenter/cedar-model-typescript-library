@@ -55,12 +55,12 @@ export class ControlledTermBranchBuilder {
 
   /** The snapshot this entry is pinned to; null resolves against the latest. */
   public withVersion(version: ControlledTermVersion | null): ControlledTermBranchBuilder {
-    this._version = version;
+    this._version = version === null ? null : ModelCopies.snapshot(version);
     return this;
   }
 
   public withLinks(links: ConstraintLinks | null): ControlledTermBranchBuilder {
-    this._links = links;
+    this._links = links === null ? null : ModelCopies.snapshot(links);
     return this;
   }
 

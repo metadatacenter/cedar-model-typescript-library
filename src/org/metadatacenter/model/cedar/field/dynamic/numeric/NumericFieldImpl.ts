@@ -19,7 +19,7 @@ export class NumericFieldImpl extends TemplateField implements NumericField {
   }
 
   public static buildEmpty(): NumericField {
-    return ModelDrafts.create(() => new NumericFieldImpl());
+    return finishModel(ModelDrafts.create(() => new NumericFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

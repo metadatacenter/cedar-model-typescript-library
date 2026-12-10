@@ -1,4 +1,4 @@
-import { ModelCopies, mutable } from '../../../ModelCopies';
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { TextArea } from './TextArea';
@@ -38,7 +38,7 @@ export class TextAreaBuilderImpl extends TemplateFieldBuilder implements TextAre
       _ui: { inputType: 'textarea' },
       _valueConstraints: { defaultValue: this.defaultValue, minLength: this.minLength, maxLength: this.maxLength },
     });
-    const textArea = TextAreaImpl.buildEmpty();
+    const textArea = ModelDrafts.create(() => TextAreaImpl.buildEmpty());
     super.buildInternal(textArea);
 
     mutable(textArea.valueConstraints).defaultValue = this.defaultValue;

@@ -19,7 +19,7 @@ export class CheckboxFieldImpl extends TemplateField implements CheckboxField {
   }
 
   public static buildEmpty(): CheckboxField {
-    return ModelDrafts.create(() => new CheckboxFieldImpl());
+    return finishModel(ModelDrafts.create(() => new CheckboxFieldImpl()));
   }
 
   override isMultiInstanceByDefinition(): boolean {

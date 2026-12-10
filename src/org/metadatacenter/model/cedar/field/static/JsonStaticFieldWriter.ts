@@ -1,4 +1,3 @@
-import { ModelDrafts } from '../../ModelCopies';
 import { Language } from '../../types/wrapped-types/Language';
 import { AbstractChildDeploymentInfo } from '../../deployment/AbstractChildDeploymentInfo';
 import { ChildDeploymentInfo } from '../../deployment/ChildDeploymentInfo';
@@ -39,10 +38,7 @@ export class JsonStaticFieldWriter extends JsonTemplateFieldWriterInternal {
     } as JsonNode;
   }
 
-  override getAsJsonNode(
-    field: StaticImageField,
-    childInfo: AbstractChildDeploymentInfo = ModelDrafts.create(() => ChildDeploymentInfo.empty()),
-  ): JsonNode {
+  override getAsJsonNode(field: StaticImageField, childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.empty()): JsonNode {
     const uiObject: JsonNode = this.buildUIObject(field);
     if (childInfo.hidden) (uiObject[CedarModel.ui] as JsonNode)[CedarModel.Ui.hidden] = true;
     return field.extensions.applyJson({

@@ -15,12 +15,12 @@ export class CedarArtifactId {
   public static NULL = new CedarArtifactId(null);
 
   static forValue(value: string | null): CedarArtifactId {
-    if (value === null) {
+    if (value === null || value === '') {
       return CedarArtifactId.NULL;
-    } else if (value === '') {
-      return CedarArtifactId.NULL;
-    } else {
-      return new CedarArtifactId(value);
     }
+    if (typeof value !== 'string') {
+      throw new TypeError('CedarArtifactId value must be a string or null.');
+    }
+    return new CedarArtifactId(value);
   }
 }

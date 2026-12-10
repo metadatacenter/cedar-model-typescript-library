@@ -1,4 +1,4 @@
-import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
+import { ModelCopies, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -68,52 +68,51 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
     return new YamlTemplateFieldReader(behavior, isCompact);
   }
 
-  static readerMap = new Map<YamlArtifactType, YamlTemplateFieldTypeSpecificReader>([
-    [YamlArtifactType.TEXTFIELD, new YamlFieldReaderTextField()],
-    [YamlArtifactType.TEXTAREA, new YamlFieldReaderTextArea()],
-    [YamlArtifactType.CONTROLLED_TERM, new YamlFieldReaderControlledTerm()],
-    [YamlArtifactType.LINK, new YamlFieldReaderLink()],
-    [YamlArtifactType.EXT_ROR, new YamlFieldReaderExtRor()],
-    [YamlArtifactType.EXT_ORCID, new YamlFieldReaderExtOrcid()],
-    [YamlArtifactType.EXT_PFAS, new YamlFieldReaderExtPfas()],
-    [YamlArtifactType.EXT_PUBMED, new YamlFieldReaderExtPubmed()],
-    [YamlArtifactType.EXT_RRID, new YamlFieldReaderExtRrid()],
-    [YamlArtifactType.EXT_NIH_GRANT_ID, new YamlFieldReaderExtNihGrantId()],
-    [YamlArtifactType.EXT_DOI, new YamlFieldReaderExtDoi()],
-    [YamlArtifactType.TEMPORAL, new YamlFieldReaderTemporal()],
-    [YamlArtifactType.EMAIL, new YamlFieldReaderEmail()],
-    [YamlArtifactType.NUMERIC, new YamlFieldReaderNumeric()],
-    [YamlArtifactType.PHONE_NUMBER, new YamlFieldReaderPhoneNumber()],
-    [YamlArtifactType.RADIO, new YamlFieldReaderRadio()],
-    [YamlArtifactType.CHECKBOX, new YamlFieldReaderCheckbox()],
-    [YamlArtifactType.SINGLE_SELECT_LIST, new YamlFieldReaderSingleSelectList()],
-    [YamlArtifactType.MULTI_SELECT_LIST, new YamlFieldReaderMultiSelectList()],
-    [YamlArtifactType.ATTRIBUTE_VALUE, new YamlFieldReaderAttributeValue()],
-    [YamlArtifactType.PAGE_BREAK, new YamlFieldReaderPageBreak()],
-    [YamlArtifactType.SECTION_BREAK, new YamlFieldReaderSectionBreak()],
-    [YamlArtifactType.IMAGE, new YamlFieldReaderImage()],
-    [YamlArtifactType.RICH_TEXT, new YamlFieldReaderRichText()],
-    [YamlArtifactType.YOUTUBE, new YamlFieldReaderYoutube()],
-  ]);
+  static readonly readerMap: ReadonlyMap<YamlArtifactType, YamlTemplateFieldTypeSpecificReader> = ModelCopies.snapshot(
+    new Map<YamlArtifactType, YamlTemplateFieldTypeSpecificReader>([
+      [YamlArtifactType.TEXTFIELD, new YamlFieldReaderTextField()],
+      [YamlArtifactType.TEXTAREA, new YamlFieldReaderTextArea()],
+      [YamlArtifactType.CONTROLLED_TERM, new YamlFieldReaderControlledTerm()],
+      [YamlArtifactType.LINK, new YamlFieldReaderLink()],
+      [YamlArtifactType.EXT_ROR, new YamlFieldReaderExtRor()],
+      [YamlArtifactType.EXT_ORCID, new YamlFieldReaderExtOrcid()],
+      [YamlArtifactType.EXT_PFAS, new YamlFieldReaderExtPfas()],
+      [YamlArtifactType.EXT_PUBMED, new YamlFieldReaderExtPubmed()],
+      [YamlArtifactType.EXT_RRID, new YamlFieldReaderExtRrid()],
+      [YamlArtifactType.EXT_NIH_GRANT_ID, new YamlFieldReaderExtNihGrantId()],
+      [YamlArtifactType.EXT_DOI, new YamlFieldReaderExtDoi()],
+      [YamlArtifactType.TEMPORAL, new YamlFieldReaderTemporal()],
+      [YamlArtifactType.EMAIL, new YamlFieldReaderEmail()],
+      [YamlArtifactType.NUMERIC, new YamlFieldReaderNumeric()],
+      [YamlArtifactType.PHONE_NUMBER, new YamlFieldReaderPhoneNumber()],
+      [YamlArtifactType.RADIO, new YamlFieldReaderRadio()],
+      [YamlArtifactType.CHECKBOX, new YamlFieldReaderCheckbox()],
+      [YamlArtifactType.SINGLE_SELECT_LIST, new YamlFieldReaderSingleSelectList()],
+      [YamlArtifactType.MULTI_SELECT_LIST, new YamlFieldReaderMultiSelectList()],
+      [YamlArtifactType.ATTRIBUTE_VALUE, new YamlFieldReaderAttributeValue()],
+      [YamlArtifactType.PAGE_BREAK, new YamlFieldReaderPageBreak()],
+      [YamlArtifactType.SECTION_BREAK, new YamlFieldReaderSectionBreak()],
+      [YamlArtifactType.IMAGE, new YamlFieldReaderImage()],
+      [YamlArtifactType.RICH_TEXT, new YamlFieldReaderRichText()],
+      [YamlArtifactType.YOUTUBE, new YamlFieldReaderYoutube()],
+    ]),
+  );
 
   public readFromString(fieldSourceString: string): YamlTemplateFieldReaderResult {
     const fieldObject = YamlSourcePolicy.parse(fieldSourceString);
-    return this.readFromObject(
-      fieldObject,
-      ModelDrafts.create(() => ChildDeploymentInfo.empty()),
-      new JsonPath(),
-    );
+    return this.readFromObject(fieldObject, ChildDeploymentInfo.empty(), new JsonPath());
   }
 
   public readFromObject(sourceObject: JsonNode, childInfo: ChildDeploymentInfo, path: JsonPath): YamlTemplateFieldReaderResult {
-    childInfo = ModelDrafts.copyOf(childInfo);
     return YamlKeyTracking.read(sourceObject, path.toPointer(), (fieldSourceObject) => {
       // A child is part of a document whose walk has already reached it.
       if (path.getLastComponent() === null) {
         YamlTemplateFieldReader.refuseNullAndEmptySchemaValues(fieldSourceObject, path);
       }
       const parsingResult: YamlArtifactParsingResult = new YamlArtifactParsingResult();
-      const field: TemplateField = YamlTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path);
+      const field: TemplateField = ModelDrafts.create(() =>
+        YamlTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
+      );
       // Java's reader refuses an integer datatype that states decimal places.
       if (!this.behavior.useWarningForKnownIssues() && field instanceof NumericFieldImpl) {
         NumericDefaultValueValidator.assertDecimalPlacesFitDatatype(field.valueConstraints, path.add(YamlKeys.decimalPlaces).toPointer());

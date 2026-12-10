@@ -96,6 +96,68 @@ export class JsonTemplateFieldContentDynamic {
   public static PROPERTIES_VERBATIM_IRI_NO_SKOS_NOTATION: JsonNode;
   public static CONTEXT_VERBATIM_NO_BIBO: JsonNode;
 
+  public static createContext(): JsonNode {
+    return {
+      xsd: 'http://www.w3.org/2001/XMLSchema#',
+      pav: 'http://purl.org/pav/',
+      bibo: 'http://purl.org/ontology/bibo/',
+      oslc: 'http://open-services.net/ns/core#',
+      schema: 'http://schema.org/',
+      skos: 'http://www.w3.org/2004/02/skos/core#',
+      'schema:name': { '@type': 'xsd:string' },
+      'schema:description': { '@type': 'xsd:string' },
+      'skos:prefLabel': { '@type': 'xsd:string' },
+      'skos:altLabel': { '@type': 'xsd:string' },
+      'pav:createdOn': { '@type': 'xsd:dateTime' },
+      'pav:createdBy': { '@type': '@id' },
+      'pav:lastUpdatedOn': { '@type': 'xsd:dateTime' },
+      'oslc:modifiedBy': { '@type': '@id' },
+    };
+  }
+
+  public static createPropertiesLiteral(includeAtLanguage: boolean = true): JsonNode {
+    const properties: JsonNode = {
+      '@type': { type: 'string', format: 'uri' },
+      'rdfs:label': { type: ['string', 'null'] },
+      '@value': { type: ['string', 'null'] },
+    };
+    if (includeAtLanguage) {
+      properties['@language'] = { type: ['string', 'null'], minLength: 1 };
+    }
+    return properties;
+  }
+
+  public static createPropertiesIri(includeSkosNotation: boolean = true): JsonNode {
+    const properties: JsonNode = {
+      '@type': { type: 'string', format: 'uri' },
+      '@id': { type: 'string', format: 'uri' },
+      'rdfs:label': { type: ['string', 'null'] },
+    };
+    if (includeSkosNotation) {
+      properties['skos:notation'] = { type: ['string', 'null'] };
+    }
+    return properties;
+  }
+
+  public static createAdditionalPropertiesAttributeValueOutside(): JsonNode {
+    return {
+      type: 'object',
+      properties: {
+        '@value': { type: ['string', 'null'] },
+        '@type': { type: 'string', format: 'uri' },
+      },
+      required: ['@value'],
+      additionalProperties: false,
+    };
+  }
+
+  public static createAdditionalPropertiesAttributeValueInside(): JsonNode {
+    return {
+      type: 'string',
+      format: 'uri',
+    };
+  }
+
   static {
     ReaderUtil.deepFreeze(this.CONTEXT_VERBATIM);
     ReaderUtil.deepFreeze(this.PROPERTIES_VERBATIM_LITERAL);

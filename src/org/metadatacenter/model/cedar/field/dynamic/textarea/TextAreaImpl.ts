@@ -19,7 +19,7 @@ export class TextAreaImpl extends TemplateField implements TextArea {
   }
 
   public static buildEmpty(): TextArea {
-    return ModelDrafts.create(() => new TextAreaImpl());
+    return finishModel(ModelDrafts.create(() => new TextAreaImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

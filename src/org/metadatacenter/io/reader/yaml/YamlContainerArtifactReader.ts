@@ -49,7 +49,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
     const childrenNodeList: JsonNode[] = ReaderUtil.getNodeList(elementSourceObject, YamlKeys.children);
     childrenNodeList.forEach((childNode) => {
       const type = ReaderUtil.getString(childNode, YamlKeys.type);
-      const name = ReaderUtil.getString(childNode, YamlKeys.key);
+      const name: unknown = Object.hasOwn(childNode, YamlKeys.key) ? childNode[YamlKeys.key] : null;
       const yamlArtifactType = YamlArtifactType.forValue(type);
       if (name !== null) {
         if (typeof name !== 'string') {

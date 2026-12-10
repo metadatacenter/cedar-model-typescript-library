@@ -1,4 +1,4 @@
-import { ModelCopies, mutable } from '../../../ModelCopies';
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { ExtRridField } from './ExtRridField';
@@ -22,7 +22,7 @@ export class ExtRridFieldBuilderImpl extends TemplateFieldBuilder implements Ext
   }
 
   public build(): ExtRridField {
-    const extRridField = ExtRridFieldImpl.buildEmpty();
+    const extRridField = ModelDrafts.create(() => ExtRridFieldImpl.buildEmpty());
     super.buildInternal(extRridField);
 
     mutable(extRridField.valueConstraints).defaultValue = this.defaultValue;

@@ -1,3 +1,5 @@
+import { immutableValue } from '../../ModelCopies';
+
 export const CompareFileSourceValues = {
   TS_LIB: 'TypeScriptLib',
   JAVA_LIB: 'JavaLib',
@@ -11,13 +13,15 @@ export class CompareFileSource {
 
   private constructor(value: CompareFileSourceValue) {
     this.value = value;
+    immutableValue(this);
   }
 
   public getValue(): CompareFileSourceValue {
     return this.value;
   }
 
-  public static TS_LIB = new CompareFileSource(CompareFileSourceValues.TS_LIB);
-  public static JAVA_LIB = new CompareFileSource(CompareFileSourceValues.JAVA_LIB);
-  public static REF = new CompareFileSource(CompareFileSourceValues.REF);
+  public static readonly TS_LIB = new CompareFileSource(CompareFileSourceValues.TS_LIB);
+  public static readonly JAVA_LIB = new CompareFileSource(CompareFileSourceValues.JAVA_LIB);
+  public static readonly REF = new CompareFileSource(CompareFileSourceValues.REF);
 }
+Object.freeze(CompareFileSource);

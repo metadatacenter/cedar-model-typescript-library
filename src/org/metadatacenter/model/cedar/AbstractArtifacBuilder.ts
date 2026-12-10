@@ -1,4 +1,4 @@
-import { mutable, ModelDrafts } from './ModelCopies';
+import { ModelCopies, mutable, ModelDrafts } from './ModelCopies';
 import { SchemaExtensions } from './SchemaExtensions';
 import { internalNameFor, SchemaArtifactKind } from './AbstractSchemaArtifact';
 import { CedarArtifactType } from './types/cedar-types/CedarArtifactType';
@@ -23,7 +23,7 @@ export abstract class AbstractArtifactBuilder {
   protected extensions: SchemaExtensions = ModelDrafts.create(() => new SchemaExtensions());
 
   public withExtensions(extensions: SchemaExtensions): this {
-    this.extensions = extensions;
+    this.extensions = ModelCopies.snapshot(extensions);
     return this;
   }
 

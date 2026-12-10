@@ -25,7 +25,7 @@ export class TemporalFieldImpl extends TemplateField implements TemporalField {
   }
 
   public static buildEmpty(): TemporalField {
-    return ModelDrafts.create(() => new TemporalFieldImpl());
+    return finishModel(ModelDrafts.create(() => new TemporalFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

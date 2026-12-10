@@ -19,7 +19,7 @@ export class ExtOrcidFieldImpl extends TemplateField implements ExtOrcidField {
   }
 
   public static buildEmpty(): ExtOrcidField {
-    return ModelDrafts.create(() => new ExtOrcidFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ExtOrcidFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

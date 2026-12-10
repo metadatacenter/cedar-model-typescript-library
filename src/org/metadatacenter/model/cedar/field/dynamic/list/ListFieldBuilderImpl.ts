@@ -30,9 +30,9 @@ export abstract class ListFieldBuilderImpl extends TemplateFieldBuilder implemen
   public build(): ListField {
     let listField: ListField;
     if (this.multipleChoice) {
-      listField = MultipleChoiceListFieldImpl.buildEmpty();
+      listField = ModelDrafts.create(() => MultipleChoiceListFieldImpl.buildEmpty());
     } else {
-      listField = SingleChoiceListFieldImpl.buildEmpty();
+      listField = ModelDrafts.create(() => SingleChoiceListFieldImpl.buildEmpty());
     }
     super.buildInternal(listField);
 

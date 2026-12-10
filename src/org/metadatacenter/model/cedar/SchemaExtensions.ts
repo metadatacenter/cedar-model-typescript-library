@@ -1,4 +1,5 @@
-import { finishModel, ModelDrafts } from './ModelCopies';
+import { finishModel } from './ModelCopies';
+import { ExactDecimal } from '../../policy/NumericPolicy';
 import { JsonNode } from './types/basic-types/JsonNode';
 
 const reserved = new Set(['xsd', 'pav', 'bibo', 'oslc', 'schema', 'skos', 'rdfs', '_annotations']);
@@ -6,7 +7,7 @@ function isPrefix(key: string): boolean {
   return /^[A-Za-z_][A-Za-z0-9_-]*$/.test(key) && !reserved.has(key);
 }
 function isObject(value: unknown): value is JsonNode {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  return value !== null && typeof value === 'object' && !Array.isArray(value) && !ExactDecimal.isExact(value);
 }
 function ordered<T>(value: T): T {
   if (Array.isArray(value)) return value.map(ordered) as T;
@@ -63,18 +64,18 @@ export class SchemaExtensions {
         return colon > 0 && Object.hasOwn(prefixes, key.slice(0, colon));
       }),
     );
-    return finishModel(ModelDrafts.create(() => new SchemaExtensions(prefixes, properties)));
+    return new SchemaExtensions(prefixes, properties);
   }
 
   static fromYaml(source: JsonNode): SchemaExtensions {
-    if (!Object.hasOwn(source, 'extensions')) return finishModel(ModelDrafts.create(() => new SchemaExtensions()));
+    if (!Object.hasOwn(source, 'extensions')) return new SchemaExtensions();
     const block = source.extensions;
     if (!isObject(block) || Object.keys(block).length !== 2 || !isObject(block.prefixes) || !isObject(block.properties)) {
       throw new Error('extensions requires prefixes and properties objects');
     }
     const prefixes = block.prefixes as Record<string, string>;
     const properties = block.properties;
-    return finishModel(ModelDrafts.create(() => new SchemaExtensions(prefixes, properties)));
+    return new SchemaExtensions(prefixes, properties);
   }
 
   applyJson(rendering: JsonNode): JsonNode {

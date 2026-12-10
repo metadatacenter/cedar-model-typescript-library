@@ -22,7 +22,7 @@ export class StaticPageBreakFieldImpl extends TemplateField implements StaticPag
   }
 
   public static buildEmpty(): StaticPageBreakField {
-    return ModelDrafts.create(() => new StaticPageBreakFieldImpl());
+    return finishModel(ModelDrafts.create(() => new StaticPageBreakFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoStaticBuilder {

@@ -1,5 +1,6 @@
 import { StoredForm } from './template-instance/StoredForm';
 import { StoredValueRequirements } from './StoredValueRequirements';
+import { ExactDecimal } from '../../policy/NumericPolicy';
 
 /**
  * Finished model graphs own their data. Builders and editor sessions may keep an explicit draft,
@@ -11,11 +12,17 @@ export type ModelChanges<T> = Partial<{
 
 const snapshots = new WeakSet<object>();
 const values = new WeakSet<object>();
+const origins = new WeakMap<object, object>();
 let draftConstruction = 0;
 
 /** Internal constructor/factory boundary. Explicit draft construction is synchronous. */
 export function finishModel<T>(value: T): T {
   return draftConstruction > 0 ? value : ModelCopies.snapshot(value);
+}
+
+/** Whether code is currently inside `ModelDrafts.create(...)`. */
+export function isDraftConstruction(): boolean {
+  return draftConstruction > 0;
 }
 
 /** For scalar value classes only; identity is significant for the model's enumerated values. */
@@ -31,8 +38,20 @@ export function mutable<T extends object>(value: T): { -readonly [K in keyof T]:
   return value;
 }
 
+function recordOrigin(source: object, target: object): void {
+  const root = origins.get(source) ?? source;
+  origins.set(target, root);
+}
+
+/** Whether two artifacts share the same lineage (identity, copy, or withChanges derivation). */
+export function sameModelOrigin(left: object, right: object): boolean {
+  if (left === right) return true;
+  return (origins.get(left) ?? left) === (origins.get(right) ?? right);
+}
+
 /** Internal: replacement roots retain the reader's validation evidence and stored ordering. */
 export function copyModelMetadata(source: object, target: object): void {
+  recordOrigin(source, target);
   StoredForm.copyRecords(source, target, (value) => value);
   StoredValueRequirements.copyRecords(source, target);
 }
@@ -43,6 +62,9 @@ class FrozenMap<K, V> implements ReadonlyMap<K, V> {
   constructor(entries: Map<K, V>) {
     this.#entries = entries;
     Object.freeze(this);
+  }
+  get [Symbol.toStringTag](): string {
+    return 'FrozenMap';
   }
   get size(): number {
     return this.#entries.size;
@@ -76,6 +98,9 @@ class FrozenSet<T> implements ReadonlySet<T> {
     this.#entries = entries;
     Object.freeze(this);
   }
+  get [Symbol.toStringTag](): string {
+    return 'FrozenSet';
+  }
   get size(): number {
     return this.#entries.size;
   }
@@ -99,27 +124,102 @@ class FrozenSet<T> implements ReadonlySet<T> {
   }
 }
 
+function mapEntriesOf(source: object): MapIterator<[unknown, unknown]> | null {
+  if (source instanceof FrozenMap) return source.entries();
+  if (source instanceof Map) return source.entries();
+  try {
+    return Map.prototype.entries.call(source);
+  } catch {
+    return null;
+  }
+}
+
+function setValuesOf(source: object): SetIterator<unknown> | null {
+  if (source instanceof FrozenSet) return source.values();
+  if (source instanceof Set) return source.values();
+  try {
+    return Set.prototype.values.call(source);
+  } catch {
+    return null;
+  }
+}
+
+const UNSUPPORTED_BUILTINS = new Set([
+  '[object Date]',
+  '[object RegExp]',
+  '[object ArrayBuffer]',
+  '[object SharedArrayBuffer]',
+  '[object DataView]',
+  '[object URL]',
+  '[object Error]',
+  '[object Promise]',
+  '[object WeakMap]',
+  '[object WeakSet]',
+]);
+
+function assertCopyableObject(source: object): void {
+  if (ArrayBuffer.isView(source)) {
+    throw new TypeError('Model state does not support typed arrays or DataView objects.');
+  }
+  const tag = Object.prototype.toString.call(source);
+  if (UNSUPPORTED_BUILTINS.has(tag)) {
+    throw new TypeError(`Model state does not support built-in ${tag} objects.`);
+  }
+}
+
+function copyOwnDataProperties(source: object, target: object): void {
+  for (const key of Reflect.ownKeys(source)) {
+    const descriptor = Object.getOwnPropertyDescriptor(source, key);
+    if (!descriptor || !descriptor.enumerable) continue;
+    Object.defineProperty(target, key, {
+      value: (source as Record<PropertyKey, unknown>)[key],
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+}
+
+function assignChanges(target: object, changes: object): void {
+  for (const key of Reflect.ownKeys(changes)) {
+    const descriptor = Object.getOwnPropertyDescriptor(changes, key);
+    if (!descriptor || !descriptor.enumerable) continue;
+    const value = (changes as Record<PropertyKey, unknown>)[key];
+    if (key === '__proto__') {
+      Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
+    } else {
+      (target as Record<PropertyKey, unknown>)[key] = value;
+    }
+  }
+}
+
 function copy<T>(source: T, freeze: boolean, seen: WeakMap<object, object>): T {
   if (source === null || typeof source !== 'object') return source;
+  if (ExactDecimal.isExact(source)) {
+    return (Object.isFrozen(source) ? source : ExactDecimal.forValue(String(source))) as T;
+  }
   if (values.has(source) || (freeze && snapshots.has(source))) return source;
   const held = seen.get(source);
   if (held) return held as T;
-  if (source instanceof Map || source instanceof FrozenMap) {
+  const mapEntries = mapEntriesOf(source);
+  if (mapEntries !== null) {
     const entries = new Map<unknown, unknown>();
     const result = freeze ? new FrozenMap(entries) : entries;
     seen.set(source, result);
-    for (const [key, value] of source) entries.set(copy(key, freeze, seen), copy(value, freeze, seen));
+    for (const [key, value] of mapEntries) entries.set(copy(key, freeze, seen), copy(value, freeze, seen));
     if (freeze) snapshots.add(result);
     return result as T;
   }
-  if (source instanceof Set || source instanceof FrozenSet) {
+  const setValues = setValuesOf(source);
+  if (setValues !== null) {
     const entries = new Set<unknown>();
     const result = freeze ? new FrozenSet(entries) : entries;
     seen.set(source, result);
-    for (const value of source) entries.add(copy(value, freeze, seen));
+    for (const value of setValues) entries.add(copy(value, freeze, seen));
     if (freeze) snapshots.add(result);
     return result as T;
   }
+  assertCopyableObject(source);
   const result = (Array.isArray(source) ? [] : Object.create(Object.getPrototypeOf(source))) as Record<PropertyKey, unknown>;
   seen.set(source, result);
   for (const key of Reflect.ownKeys(source)) {
@@ -134,6 +234,7 @@ function copy<T>(source: T, freeze: boolean, seen: WeakMap<object, object>): T {
     });
   }
   if (Array.isArray(source)) (result as unknown as unknown[]).length = source.length;
+  recordOrigin(source, result);
   StoredForm.copyRecords(source, result, (value) => copy(value, freeze, seen));
   StoredValueRequirements.copyRecords(source, result);
   if (freeze) {
@@ -151,7 +252,9 @@ export class ModelCopies {
 
   /** Change a completed model without changing its children or any previously published version. */
   static withChanges<T extends object>(value: T, changes: ModelChanges<T>): T {
-    const next = Object.assign(Object.create(Object.getPrototypeOf(value)), value, changes) as T;
+    const next = Object.create(Object.getPrototypeOf(value)) as T;
+    copyOwnDataProperties(value, next);
+    assignChanges(next, changes);
     copyModelMetadata(value, next);
     return ModelCopies.snapshot(next);
   }
@@ -163,7 +266,15 @@ export class ModelDrafts {
   static create<T>(factory: () => T): T {
     draftConstruction++;
     try {
-      return factory();
+      const result = factory();
+      if (
+        result !== null &&
+        (typeof result === 'object' || typeof result === 'function') &&
+        typeof (result as unknown as PromiseLike<unknown>).then === 'function'
+      ) {
+        throw new TypeError('ModelDrafts.create() requires a synchronous factory.');
+      }
+      return result;
     } finally {
       draftConstruction--;
     }
@@ -171,7 +282,8 @@ export class ModelDrafts {
   /** Assign metadata on owned working state, never on a completed model. */
   static assign<T extends object>(draft: T, changes: ModelChanges<T>): T {
     mutable(draft);
-    return Object.assign(draft, changes);
+    assignChanges(draft, changes);
+    return draft;
   }
   static copyOf<T>(value: T): T {
     return copy(value, false, new WeakMap());

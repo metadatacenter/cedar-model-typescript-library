@@ -19,7 +19,7 @@ export class ExtPubmedFieldImpl extends TemplateField implements ExtPubmedField 
   }
 
   public static buildEmpty(): ExtPubmedField {
-    return ModelDrafts.create(() => new ExtPubmedFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ExtPubmedFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

@@ -19,7 +19,7 @@ export class RadioFieldImpl extends TemplateField implements RadioField {
   }
 
   public static buildEmpty(): RadioField {
-    return ModelDrafts.create(() => new RadioFieldImpl());
+    return finishModel(ModelDrafts.create(() => new RadioFieldImpl()));
   }
 
   override isSingleInstanceByDefinition(): boolean {

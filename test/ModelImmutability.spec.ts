@@ -2,21 +2,38 @@ import {
   CedarBuilders,
   CedarReaders,
   CedarWriters,
+  ExactDecimal,
   InstanceDataContainer,
+  InstanceDataEmptyAtom,
   InstanceDataStringAtom,
+  JsonPath,
+  JsonArtifactParsingResult,
+  JsonTemplateFieldReader,
+  JsonTemplateInstanceReader,
   ModelCopies,
   ModelDrafts,
+  ReservedNames,
   SchemaExtensions,
   Template,
   TemplateInstance,
   Annotations,
   AnnotationAtValue,
   Iri,
+  CedarArtifactId,
+  CedarUser,
+  Language,
   ChildDeploymentInfo,
   InstanceInflater,
+  YamlTemplateFieldReader,
+  YamlTemplateInstanceReader,
 } from '../src';
 import { StoredForm } from '../src/org/metadatacenter/model/cedar/template-instance/StoredForm';
 import { StoredValueRequirements } from '../src/org/metadatacenter/model/cedar/StoredValueRequirements';
+import { TextFieldImpl } from '../src/org/metadatacenter/model/cedar/field/dynamic/textfield/TextFieldImpl';
+import { CompareFileFormat } from '../src/org/metadatacenter/model/cedar/types/helper-types/CompareFileFormat';
+import { CompareFileSource } from '../src/org/metadatacenter/model/cedar/types/helper-types/CompareFileSource';
+import { orderedView } from '../src/org/metadatacenter/io/writer/orderedView';
+import vm from 'node:vm';
 
 describe('immutable model ownership', () => {
   it('detaches builder inputs and each build while allowing builder reuse', () => {
@@ -84,7 +101,10 @@ describe('immutable model ownership', () => {
 
   it('retains reader evidence and ordering when snapshots detach the graph', () => {
     const input = ModelDrafts.create(() => new InstanceDataContainer());
-    input.setValue('51', new InstanceDataStringAtom('value'));
+    input.setValue(
+      '51',
+      ModelDrafts.create(() => new InstanceDataStringAtom('value')),
+    );
     input.setValue('3', new InstanceDataStringAtom('other'));
     StoredForm.recordKeyOrder(input.values, ['51', '3']);
     StoredForm.recordNulls(input.values['51'] as object, ['@type']);
@@ -215,5 +235,150 @@ describe('immutable model ownership', () => {
         },
       }),
     ).toThrow('data properties');
+  });
+
+  it('freezes standalone instance reader helpers and detaches caller inputs', () => {
+    const rawAtom = { '@type': ['https://example.org/T'] };
+    const emptyAtom = JsonTemplateInstanceReader.readValueNode(rawAtom) as InstanceDataEmptyAtom;
+    expect(Object.isFrozen(emptyAtom)).toBe(true);
+    rawAtom['@type'].push('https://example.org/Mutated');
+    expect(emptyAtom.statedTypes).toEqual(['https://example.org/T']);
+
+    const strAtom = JsonTemplateInstanceReader.readValueNode({ '@value': 'hi' });
+    expect(Object.isFrozen(strAtom)).toBe(true);
+
+    const rawEl = { a: { '@type': ['https://example.org/T'] } };
+    const jsonEl = JsonTemplateInstanceReader.getStrict().readElementInstanceData(
+      rawEl,
+      new JsonPath(),
+      new JsonArtifactParsingResult(),
+    );
+    expect(Object.isFrozen(jsonEl)).toBe(true);
+    expect((jsonEl.values.a as InstanceDataEmptyAtom).discarded).not.toBe(rawEl.a);
+
+    const yamlEl = YamlTemplateInstanceReader.getStrict().readElementInstanceData({ children: { a: { value: 'v' } } });
+    expect(Object.isFrozen(yamlEl)).toBe(true);
+    expect(() => JsonTemplateInstanceReader.readValueNode({ '@value': { nested: 1 } as unknown as string })).toThrow();
+    const malformedCtxEl = JsonTemplateInstanceReader.getStrict().readElementInstanceData(
+      { '@context': { extra: { nested: 1 }, good: 'https://example.org/p' } },
+      new JsonPath(),
+      new JsonArtifactParsingResult(),
+    );
+    expect(malformedCtxEl.hasIri('extra')).toBe(false);
+    expect(malformedCtxEl.iris.good).toBe('https://example.org/p');
+  });
+
+  it('detaches YAML altLabels and returns fresh editable JSON schema nodes', () => {
+    const field = CedarBuilders.textFieldBuilder().withSchemaName('Answer').withAlternateLabels(['Alt']).build();
+    const yamlNode = CedarWriters.yaml().getStrict().getFieldWriterForField(field).getYamlAsJsonNode(field);
+    expect(yamlNode.altLabels).not.toBe(field.skos_altLabel);
+    (yamlNode.altLabels as string[]).push('Export only');
+    expect(field.skos_altLabel).toEqual(['Alt']);
+
+    const draftField = ModelDrafts.copyOf(field);
+    const draftYamlNode = CedarWriters.yaml().getStrict().getFieldWriterForField(draftField).getYamlAsJsonNode(draftField);
+    (draftYamlNode.altLabels as string[]).push('Draft export only');
+    expect(draftField.skos_altLabel).toEqual(['Alt']);
+
+    const fieldWriter = CedarWriters.json().getStrict().getFieldWriterForField(field);
+    const firstJson = fieldWriter.getAsJsonNode(field);
+    const secondJson = fieldWriter.getAsJsonNode(field);
+    expect(firstJson.properties).not.toBe(secondJson.properties);
+    expect(Object.isFrozen(firstJson.properties)).toBe(false);
+    (firstJson.properties as Record<string, unknown>)['@value'] = { type: 'string' };
+    expect((secondJson.properties as Record<string, unknown>)['@value']).toEqual({ type: ['string', 'null'] });
+
+    const template = CedarBuilders.templateBuilder()
+      .withSchemaName('Study')
+      .addChild(field, field.createDeploymentBuilder('Answer').build())
+      .build();
+    const templateWriter = CedarWriters.json().getStrict().getTemplateWriter();
+    const t1 = templateWriter.getAsJsonNode(template);
+    const t2 = templateWriter.getAsJsonNode(template);
+    expect(t1['@context']).not.toBe(t2['@context']);
+    expect(Object.isFrozen(t1['@context'])).toBe(false);
+  });
+
+  it('protects ReservedNames, reader maps, ExactDecimal, __proto__ changes, and built-ins', () => {
+    expect(() => (ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS as Set<string>).add('x')).toThrow(TypeError);
+    expect(() => (ReservedNames.NESTED_ELEMENT_INSTANCE_YAML_KEYS as Set<string>).add('x')).toThrow(TypeError);
+    expect(() => (ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS as Set<string>).add('x')).toThrow(TypeError);
+    expect(() => (JsonTemplateFieldReader.dynamicTypeReaderMap as Map<unknown, unknown>).clear()).toThrow(TypeError);
+    expect(() => (YamlTemplateFieldReader.readerMap as Map<unknown, unknown>).clear()).toThrow(TypeError);
+
+    const template = CedarBuilders.templateBuilder().withSchemaName('Study').build();
+    const spoofed = template.withChanges(JSON.parse('{"__proto__":{"spoofed":true}}'));
+    expect(spoofed instanceof Template).toBe(true);
+    expect((spoofed as unknown as { spoofed?: boolean }).spoofed).toBeUndefined();
+
+    const draftTemplate = ModelDrafts.copyOf(template);
+    ModelDrafts.assign(draftTemplate, JSON.parse('{"__proto__":{"spoofed":true}}'));
+    expect(draftTemplate instanceof Template).toBe(true);
+
+    const exact = ExactDecimal.forValue('9007199254740993');
+    const numericField = CedarBuilders.numericFieldBuilder().withSchemaName('Big').withMinValue(exact).build();
+    const numericDraft = ModelDrafts.copyOf(numericField);
+    expect(Object.isFrozen(numericDraft.valueConstraints.minValue)).toBe(true);
+    expect(numericDraft.valueConstraints.minValue).toBe(exact);
+
+    const crossRealmMap = vm.runInNewContext('new Map([["k", { v: 1 }]])');
+    const crossRealmSet = vm.runInNewContext('new Set([{ v: 2 }])');
+    const snap = ModelCopies.snapshot({ m: crossRealmMap, s: crossRealmSet });
+    expect(snap.m.get('k')).toEqual({ v: 1 });
+    expect(Object.isFrozen(snap.m.get('k'))).toBe(true);
+    expect(Object.prototype.toString.call(snap.m)).toBe('[object FrozenMap]');
+    expect(Object.prototype.toString.call(snap.s)).toBe('[object FrozenSet]');
+    expect([...snap.s]).toEqual([{ v: 2 }]);
+    expect(() => ModelCopies.snapshot({ d: new Date() })).toThrow(TypeError);
+    expect(() => ModelCopies.snapshot({ r: /abc/ })).toThrow(TypeError);
+    expect(() => ModelDrafts.create(async () => new InstanceDataContainer())).toThrow(TypeError);
+  });
+
+  it('clears stale StoredValueRequirements on genuine child replacement but keeps them for same-field updates', () => {
+    const fieldA = CedarBuilders.textFieldBuilder().withSchemaName('A').build();
+    const fieldB = CedarBuilders.textFieldBuilder().withSchemaName('B').build();
+    const parent = ModelDrafts.create(() => Template.buildEmptyWithNullValues());
+    parent.addChild(fieldA, fieldA.createDeploymentBuilder('Answer').build());
+    StoredValueRequirements.record(parent, 'Answer', ['@value', 'rdfs:label']);
+    const published = ModelDrafts.finish(parent);
+
+    const sameOriginUpdate = published.withChild(fieldA.withChanges({ schema_name: 'A renamed' }), published.getChildInfo('Answer')!);
+    expect(StoredValueRequirements.of(sameOriginUpdate, 'Answer')).toEqual(['@value', 'rdfs:label']);
+
+    const replaced = published.withChild(fieldB, published.getChildInfo('Answer')!);
+    expect(StoredValueRequirements.of(replaced, 'Answer')).toEqual([]);
+  });
+
+  it('guards builder inputs, internal factories, string wrappers, metadata mutations, and orderedView updates', () => {
+    const atoms = [new InstanceDataStringAtom('one')];
+    const builder = CedarBuilders.templateInstanceBuilder().withDataValue('List', atoms);
+    atoms.push(new InstanceDataStringAtom('two'));
+    expect(builder.build().dataContainer.values.List).toHaveLength(1);
+
+    expect(Object.isFrozen(TextFieldImpl.buildEmpty())).toBe(true);
+    expect(Object.isFrozen(CompareFileFormat.JSON)).toBe(true);
+    expect(Object.isFrozen(CompareFileSource.TS_LIB)).toBe(true);
+    expect(ChildDeploymentInfo.empty()).toBe(ChildDeploymentInfo.empty());
+    expect(ChildDeploymentInfo.standalone()).toBe(ChildDeploymentInfo.standalone());
+
+    expect(() => new Iri(123 as unknown as string)).toThrow(TypeError);
+    expect(() => CedarArtifactId.forValue({} as unknown as string)).toThrow(TypeError);
+    expect(() => CedarUser.forValue({} as unknown as string)).toThrow(TypeError);
+    expect(() => Language.forValue({} as unknown as string)).toThrow(TypeError);
+
+    const frozenContainer = new InstanceDataContainer();
+    expect(() => frozenContainer.removeValue('a')).toThrow(TypeError);
+    expect(() => frozenContainer.removeIri('a')).toThrow(TypeError);
+    expect(() => StoredForm.recordNulls(frozenContainer, ['@value'])).toThrow(TypeError);
+    expect(() => StoredValueRequirements.record(frozenContainer, 'a', ['@value'])).toThrow(TypeError);
+
+    const ext = new SchemaExtensions({ ex: 'https://example.org/' }, { 'ex:big': ExactDecimal.forValue('9007199254740993') });
+    expect(ExactDecimal.isExact(ext.properties['ex:big'])).toBe(true);
+
+    const view = orderedView({ '2': 'two', b: 'b', '1': 'one' } as Record<string, string>, ['b', '2', '1']);
+    expect(Object.keys(view)).toEqual(['b', '2', '1']);
+    view.c = 'c';
+    delete view['2'];
+    expect(Object.keys(view)).toEqual(['b', '1', 'c']);
   });
 });

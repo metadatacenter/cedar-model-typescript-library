@@ -1,4 +1,4 @@
-import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
+import { finishModel, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { YamlSourcePolicy, yamlSpelling } from './YamlSourcePolicy';
@@ -154,7 +154,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
    * `YamlElementInstanceReader` reads the envelope.
    */
   public readElementInstanceData(source: JsonNode): InstanceDataContainer {
-    return this.parseContainer(source, '', ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
+    return finishModel(this.parseContainer(source, '', ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS));
   }
 
   /**
@@ -289,7 +289,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       ReaderUtil.assertIri(ReaderUtil.getString(node, YamlKeys.datatype), YamlKeys.datatype);
     }
     YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
-    ReaderUtil.assertFieldIri(ReaderUtil.getString(node, YamlKeys.id), YamlKeys.id);
+    ReaderUtil.assertFieldIri(Object.hasOwn(node, YamlKeys.id) ? (node[YamlKeys.id] as string | null) : null, YamlKeys.id);
     const value: unknown = node[YamlKeys.value];
     const isLiteral = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || ExactDecimal.isExact(value);
     if (Object.hasOwn(node, YamlKeys.value) && value !== null && !isLiteral) {

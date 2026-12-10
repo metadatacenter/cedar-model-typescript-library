@@ -14,14 +14,14 @@ export abstract class ReaderUtil {
 
   /** The string at `key`, held to `assertIri`. */
   public static getIri(node: JsonNode, key: string): string | null {
-    const raw = this.getString(node, key);
+    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : null;
     this.assertIri(raw, key);
     return raw;
   }
 
   /** The string at `key`, held to `assertIdentifier`. */
   public static getIdentifier(node: JsonNode, key: string): string | null {
-    const raw = this.getString(node, key);
+    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : null;
     this.assertIdentifier(raw, key);
     return raw;
   }
@@ -40,7 +40,8 @@ export abstract class ReaderUtil {
 
   public static getString(node: JsonNode, key: string): string | null {
     if (Object.hasOwn(node, key)) {
-      return node[key] as string;
+      const value: unknown = node[key];
+      return typeof value === 'string' ? value : null;
     } else {
       return null;
     }
@@ -59,12 +60,12 @@ export abstract class ReaderUtil {
     }
     const type: unknown = node[key];
     if (!Array.isArray(type)) {
-      return type as string | null;
+      return typeof type === 'string' ? type : null;
     }
     if (type.length > 1) {
       throw new Error(`A field value can have at most one ${key}.`);
     }
-    return type.length === 1 ? (type[0] as string) : null;
+    return type.length === 1 && typeof type[0] === 'string' ? type[0] : null;
   }
 
   /**
@@ -123,8 +124,8 @@ export abstract class ReaderUtil {
   }
 
   public static getStringOrEmpty(node: JsonNode, key: string): string {
-    if (Object.hasOwn(node, key)) {
-      return node[key] as string;
+    if (Object.hasOwn(node, key) && typeof node[key] === 'string') {
+      return node[key];
     } else {
       return '';
     }
@@ -350,16 +351,16 @@ export abstract class ReaderUtil {
   }
 
   static getURI(node: JsonNode, key: string): Iri {
-    const raw = this.getStringOrEmpty(node, key);
+    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : '';
     this.assertIri(raw, key);
-    return new Iri(raw);
+    return new Iri(raw ?? '');
   }
 
   /** A required identifier: absent, null and the empty string are refused alike, as Java refuses them. */
   static getIdentifierURI(node: JsonNode, key: string): Iri {
-    const raw = this.getStringOrEmpty(node, key);
+    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : '';
     this.assertIdentifier(raw === null ? '' : raw, key);
-    return new Iri(raw);
+    return new Iri(raw as string);
   }
 
   static deleteNodeKey(node: JsonNode, key: string) {

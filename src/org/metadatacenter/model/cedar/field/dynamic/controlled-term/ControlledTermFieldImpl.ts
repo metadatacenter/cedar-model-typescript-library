@@ -21,7 +21,7 @@ export class ControlledTermFieldImpl extends TemplateField implements Controlled
   }
 
   public static buildEmpty(): ControlledTermField {
-    return ModelDrafts.create(() => new ControlledTermFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ControlledTermFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

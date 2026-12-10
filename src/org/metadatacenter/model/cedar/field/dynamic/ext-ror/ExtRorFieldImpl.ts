@@ -19,7 +19,7 @@ export class ExtRorFieldImpl extends TemplateField implements ExtRorField {
   }
 
   public static buildEmpty(): ExtRorField {
-    return ModelDrafts.create(() => new ExtRorFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ExtRorFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

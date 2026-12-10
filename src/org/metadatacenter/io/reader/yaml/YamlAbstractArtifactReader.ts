@@ -117,7 +117,7 @@ export abstract class YamlAbstractArtifactReader {
     location: string = key,
     required: boolean = false,
   ): void {
-    const raw = ReaderUtil.getString(sourceObject, key);
+    const raw = Object.hasOwn(sourceObject, key) ? (sourceObject[key] as string | null) : null;
     if (raw !== null && typeof raw !== 'string') {
       throw new Error(`Invalid URI at "${location}": expected a string.`);
     }

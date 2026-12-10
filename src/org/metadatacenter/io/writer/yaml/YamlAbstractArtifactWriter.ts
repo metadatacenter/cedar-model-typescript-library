@@ -100,7 +100,7 @@ export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter 
       skosObject[YamlKeys.prefLabel] = artifact.skos_prefLabel;
     }
     if (artifact.skos_altLabel !== null && artifact.skos_altLabel.length > 0) {
-      skosObject[YamlKeys.altLabels] = artifact.skos_altLabel;
+      skosObject[YamlKeys.altLabels] = [...artifact.skos_altLabel];
     }
     return skosObject;
   }

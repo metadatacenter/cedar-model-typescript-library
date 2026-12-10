@@ -19,7 +19,7 @@ export class ExtRridFieldImpl extends TemplateField implements ExtRridField {
   }
 
   public static buildEmpty(): ExtRridField {
-    return ModelDrafts.create(() => new ExtRridFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ExtRridFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

@@ -158,7 +158,7 @@ export class JsonAtomicWriter {
     if (additionalProperties === AdditionalProperties.FALSE) {
       return false;
     } else if (additionalProperties === AdditionalProperties.ALLOW_ATTRIBUTE_VALUE) {
-      return JsonTemplateFieldContentDynamic.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_OUTSIDE;
+      return JsonTemplateFieldContentDynamic.createAdditionalPropertiesAttributeValueOutside();
     }
     return null;
   }

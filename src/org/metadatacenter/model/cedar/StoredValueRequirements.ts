@@ -1,3 +1,5 @@
+import { mutable } from './ModelCopies';
+
 /**
  * The keys each child field's stored value schema lists as required, by child name.
  *
@@ -26,12 +28,18 @@ export class StoredValueRequirements {
   }
 
   static record(container: object, childName: string, keys: readonly string[]): void {
+    mutable(container);
     let byChild = StoredValueRequirements.required.get(container);
     if (byChild === undefined) {
       byChild = new Map();
       StoredValueRequirements.required.set(container, byChild);
     }
     byChild.set(childName, [...keys]);
+  }
+
+  static delete(container: object, childName: string): void {
+    mutable(container);
+    StoredValueRequirements.required.get(container)?.delete(childName);
   }
 
   /**

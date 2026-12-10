@@ -1,4 +1,4 @@
-import { ModelCopies, mutable } from '../../../ModelCopies';
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { ExtNihGrantIdField } from './ExtNihGrantIdField';
@@ -22,7 +22,7 @@ export class ExtNihGrantIdFieldBuilderImpl extends TemplateFieldBuilder implemen
   }
 
   public build(): ExtNihGrantIdField {
-    const extNihGrantIdField = ExtNihGrantIdFieldImpl.buildEmpty();
+    const extNihGrantIdField = ModelDrafts.create(() => ExtNihGrantIdFieldImpl.buildEmpty());
     super.buildInternal(extNihGrantIdField);
 
     mutable(extNihGrantIdField.valueConstraints).defaultValue = this.defaultValue;

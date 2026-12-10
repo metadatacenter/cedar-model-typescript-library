@@ -17,7 +17,7 @@ export class StaticRichTextFieldImpl extends TemplateField implements StaticRich
   }
 
   public static buildEmpty(): StaticRichTextField {
-    return ModelDrafts.create(() => new StaticRichTextFieldImpl());
+    return finishModel(ModelDrafts.create(() => new StaticRichTextFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoStaticBuilder {

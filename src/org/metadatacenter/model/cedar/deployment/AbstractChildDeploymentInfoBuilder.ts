@@ -1,3 +1,4 @@
+import { ModelCopies } from '../ModelCopies';
 import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { UiInputType } from '../types/wrapped-types/UiInputType';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
@@ -15,7 +16,7 @@ export abstract class AbstractChildDeploymentInfoBuilder {
   protected description: NullableString = null;
 
   protected constructor(child: TemplateChild, name: string) {
-    this.child = child;
+    this.child = ModelCopies.snapshot(child);
     this.name = name;
   }
 

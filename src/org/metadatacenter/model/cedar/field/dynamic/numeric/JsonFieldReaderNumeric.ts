@@ -23,7 +23,7 @@ export class JsonFieldReaderNumeric extends JsonTemplateFieldTypeSpecificReader 
 
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
-      const numberTypeString = ReaderUtil.getString(valueConstraints, CedarModel.numberType);
+      const numberTypeString = Object.hasOwn(valueConstraints, CedarModel.numberType) ? valueConstraints[CedarModel.numberType] : null;
       if (numberTypeString !== null) {
         mutable(field.valueConstraints).numberType = NumberType.forDatatype(numberTypeString);
       }

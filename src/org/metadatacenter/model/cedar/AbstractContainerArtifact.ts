@@ -1,4 +1,5 @@
-import { ModelCopies, copyModelMetadata, mutable, ModelDrafts } from './ModelCopies';
+import { ModelCopies, copyModelMetadata, mutable, ModelDrafts, sameModelOrigin } from './ModelCopies';
+import { StoredValueRequirements } from './StoredValueRequirements';
 import { AbstractSchemaArtifact } from './AbstractSchemaArtifact';
 import { ContainerArtifactChildrenInfo } from './deployment/ContainerArtifactChildrenInfo';
 import { TemplateChild } from './types/basic-types/TemplateChild';
@@ -51,6 +52,10 @@ export abstract class AbstractContainerArtifact extends AbstractSchemaArtifact {
     next.childrenInfo = this.childrenInfo.copyForDraft();
     next.childMap = new Map(this.childMap);
     copyModelMetadata(this, next);
+    const previous = this.childMap.get(deploymentInfo.name);
+    if (previous !== undefined && !sameModelOrigin(previous, templateChild)) {
+      StoredValueRequirements.delete(next, deploymentInfo.name);
+    }
     next.addChild(templateChild, deploymentInfo);
     return ModelCopies.snapshot(next);
   }

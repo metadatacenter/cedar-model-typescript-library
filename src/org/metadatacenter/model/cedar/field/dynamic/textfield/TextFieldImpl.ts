@@ -21,7 +21,7 @@ export class TextFieldImpl extends TemplateField implements TextField {
   }
 
   public static buildEmpty(): TextField {
-    return ModelDrafts.create(() => new TextFieldImpl());
+    return finishModel(ModelDrafts.create(() => new TextFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

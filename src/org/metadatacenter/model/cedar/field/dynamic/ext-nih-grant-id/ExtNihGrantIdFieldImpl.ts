@@ -19,7 +19,7 @@ export class ExtNihGrantIdFieldImpl extends TemplateField implements ExtNihGrant
   }
 
   public static buildEmpty(): ExtNihGrantIdField {
-    return ModelDrafts.create(() => new ExtNihGrantIdFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ExtNihGrantIdFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

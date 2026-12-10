@@ -19,7 +19,7 @@ export class ExtPfasFieldImpl extends TemplateField implements ExtPfasField {
   }
 
   public static buildEmpty(): ExtPfasField {
-    return ModelDrafts.create(() => new ExtPfasFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ExtPfasFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

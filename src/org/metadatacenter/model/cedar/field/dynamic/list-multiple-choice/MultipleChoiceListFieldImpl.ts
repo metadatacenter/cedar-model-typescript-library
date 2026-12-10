@@ -15,7 +15,7 @@ export class MultipleChoiceListFieldImpl extends ListFieldImpl implements ListFi
   }
 
   public static buildEmpty(): MultipleChoiceListField {
-    return ModelDrafts.create(() => new MultipleChoiceListFieldImpl());
+    return finishModel(ModelDrafts.create(() => new MultipleChoiceListFieldImpl()));
   }
 
   override isMultiInstanceByDefinition(): boolean {

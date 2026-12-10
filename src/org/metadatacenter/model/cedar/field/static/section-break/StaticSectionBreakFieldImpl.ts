@@ -22,7 +22,7 @@ export class StaticSectionBreakFieldImpl extends TemplateField implements Static
   }
 
   public static buildEmpty(): StaticSectionBreakField {
-    return ModelDrafts.create(() => new StaticSectionBreakFieldImpl());
+    return finishModel(ModelDrafts.create(() => new StaticSectionBreakFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoStaticBuilder {

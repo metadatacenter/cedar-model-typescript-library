@@ -1,4 +1,5 @@
 import type { AttributeValueNameConflict } from './AttributeValueNamePolicy';
+import { mutable } from '../ModelCopies';
 
 /**
  * What a document stated that the instance model does not keep.
@@ -49,6 +50,7 @@ export class StoredForm {
 
   /** The optional properties a value held as null. */
   static recordNulls(value: object, keys: readonly string[]): void {
+    mutable(value);
     if (keys.length > 0) StoredForm.nulls.set(value, keys);
   }
 
@@ -58,6 +60,7 @@ export class StoredForm {
 
   /** The stated nulls of a value that the JSON writer writes: those its stored value schema requires. */
   static recordKeptNulls(value: object, keys: readonly string[]): void {
+    mutable(value);
     if (keys.length > 0) StoredForm.keptNulls.set(value, keys);
   }
 
@@ -67,6 +70,7 @@ export class StoredForm {
 
   /** The standard prefixes and term definitions a container's `@context` held. */
   static recordContextTerms(container: object, terms: { [key: string]: unknown }): void {
+    mutable(container);
     StoredForm.contextTerms.set(container, terms);
   }
 
@@ -81,6 +85,7 @@ export class StoredForm {
    * provenance. The model keeps a missing identifier and a null one alike.
    */
   static recordMembers(container: object, members: { [key: string]: unknown }): void {
+    mutable(container);
     StoredForm.members.set(container, members);
   }
 
@@ -95,6 +100,7 @@ export class StoredForm {
    * leaves its attribute out, and only this record says that the document stated it.
    */
   static recordAttributeNameConflicts(container: object, conflicts: readonly AttributeValueNameConflict[]): void {
+    mutable(container);
     if (conflicts.length > 0) StoredForm.attributeNameConflicts.set(container, conflicts);
   }
 
@@ -110,6 +116,7 @@ export class StoredForm {
    * document gave them, then the template's.
    */
   static recordChildOrder(container: object, keys: readonly string[]): void {
+    mutable(container);
     StoredForm.childOrders.set(container, keys);
   }
 
@@ -125,6 +132,7 @@ export class StoredForm {
    * `InstanceInflater` the order completion gives.
    */
   static recordKeyOrder(object: object, keys: readonly string[]): void {
+    mutable(object);
     StoredForm.keyOrders.set(object, keys);
   }
 

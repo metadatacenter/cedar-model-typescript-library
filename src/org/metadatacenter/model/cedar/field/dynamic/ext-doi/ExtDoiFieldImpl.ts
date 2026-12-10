@@ -19,7 +19,7 @@ export class ExtDoiFieldImpl extends TemplateField implements ExtDoiField {
   }
 
   public static buildEmpty(): ExtDoiField {
-    return ModelDrafts.create(() => new ExtDoiFieldImpl());
+    return finishModel(ModelDrafts.create(() => new ExtDoiFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

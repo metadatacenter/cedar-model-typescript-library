@@ -1,4 +1,3 @@
-import { ModelDrafts } from '../../model/cedar/ModelCopies';
 import { JsonSourcePolicy } from '../../policy/JsonSourcePolicy';
 import { JsonTemplateFieldReaderResult } from '../reader/json/JsonTemplateFieldReaderResult';
 import { JsonTemplateFieldWriterInternal } from '../writer/json/JsonTemplateFieldWriterInternal';
@@ -43,10 +42,7 @@ export class RoundTrip {
     JsonObjectComparator.compareBothWays(
       compareResult,
       jsonFieldReaderResult.fieldSourceObject,
-      writer.getAsJsonNode(
-        jsonFieldReaderResult.field,
-        ModelDrafts.create(() => ChildDeploymentInfo.empty()),
-      ),
+      writer.getAsJsonNode(jsonFieldReaderResult.field, ChildDeploymentInfo.empty()),
       new JsonPath(),
       writer.getBehavior(),
     );

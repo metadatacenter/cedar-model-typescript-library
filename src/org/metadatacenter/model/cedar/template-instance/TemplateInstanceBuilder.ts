@@ -19,7 +19,7 @@ export class TemplateInstanceBuilder extends AbstractArtifactBuilder {
   }
 
   public withDataValue(key: string, value: InstanceDataAtomType): TemplateInstanceBuilder {
-    this.dataContainer.setValue(key, value);
+    this.dataContainer.setValue(key, ModelCopies.snapshot(value));
     return this;
   }
 

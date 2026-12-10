@@ -19,7 +19,7 @@ export class StaticYoutubeFieldImpl extends TemplateField implements StaticYoutu
   }
 
   public static buildEmpty(): StaticYoutubeField {
-    return ModelDrafts.create(() => new StaticYoutubeFieldImpl());
+    return finishModel(ModelDrafts.create(() => new StaticYoutubeFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoStaticBuilder {

@@ -27,7 +27,7 @@ export class TemplateBuilder extends AbstractArtifactBuilder {
   }
 
   public addChild(child: TemplateChild, deploymentInfo: AbstractChildDeploymentInfo): TemplateBuilder {
-    this.children.push([child, deploymentInfo]);
+    this.children.push([ModelCopies.snapshot(child), ModelCopies.snapshot(deploymentInfo)]);
     return this;
   }
 

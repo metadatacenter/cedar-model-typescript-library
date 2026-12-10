@@ -19,7 +19,7 @@ export class LinkFieldImpl extends TemplateField implements LinkField {
   }
 
   public static buildEmpty(): LinkField {
-    return ModelDrafts.create(() => new LinkFieldImpl());
+    return finishModel(ModelDrafts.create(() => new LinkFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

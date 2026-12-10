@@ -17,7 +17,7 @@ export class AttributeValueFieldImpl extends TemplateField implements AttributeV
   }
 
   public static buildEmpty(): AttributeValueField {
-    return ModelDrafts.create(() => new AttributeValueFieldImpl());
+    return finishModel(ModelDrafts.create(() => new AttributeValueFieldImpl()));
   }
 
   override isMultiInstanceByDefinition(): boolean {

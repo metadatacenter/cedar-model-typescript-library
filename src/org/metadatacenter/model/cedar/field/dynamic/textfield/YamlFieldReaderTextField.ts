@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { TextField } from './TextField';
@@ -19,20 +20,20 @@ export class YamlFieldReaderTextField extends YamlTemplateFieldTypeSpecificReade
   ): TextField {
     const field = TextFieldImpl.buildEmpty();
 
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
-    field.valueConstraints.minLength = ReaderUtil.getJavaIntOrNull(
+    mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).minLength = ReaderUtil.getJavaIntOrNull(
       fieldSourceObject,
       YamlKeys.minLength,
       path,
       yamlNumberSpelling(fieldSourceObject, YamlKeys.minLength),
     );
-    field.valueConstraints.maxLength = ReaderUtil.getJavaIntOrNull(
+    mutable(field.valueConstraints).maxLength = ReaderUtil.getJavaIntOrNull(
       fieldSourceObject,
       YamlKeys.maxLength,
       path,
       yamlNumberSpelling(fieldSourceObject, YamlKeys.maxLength),
     );
-    field.valueConstraints.regex = ReaderUtil.getText(fieldSourceObject, YamlKeys.regex);
+    mutable(field.valueConstraints).regex = ReaderUtil.getText(fieldSourceObject, YamlKeys.regex);
     return field;
   }
 }

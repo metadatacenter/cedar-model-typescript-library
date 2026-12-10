@@ -1,8 +1,11 @@
+import { immutableValue } from '../../ModelCopies';
 export class CedarArtifactId {
   private readonly value: string | null;
 
   private constructor(value: string | null) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): string | null {

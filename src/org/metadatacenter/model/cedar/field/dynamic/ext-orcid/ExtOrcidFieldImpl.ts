@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ExtOrcidField } from './ExtOrcidField';
 
 export class ExtOrcidFieldImpl extends TemplateField implements ExtOrcidField {
-  public valueConstraints: ValueConstraintsIriField;
+  public readonly valueConstraints: ValueConstraintsIriField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.EXT_ORCID;
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
-    this.valueConstraints = new ValueConstraintsIriField();
+    mutable(this).cedarFieldType = CedarFieldType.EXT_ORCID;
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsIriField());
+
+    if (new.target === ExtOrcidFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): ExtOrcidField {
-    return new ExtOrcidFieldImpl();
+    return ModelDrafts.create(() => new ExtOrcidFieldImpl());
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

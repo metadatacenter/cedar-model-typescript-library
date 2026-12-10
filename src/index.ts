@@ -1,3 +1,4 @@
+export { ModelCopies, ModelDrafts, ModelChanges } from './org/metadatacenter/model/cedar/ModelCopies';
 import { InstanceDataNotationAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataNotationAtom';
 import { CedarWriters } from './org/metadatacenter/io/writer/CedarWriters';
 import { CedarBuilders } from './org/metadatacenter/io/builder/CedarBuilders';

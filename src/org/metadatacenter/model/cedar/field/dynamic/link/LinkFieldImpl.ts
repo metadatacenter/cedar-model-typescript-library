@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { LinkField } from './LinkField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class LinkFieldImpl extends TemplateField implements LinkField {
-  public valueConstraints: ValueConstraintsIriField;
+  public readonly valueConstraints: ValueConstraintsIriField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.LINK;
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
-    this.valueConstraints = new ValueConstraintsIriField();
+    mutable(this).cedarFieldType = CedarFieldType.LINK;
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsIriField());
+
+    if (new.target === LinkFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): LinkField {
-    return new LinkFieldImpl();
+    return ModelDrafts.create(() => new LinkFieldImpl());
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

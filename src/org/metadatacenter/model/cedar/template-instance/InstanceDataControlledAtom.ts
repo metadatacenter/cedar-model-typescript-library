@@ -1,3 +1,4 @@
+import { finishModel, ModelDrafts } from '../ModelCopies';
 import { assertIri, PARSED_NODE } from './InstanceDataLinkAtom';
 
 /**
@@ -15,16 +16,16 @@ import { assertIri, PARSED_NODE } from './InstanceDataLinkAtom';
  */
 export class InstanceDataControlledAtom {
   /** Optional JSON-LD language tag, preserved across JSON and YAML. */
-  public language: string | null = null;
+  public readonly language: string | null = null;
   /** Optional SKOS preferred label, the vocabulary's own name for the value. */
-  public preferredLabel: string | null = null;
+  public readonly preferredLabel: string | null = null;
   /** Optional SKOS notation, including an explicitly empty string. */
-  public notation: string | null = null;
+  public readonly notation: string | null = null;
   /**
    * The types a stored value stated, in order, when it stated more than one. Empty otherwise, when `type`
    * holds the one there is, or none. JSON-LD and the validator allow a list, and the writers write it back.
    */
-  public typeList: readonly string[] = [];
+  public readonly typeList: readonly string[] = [];
   private readonly _id: string | null;
   private readonly _type: string | null;
   private readonly _label: string | null;
@@ -41,6 +42,7 @@ export class InstanceDataControlledAtom {
     this._id = id;
     this._type = parsed === PARSED_NODE ? type : (parsed ?? null);
     this._label = label;
+    if (new.target === InstanceDataControlledAtom) return finishModel(this);
   }
 
   /**
@@ -50,7 +52,7 @@ export class InstanceDataControlledAtom {
    * why a malformed document is preserved rather than repaired.
    */
   static fromParsedNode(id: string | null, label: string | null, type: string | null = null): InstanceDataControlledAtom {
-    return new InstanceDataControlledAtom(id, label, PARSED_NODE, type);
+    return finishModel(ModelDrafts.create(() => new InstanceDataControlledAtom(id, label, PARSED_NODE, type)));
   }
 
   /** Explicit linked-value datatype; absent types are not synthesized. */

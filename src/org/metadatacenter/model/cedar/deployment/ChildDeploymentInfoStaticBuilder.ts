@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../ModelCopies';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { AbstractChildDeploymentInfoBuilder } from './AbstractChildDeploymentInfoBuilder';
 import { ChildDeploymentInfoStatic } from './ChildDeploymentInfoStatic';
@@ -15,9 +16,9 @@ export class ChildDeploymentInfoStaticBuilder extends AbstractChildDeploymentInf
   }
 
   public build(): ChildDeploymentInfoStatic {
-    const info: ChildDeploymentInfoStatic = new ChildDeploymentInfoStatic(this.name);
+    const info: ChildDeploymentInfoStatic = ModelDrafts.create(() => new ChildDeploymentInfoStatic(this.name));
     super.setCommonData(info);
     info.hidden = this.hidden;
-    return info;
+    return ModelCopies.snapshot(info);
   }
 }

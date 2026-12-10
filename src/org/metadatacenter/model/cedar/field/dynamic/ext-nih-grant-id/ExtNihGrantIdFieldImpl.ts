@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ExtNihGrantIdField } from './ExtNihGrantIdField';
 
 export class ExtNihGrantIdFieldImpl extends TemplateField implements ExtNihGrantIdField {
-  public valueConstraints: ValueConstraintsIriField;
+  public readonly valueConstraints: ValueConstraintsIriField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.EXT_NIH_GRANT_ID;
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
-    this.valueConstraints = new ValueConstraintsIriField();
+    mutable(this).cedarFieldType = CedarFieldType.EXT_NIH_GRANT_ID;
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsIriField());
+
+    if (new.target === ExtNihGrantIdFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): ExtNihGrantIdField {
-    return new ExtNihGrantIdFieldImpl();
+    return ModelDrafts.create(() => new ExtNihGrantIdFieldImpl());
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

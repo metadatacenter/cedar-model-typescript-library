@@ -1,3 +1,4 @@
+import { finishModel } from '../ModelCopies';
 import { Annotation } from './Annotation';
 
 export class AnnotationAtValue implements Annotation {
@@ -7,6 +8,8 @@ export class AnnotationAtValue implements Annotation {
   constructor(name: string, value: string) {
     this.name = name;
     this.value = value;
+
+    if (new.target === AnnotationAtValue) return finishModel(this);
   }
   getName(): string {
     return this.name;

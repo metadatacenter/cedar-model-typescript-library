@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -97,10 +98,15 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
 
   public readFromString(fieldSourceString: string): YamlTemplateFieldReaderResult {
     const fieldObject = YamlSourcePolicy.parse(fieldSourceString);
-    return this.readFromObject(fieldObject, ChildDeploymentInfo.empty(), new JsonPath());
+    return this.readFromObject(
+      fieldObject,
+      ModelDrafts.create(() => ChildDeploymentInfo.empty()),
+      new JsonPath(),
+    );
   }
 
   public readFromObject(sourceObject: JsonNode, childInfo: ChildDeploymentInfo, path: JsonPath): YamlTemplateFieldReaderResult {
+    childInfo = ModelDrafts.copyOf(childInfo);
     return YamlKeyTracking.read(sourceObject, path.toPointer(), (fieldSourceObject) => {
       // A child is part of a document whose walk has already reached it.
       if (path.getLastComponent() === null) {
@@ -127,20 +133,21 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
 
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode, isDocumentRoot: boolean = false) {
     super.readNonReportableAttributes(field, fieldSourceObject);
-    field.skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
-    field.skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject);
+    mutable(field).skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
+    mutable(field).skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject);
     // A field's own presentation settings sit among its keys, and a child's may also sit in its
     // configuration, as in Java's reader. A configuration is what a parent says of its child,
     // whether it is required or recommended among it, so a field written on its own has none and
     // is neither, and a document stating one for it is refused.
     const configuration: JsonNode = isDocumentRoot ? JsonNode.getEmpty() : ReaderUtil.getNode(fieldSourceObject, YamlKeys.configuration);
     if (field instanceof ControlledTermFieldImpl || field instanceof TextFieldImpl) {
-      field.valueRecommendationEnabled = ReaderUtil.getBoolean(fieldSourceObject, YamlKeys.valueRecommendation);
+      mutable(field).valueRecommendationEnabled = ReaderUtil.getBoolean(fieldSourceObject, YamlKeys.valueRecommendation);
     }
-    field.hidden = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.hidden);
-    field.continuePreviousLine = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.continuePreviousLine);
-    field.requiredValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.required);
-    field.recommendedValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.recommended);
+    mutable(field).hidden = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.hidden);
+    mutable(field).continuePreviousLine = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.continuePreviousLine);
+    mutable(field).requiredValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.required);
+    mutable(field).recommendedValue =
+      !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.recommended);
   }
 
   /**
@@ -172,7 +179,7 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
       } else if (yamlArtifactType.isDynamicField()) {
         cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
       }
-      templateField.cedarArtifactType = cedarArtifactType;
+      mutable(templateField).cedarArtifactType = cedarArtifactType;
       return templateField;
     }
 

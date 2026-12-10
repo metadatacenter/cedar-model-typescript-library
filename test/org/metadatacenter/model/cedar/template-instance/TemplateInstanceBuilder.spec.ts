@@ -1,3 +1,4 @@
+import { ModelDrafts, ModelCopies } from '../../../../../../src';
 import {
   BiboStatus,
   CedarArtifactId,
@@ -102,10 +103,10 @@ describe('TemplateInstanceBuilder', () => {
   });
 
   test('creates template instance with custom data container', () => {
-    const customDataContainer = new InstanceDataContainer();
+    let customDataContainer = ModelDrafts.create(() => new InstanceDataContainer());
     customDataContainer.setValue('_custom_field', new InstanceDataStringAtom('Custom value'));
     customDataContainer.setIri('_custom_field', 'https://schema.metadatacenter.org/properties/custom-field-iri');
-    customDataContainer.id = 'custom-container-id';
+    customDataContainer = ModelCopies.withChanges(customDataContainer, { id: 'custom-container-id' });
 
     const templateInstanceBuilder: TemplateInstanceBuilder = CedarBuilders.templateInstanceBuilder();
     const templateInstance: TemplateInstance = templateInstanceBuilder

@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../../../../src';
 import {
   CedarBuilders,
   CedarWriters,
@@ -59,13 +60,13 @@ const unpacked = (container: InstanceDataContainer, field: string, attributes: R
 };
 
 const packed = (field: string, attributes: Record<string, string>) => {
-  const group = new InstanceDataAttributeValueField(field);
+  const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(field));
   for (const [name, value] of Object.entries(attributes)) group.addValue(name, new InstanceDataStringAtom(value));
   return group;
 };
 
 const occurrence = (change: (container: InstanceDataContainer) => void = () => {}) => {
-  const container = new InstanceDataContainer();
+  const container = ModelDrafts.create(() => new InstanceDataContainer());
   container.setValue('_city', new InstanceDataStringAtom('Palo Alto'));
   container.setIri('_city', iri('_city'));
   container.setValue('_shades', []);
@@ -75,7 +76,7 @@ const occurrence = (change: (container: InstanceDataContainer) => void = () => {
 
 /** A complete instance built as an editor builds one, changed as a test needs. */
 const instance = (change: (container: InstanceDataContainer) => void = () => {}) => {
-  const container = new InstanceDataContainer();
+  const container = ModelDrafts.create(() => new InstanceDataContainer());
   container.setValue('_note', new InstanceDataStringAtom('a note'));
   container.setValue('_extras', []);
   container.setValue('_addr', occurrence());
@@ -218,7 +219,7 @@ describe("an attribute-value field's own key", () => {
     .addChild(element, element.createDeploymentBuilder('_based').withIri(iri('_based')).build())
     .build();
   const judge = (change: (container: InstanceDataContainer) => void) => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     change(container);
     const built = new TemplateInstanceBuilder()
       .withSchemaName('An instance')
@@ -232,7 +233,7 @@ describe("an attribute-value field's own key", () => {
 
   test('may be isBasedOn in an element occurrence', () => {
     const change = (root: InstanceDataContainer) => {
-      const occurrence = new InstanceDataContainer();
+      const occurrence = ModelDrafts.create(() => new InstanceDataContainer());
       occurrence.setValue('isBasedOn', packed('isBasedOn', { colour: 'blue' }));
       occurrence.setIri('isBasedOn', iri('_isBasedOn'));
       root.setValue('_based', occurrence);
@@ -243,7 +244,10 @@ describe("an attribute-value field's own key", () => {
 
   test('may not be isBasedOn at the root', () => {
     const change = (root: InstanceDataContainer) => {
-      root.setValue('_based', new InstanceDataContainer());
+      root.setValue(
+        '_based',
+        ModelDrafts.create(() => new InstanceDataContainer()),
+      );
       root.setIri('_based', iri('_based'));
       root.setValue('isBasedOn', packed('isBasedOn', { colour: 'blue' }));
     };

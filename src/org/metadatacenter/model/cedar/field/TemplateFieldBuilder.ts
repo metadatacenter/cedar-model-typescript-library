@@ -1,3 +1,4 @@
+import { mutable } from '../ModelCopies';
 import { AbstractArtifactBuilder } from '../AbstractArtifacBuilder';
 import { TemplateField } from './TemplateField';
 
@@ -5,8 +6,8 @@ export abstract class TemplateFieldBuilder extends AbstractArtifactBuilder {
   protected skos_altLabel: Array<string> | null = null;
   protected skos_prefLabel: string | null = null;
 
-  withAlternateLabels(altLabels: Array<string> | null): this {
-    this.skos_altLabel = altLabels;
+  withAlternateLabels(altLabels: readonly string[] | null): this {
+    this.skos_altLabel = altLabels === null ? null : [...altLabels];
     return this;
   }
 
@@ -25,7 +26,7 @@ export abstract class TemplateFieldBuilder extends AbstractArtifactBuilder {
 
   protected buildInternal(artifact: TemplateField): void {
     super.buildInternal(artifact);
-    artifact.skos_altLabel = this.skos_altLabel;
-    artifact.skos_prefLabel = this.skos_prefLabel;
+    mutable(artifact).skos_altLabel = this.skos_altLabel;
+    mutable(artifact).skos_prefLabel = this.skos_prefLabel;
   }
 }

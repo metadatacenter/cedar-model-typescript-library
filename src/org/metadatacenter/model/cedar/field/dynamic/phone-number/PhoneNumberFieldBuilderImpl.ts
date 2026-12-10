@@ -1,3 +1,4 @@
+import { ModelCopies, mutable } from '../../../ModelCopies';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { PhoneNumberField } from './PhoneNumberField';
@@ -25,8 +26,8 @@ export class PhoneNumberFieldBuilderImpl extends TemplateFieldBuilder implements
     const phoneNumberField = PhoneNumberFieldImpl.buildEmpty();
     super.buildInternal(phoneNumberField);
 
-    phoneNumberField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(phoneNumberField.valueConstraints).defaultValue = this.defaultValue;
 
-    return phoneNumberField;
+    return ModelCopies.snapshot(phoneNumberField);
   }
 }

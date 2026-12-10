@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { PhoneNumberField } from './PhoneNumberField';
@@ -16,7 +17,7 @@ export class YamlFieldReaderPhoneNumber extends YamlTemplateFieldTypeSpecificRea
     _path: JsonPath,
   ): PhoneNumberField {
     const field = PhoneNumberFieldImpl.buildEmpty();
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
     return field;
   }
 }

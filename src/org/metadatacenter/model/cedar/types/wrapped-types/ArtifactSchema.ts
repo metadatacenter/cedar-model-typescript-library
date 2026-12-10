@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 export const CedarSchemaValues = {
   CURRENT: 'http://json-schema.org/draft-04/schema#',
 } as const;
@@ -7,6 +8,8 @@ export class ArtifactSchema {
 
   private constructor(schema: string | null) {
     this.value = schema;
+
+    immutableValue(this);
   }
 
   public getValue(): string | null {

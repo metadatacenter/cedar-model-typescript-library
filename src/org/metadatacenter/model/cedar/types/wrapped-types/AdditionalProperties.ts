@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 export const AdditionalPropertiesValues = {
   FALSE: 'false',
   ALLOW_ATTRIBUTE_VALUE: 'allow-attribute-value',
@@ -10,6 +11,8 @@ export class AdditionalProperties {
 
   private constructor(value: AdditionalPropertiesValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): AdditionalPropertiesValue {

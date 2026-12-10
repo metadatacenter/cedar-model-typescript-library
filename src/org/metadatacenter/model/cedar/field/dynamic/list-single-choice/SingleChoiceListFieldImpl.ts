@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { ListFieldImpl } from '../list/ListFieldImpl';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 import { ListField } from '../list/ListField';
@@ -15,12 +16,14 @@ import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 export class SingleChoiceListFieldImpl extends ListFieldImpl implements ListField {
   private constructor() {
     super();
-    this.multipleChoice = false;
-    this.cedarFieldType = CedarFieldType.SINGLE_SELECT_LIST;
+    mutable(this).multipleChoice = false;
+    mutable(this).cedarFieldType = CedarFieldType.SINGLE_SELECT_LIST;
+
+    if (new.target === SingleChoiceListFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): SingleChoiceListField {
-    return new SingleChoiceListFieldImpl();
+    return ModelDrafts.create(() => new SingleChoiceListFieldImpl());
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

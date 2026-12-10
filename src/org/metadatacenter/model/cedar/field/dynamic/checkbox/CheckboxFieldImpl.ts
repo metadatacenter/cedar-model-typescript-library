@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { CheckboxField } from './CheckboxField';
 import { ChildDeploymentInfoAlwaysMultipleBuilder } from '../../../deployment/ChildDeploymentInfoAlwaysMultipleBuilder';
 
 export class CheckboxFieldImpl extends TemplateField implements CheckboxField {
-  public valueConstraints: ValueConstraintsCheckboxField;
+  public readonly valueConstraints: ValueConstraintsCheckboxField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.CHECKBOX;
-    this.valueConstraints = new ValueConstraintsCheckboxField();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.CHECKBOX;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsCheckboxField());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === CheckboxFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): CheckboxField {
-    return new CheckboxFieldImpl();
+    return ModelDrafts.create(() => new CheckboxFieldImpl());
   }
 
   override isMultiInstanceByDefinition(): boolean {

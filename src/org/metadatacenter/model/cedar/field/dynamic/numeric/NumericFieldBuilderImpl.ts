@@ -1,3 +1,4 @@
+import { ModelCopies, mutable } from '../../../ModelCopies';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { NumericInput, NumericValue, NumericPolicy } from '../../../../../policy/NumericPolicy';
 import { NumericField } from './NumericField';
@@ -68,13 +69,13 @@ export class NumericFieldBuilderImpl extends TemplateFieldBuilder implements Num
     const numericField = NumericFieldImpl.buildEmpty();
     super.buildInternal(numericField);
 
-    numericField.valueConstraints.numberType = this.numberType;
-    numericField.valueConstraints.minValue = this.minValue;
-    numericField.valueConstraints.maxValue = this.maxValue;
-    numericField.valueConstraints.decimalPlaces = this.decimalPlaces;
-    numericField.valueConstraints.unitOfMeasure = this.unitOfMeasure;
-    numericField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(numericField.valueConstraints).numberType = this.numberType;
+    mutable(numericField.valueConstraints).minValue = this.minValue;
+    mutable(numericField.valueConstraints).maxValue = this.maxValue;
+    mutable(numericField.valueConstraints).decimalPlaces = this.decimalPlaces;
+    mutable(numericField.valueConstraints).unitOfMeasure = this.unitOfMeasure;
+    mutable(numericField.valueConstraints).defaultValue = this.defaultValue;
 
-    return numericField;
+    return ModelCopies.snapshot(numericField);
   }
 }

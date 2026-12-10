@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const INT_MAX = 2147483647;
 
@@ -6,6 +7,8 @@ export abstract class SemVer {
 
   protected constructor(value: string | null) {
     this.value = this.validateVersion(value);
+
+    immutableValue(this);
   }
 
   public getValue(): string | null {

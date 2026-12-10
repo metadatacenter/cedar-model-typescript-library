@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { PhoneNumberField } from './PhoneNumberField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class PhoneNumberFieldImpl extends TemplateField implements PhoneNumberField {
-  public valueConstraints: ValueConstraintsLiteralField;
+  public readonly valueConstraints: ValueConstraintsLiteralField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.PHONE_NUMBER;
-    this.valueConstraints = new ValueConstraintsLiteralField();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.PHONE_NUMBER;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsLiteralField());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === PhoneNumberFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): PhoneNumberField {
-    return new PhoneNumberFieldImpl();
+    return ModelDrafts.create(() => new PhoneNumberFieldImpl());
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

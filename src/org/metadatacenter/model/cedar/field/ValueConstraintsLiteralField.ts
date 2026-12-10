@@ -1,3 +1,4 @@
+import { finishModel } from '../ModelCopies';
 import { ValueConstraints } from './ValueConstraints';
 
 /**
@@ -14,9 +15,11 @@ import { ValueConstraints } from './ValueConstraints';
  * both are written, because both are in CEDAR's own schema.
  */
 export class ValueConstraintsLiteralField extends ValueConstraints {
-  public defaultValue: string | null = null;
+  public readonly defaultValue: string | null = null;
 
   public constructor() {
     super();
+
+    if (new.target === ValueConstraintsLiteralField) return finishModel(this);
   }
 }

@@ -1,6 +1,11 @@
+import { finishModel } from '../ModelCopies';
 import { Annotation } from './Annotation';
 
 export class Annotations {
+  constructor() {
+    if (new.target === Annotations) return finishModel(this);
+  }
+
   private annotations: Map<string, Annotation> = new Map<string, Annotation>();
 
   add(annotation: Annotation) {

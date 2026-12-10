@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 export const CedarFieldCategoryValues = {
   STATIC: 'STATIC-field',
   DYNAMIC: 'DYNAMIC-field',
@@ -11,6 +12,8 @@ export class CedarFieldCategory {
 
   private constructor(value: CedarFieldCategoryValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): CedarFieldCategoryValue {

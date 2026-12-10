@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 export const UiInputTypeValues = {
   TEXTFIELD: 'textfield',
   TEXTAREA: 'textarea',
@@ -32,6 +33,8 @@ export class UiInputType {
 
   private constructor(value: UiInputTypeValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): UiInputTypeValue {

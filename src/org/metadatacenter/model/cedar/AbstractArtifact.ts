@@ -1,3 +1,4 @@
+import { ModelChanges, ModelCopies } from './ModelCopies';
 import { IsoDate } from './types/wrapped-types/IsoDate';
 import { CedarUser } from './types/cedar-types/CedarUser';
 import { CedarArtifactId } from './types/cedar-types/CedarArtifactId';
@@ -6,14 +7,18 @@ import { NullableString } from './types/basic-types/NullableString';
 import { Annotations } from './annotation/Annotations';
 
 export abstract class AbstractArtifact {
-  public at_id: CedarArtifactId = CedarArtifactId.NULL;
-  public pav_createdOn: IsoDate = IsoDate.NULL;
-  public pav_createdBy: CedarUser = CedarUser.NULL;
-  public pav_lastUpdatedOn: IsoDate = IsoDate.NULL;
-  public oslc_modifiedBy: CedarUser = CedarUser.NULL;
-  public pav_derivedFrom: CedarArtifactId = CedarArtifactId.NULL;
+  /** A new artifact with changed metadata; the original and unchanged children stay immutable. */
+  withChanges(changes: ModelChanges<this>): this {
+    return ModelCopies.withChanges(this, changes);
+  }
+  public readonly at_id: CedarArtifactId = CedarArtifactId.NULL;
+  public readonly pav_createdOn: IsoDate = IsoDate.NULL;
+  public readonly pav_createdBy: CedarUser = CedarUser.NULL;
+  public readonly pav_lastUpdatedOn: IsoDate = IsoDate.NULL;
+  public readonly oslc_modifiedBy: CedarUser = CedarUser.NULL;
+  public readonly pav_derivedFrom: CedarArtifactId = CedarArtifactId.NULL;
 
-  public schema_name: NullableString = null;
+  public readonly schema_name: NullableString = null;
   /**
    * The artifact's description, empty when it has none.
    *
@@ -22,8 +27,8 @@ export abstract class AbstractArtifact {
    * null`, which nothing downstream accepts, and made the same artifact read from JSON and from
    * YAML differ - the YAML reader has always supplied an empty string here.
    */
-  public schema_description: string = '';
-  public cedarArtifactType: CedarArtifactType = CedarArtifactType.NULL;
+  public readonly schema_description: string = '';
+  public readonly cedarArtifactType: CedarArtifactType = CedarArtifactType.NULL;
 
-  public annotations: Annotations | null = null;
+  public readonly annotations: Annotations | null = null;
 }

@@ -1,3 +1,4 @@
+import { ModelCopies } from '../src';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CedarArtifactId, CedarWriters, InstanceInflater, JsonNode, JsonTemplateInstanceReader, JsonTemplateReader } from '../src';
@@ -31,8 +32,8 @@ function storedInstance(): Node {
 }
 
 function written(template: Node, inflate: 'inflate' | 'inflated' | 'none' = 'inflate'): Node {
-  const instance = JsonTemplateInstanceReader.getFebruary2024().readFromObject(storedInstance() as JsonNode).instance;
-  instance.schema_isBasedOn = CedarArtifactId.forValue(template['@id'] as string);
+  let instance = JsonTemplateInstanceReader.getFebruary2024().readFromObject(storedInstance() as JsonNode).instance;
+  instance = ModelCopies.withChanges(instance, { schema_isBasedOn: CedarArtifactId.forValue(template['@id'] as string) });
   const model = JsonTemplateReader.getFebruary2024().readFromObject(template as JsonNode).template;
   const writer = CedarWriters.json().getFebruary2024().getTemplateInstanceWriter();
   if (inflate === 'none') return writer.getAsJsonNode(instance) as unknown as Node;
@@ -73,8 +74,8 @@ describe('a stated null', () => {
 
   test('is kept by the completed copy, leaving the instance itself as it was', () => {
     const template = storedTemplate(['rdfs:label'], ['rdfs:label']);
-    const instance = JsonTemplateInstanceReader.getFebruary2024().readFromObject(storedInstance() as JsonNode).instance;
-    instance.schema_isBasedOn = CedarArtifactId.forValue(template['@id'] as string);
+    let instance = JsonTemplateInstanceReader.getFebruary2024().readFromObject(storedInstance() as JsonNode).instance;
+    instance = ModelCopies.withChanges(instance, { schema_isBasedOn: CedarArtifactId.forValue(template['@id'] as string) });
     const model = JsonTemplateReader.getFebruary2024().readFromObject(template as JsonNode).template;
     const writer = CedarWriters.json().getFebruary2024().getTemplateInstanceWriter();
     const completed = writer.getAsJsonNode(InstanceInflater.inflated(instance, model, 'empty')) as unknown as Node;
@@ -95,7 +96,10 @@ describe('a stated null', () => {
 
 describe("a required list's names", () => {
   test.each<[unknown, string[]]>([
-    [['a', 5, 5.5, true, false, null, {}, []], ['a', '5', '5.5', 'true', 'false', 'null', '', '']],
+    [
+      ['a', 5, 5.5, true, false, null, {}, []],
+      ['a', '5', '5.5', 'true', 'false', 'null', '', ''],
+    ],
     [[], []],
     ['a', []],
     [null, []],

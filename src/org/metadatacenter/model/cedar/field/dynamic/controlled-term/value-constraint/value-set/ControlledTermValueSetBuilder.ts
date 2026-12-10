@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermValueSet } from './ControlledTermValueSet';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
@@ -62,15 +63,20 @@ export class ControlledTermValueSetBuilder {
     ValueConstraintRequirements.requireIri(this._uri, 'a URI', 'A value-set constraint');
     ValueConstraintRequirements.requireText(this._vsCollection, 'a value-set collection', 'A value-set constraint');
     ValueConstraintRequirements.requireText(this._name, 'a name', 'A value-set constraint');
-    return new ControlledTermValueSet(
-      this._vsCollection,
-      this._name,
-      this._numTerms,
-      this._uri,
-      this._iri,
-      this._sourceSystem,
-      this._version,
-      this._links,
+    return ModelCopies.snapshot(
+      ModelDrafts.create(
+        () =>
+          new ControlledTermValueSet(
+            this._vsCollection,
+            this._name,
+            this._numTerms,
+            this._uri,
+            this._iri,
+            this._sourceSystem,
+            this._version,
+            this._links,
+          ),
+      ),
     );
   }
 }

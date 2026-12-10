@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { RadioField } from './RadioField';
 import { ChildDeploymentInfoAlwaysSingleBuilder } from '../../../deployment/ChildDeploymentInfoAlwaysSingleBuilder';
 
 export class RadioFieldImpl extends TemplateField implements RadioField {
-  public valueConstraints: ValueConstraintsRadioField;
+  public readonly valueConstraints: ValueConstraintsRadioField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.RADIO;
-    this.valueConstraints = new ValueConstraintsRadioField();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.RADIO;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsRadioField());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === RadioFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): RadioField {
-    return new RadioFieldImpl();
+    return ModelDrafts.create(() => new RadioFieldImpl());
   }
 
   override isSingleInstanceByDefinition(): boolean {

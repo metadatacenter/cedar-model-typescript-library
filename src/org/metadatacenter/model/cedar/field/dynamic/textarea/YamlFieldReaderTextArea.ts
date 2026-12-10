@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
 import { yamlNumberSpelling } from '../../../../../io/reader/yaml/YamlSourcePolicy';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
@@ -18,14 +19,14 @@ export class YamlFieldReaderTextArea extends YamlTemplateFieldTypeSpecificReader
     path: JsonPath,
   ): TextArea {
     const field = TextAreaImpl.buildEmpty();
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
-    field.valueConstraints.minLength = ReaderUtil.getJavaIntOrNull(
+    mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).minLength = ReaderUtil.getJavaIntOrNull(
       fieldSourceObject,
       YamlKeys.minLength,
       path,
       yamlNumberSpelling(fieldSourceObject, YamlKeys.minLength),
     );
-    field.valueConstraints.maxLength = ReaderUtil.getJavaIntOrNull(
+    mutable(field.valueConstraints).maxLength = ReaderUtil.getJavaIntOrNull(
       fieldSourceObject,
       YamlKeys.maxLength,
       path,

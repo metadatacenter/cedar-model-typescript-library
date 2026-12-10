@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { ListField } from './ListField';
 import { ListOption } from './ListOption';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
@@ -22,7 +23,7 @@ export abstract class ListFieldBuilderImpl extends TemplateFieldBuilder implemen
   public addListOption(label: string, selectedByDefault?: boolean): this {
     // The caller stating nothing is not the caller stating `false`: only a stated selection is
     // written back, so that an option written both ways stays two entries where a source had two.
-    this.literals.push(new ListOption(label, selectedByDefault ?? false, selectedByDefault !== undefined));
+    this.literals.push(ModelDrafts.create(() => new ListOption(label, selectedByDefault ?? false, selectedByDefault !== undefined)));
     return this;
   }
 
@@ -47,17 +48,17 @@ export abstract class ListFieldBuilderImpl extends TemplateFieldBuilder implemen
 
       if (lastSelectedIndex !== -1) {
         this.literals.forEach((option, index) => {
-          option.selectedByDefault = index === lastSelectedIndex;
+          mutable(option).selectedByDefault = index === lastSelectedIndex;
           // As in the radio builder: an unselected option here is the builder's inference, not the
           // caller's statement, so it stays unstated and unwritten.
-          option.statesSelectedByDefault = option.selectedByDefault;
+          mutable(option).statesSelectedByDefault = option.selectedByDefault;
         });
       }
     }
 
-    listField.valueConstraints.defaultValue = this.defaultValue;
-    listField.valueConstraints.literals = this.literals;
+    mutable(listField.valueConstraints).defaultValue = this.defaultValue;
+    mutable(listField.valueConstraints).literals = this.literals;
 
-    return listField;
+    return ModelCopies.snapshot(listField);
   }
 }

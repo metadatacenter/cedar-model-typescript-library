@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../ModelCopies';
 import { NullableString } from '../types/basic-types/NullableString';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { AbstractDynamicChildDeploymentInfo } from './AbstractDynamicChildDeploymentInfo';
@@ -17,9 +18,9 @@ export class AbstractDynamicChildDeploymentInfoBuilder extends AbstractChildDepl
   }
 
   public build(): AbstractDynamicChildDeploymentInfo {
-    const info: ChildDeploymentInfo = new ChildDeploymentInfo(this.name);
+    const info: ChildDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(this.name));
     this.setCommonData(info);
-    return info;
+    return ModelCopies.snapshot(info);
   }
 
   protected setCommonData(info: AbstractDynamicChildDeploymentInfo) {

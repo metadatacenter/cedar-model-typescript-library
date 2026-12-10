@@ -1,3 +1,4 @@
+import { mutable } from '../../../model/cedar/ModelCopies';
 import { JsonReaderBehavior } from '../../../behavior/JsonReaderBehavior';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
@@ -17,12 +18,12 @@ export abstract class JsonAbstractInstanceArtifactReader extends JsonAbstractArt
   protected readNonReportableAttributes(container: AbstractInstanceArtifact, sourceObject: JsonNode): void {
     ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.atId, this.lenient);
     super.readNonReportableAttributes(container, sourceObject);
-    container.schema_isBasedOn = CedarArtifactId.forValue(
+    mutable(container).schema_isBasedOn = CedarArtifactId.forValue(
       ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.schemaIsBasedOn, this.lenient),
     );
     // A compatibility reader treats a legacy empty `pav:derivedFrom` string as absent so the
     // writer omits it; a strict reader refuses it, matching Java.
-    container.pav_derivedFrom = CedarArtifactId.forValue(
+    mutable(container).pav_derivedFrom = CedarArtifactId.forValue(
       ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.pavDerivedFrom, this.lenient),
     );
   }

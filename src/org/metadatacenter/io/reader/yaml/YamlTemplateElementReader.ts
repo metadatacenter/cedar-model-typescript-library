@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -42,7 +43,11 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
 
   public readFromString(elementSourceString: string): YamlTemplateElementReaderResult {
     const elementObject = YamlSourcePolicy.parse(elementSourceString);
-    return this.readFromObject(elementObject, ChildDeploymentInfo.empty(), new JsonPath());
+    return this.readFromObject(
+      elementObject,
+      ModelDrafts.create(() => ChildDeploymentInfo.empty()),
+      new JsonPath(),
+    );
   }
 
   public readFromObject(sourceObject: JsonNode, _childInfo: ChildDeploymentInfo, topPath: JsonPath): YamlTemplateElementReaderResult {
@@ -52,7 +57,7 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
         YamlTemplateElementReader.refuseNullAndEmptySchemaValues(elementSourceObject, topPath);
       }
       const parsingResult: YamlArtifactParsingResult = new YamlArtifactParsingResult();
-      const element = TemplateElement.buildEmptyWithNullValues();
+      const element = ModelDrafts.create(() => TemplateElement.buildEmptyWithNullValues());
 
       this.assertSchemaMetadata(elementSourceObject, topPath);
       // A nested element's `id` may be a temporary one the server replaces on a write.
@@ -75,9 +80,9 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
     if (types != null && typeof types !== 'string' && (!Array.isArray(types) || types.length === 0))
       throw new Error('Instance types must be an IRI or a nonempty array of IRIs');
     element.instanceTypeSpecifications = Array.isArray(types) ? (types as string[]) : typeof types === 'string' ? [types] : [];
-    element.skos_prefLabel = ReaderUtil.getString(elementSourceObject, YamlKeys.prefLabel);
-    element.skos_altLabel = YamlTemplateElementReader.readAltLabels(elementSourceObject);
-    element.header = ReaderUtil.getString(elementSourceObject, YamlKeys.header);
-    element.footer = ReaderUtil.getString(elementSourceObject, YamlKeys.footer);
+    mutable(element).skos_prefLabel = ReaderUtil.getString(elementSourceObject, YamlKeys.prefLabel);
+    mutable(element).skos_altLabel = YamlTemplateElementReader.readAltLabels(elementSourceObject);
+    mutable(element).header = ReaderUtil.getString(elementSourceObject, YamlKeys.header);
+    mutable(element).footer = ReaderUtil.getString(elementSourceObject, YamlKeys.footer);
   }
 }

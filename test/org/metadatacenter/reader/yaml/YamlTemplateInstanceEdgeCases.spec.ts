@@ -1,3 +1,4 @@
+import { ModelDrafts, ModelCopies } from '../../../../../src';
 import {
   CedarArtifactId,
   CedarReaders,
@@ -62,14 +63,18 @@ _attributes:
  * model instead. An editor can hold them, and the writer must leave each one out.
  */
 const withEmptyValues = (instance: TemplateInstance): TemplateInstance => {
+  instance = ModelDrafts.copyOf(instance);
   const data = instance.dataContainer;
   data.setValue('_empty', new InstanceDataEmptyNode());
   data.setValue('_nullLiteral', new InstanceDataStringAtom(null));
   data.setValue('_nullTyped', new InstanceDataTypedAtom(null, 'xsd:dateTime'));
-  data.setValue('_emptyNested', new InstanceDataContainer());
+  data.setValue(
+    '_emptyNested',
+    ModelDrafts.create(() => new InstanceDataContainer()),
+  );
   const list = data.values._list;
   if (Array.isArray(list)) list.push(new InstanceDataEmptyNode());
-  const nullAttributes = new InstanceDataAttributeValueField('_nullAttributes');
+  const nullAttributes = ModelDrafts.create(() => new InstanceDataAttributeValueField('_nullAttributes'));
   nullAttributes.addValue('absent', new InstanceDataStringAtom(null));
   data.setValue('_nullAttributes', nullAttributes);
   return instance;
@@ -112,10 +117,10 @@ describe('YAML instance edge cases', () => {
   const writer = CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
 
   test.each([false, true])('preserves attribute-only nested elements (compact=%s)', (compact) => {
-    const instance = reader.readFromString('type: instance\nname: Test\nisBasedOn: urn:template').instance;
-    const element = new InstanceDataContainer();
-    element.id = 'urn:element';
-    const group = new InstanceDataAttributeValueField('annotations');
+    const instance = ModelDrafts.copyOf(reader.readFromString('type: instance\nname: Test\nisBasedOn: urn:template').instance);
+    let element = ModelDrafts.create(() => new InstanceDataContainer());
+    element = ModelDrafts.assign(element, { id: 'urn:element' });
+    const group = ModelDrafts.create(() => new InstanceDataAttributeValueField('annotations'));
     group.addValue('answer', new InstanceDataStringAtom('kept'));
     element.setValue('annotations', group);
     instance.dataContainer.setValue('Element', element);
@@ -129,9 +134,9 @@ describe('YAML instance edge cases', () => {
   });
 
   test.each(['type', 'id', 'children'])('rejects nested metadata collision %s', (key) => {
-    const instance = reader.readFromString('type: instance\nname: Test\nisBasedOn: urn:template').instance;
-    const element = new InstanceDataContainer();
-    const group = new InstanceDataAttributeValueField(key);
+    const instance = ModelDrafts.copyOf(reader.readFromString('type: instance\nname: Test\nisBasedOn: urn:template').instance);
+    const element = ModelDrafts.create(() => new InstanceDataContainer());
+    const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
     group.addValue('answer', new InstanceDataStringAtom('kept'));
     element.setValue(key, group);
     instance.dataContainer.setValue('Element', element);
@@ -177,9 +182,9 @@ describe('YAML instance edge cases', () => {
 
   test('writes every supported atom, including a linked attribute, and omits empty values', () => {
     const instance = withEmptyValues(reader.readFromString(edgeCaseYaml).instance);
-    const linkedAttributes = new InstanceDataAttributeValueField('_linkedAttributes');
+    const linkedAttributes = ModelDrafts.create(() => new InstanceDataAttributeValueField('_linkedAttributes'));
     linkedAttributes.addValue('link', new InstanceDataLinkAtom('https://example.org/linked-attribute'));
-    const element = new InstanceDataContainer();
+    const element = ModelDrafts.create(() => new InstanceDataContainer());
     element.setValue('_inside', new InstanceDataStringAtom('not an attribute'));
     linkedAttributes.addValue('element', element);
     instance.dataContainer.setValue('_linkedAttributes', linkedAttributes);
@@ -283,7 +288,7 @@ children:
   // Java's writer refuses an instance with no name, and its reader refuses one written without it.
   // Writing `name: null` produced a document neither reader takes.
   test.each([false, true])('refuses to write an instance that has no name (compact=%s)', (compact) => {
-    const instance = TemplateInstance.buildEmptyWithNullValues();
+    const instance = ModelDrafts.create(() => TemplateInstance.buildEmptyWithNullValues());
     instance.dataContainer.setValue('_note', new InstanceDataStringAtom('kept'));
     expect(() => writer.getYamlAsJsonNode(instance, compact)).toThrow(/A template instance must have a name/);
     expect(() => writer.getAsYamlString(instance, compact)).toThrow(/A template instance must have a name/);
@@ -292,15 +297,17 @@ children:
   // An empty name is no name: both readers refuse `name: ""`, so the writer refuses it as it refuses a
   // missing one. A name of nothing but white space is one both readers take, and it is written.
   test.each([false, true])('refuses to write an instance whose name is empty (compact=%s)', (compact) => {
-    const instance = TemplateInstance.buildEmptyWithNullValues();
-    instance.schema_isBasedOn = CedarArtifactId.forValue('https://repo.metadatacenter.org/templates/t1');
-    instance.schema_name = '';
+    let instance = ModelDrafts.create(() => TemplateInstance.buildEmptyWithNullValues());
+    instance = ModelCopies.withChanges(instance, {
+      schema_isBasedOn: CedarArtifactId.forValue('https://repo.metadatacenter.org/templates/t1'),
+    });
+    instance = ModelCopies.withChanges(instance, { schema_name: '' });
     const formReader = compact ? YamlTemplateInstanceReader.getStrictForCompact() : reader;
     const source = 'type: "instance"\nname: ""\nisBasedOn: "https://repo.metadatacenter.org/templates/t1"\n';
     expect(() => formReader.readFromString(source)).toThrow('Expected a non-empty string at /name.');
     expect(() => writer.getYamlAsJsonNode(instance, compact)).toThrow('A template instance must have a name.');
     expect(() => writer.getAsYamlString(instance, compact)).toThrow('A template instance must have a name.');
-    instance.schema_name = ' ';
+    instance = ModelCopies.withChanges(instance, { schema_name: ' ' });
     const written = writer.getAsYamlString(instance, compact);
     expect(written).toContain('name: " "');
     expect(formReader.readFromString(written).instance.schema_name).toBe(' ');
@@ -309,14 +316,10 @@ children:
   // An instance whose template was never saved has no isBasedOn. Both readers refuse a document
   // without one, so the writer refuses it too, and CEE's download reports why.
   test.each([false, true])('refuses to write an instance that names no template (compact=%s)', (compact) => {
-    const instance = TemplateInstance.buildEmptyWithNullValues();
-    instance.schema_name = 'Unsaved';
-    expect(() => writer.getYamlAsJsonNode(instance, compact)).toThrow(
-      /A template instance must name the template it is based on/,
-    );
-    expect(() => writer.getAsYamlString(instance, compact)).toThrow(
-      /A template instance must name the template it is based on/,
-    );
+    let instance = ModelDrafts.create(() => TemplateInstance.buildEmptyWithNullValues());
+    instance = ModelCopies.withChanges(instance, { schema_name: 'Unsaved' });
+    expect(() => writer.getYamlAsJsonNode(instance, compact)).toThrow(/A template instance must name the template it is based on/);
+    expect(() => writer.getAsYamlString(instance, compact)).toThrow(/A template instance must name the template it is based on/);
   });
 
   // An attribute is a field value. The writer wrote its label, and the reader kept only its value,
@@ -370,7 +373,9 @@ _attributes:
   });
 
   test('writes CEE editable attribute-value fields under their field names', () => {
-    const instance = reader.readFromString('type: "instance"\nname: "Editable attributes"\nisBasedOn: "urn:template"\n').instance;
+    const instance = ModelDrafts.copyOf(
+      reader.readFromString('type: "instance"\nname: "Editable attributes"\nisBasedOn: "urn:template"\n').instance,
+    );
     instance.dataContainer.setValue('My AV Field 1', [
       new InstanceDataAttributeValueFieldName('A11'),
       new InstanceDataAttributeValueFieldName('A12'),

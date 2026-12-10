@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermOntology } from './ControlledTermOntology';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
@@ -61,15 +62,20 @@ export class ControlledTermOntologyBuilder {
     ValueConstraintRequirements.requireIri(this.uri, 'a URI', 'An ontology constraint');
     ValueConstraintRequirements.requireText(this.acronym, 'an acronym', 'An ontology constraint');
     ValueConstraintRequirements.requireText(this.name, 'a name', 'An ontology constraint');
-    return new ControlledTermOntology(
-      this.acronym,
-      this.name,
-      this.numTerms,
-      this.uri,
-      this.iri,
-      this.sourceSystem,
-      this.version,
-      this.links,
+    return ModelCopies.snapshot(
+      ModelDrafts.create(
+        () =>
+          new ControlledTermOntology(
+            this.acronym,
+            this.name,
+            this.numTerms,
+            this.uri,
+            this.iri,
+            this.sourceSystem,
+            this.version,
+            this.links,
+          ),
+      ),
     );
   }
 }

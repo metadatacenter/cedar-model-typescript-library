@@ -1,3 +1,4 @@
+import { ModelCopies, mutable } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { LinkField } from './LinkField';
@@ -24,8 +25,8 @@ export class LinkFieldBuilderImpl extends TemplateFieldBuilder implements LinkFi
     const linkField = LinkFieldImpl.buildEmpty();
     super.buildInternal(linkField);
 
-    linkField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(linkField.valueConstraints).defaultValue = this.defaultValue;
 
-    return linkField;
+    return ModelCopies.snapshot(linkField);
   }
 }

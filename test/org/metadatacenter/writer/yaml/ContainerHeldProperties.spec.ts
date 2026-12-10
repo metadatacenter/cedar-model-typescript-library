@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../src';
 import { CedarBuilders, CedarWriters, YamlTemplateElementReader, YamlTemplateFieldReader } from '../../../../../src';
 import { StaticImageFieldImpl } from '../../../../../src/org/metadatacenter/model/cedar/field/static/image/StaticImageFieldImpl';
 
@@ -15,15 +16,15 @@ import { StaticImageFieldImpl } from '../../../../../src/org/metadatacenter/mode
  * wrote them among the field's keys either way.
  */
 const elementWith = (prefLabel: string | null, altLabels: string[]) => {
-  const element = CedarBuilders.templateElementBuilder()
+  let element = CedarBuilders.templateElementBuilder()
     .withAtId('https://repo.metadatacenter.org/template-elements/00000000-0000-0000-0000-000000000000')
     .withTitle('Sample')
     .withDescription('d')
     .withSchemaName('Sample')
     .withSchemaDescription('d')
     .build();
-  element.skos_prefLabel = prefLabel;
-  element.skos_altLabel = altLabels;
+  element = ModelCopies.withChanges(element, { skos_prefLabel: prefLabel });
+  element = ModelCopies.withChanges(element, { skos_altLabel: altLabels });
   return element;
 };
 

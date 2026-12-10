@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../model/cedar/ModelCopies';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
@@ -8,7 +9,7 @@ export abstract class YamlArtifactReaderResult {
   protected readonly _artifactSourceObject: JsonNode;
 
   protected constructor(artifact: AbstractArtifact, parsingResult: YamlArtifactParsingResult, artifactSourceObject: JsonNode) {
-    this._artifact = artifact;
+    this._artifact = ModelCopies.snapshot(artifact);
     this._parsingResult = parsingResult;
     this._artifactSourceObject = artifactSourceObject;
   }

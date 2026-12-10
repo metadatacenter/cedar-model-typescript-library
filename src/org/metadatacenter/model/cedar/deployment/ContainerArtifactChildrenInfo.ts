@@ -1,3 +1,4 @@
+import { finishModel, ModelDrafts } from '../ModelCopies';
 import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { JsonSchema } from '../constants/JsonSchema';
 import { UiInputType } from '../types/wrapped-types/UiInputType';
@@ -7,11 +8,23 @@ import { AbstractDynamicChildDeploymentInfo } from './AbstractDynamicChildDeploy
 import { AbstractContainerArtifact } from '../AbstractContainerArtifact';
 
 export class ContainerArtifactChildrenInfo {
+  constructor() {
+    if (new.target === ContainerArtifactChildrenInfo) return finishModel(this);
+  }
+
   private childNameList: Array<string> = [];
   private childMap: Map<string, AbstractChildDeploymentInfo> = new Map<string, AbstractChildDeploymentInfo>();
 
+  /** Internal parent construction; child deployments themselves remain shared immutable values. */
+  copyForDraft(): ContainerArtifactChildrenInfo {
+    const copy = ModelDrafts.create(() => new ContainerArtifactChildrenInfo());
+    copy.childNameList = [...this.childNameList];
+    copy.childMap = new Map(this.childMap);
+    return copy;
+  }
+
   add(childInfo: AbstractChildDeploymentInfo) {
-    this.childNameList.push(childInfo.name);
+    if (!this.childMap.has(childInfo.name)) this.childNameList.push(childInfo.name);
     this.childMap.set(childInfo.name, childInfo);
   }
 

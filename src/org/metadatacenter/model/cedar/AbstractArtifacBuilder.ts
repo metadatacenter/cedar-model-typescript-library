@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from './ModelCopies';
 import { SchemaExtensions } from './SchemaExtensions';
 import { internalNameFor, SchemaArtifactKind } from './AbstractSchemaArtifact';
 import { CedarArtifactType } from './types/cedar-types/CedarArtifactType';
@@ -19,7 +20,7 @@ export abstract class AbstractArtifactBuilder {
   protected pav_createdBy: CedarUser = CedarUser.NULL;
   protected pav_lastUpdatedOn: IsoDate = IsoDate.NULL;
   protected oslc_modifiedBy: CedarUser = CedarUser.NULL;
-  protected extensions: SchemaExtensions = new SchemaExtensions();
+  protected extensions: SchemaExtensions = ModelDrafts.create(() => new SchemaExtensions());
 
   public withExtensions(extensions: SchemaExtensions): this {
     this.extensions = extensions;
@@ -134,25 +135,25 @@ export abstract class AbstractArtifactBuilder {
 
   protected buildInternal(artifact: AbstractSchemaArtifact): void {
     this.assertNameNotBlank(artifact.cedarArtifactType);
-    artifact.at_id = this.at_id;
-    artifact.title = this.title;
-    artifact.description = this.description;
-    artifact.schema_schemaVersion = this.schema_schemaVersion;
+    mutable(artifact).at_id = this.at_id;
+    mutable(artifact).title = this.title;
+    mutable(artifact).description = this.description;
+    mutable(artifact).schema_schemaVersion = this.schema_schemaVersion;
 
-    artifact.pav_createdOn = this.pav_createdOn;
-    artifact.pav_createdBy = this.pav_createdBy;
-    artifact.pav_lastUpdatedOn = this.pav_lastUpdatedOn;
-    artifact.oslc_modifiedBy = this.oslc_modifiedBy;
+    mutable(artifact).pav_createdOn = this.pav_createdOn;
+    mutable(artifact).pav_createdBy = this.pav_createdBy;
+    mutable(artifact).pav_lastUpdatedOn = this.pav_lastUpdatedOn;
+    mutable(artifact).oslc_modifiedBy = this.oslc_modifiedBy;
 
-    artifact.extensions = this.extensions;
-    artifact.pav_version = this.pav_version;
-    artifact.bibo_status = this.bibo_status;
+    mutable(artifact).extensions = this.extensions;
+    mutable(artifact).pav_version = this.pav_version;
+    mutable(artifact).bibo_status = this.bibo_status;
 
-    artifact.schema_name = this.schema_name;
-    artifact.schema_description = this.schema_description;
-    artifact.schema_identifier = this.schema_identifier;
+    mutable(artifact).schema_name = this.schema_name;
+    mutable(artifact).schema_description = this.schema_description;
+    mutable(artifact).schema_identifier = this.schema_identifier;
 
-    artifact.pav_derivedFrom = this.pav_derivedFrom;
+    mutable(artifact).pav_derivedFrom = this.pav_derivedFrom;
 
     // A title is composed from the name, so an artifact built without one still carries the title
     // a reader derives. Without this, writing a built artifact emitted a null title - which the
@@ -161,7 +162,7 @@ export abstract class AbstractArtifactBuilder {
     if (artifact.title === null && artifact.schema_name !== null) {
       const kind = AbstractArtifactBuilder.kindOf(artifact.cedarArtifactType);
       if (kind !== null) {
-        artifact.title = internalNameFor(artifact.schema_name, kind);
+        mutable(artifact).title = internalNameFor(artifact.schema_name, kind);
       }
     }
   }

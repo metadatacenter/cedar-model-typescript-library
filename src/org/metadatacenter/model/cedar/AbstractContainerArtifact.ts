@@ -1,3 +1,4 @@
+import { ModelCopies, copyModelMetadata, mutable, ModelDrafts } from './ModelCopies';
 import { AbstractSchemaArtifact } from './AbstractSchemaArtifact';
 import { ContainerArtifactChildrenInfo } from './deployment/ContainerArtifactChildrenInfo';
 import { TemplateChild } from './types/basic-types/TemplateChild';
@@ -11,7 +12,7 @@ import { ReservedNames } from './ReservedNames';
 import { JavaStrings } from './util/JavaStrings';
 
 export abstract class AbstractContainerArtifact extends AbstractSchemaArtifact {
-  private childrenInfo: ContainerArtifactChildrenInfo = new ContainerArtifactChildrenInfo();
+  private childrenInfo: ContainerArtifactChildrenInfo = ModelDrafts.create(() => new ContainerArtifactChildrenInfo());
   private childMap: Map<string, TemplateChild> = new Map<string, TemplateChild>();
   private instanceTypes: string[] = [];
 
@@ -38,9 +39,20 @@ export abstract class AbstractContainerArtifact extends AbstractSchemaArtifact {
   }
 
   addChild(templateChild: TemplateChild, deploymentInfo: AbstractChildDeploymentInfo): void {
+    mutable(this);
     AbstractContainerArtifact.refuseReservedChildName(this, templateChild, deploymentInfo.name);
     this.childrenInfo.add(deploymentInfo);
     this.childMap.set(deploymentInfo.name, templateChild);
+  }
+
+  /** A changed parent sharing its immutable children; no previously built artifact is edited. */
+  withChild(templateChild: TemplateChild, deploymentInfo: AbstractChildDeploymentInfo): this {
+    const next = Object.assign(Object.create(Object.getPrototypeOf(this)), this) as this;
+    next.childrenInfo = this.childrenInfo.copyForDraft();
+    next.childMap = new Map(this.childMap);
+    copyModelMetadata(this, next);
+    next.addChild(templateChild, deploymentInfo);
+    return ModelCopies.snapshot(next);
   }
 
   /**

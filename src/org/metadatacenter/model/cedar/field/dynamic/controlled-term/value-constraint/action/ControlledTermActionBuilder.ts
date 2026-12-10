@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermAction } from './ControlledTermAction';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
@@ -47,6 +48,8 @@ export class ControlledTermActionBuilder {
     ValueConstraintRequirements.requireIri(this._sourceUri, 'a source URI', 'A controlled-term action');
     ValueConstraintRequirements.requireText(this._source, 'a source', 'A controlled-term action');
     ValueConstraintRequirements.requireTermType(this._type, 'A controlled-term action');
-    return new ControlledTermAction(this._to, this._action, this._termUri, this._sourceUri, this._source, this._type);
+    return ModelCopies.snapshot(
+      ModelDrafts.create(() => new ControlledTermAction(this._to, this._action, this._termUri, this._sourceUri, this._source, this._type)),
+    );
   }
 }

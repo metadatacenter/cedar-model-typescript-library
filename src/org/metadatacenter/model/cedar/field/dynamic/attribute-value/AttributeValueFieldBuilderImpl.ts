@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { AttributeValueField } from './AttributeValueField';
 import { AttributeValueFieldImpl } from './AttributeValueFieldImpl';
@@ -16,6 +17,6 @@ export class AttributeValueFieldBuilderImpl extends TemplateFieldBuilder impleme
     const avField = AttributeValueFieldImpl.buildEmpty();
     super.buildInternal(avField);
 
-    return avField;
+    return ModelCopies.snapshot(avField);
   }
 }

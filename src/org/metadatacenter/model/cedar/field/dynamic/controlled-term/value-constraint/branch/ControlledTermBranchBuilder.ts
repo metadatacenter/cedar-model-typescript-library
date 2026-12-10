@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermBranch } from './ControlledTermBranch';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
@@ -68,16 +69,21 @@ export class ControlledTermBranchBuilder {
     ValueConstraintRequirements.requireText(this._source, 'a source', 'A branch constraint');
     ValueConstraintRequirements.requireText(this._acronym, 'an acronym', 'A branch constraint');
     ValueConstraintRequirements.requireText(this._name, 'a name', 'A branch constraint');
-    return new ControlledTermBranch(
-      this._source,
-      this._acronym,
-      this._name,
-      this._maxDepth,
-      this._uri,
-      this._iri,
-      this._sourceSystem,
-      this._version,
-      this._links,
+    return ModelCopies.snapshot(
+      ModelDrafts.create(
+        () =>
+          new ControlledTermBranch(
+            this._source,
+            this._acronym,
+            this._name,
+            this._maxDepth,
+            this._uri,
+            this._iri,
+            this._sourceSystem,
+            this._version,
+            this._links,
+          ),
+      ),
     );
   }
 }

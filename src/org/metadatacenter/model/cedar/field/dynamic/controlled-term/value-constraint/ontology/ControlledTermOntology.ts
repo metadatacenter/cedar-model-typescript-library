@@ -1,3 +1,4 @@
+import { finishModel } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermAbstractValueConstraint } from '../ControlledTermAbstractValueConstraint';
 import { ControlledTermVersion } from '../ControlledTermVersion';
@@ -5,7 +6,7 @@ import { ConstraintLinks } from '../ConstraintLinks';
 
 export class ControlledTermOntology extends ControlledTermAbstractValueConstraint {
   static className = 'ControlledTermOntology';
-  public className = 'ControlledTermOntology';
+  public readonly className: string = 'ControlledTermOntology';
   private readonly _acronym: string;
   private readonly _name: string;
   private readonly _uri: Iri;
@@ -26,6 +27,8 @@ export class ControlledTermOntology extends ControlledTermAbstractValueConstrain
     this._name = name;
     this._uri = uri;
     this._numTerms = numTerms;
+
+    if (new.target === ControlledTermOntology) return finishModel(this);
   }
 
   get acronym(): string {

@@ -33,10 +33,11 @@ test.each([
   for (const multiple of [false, true]) {
     const iri = prefixes[name] ?? 'https://example.org/property/ordinary';
     const field = CedarBuilders.textFieldBuilder().withSchemaName('Ordinary field').withDescription('Fixture').build();
-    const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Fixture').build();
-    const element = CedarBuilders.templateElementBuilder().withSchemaName('Section').withDescription('Fixture').build();
-    for (const parent of [template, element])
-      parent.addChild(field, field.createDeploymentBuilder(name).withIri(iri).withMultiInstance(multiple).build());
+    let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Fixture').build();
+    let element = CedarBuilders.templateElementBuilder().withSchemaName('Section').withDescription('Fixture').build();
+    const placement = field.createDeploymentBuilder(name).withIri(iri).withMultiInstance(multiple).build();
+    template = template.withChild(field, placement);
+    element = element.withChild(field, placement);
     const templateJson: any = writers.getTemplateWriter().getAsJsonNode(template);
     const elementJson: any = writers.getTemplateElementWriter().getAsJsonNode(element);
     const readTemplate = readers.getTemplateReader().readFromObject(templateJson);
@@ -71,10 +72,11 @@ test.each([
 
 test.each(Object.keys(prefixes))('refuses to rebind the %s namespace through a child', (name) => {
   const field = CedarBuilders.textFieldBuilder().withSchemaName(name).withDescription('Fixture').build();
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Fixture').build();
-  const element = CedarBuilders.templateElementBuilder().withSchemaName('Section').withDescription('Fixture').build();
-  for (const parent of [template, element])
-    parent.addChild(field, field.createDeploymentBuilder(name).withIri('https://example.org/rebound').build());
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Fixture').build();
+  let element = CedarBuilders.templateElementBuilder().withSchemaName('Section').withDescription('Fixture').build();
+  const placement = field.createDeploymentBuilder(name).withIri('https://example.org/rebound').build();
+  template = template.withChild(field, placement);
+  element = element.withChild(field, placement);
   expect(() => writers.getTemplateWriter().getAsJsonNode(template)).toThrow('conflicts with its JSON-LD namespace');
   const local: any = writers.getTemplateElementWriter().getAsJsonNode(element);
   expect(local.properties['@context'].properties[name].enum).toEqual(['https://example.org/rebound']);

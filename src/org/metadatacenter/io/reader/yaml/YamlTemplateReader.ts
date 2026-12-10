@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -51,7 +52,7 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
     return YamlKeyTracking.read(sourceObject, topPath.toPointer(), (templateSourceObject) => {
       YamlTemplateReader.refuseNullAndEmptySchemaValues(templateSourceObject, topPath);
       const parsingResult: YamlArtifactParsingResult = new YamlArtifactParsingResult();
-      const template = Template.buildEmptyWithNullValues();
+      const template = ModelDrafts.create(() => Template.buildEmptyWithNullValues());
 
       this.assertSchemaMetadata(templateSourceObject, topPath);
       YamlTemplateReader.refuseEmptyUri(templateSourceObject, YamlKeys.id);
@@ -68,8 +69,8 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
 
   protected readNonReportableAttributes(template: Template, templateSourceObject: JsonNode) {
     super.readNonReportableAttributes(template, templateSourceObject);
-    template.header = ReaderUtil.getString(templateSourceObject, YamlKeys.header);
-    template.footer = ReaderUtil.getString(templateSourceObject, YamlKeys.footer);
+    mutable(template).header = ReaderUtil.getString(templateSourceObject, YamlKeys.header);
+    mutable(template).footer = ReaderUtil.getString(templateSourceObject, YamlKeys.footer);
   }
 
   /** The type(s) an instance of this template declares itself to be. */

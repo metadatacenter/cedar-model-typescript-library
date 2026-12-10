@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { YamlSourcePolicy, yamlSpelling } from './YamlSourcePolicy';
@@ -85,17 +86,17 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   public readFromObject(sourceObject: JsonNode): YamlTemplateInstanceReaderResult {
     return YamlKeyTracking.read(sourceObject, '', (instanceSourceObject) => {
       const parsingResult = new YamlArtifactParsingResult();
-      const instance = TemplateInstance.buildEmptyWithNullValues();
+      const instance = ModelDrafts.create(() => TemplateInstance.buildEmptyWithNullValues());
       const source = instanceSourceObject ?? {};
       YamlTemplateInstanceReader.refuseNullAndEmptyValues(source, '', true);
       YamlTemplateInstanceReader.assertType(source, YamlArtifactType.TEMPLATE_INSTANCE, 'A template instance');
 
-      instance.schema_name = YamlTemplateInstanceReader.readName(source, '', 'A template instance');
+      mutable(instance).schema_name = YamlTemplateInstanceReader.readName(source, '', 'A template instance');
       // No description is the empty string, never null.
       YamlTemplateInstanceReader.assertText(source, YamlKeys.description, '');
-      instance.schema_description = ReaderUtil.getString(source, YamlKeys.description) ?? '';
+      mutable(instance).schema_description = ReaderUtil.getString(source, YamlKeys.description) ?? '';
       YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.id);
-      instance.at_id = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.id));
+      mutable(instance).at_id = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.id));
       if (!Object.hasOwn(source, YamlKeys.isBasedOn)) {
         throw new Error(`No ${YamlKeys.isBasedOn} present. A template instance names the template it is based on, as Java requires.`);
       }
@@ -106,20 +107,20 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.isBasedOn, YamlKeys.isBasedOn, true);
         YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.derivedFrom);
       }
-      instance.schema_isBasedOn = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.isBasedOn, lenient));
-      instance.pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.derivedFrom, lenient));
+      mutable(instance).schema_isBasedOn = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.isBasedOn, lenient));
+      mutable(instance).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.derivedFrom, lenient));
       // The writer emits an instance's provenance and its annotations; both were read by nobody, so
       // either one was lost by writing what had just been read. Who created and last modified the
       // instance are IRIs, as in Java's reader, so an empty string or a number is refused.
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.createdBy);
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.modifiedBy);
-      instance.pav_createdBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.createdBy));
-      instance.pav_createdOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.createdOn));
-      instance.oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.modifiedBy));
-      instance.pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.modifiedOn));
+      mutable(instance).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.createdBy));
+      mutable(instance).pav_createdOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.createdOn));
+      mutable(instance).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.modifiedBy));
+      mutable(instance).pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.modifiedOn));
       this.readAnnotations(instance, source, parsingResult, new JsonPath());
 
-      instance.dataContainer = this.parseContainer(source, '', YamlTemplateInstanceReader.RESERVED_KEYS);
+      mutable(instance).dataContainer = this.parseContainer(source, '', YamlTemplateInstanceReader.RESERVED_KEYS);
       for (const conflict of AttributeValueNamePolicy.findConflicts(instance.dataContainer, 'template', true)) {
         parsingResult.addBlueprintComparisonError(
           new ComparisonError(
@@ -161,7 +162,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
    * document root, which are not attribute-value fields; a nested element reserves fewer.
    */
   private parseContainer(node: JsonNode, path: string, rootReservedKeys: ReadonlySet<string> | null = null): InstanceDataContainer {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.types = YamlTemplateInstanceReader.readTypes(node, path);
 
     // A child is a mapping, or a list of mappings for a repeated child, as Java's reader requires.
@@ -219,7 +220,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         return;
       }
       YamlKeyTracking.use(node, key);
-      const avField = new InstanceDataAttributeValueField(key);
+      const avField = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
       const attributeOrder = YamlTemplateInstanceReader.keysOf(avNode);
       attributeOrder.forEach((attrName) => {
         avField.addValue(attrName, YamlTemplateInstanceReader.parseAttributeValue(avNode, attrName, `${path}/${key}/${attrName}`));
@@ -345,16 +346,16 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   private static parseFieldValue(node: JsonNode, path: string): InstanceDataAtomType {
     const atom = YamlTemplateInstanceReader.parseFieldValueWithoutNotation(node, path);
     if ('language' in atom) {
-      atom.language = ReaderUtil.getString(node, YamlKeys.language);
+      mutable(atom).language = ReaderUtil.getString(node, YamlKeys.language);
     }
     if ('preferredLabel' in atom) {
-      atom.preferredLabel = ReaderUtil.getString(node, YamlKeys.prefLabel);
+      mutable(atom).preferredLabel = ReaderUtil.getString(node, YamlKeys.prefLabel);
     }
     if ('notation' in atom && !(atom instanceof InstanceDataNotationAtom)) {
-      atom.notation = ReaderUtil.getString(node, YamlKeys.notation);
+      mutable(atom).notation = ReaderUtil.getString(node, YamlKeys.notation);
     }
     const types = ReaderUtil.getTypes(node, YamlKeys.datatype);
-    if ('typeList' in atom && types.length > 1) atom.typeList = types;
+    if ('typeList' in atom && types.length > 1) mutable(atom).typeList = types;
     return atom;
   }
 
@@ -369,28 +370,30 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       const value = YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
       const datatype = YamlTemplateInstanceReader.firstType(node);
       const label = ReaderUtil.getString(node, YamlKeys.label);
-      return datatype === null ? new InstanceDataStringAtom(value, label) : new InstanceDataTypedAtom(value, datatype, label);
+      return datatype === null
+        ? ModelDrafts.create(() => new InstanceDataStringAtom(value, label))
+        : ModelDrafts.create(() => new InstanceDataTypedAtom(value, datatype, label));
     }
     if (Object.hasOwn(node, YamlKeys.id)) {
       const id = ReaderUtil.getString(node, YamlKeys.id);
       const label = ReaderUtil.getString(node, YamlKeys.label);
       const datatype = YamlTemplateInstanceReader.firstType(node);
       return label === null
-        ? InstanceDataLinkAtom.fromParsedNode(id, datatype)
-        : InstanceDataControlledAtom.fromParsedNode(id, label, datatype);
+        ? ModelDrafts.create(() => InstanceDataLinkAtom.fromParsedNode(id, datatype))
+        : ModelDrafts.create(() => InstanceDataControlledAtom.fromParsedNode(id, label, datatype));
     }
     const label = ReaderUtil.getString(node, YamlKeys.label);
     if (label !== null) {
-      return new InstanceDataLabelAtom(label, YamlTemplateInstanceReader.firstType(node));
+      return ModelDrafts.create(() => new InstanceDataLabelAtom(label, YamlTemplateInstanceReader.firstType(node)));
     }
     const notation = ReaderUtil.getString(node, YamlKeys.notation);
     if (notation !== null) {
-      return new InstanceDataNotationAtom(notation, YamlTemplateInstanceReader.firstType(node));
+      return ModelDrafts.create(() => new InstanceDataNotationAtom(notation, YamlTemplateInstanceReader.firstType(node)));
     }
     // An unfilled value may still state a preferred label or a language, which Java's reader keeps.
     if (ReaderUtil.getString(node, YamlKeys.prefLabel) !== null || ReaderUtil.getString(node, YamlKeys.language) !== null) {
-      return new InstanceDataEmptyAtom();
+      return ModelDrafts.create(() => new InstanceDataEmptyAtom());
     }
-    return new InstanceDataEmptyNode();
+    return ModelDrafts.create(() => new InstanceDataEmptyNode());
   }
 }

@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../src';
 import {
   CedarBuilders,
   CedarFieldType,
@@ -58,12 +59,11 @@ describe('writer edge cases', () => {
   describe('the YAML writer refuses a schema artifact that has no name', () => {
     const yaml = CedarWriters.yaml().getStrict();
     const named = <T extends { schema_name: string | null }>(artifact: T): T => {
-      artifact.schema_name = 'Named';
-      return artifact;
+      return ModelCopies.withChanges(artifact, { schema_name: 'Named' } as Partial<T>);
     };
 
     test.each([false, true])('a template, an element and a field (compact=%s)', (compact) => {
-      const template = CedarBuilders.templateBuilder().build();
+      let template = CedarBuilders.templateBuilder().build();
       const element = CedarBuilders.templateElementBuilder().build();
       const field = CedarBuilders.textFieldBuilder().build();
       const image = CedarBuilders.imageFieldBuilder().build();
@@ -82,13 +82,13 @@ describe('writer edge cases', () => {
         .withSchemaName('Address')
         .addChild(field, field.createDeploymentBuilder('City').build())
         .build();
-      const template = CedarBuilders.templateBuilder()
+      let template = CedarBuilders.templateBuilder()
         .withSchemaName('Study')
         .addChild(element, element.createDeploymentBuilder('Address').build())
         .build();
       expect(() => yaml.getTemplateWriter().getAsYamlString(template, compact)).toThrow('A field must have a name.');
       expect(() => yaml.getTemplateElementWriter().getAsYamlString(element, compact)).toThrow('A field must have a name.');
-      named(field);
+      template = template.withChild(element.withChild(named(field), element.getChildInfo('City')!), template.getChildInfo('Address')!);
       expect(yaml.getTemplateWriter().getAsYamlString(template, compact)).toContain('key: "City"');
     });
 
@@ -115,7 +115,7 @@ describe('writer edge cases', () => {
         .withSchemaName('Address')
         .addChild(field, field.createDeploymentBuilder('City').build())
         .build();
-      const template = CedarBuilders.templateBuilder()
+      let template = CedarBuilders.templateBuilder()
         .withSchemaName('Study')
         .addChild(element, element.createDeploymentBuilder('Address').build())
         .build();
@@ -123,7 +123,9 @@ describe('writer edge cases', () => {
       expect(() => yaml.getTemplateElementWriter().getAsYamlString(element, compact)).toThrow('A field must have a name.');
 
       const blank = artifacts('Named');
-      [blank.template, blank.element, blank.field].forEach((artifact) => (artifact.schema_name = ' '));
+      blank.template = blank.template.withChanges({ schema_name: ' ' });
+      blank.element = blank.element.withChanges({ schema_name: ' ' });
+      blank.field = blank.field.withChanges({ schema_name: ' ' });
       expect(yaml.getTemplateWriter().getAsYamlString(blank.template, compact)).toContain('name: " "');
       expect(yaml.getTemplateElementWriter().getAsYamlString(blank.element, compact)).toContain('name: " "');
       expect(yaml.getFieldWriterForField(blank.field).getAsYamlString(blank.field, compact)).toContain('name: " "');
@@ -144,7 +146,7 @@ describe('writer edge cases', () => {
         .withSchemaName('Visit')
         .addChild(field, field.createDeploymentBuilder('When').build())
         .build();
-      const template = CedarBuilders.templateBuilder()
+      let template = CedarBuilders.templateBuilder()
         .withSchemaName('Study')
         .addChild(element, element.createDeploymentBuilder('Visit').build())
         .build();

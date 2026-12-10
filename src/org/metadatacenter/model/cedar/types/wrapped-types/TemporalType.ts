@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
 
 export const TemporalTypeValues = {
@@ -13,6 +14,8 @@ export class TemporalType {
 
   private constructor(value: TemporalTypeValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): TemporalTypeValue {

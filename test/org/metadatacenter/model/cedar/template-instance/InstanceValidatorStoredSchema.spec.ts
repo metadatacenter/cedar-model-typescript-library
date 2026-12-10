@@ -1,3 +1,4 @@
+import { ModelDrafts, ModelCopies } from '../../../../../../src';
 import {
   AnnotationAtId,
   AnnotationAtValue,
@@ -417,12 +418,12 @@ describe('a verbatim write', () => {
 
   test('asks nothing of the members where there is no stored template or no stored document', () => {
     expect(findings(stored(), null, { verbatim: true })).toEqual([]);
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_note', new InstanceDataStringAtom('a note'));
     container.setIri('_note', iri('_note'));
     container.setValue('_items', []);
     container.setIri('_items', iri('_items'));
-    const element = new InstanceDataContainer();
+    const element = ModelDrafts.create(() => new InstanceDataContainer());
     element.setValue('_city', new InstanceDataStringAtom('Palo Alto'));
     element.setIri('_city', iri('_city'));
     container.setValue('_addr', element);
@@ -450,29 +451,29 @@ describe('classes and annotations a model holds', () => {
    */
   const CLASS = 'https://example.org/classes/Probe';
   const element = (types: string[]) => {
-    const container = new InstanceDataContainer();
+    let container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_city', new InstanceDataStringAtom('Palo Alto'));
     container.setIri('_city', iri('_city'));
-    container.types = types;
+    container = ModelCopies.withChanges(container, { types: types });
     return container;
   };
   const built = (types: { root?: string[]; addr?: string[]; items?: string[] }, annotations: Annotations | null = null) => {
-    const container = new InstanceDataContainer();
+    let container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_note', new InstanceDataStringAtom('a note'));
     container.setValue('_addr', element(types.addr ?? []));
     container.setValue('_items', [element([]), element(types.items ?? [])]);
     for (const name of ['_note', '_addr', '_items']) container.setIri(name, iri(name));
-    container.types = types.root ?? [];
-    const instance = new TemplateInstanceBuilder()
+    container = ModelCopies.withChanges(container, { types: types.root ?? [] });
+    let instance = new TemplateInstanceBuilder()
       .withSchemaName('An instance')
       .withSchemaIsBasedOn('https://repo.metadatacenter.org/templates/t1')
       .withDataContainer(container)
       .build();
-    instance.annotations = annotations;
+    instance = ModelCopies.withChanges(instance, { annotations: annotations });
     return InstanceValidator.validateReport(instance, template).findings.map((finding) => [finding.code, finding.path]);
   };
   const annotations = (...entries: Array<AnnotationAtId | AnnotationAtValue>) => {
-    const all = new Annotations();
+    const all = ModelDrafts.create(() => new Annotations());
     entries.forEach((entry) => all.add(entry));
     return all;
   };

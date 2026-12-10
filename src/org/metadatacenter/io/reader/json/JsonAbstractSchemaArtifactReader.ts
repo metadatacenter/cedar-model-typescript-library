@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
 import { JsonReaderBehavior } from '../../../behavior/JsonReaderBehavior';
 import { AbstractSchemaArtifact, internalNameFor, SchemaArtifactKind } from '../../../model/cedar/AbstractSchemaArtifact';
@@ -59,31 +60,31 @@ export abstract class JsonAbstractSchemaArtifactReader extends JsonAbstractArtif
 
   protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode): void {
     JsonAbstractSchemaArtifactReader.TEXT_KEYS.forEach((key) => ReaderUtil.getText(sourceObject, key));
-    container.extensions = SchemaExtensions.fromJson(sourceObject);
+    mutable(container).extensions = ModelDrafts.create(() => SchemaExtensions.fromJson(sourceObject));
     super.readNonReportableAttributes(container, sourceObject);
     // `title` is composed from the name, not read: it names the JSON Schema constraining instances
     // of the artifact and says nothing an author decided. Reading whatever a document supplied let
     // the same artifact be read one way from JSON and another from YAML, where it has always been
     // composed. `description` is the author's and is read.
-    container.title = container.schema_name === null ? null : internalNameFor(container.schema_name, this.artifactTypeWord());
-    container.description = ReaderUtil.getText(sourceObject, TemplateProperty.description);
-    container.schema_schemaVersion = SchemaVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.schemaVersion));
-    container.pav_version = PavVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavVersion));
-    container.bibo_status = BiboStatus.forJsonStatus(
+    mutable(container).title = container.schema_name === null ? null : internalNameFor(container.schema_name, this.artifactTypeWord());
+    mutable(container).description = ReaderUtil.getText(sourceObject, TemplateProperty.description);
+    mutable(container).schema_schemaVersion = SchemaVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.schemaVersion));
+    mutable(container).pav_version = PavVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavVersion));
+    mutable(container).bibo_status = BiboStatus.forJsonStatus(
       Object.hasOwn(sourceObject, JsonSchema.biboStatus) ? sourceObject[JsonSchema.biboStatus] : undefined,
     );
     // Older Designer/exporter generations wrote an empty string when no source artifact existed. A
     // compatibility reader still opens that; a strict one refuses it, as Java does.
-    container.pav_derivedFrom = CedarArtifactId.forValue(
+    mutable(container).pav_derivedFrom = CedarArtifactId.forValue(
       ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.pavDerivedFrom, this.lenient),
     );
     // A generation of the CLI wrote its own version number here, where an artifact belongs. A
     // compatibility reader still opens what it wrote; a strict one refuses it, as Java does.
-    container.pav_previousVersion = CedarArtifactId.forValue(
+    mutable(container).pav_previousVersion = CedarArtifactId.forValue(
       this.lenient
         ? ReaderUtil.getString(sourceObject, JsonSchema.pavPreviousVersion)
         : ReaderUtil.getIdentifier(sourceObject, JsonSchema.pavPreviousVersion),
     );
-    container.schema_identifier = ReaderUtil.getString(sourceObject, JsonSchema.schemaIdentifier);
+    mutable(container).schema_identifier = ReaderUtil.getString(sourceObject, JsonSchema.schemaIdentifier);
   }
 }

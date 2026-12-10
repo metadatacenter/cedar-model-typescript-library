@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { stringifySchema } from './stringifySchema';
 import { JsonWriterBehavior } from '../../../behavior/JsonWriterBehavior';
 import { SchemaVersion } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
@@ -124,12 +125,21 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
   }
 
   public getAsJsonString(field: TemplateField, indent: number = 2): string {
-    return stringifySchema(this.getAsJsonNode(field, ChildDeploymentInfo.standalone()), indent);
+    return stringifySchema(
+      this.getAsJsonNode(
+        field,
+        ModelDrafts.create(() => ChildDeploymentInfo.standalone()),
+      ),
+      indent,
+    );
   }
 
   public getAsJsonNode(field: TemplateField): JsonNode;
   public getAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo): JsonNode;
-  public getAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.standalone()): JsonNode {
+  public getAsJsonNode(
+    field: TemplateField,
+    childInfo: AbstractChildDeploymentInfo = ModelDrafts.create(() => ChildDeploymentInfo.standalone()),
+  ): JsonNode {
     const propertiesObject: JsonNode = JsonNode.getEmpty();
     this.expandPropertiesNode(propertiesObject);
 

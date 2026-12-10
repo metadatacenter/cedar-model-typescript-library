@@ -8,8 +8,9 @@ import type { AttributeValueNameConflict } from './AttributeValueNamePolicy';
  * null nor a stored term survives into it. The server judges the document as it
  * was stored, and so does a validator asked about that document. The reader
  * records both here, keyed by the objects it builds, which leaves the model, its
- * equality and its serializations as they were. A copy of a model carries no
- * record, and is judged as the writer would write it.
+ * equality and its serializations as they were. Model snapshots and editing drafts retain
+ * this evidence. The save-completion copy made by InstanceInflater deliberately retains only
+ * the evidence its writers need and is judged as the writer would write it.
  *
  * Three records reach a serialization. `InstanceInflater` keeps each stated
  * null whose key the stored template requires of the field's value, and the
@@ -31,6 +32,20 @@ export class StoredForm {
   private static readonly keyOrders = new WeakMap<object, readonly string[]>();
 
   private constructor() {}
+
+  /** Preserve reader evidence when publishing a detached snapshot or opening an editing draft. */
+  static copyRecords(source: object, target: object, copy: <T>(value: T) => T): void {
+    for (const records of [StoredForm.nulls, StoredForm.keptNulls, StoredForm.childOrders, StoredForm.keyOrders]) {
+      const value = records.get(source);
+      if (value !== undefined) records.set(target, copy(value));
+    }
+    for (const records of [StoredForm.contextTerms, StoredForm.members]) {
+      const value = records.get(source);
+      if (value !== undefined) records.set(target, copy(value));
+    }
+    const conflicts = StoredForm.attributeNameConflicts.get(source);
+    if (conflicts !== undefined) StoredForm.attributeNameConflicts.set(target, copy(conflicts));
+  }
 
   /** The optional properties a value held as null. */
   static recordNulls(value: object, keys: readonly string[]): void {

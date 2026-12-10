@@ -18,8 +18,8 @@ for (const [name, factory, minItems] of [
       .withMinItems(minItems)
       .withMaxItems(5)
       .build();
-    const template = CedarBuilders.templateBuilder().withSchemaName('Audit').build();
-    template.addChild(field, deployment);
+    let template = CedarBuilders.templateBuilder().withSchemaName('Audit').build();
+    template = template.withChild(field, deployment);
     const yaml = CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template);
     const read = CedarReaders.yaml().getStrict().getTemplateReader().readFromString(yaml).template;
     const info = read.getChildrenInfo().get('Value') as AbstractDynamicChildDeploymentInfo;

@@ -1,3 +1,4 @@
+import { finishModel, ModelDrafts } from '../ModelCopies';
 import { NullableNumber } from '../types/basic-types/NullableNumber';
 import { AbstractChildDeploymentInfo } from './AbstractChildDeploymentInfo';
 import { AbstractFieldChildDeploymentInfo } from './AbstractFieldChildDeploymentInfo';
@@ -9,17 +10,19 @@ export class ChildDeploymentInfo extends AbstractFieldChildDeploymentInfo {
   protected _standalone: boolean = false;
 
   public static empty(): ChildDeploymentInfo {
-    return new ChildDeploymentInfo('');
+    return finishModel(ModelDrafts.create(() => new ChildDeploymentInfo('')));
   }
 
   public static standalone(): ChildDeploymentInfo {
-    const info: ChildDeploymentInfo = new ChildDeploymentInfo('');
+    const info: ChildDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(''));
     info._standalone = true;
-    return info;
+    return finishModel(info);
   }
 
   constructor(name: string) {
     super(name);
+
+    if (new.target === ChildDeploymentInfo) return finishModel(this);
   }
 
   get multiInstance(): boolean {

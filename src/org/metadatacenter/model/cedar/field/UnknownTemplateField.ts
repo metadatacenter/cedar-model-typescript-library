@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../ModelCopies';
 import { TemplateField } from './TemplateField';
 import { CedarFieldType } from '../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
@@ -6,12 +7,14 @@ import { ChildDeploymentInfoBuilder } from '../deployment/ChildDeploymentInfoBui
 export class UnknownTemplateField extends TemplateField {
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.NULL;
-    this.cedarArtifactType = CedarArtifactType.NULL;
+    mutable(this).cedarFieldType = CedarFieldType.NULL;
+    mutable(this).cedarArtifactType = CedarArtifactType.NULL;
+
+    if (new.target === UnknownTemplateField) return finishModel(this);
   }
 
   public static build(): UnknownTemplateField {
-    return new UnknownTemplateField();
+    return finishModel(ModelDrafts.create(() => new UnknownTemplateField()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

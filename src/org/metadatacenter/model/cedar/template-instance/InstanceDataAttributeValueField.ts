@@ -1,3 +1,4 @@
+import { finishModel } from '../ModelCopies';
 import { ReservedNames } from '../ReservedNames';
 import { InstanceDataAtomType } from './InstanceDataAtomType';
 
@@ -10,6 +11,8 @@ export class InstanceDataAttributeValueField {
     this._name = name;
     this._values = Object.create(null);
     this._iris = Object.create(null);
+
+    if (new.target === InstanceDataAttributeValueField) return finishModel(this);
   }
 
   addValue(name: string, value: InstanceDataAtomType) {

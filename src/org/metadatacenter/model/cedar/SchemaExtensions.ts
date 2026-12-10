@@ -1,3 +1,4 @@
+import { finishModel, ModelDrafts } from './ModelCopies';
 import { JsonNode } from './types/basic-types/JsonNode';
 
 const reserved = new Set(['xsd', 'pav', 'bibo', 'oslc', 'schema', 'skos', 'rdfs', '_annotations']);
@@ -37,6 +38,8 @@ export class SchemaExtensions {
     }
     this.namespaces = ordered(prefixes);
     this.values = ordered(properties);
+
+    if (new.target === SchemaExtensions) return finishModel(this);
   }
 
   get prefixes(): Record<string, string> {
@@ -60,16 +63,18 @@ export class SchemaExtensions {
         return colon > 0 && Object.hasOwn(prefixes, key.slice(0, colon));
       }),
     );
-    return new SchemaExtensions(prefixes, properties);
+    return finishModel(ModelDrafts.create(() => new SchemaExtensions(prefixes, properties)));
   }
 
   static fromYaml(source: JsonNode): SchemaExtensions {
-    if (!Object.hasOwn(source, 'extensions')) return new SchemaExtensions();
+    if (!Object.hasOwn(source, 'extensions')) return finishModel(ModelDrafts.create(() => new SchemaExtensions()));
     const block = source.extensions;
     if (!isObject(block) || Object.keys(block).length !== 2 || !isObject(block.prefixes) || !isObject(block.properties)) {
       throw new Error('extensions requires prefixes and properties objects');
     }
-    return new SchemaExtensions(block.prefixes as Record<string, string>, block.properties);
+    const prefixes = block.prefixes as Record<string, string>;
+    const properties = block.properties;
+    return finishModel(ModelDrafts.create(() => new SchemaExtensions(prefixes, properties)));
   }
 
   applyJson(rendering: JsonNode): JsonNode {

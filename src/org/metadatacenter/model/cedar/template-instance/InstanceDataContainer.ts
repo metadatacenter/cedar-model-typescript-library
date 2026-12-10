@@ -1,3 +1,4 @@
+import { finishModel } from '../ModelCopies';
 import { ReservedNames } from '../ReservedNames';
 import { InstanceDataAtomType } from './InstanceDataAtomType';
 
@@ -23,6 +24,8 @@ export class InstanceDataContainer {
   constructor() {
     this._values = Object.create(null);
     this._iris = Object.create(null);
+
+    if (new.target === InstanceDataContainer) return finishModel(this);
   }
 
   setValue(key: string, instanceDataAtom: InstanceDataAtomType) {

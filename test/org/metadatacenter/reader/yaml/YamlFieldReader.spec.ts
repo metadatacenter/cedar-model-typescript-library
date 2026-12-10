@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../src';
 import {
   CedarBuilders,
   CedarReaders,
@@ -79,11 +80,7 @@ describe('a standalone field with value recommendation', () => {
     ['text', () => CedarBuilders.textFieldBuilder()],
     ['controlled term', () => CedarBuilders.controlledTermFieldBuilder()],
   ] as const)('preserves the setting when starting from stored %s JSON', (_name, builder) => {
-    const field = builder()
-      .withSchemaName('Organism')
-      .withSchemaDescription('d')
-      .withLastUpdatedOn('2018-10-11T20:17:16-07:00')
-      .build();
+    let field = builder().withSchemaName('Organism').withSchemaDescription('d').withLastUpdatedOn('2018-10-11T20:17:16-07:00').build();
     const writers = CedarWriters.json().getStrict();
     const source = JSON.parse(writers.getFieldWriterForField(field).getAsJsonString(field));
     for (const enabled of [true, false, undefined]) {
@@ -104,12 +101,12 @@ describe('a standalone field with value recommendation', () => {
   });
 
   const roundTripToJson = (builder: any, enabled: boolean) => {
-    const field = builder
+    let field = builder
       .withAtId('https://repo.metadatacenter.org/template-fields/00000000-0000-0000-0000-000000000000')
       .withSchemaName('Organism')
       .withSchemaDescription('d')
       .build();
-    field.valueRecommendationEnabled = enabled;
+    field = ModelCopies.withChanges(field, { valueRecommendationEnabled: enabled });
     const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(field).getAsYamlString(field);
     const read = YamlTemplateFieldReader.getStrict().readFromString(yaml).field;
     return { yaml, json: JSON.parse(CedarWriters.json().getStrict().getFieldWriterForField(read).getAsJsonString(read)) };
@@ -241,7 +238,6 @@ describe('a literal option that states it is not selected', () => {
     'description: "d"\n' +
     'id: "https://repo.metadatacenter.org/template-fields/00000000-0000-0000-0000-000000000000"\n' +
     'modelVersion: 1.6.0\n' +
-
     `values:\n${literals}`;
 
   const render = (yaml: string) => {

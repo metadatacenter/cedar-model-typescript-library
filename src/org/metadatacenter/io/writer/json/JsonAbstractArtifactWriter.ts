@@ -69,7 +69,7 @@ export abstract class JsonAbstractArtifactWriter extends AbstractArtifactWriter 
       skosObject[CedarModel.skosPrefLabel] = artifact.skos_prefLabel;
     }
     if (artifact.skos_altLabel !== null && artifact.skos_altLabel.length > 0) {
-      skosObject[CedarModel.skosAltLabel] = artifact.skos_altLabel;
+      skosObject[CedarModel.skosAltLabel] = [...artifact.skos_altLabel];
     }
     return skosObject;
   }

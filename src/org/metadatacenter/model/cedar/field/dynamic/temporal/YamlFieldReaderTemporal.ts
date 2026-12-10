@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
@@ -32,9 +33,9 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
 
     const temporalType = ReaderUtil.getString(fieldSourceObject, YamlKeys.datatype);
     if (temporalType !== null) {
-      field.valueConstraints.temporalType = TemporalType.forDatatype(temporalType);
+      mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
     }
-    field.valueConstraints.defaultValue = ReaderUtil.getString(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).defaultValue = ReaderUtil.getString(fieldSourceObject, YamlKeys.default);
     // The Java YAML reader refuses an empty default, and neither YAML writer states one.
     if (field.valueConstraints.defaultValue === '') {
       throw new Error(`A default value at "${YamlKeys.default}" must not be empty; leave the key out where there is none.`);

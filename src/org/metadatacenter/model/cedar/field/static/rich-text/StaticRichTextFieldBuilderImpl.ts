@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { StaticRichTextField } from './StaticRichTextField';
 import { StaticRichTextFieldBuilder } from './StaticRichTextFieldBuilder';
@@ -23,6 +24,6 @@ export class StaticRichTextFieldBuilderImpl extends TemplateFieldBuilder impleme
     const staticRichTextField = StaticRichTextFieldImpl.buildEmpty();
     super.buildInternal(staticRichTextField);
     staticRichTextField.content = this.content;
-    return staticRichTextField;
+    return ModelCopies.snapshot(staticRichTextField);
   }
 }

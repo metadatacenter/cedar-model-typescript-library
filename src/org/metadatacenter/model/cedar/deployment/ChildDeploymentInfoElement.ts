@@ -1,3 +1,4 @@
+import { finishModel, ModelDrafts } from '../ModelCopies';
 import { NullableNumber } from '../types/basic-types/NullableNumber';
 import { AbstractChildDeploymentInfo } from './AbstractChildDeploymentInfo';
 import { AbstractDynamicChildDeploymentInfo } from './AbstractDynamicChildDeploymentInfo';
@@ -17,11 +18,13 @@ export class ChildDeploymentInfoElement extends AbstractDynamicChildDeploymentIn
   private _maxItems: NullableNumber = null;
 
   public static empty(): ChildDeploymentInfoElement {
-    return new ChildDeploymentInfoElement('');
+    return finishModel(ModelDrafts.create(() => new ChildDeploymentInfoElement('')));
   }
 
   constructor(name: string) {
     super(name);
+
+    if (new.target === ChildDeploymentInfoElement) return finishModel(this);
   }
 
   get multiInstance(): boolean {

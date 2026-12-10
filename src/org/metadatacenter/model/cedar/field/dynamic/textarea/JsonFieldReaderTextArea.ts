@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonArtifactParsingResult } from '../../../util/compare/JsonArtifactParsingResult';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -21,13 +22,13 @@ export class JsonFieldReaderTextArea extends JsonTemplateFieldTypeSpecificReader
 
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
-      field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
-      field.valueConstraints.minLength = ReaderUtil.getJsonJavaIntOrNull(
+      mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
+      mutable(field.valueConstraints).minLength = ReaderUtil.getJsonJavaIntOrNull(
         valueConstraints,
         CedarModel.minLength,
         path.add(CedarModel.valueConstraints),
       );
-      field.valueConstraints.maxLength = ReaderUtil.getJsonJavaIntOrNull(
+      mutable(field.valueConstraints).maxLength = ReaderUtil.getJsonJavaIntOrNull(
         valueConstraints,
         CedarModel.maxLength,
         path.add(CedarModel.valueConstraints),

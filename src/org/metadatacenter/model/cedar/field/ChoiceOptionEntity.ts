@@ -1,6 +1,7 @@
+import { finishModel } from '../ModelCopies';
 export class ChoiceOptionEntity {
-  public label: string;
-  public selectedByDefault: boolean;
+  public readonly label: string;
+  public readonly selectedByDefault: boolean;
 
   /**
    * Whether the source stated the selection at all.
@@ -11,7 +12,7 @@ export class ChoiceOptionEntity {
    * Writing the second as the first makes them one repeated value, which fails that rule and takes
    * the whole field down with it, turning a valid template into an invalid one.
    */
-  public statesSelectedByDefault: boolean;
+  public readonly statesSelectedByDefault: boolean;
 
   /**
    * A choice must name itself.
@@ -28,5 +29,7 @@ export class ChoiceOptionEntity {
     this.label = label;
     this.selectedByDefault = selectedByDefault;
     this.statesSelectedByDefault = statesSelectedByDefault;
+
+    if (new.target === ChoiceOptionEntity) return finishModel(this);
   }
 }

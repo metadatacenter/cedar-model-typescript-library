@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { CheckboxOption } from './CheckboxOption';
 import { CheckboxField } from './CheckboxField';
@@ -20,7 +21,7 @@ export class CheckboxFieldBuilderImpl extends TemplateFieldBuilder implements Ch
   public addCheckboxOption(label: string, selectedByDefault?: boolean): CheckboxFieldBuilder {
     // The caller stating nothing is not the caller stating `false`: only a stated selection is
     // written back, so that an option written both ways stays two entries where a source had two.
-    this.literals.push(new CheckboxOption(label, selectedByDefault ?? false, selectedByDefault !== undefined));
+    this.literals.push(ModelDrafts.create(() => new CheckboxOption(label, selectedByDefault ?? false, selectedByDefault !== undefined)));
     return this;
   }
 
@@ -33,10 +34,10 @@ export class CheckboxFieldBuilderImpl extends TemplateFieldBuilder implements Ch
     const checkboxField = CheckboxFieldImpl.buildEmpty();
     super.buildInternal(checkboxField);
 
-    checkboxField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(checkboxField.valueConstraints).defaultValue = this.defaultValue;
 
-    checkboxField.valueConstraints.literals = this.literals;
+    mutable(checkboxField.valueConstraints).literals = this.literals;
 
-    return checkboxField;
+    return ModelCopies.snapshot(checkboxField);
   }
 }

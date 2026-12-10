@@ -1,8 +1,11 @@
+import { immutableValue } from '../../ModelCopies';
 export class CedarUser {
   private readonly value: string | null;
 
   private constructor(version: string | null) {
     this.value = version;
+
+    immutableValue(this);
   }
 
   public getValue(): string | null {

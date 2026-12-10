@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../src';
 import { parse, stringify } from 'yaml';
 import {
   BioportalTermType,
@@ -186,8 +187,8 @@ describe('value recommendation', () => {
   // The one field-level key a controlled-term field carries beyond its constraints, and the writer
   // states it only when it is on.
   test('is written when the field asks for it, and left out when it does not', () => {
-    const asking = field((b) => b.addOntology(ontology().build()));
-    (asking as ControlledTermFieldImpl).valueRecommendationEnabled = true;
+    let asking = field((b) => b.addOntology(ontology().build()));
+    (asking as ControlledTermFieldImpl) = ModelCopies.withChanges(asking as ControlledTermFieldImpl, { valueRecommendationEnabled: true });
 
     expect(yamlOf(asking)).toContain('valueRecommendation: true');
     expect(yamlOf(field((b) => b.addOntology(ontology().build())))).not.toContain('valueRecommendation');

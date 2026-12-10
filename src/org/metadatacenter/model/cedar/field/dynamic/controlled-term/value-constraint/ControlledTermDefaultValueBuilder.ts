@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../ModelCopies';
 import { Iri } from '../../../../types/wrapped-types/Iri';
 import { ControlledTermDefaultValue } from './ControlledTermDefaultValue';
 import { ValueConstraintRequirements } from './ValueConstraintRequirements';
@@ -19,6 +20,6 @@ export class ControlledTermDefaultValueBuilder {
   public build(): ControlledTermDefaultValue {
     ValueConstraintRequirements.requireIri(this.termUri, 'a term URI', 'A controlled-term default value');
     ValueConstraintRequirements.requireText(this.rdfsLabel, 'a label', 'A controlled-term default value');
-    return new ControlledTermDefaultValue(this.termUri, this.rdfsLabel);
+    return ModelCopies.snapshot(ModelDrafts.create(() => new ControlledTermDefaultValue(this.termUri, this.rdfsLabel)));
   }
 }

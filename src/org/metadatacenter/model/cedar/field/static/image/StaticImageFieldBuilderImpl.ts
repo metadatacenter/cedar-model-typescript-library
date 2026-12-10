@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { StaticImageField } from './StaticImageField';
 import { StaticImageFieldBuilder } from './StaticImageFieldBuilder';
@@ -37,6 +38,6 @@ export class StaticImageFieldBuilderImpl extends TemplateFieldBuilder implements
     staticImageField.content = this.content;
     staticImageField.width = this.width;
     staticImageField.height = this.height;
-    return staticImageField;
+    return ModelCopies.snapshot(staticImageField);
   }
 }

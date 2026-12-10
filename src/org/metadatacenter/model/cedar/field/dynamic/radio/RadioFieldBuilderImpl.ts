@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { RadioOption } from './RadioOption';
 import { RadioField } from './RadioField';
@@ -20,7 +21,7 @@ export class RadioFieldBuilderImpl extends TemplateFieldBuilder implements Radio
   public addRadioOption(label: string, selectedByDefault?: boolean): RadioFieldBuilder {
     // The caller stating nothing is not the caller stating `false`: only a stated selection is
     // written back, so that an option written both ways stays two entries where a source had two.
-    this.literals.push(new RadioOption(label, selectedByDefault ?? false, selectedByDefault !== undefined));
+    this.literals.push(ModelDrafts.create(() => new RadioOption(label, selectedByDefault ?? false, selectedByDefault !== undefined)));
     return this;
   }
 
@@ -33,7 +34,7 @@ export class RadioFieldBuilderImpl extends TemplateFieldBuilder implements Radio
     const radioField = RadioFieldImpl.buildEmpty();
     super.buildInternal(radioField);
 
-    radioField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(radioField.valueConstraints).defaultValue = this.defaultValue;
 
     let lastSelectedIndex = -1;
     for (let i = this.literals.length - 1; i >= 0; i--) {
@@ -45,15 +46,15 @@ export class RadioFieldBuilderImpl extends TemplateFieldBuilder implements Radio
 
     if (lastSelectedIndex !== -1) {
       this.literals.forEach((option, index) => {
-        option.selectedByDefault = index === lastSelectedIndex;
+        mutable(option).selectedByDefault = index === lastSelectedIndex;
         // The unselected ones are the builder's inference rather than the caller's statement, so
         // they stay unstated and unwritten, as they were before a stated selection was kept.
-        option.statesSelectedByDefault = option.selectedByDefault;
+        mutable(option).statesSelectedByDefault = option.selectedByDefault;
       });
     }
 
-    radioField.valueConstraints.literals = this.literals;
+    mutable(radioField.valueConstraints).literals = this.literals;
 
-    return radioField;
+    return ModelCopies.snapshot(radioField);
   }
 }

@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../ModelCopies';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { ChildDeploymentInfoAlwaysSingle } from './ChildDeploymentInfoAlwaysSingle';
 import { AbstractFieldChildDeploymentInfoBuilder } from './AbstractFieldChildDeploymentInfoBuilder';
@@ -8,8 +9,8 @@ export class ChildDeploymentInfoAlwaysSingleBuilder extends AbstractFieldChildDe
   }
 
   public build(): ChildDeploymentInfoAlwaysSingle {
-    const info: ChildDeploymentInfoAlwaysSingle = new ChildDeploymentInfoAlwaysSingle(this.name);
+    const info: ChildDeploymentInfoAlwaysSingle = ModelDrafts.create(() => new ChildDeploymentInfoAlwaysSingle(this.name));
     this.setCommonData(info);
-    return info;
+    return ModelCopies.snapshot(info);
   }
 }

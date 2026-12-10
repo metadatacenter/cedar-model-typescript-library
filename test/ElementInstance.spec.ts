@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../src';
 import { CedarReaders, CedarWriters, JsonElementInstanceReader, YamlElementInstanceReader, CedarArtifactType } from '../src';
 
 // A standalone element instance, read and written as the Java library's ElementInstanceArtifact is. The
@@ -87,8 +88,9 @@ test('refuses to write an attribute-value field named for a key of the standalon
   const instance = YamlElementInstanceReader.getStrict().readFromString(
     'type: element-instance\nGroup:\n  Colour:\n    value: "blue"\n',
   ).instance;
-  const group = instance.dataContainer.values['Group'];
-  instance.dataContainer.removeValue('Group');
-  instance.dataContainer.setValue('createdOn', group);
-  expect(() => yamlWriter.getAsYamlString(instance)).toThrow('reserved');
+  const draft = ModelDrafts.copyOf(instance);
+  const group = draft.dataContainer.values['Group'];
+  draft.dataContainer.removeValue('Group');
+  draft.dataContainer.setValue('createdOn', group);
+  expect(() => yamlWriter.getAsYamlString(draft)).toThrow('reserved');
 });

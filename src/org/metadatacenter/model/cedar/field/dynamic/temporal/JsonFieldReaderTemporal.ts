@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonArtifactParsingResult } from '../../../util/compare/JsonArtifactParsingResult';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -38,9 +39,9 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
     if (valueConstraints != null) {
       const temporalType = ReaderUtil.getString(valueConstraints, CedarModel.temporalType);
       if (temporalType !== null) {
-        field.valueConstraints.temporalType = TemporalType.forDatatype(temporalType);
+        mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
       }
-      field.valueConstraints.defaultValue = ReaderUtil.getString(valueConstraints, CedarModel.defaultValue);
+      mutable(field.valueConstraints).defaultValue = ReaderUtil.getString(valueConstraints, CedarModel.defaultValue);
       TemporalDefaultValueValidator.assertValid(
         field.valueConstraints.temporalType,
         field.temporalGranularity,

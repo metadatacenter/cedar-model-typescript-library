@@ -1,3 +1,4 @@
+import { finishModel, ModelDrafts } from '../ModelCopies';
 import { NullableNumber } from '../types/basic-types/NullableNumber';
 import { AbstractChildDeploymentInfo } from './AbstractChildDeploymentInfo';
 import { AbstractFieldChildDeploymentInfo } from './AbstractFieldChildDeploymentInfo';
@@ -7,11 +8,13 @@ export class ChildDeploymentInfoAlwaysMultiple extends AbstractFieldChildDeploym
   private _declaredMaxItems: NullableNumber = null;
 
   public static empty(): ChildDeploymentInfoAlwaysMultiple {
-    return new ChildDeploymentInfoAlwaysMultiple('');
+    return finishModel(ModelDrafts.create(() => new ChildDeploymentInfoAlwaysMultiple('')));
   }
 
   constructor(name: string) {
     super(name);
+
+    if (new.target === ChildDeploymentInfoAlwaysMultiple) return finishModel(this);
   }
 
   isMultiInAnyWay(): boolean {

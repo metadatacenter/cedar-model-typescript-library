@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 export const TemporalGranularityValues = {
   YEAR: 'year',
   MONTH: 'month',
@@ -15,6 +16,8 @@ export class TemporalGranularity {
 
   private constructor(value: TemporalGranularityValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): TemporalGranularityValue {

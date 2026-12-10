@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../ModelCopies';
 import { AbstractChildDeploymentInfo } from '../../../deployment/AbstractChildDeploymentInfo';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { JsonTemplateFieldWriterInternal } from '../../../../../io/writer/json/JsonTemplateFieldWriterInternal';
@@ -13,7 +14,10 @@ export class JsonFieldWriterAttributeValue extends JsonTemplateFieldWriterIntern
     super(behavior, writers);
   }
 
-  override getAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.standalone()): JsonNode {
+  override getAsJsonNode(
+    field: TemplateField,
+    childInfo: AbstractChildDeploymentInfo = ModelDrafts.create(() => ChildDeploymentInfo.standalone()),
+  ): JsonNode {
     const definition = super.getAsJsonNode(field, childInfo);
     // Containers already supply the cardinality wrapper. A standalone group is also an array.
     return childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()

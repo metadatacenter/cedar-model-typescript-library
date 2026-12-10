@@ -1,10 +1,11 @@
+import { finishModel } from '../ModelCopies';
 export class InstanceDataStringAtom {
   /** Optional JSON-LD language tag, preserved across JSON and YAML. */
-  public language: string | null = null;
+  public readonly language: string | null = null;
   /** Optional SKOS preferred label, the vocabulary's own name for the value. */
-  public preferredLabel: string | null = null;
+  public readonly preferredLabel: string | null = null;
   /** Optional SKOS notation, including an explicitly empty string. */
-  public notation: string | null = null;
+  public readonly notation: string | null = null;
   private _value: string | null;
 
   constructor(
@@ -12,6 +13,8 @@ export class InstanceDataStringAtom {
     public readonly label: string | null = null,
   ) {
     this._value = value;
+
+    if (new.target === InstanceDataStringAtom) return finishModel(this);
   }
 
   get value(): string | null {

@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 export const JavascriptTypeValues = {
   ARRAY: 'array',
   OBJECT: 'object',
@@ -11,6 +12,8 @@ export class JavascriptType {
 
   private constructor(value: JavascriptTypeValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): JavascriptTypeValue {

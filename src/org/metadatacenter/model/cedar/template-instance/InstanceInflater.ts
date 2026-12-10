@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../ModelCopies';
 import { TemplateField } from '../field/TemplateField';
 import { CedarFieldType } from '../types/cedar-types/CedarFieldType';
 import { ValueConstraintsNumericField } from '../field/dynamic/numeric/ValueConstraintsNumericField';
@@ -85,8 +86,7 @@ export class InstanceInflater {
     template: Template,
     repeatedChildren: 'lowerBound' | 'empty' = 'lowerBound',
   ): TemplateInstance {
-    InstanceInflater.inflateContainer(instance.dataContainer, template, repeatedChildren);
-    return instance;
+    return InstanceInflater.inflated(instance, template, repeatedChildren);
   }
 
   /**
@@ -100,12 +100,13 @@ export class InstanceInflater {
     repeatedChildren: 'lowerBound' | 'empty' = 'lowerBound',
   ): TemplateInstance {
     const copy: TemplateInstance = Object.assign(Object.create(Object.getPrototypeOf(instance)), instance);
-    copy.dataContainer = InstanceInflater.copyContainer(instance.dataContainer);
-    return InstanceInflater.inflate(copy, template, repeatedChildren);
+    mutable(copy).dataContainer = InstanceInflater.copyContainer(instance.dataContainer);
+    InstanceInflater.inflateContainer(copy.dataContainer, template, repeatedChildren);
+    return ModelCopies.snapshot(copy);
   }
 
   private static copyContainer(container: InstanceDataContainer): InstanceDataContainer {
-    const copy = new InstanceDataContainer();
+    const copy = ModelDrafts.create(() => new InstanceDataContainer());
     copy.id = container.id;
     copy.types = [...container.types];
     const iriOrder = StoredForm.keysInOrder(container.iris);
@@ -144,11 +145,12 @@ export class InstanceInflater {
   }
 
   private static emptyField(field: TemplateField): InstanceDataAtomType {
-    if (field.valueConstraints instanceof ValueConstraintsNumericField) {
-      return new InstanceDataTypedAtom(null, field.valueConstraints.numberType.getValue() ?? 'xsd:decimal');
+    const constraints = field.valueConstraints;
+    if (constraints instanceof ValueConstraintsNumericField) {
+      return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.numberType.getValue() ?? 'xsd:decimal'));
     }
-    if (field.valueConstraints instanceof ValueConstraintsTemporalField) {
-      return new InstanceDataTypedAtom(null, field.valueConstraints.temporalType.getValue() ?? 'xsd:dateTime');
+    if (constraints instanceof ValueConstraintsTemporalField) {
+      return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.temporalType.getValue() ?? 'xsd:dateTime'));
     }
     const iriTypes = [
       CedarFieldType.CONTROLLED_TERM,
@@ -161,7 +163,9 @@ export class InstanceInflater {
       CedarFieldType.EXT_NIH_GRANT_ID,
       CedarFieldType.EXT_DOI,
     ];
-    return iriTypes.includes(field.cedarFieldType) ? new InstanceDataEmptyNode() : new InstanceDataStringAtom(null);
+    return iriTypes.includes(field.cedarFieldType)
+      ? ModelDrafts.create(() => new InstanceDataEmptyNode())
+      : ModelDrafts.create(() => new InstanceDataStringAtom(null));
   }
 
   /**
@@ -178,9 +182,9 @@ export class InstanceInflater {
     const stated = info instanceof AbstractDynamicChildDeploymentInfo ? info.minItems : null;
     const count = Math.max(0, (stated ?? AbstractChildDeploymentInfo.defaultMinItems) - held);
     return Array.from({ length: count }, (): InstanceDataAtomType => {
-      if (child instanceof TemplateElement) return new InstanceDataContainer();
+      if (child instanceof TemplateElement) return ModelDrafts.create(() => new InstanceDataContainer());
       if (child instanceof TemplateField) return InstanceInflater.emptyField(child);
-      return new InstanceDataEmptyNode();
+      return ModelDrafts.create(() => new InstanceDataEmptyNode());
     });
   }
 
@@ -235,11 +239,11 @@ export class InstanceInflater {
         if (childInfo?.isMultiInAnyWay()) {
           value = repeatedChildren === 'empty' ? [] : InstanceInflater.missingOccurrences(child, childInfo, 0);
         } else if (child instanceof TemplateElement) {
-          value = new InstanceDataContainer();
+          value = ModelDrafts.create(() => new InstanceDataContainer());
         } else if (child instanceof TemplateField) {
           value = InstanceInflater.emptyField(child);
         } else {
-          value = new InstanceDataEmptyNode();
+          value = ModelDrafts.create(() => new InstanceDataEmptyNode());
         }
       } else if (Array.isArray(value) && repeatedChildren === 'lowerBound') {
         // A repeated child the instance holds too few of keeps its occurrences in their places and

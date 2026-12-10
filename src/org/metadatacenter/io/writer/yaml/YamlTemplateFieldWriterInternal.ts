@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { TemplateField } from '../../../model/cedar/field/TemplateField';
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
@@ -19,7 +20,13 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
   }
 
   public getAsYamlString(field: TemplateField, isCompact: boolean = false): string {
-    return SimpleYamlSerializer.serialize(this.getYamlAsJsonNode(field, ChildDeploymentInfo.empty(), isCompact));
+    return SimpleYamlSerializer.serialize(
+      this.getYamlAsJsonNode(
+        field,
+        ModelDrafts.create(() => ChildDeploymentInfo.empty()),
+        isCompact,
+      ),
+    );
   }
 
   public getYamlAsJsonNode(field: TemplateField): JsonNode;
@@ -37,7 +44,7 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
 
   public getYamlAsJsonNode(
     field: TemplateField,
-    childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.empty(),
+    childInfo: AbstractChildDeploymentInfo = ModelDrafts.create(() => ChildDeploymentInfo.empty()),
     isCompact: boolean = false,
     isDocumentRoot: boolean = true,
   ): JsonNode {

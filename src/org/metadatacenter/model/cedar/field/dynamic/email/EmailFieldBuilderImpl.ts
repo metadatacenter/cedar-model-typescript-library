@@ -1,3 +1,4 @@
+import { ModelCopies, mutable } from '../../../ModelCopies';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { EmailField } from './EmailField';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
@@ -25,8 +26,8 @@ export class EmailFieldBuilderImpl extends TemplateFieldBuilder implements Email
     const emailField = EmailFieldImpl.buildEmpty();
     super.buildInternal(emailField);
 
-    emailField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(emailField.valueConstraints).defaultValue = this.defaultValue;
 
-    return emailField;
+    return ModelCopies.snapshot(emailField);
   }
 }

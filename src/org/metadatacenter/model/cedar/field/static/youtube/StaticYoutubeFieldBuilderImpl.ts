@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../ModelCopies';
 import { StaticYoutubeField } from './StaticYoutubeField';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { StaticYoutubeFieldBuilder } from './StaticYoutubeFieldBuilder';
@@ -37,6 +38,6 @@ export class StaticYoutubeFieldBuilderImpl extends TemplateFieldBuilder implemen
     staticYoutubeField.videoId = this.videoId;
     staticYoutubeField.width = this.width;
     staticYoutubeField.height = this.height;
-    return staticYoutubeField;
+    return ModelCopies.snapshot(staticYoutubeField);
   }
 }

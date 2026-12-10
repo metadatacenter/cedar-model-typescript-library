@@ -1,3 +1,4 @@
+import { ModelCopies, mutable } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { ExtPubmedField } from './ExtPubmedField';
@@ -24,8 +25,8 @@ export class ExtPubmedFieldBuilderImpl extends TemplateFieldBuilder implements E
     const extPubmedField = ExtPubmedFieldImpl.buildEmpty();
     super.buildInternal(extPubmedField);
 
-    extPubmedField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(extPubmedField.valueConstraints).defaultValue = this.defaultValue;
 
-    return extPubmedField;
+    return ModelCopies.snapshot(extPubmedField);
   }
 }

@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../src';
 import { CedarBuilders, CedarReaders, CedarWriters, JsonNode } from '../../../../src';
 
 /**
@@ -9,15 +10,15 @@ import { CedarBuilders, CedarReaders, CedarWriters, JsonNode } from '../../../..
  * so any artifact a library rewrote came back with the author's instructions deleted, in silence.
  */
 const elementWith = (header: string | null, footer: string | null) => {
-  const element = CedarBuilders.templateElementBuilder()
+  let element = CedarBuilders.templateElementBuilder()
     .withAtId('https://repo.metadatacenter.org/template-elements/00000000-0000-0000-0000-000000000000')
     .withTitle('Study details')
     .withDescription('d')
     .withSchemaName('Study details')
     .withSchemaDescription('d')
     .build();
-  element.header = header;
-  element.footer = footer;
+  element = ModelCopies.withChanges(element, { header: header });
+  element = ModelCopies.withChanges(element, { footer: footer });
   return element;
 };
 

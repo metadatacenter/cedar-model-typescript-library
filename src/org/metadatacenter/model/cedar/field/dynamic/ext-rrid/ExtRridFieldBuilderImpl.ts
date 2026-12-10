@@ -1,3 +1,4 @@
+import { ModelCopies, mutable } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { ExtRridField } from './ExtRridField';
@@ -24,8 +25,8 @@ export class ExtRridFieldBuilderImpl extends TemplateFieldBuilder implements Ext
     const extRridField = ExtRridFieldImpl.buildEmpty();
     super.buildInternal(extRridField);
 
-    extRridField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(extRridField.valueConstraints).defaultValue = this.defaultValue;
 
-    return extRridField;
+    return ModelCopies.snapshot(extRridField);
   }
 }

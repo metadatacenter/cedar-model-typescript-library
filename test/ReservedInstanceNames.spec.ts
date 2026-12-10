@@ -1,3 +1,4 @@
+import { ModelDrafts, ModelCopies } from '../src';
 import { CedarReaders, CedarWriters, InstanceDataContainer, InstanceDataStringAtom } from '../src';
 
 const keys = ['__proto__', 'constructor', 'prototype', '@anything', 'rdfs:label'];
@@ -40,12 +41,12 @@ describe('reserved instance names are refused before dictionary insertion', () =
   });
 
   test('dictionary bypass cannot silently discard a forbidden child', () => {
-    const container = new InstanceDataContainer();
+    let container = ModelDrafts.create(() => new InstanceDataContainer());
     container.values['__proto__'] = new InstanceDataStringAtom('KEEP');
     expect(Object.hasOwn(container.values, '__proto__')).toBe(true);
     expect(() => container.setValue('__proto__', new InstanceDataStringAtom('KEEP'))).toThrow('reserved');
     expect(() => {
-      container.values = JSON.parse('{"__proto__":{}}');
+      container = ModelCopies.withChanges(container, { values: JSON.parse('{"__proto__":{}}') });
     }).toThrow('reserved');
   });
 

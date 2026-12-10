@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
 
 export const BioportalTermTypeJsonValues = {
@@ -20,6 +21,8 @@ export class BioportalTermType {
   private constructor(jsonValue: BioportalTermTypeJsonValue, yamlValue: BioportalTermTypeYamlValue) {
     this.jsonValue = jsonValue;
     this.yamlValue = yamlValue;
+
+    immutableValue(this);
   }
 
   public getJsonValue(): BioportalTermTypeJsonValue {

@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -8,13 +9,15 @@ import { ChildDeploymentInfoAlwaysMultipleBuilder } from '../../../deployment/Ch
 export class AttributeValueFieldImpl extends TemplateField implements AttributeValueField {
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.ATTRIBUTE_VALUE;
-    this.valueConstraints = new ValueConstraints();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.ATTRIBUTE_VALUE;
+    mutable(this).valueConstraints = ModelDrafts.create(() => new ValueConstraints());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === AttributeValueFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): AttributeValueField {
-    return new AttributeValueFieldImpl();
+    return ModelDrafts.create(() => new AttributeValueFieldImpl());
   }
 
   override isMultiInstanceByDefinition(): boolean {

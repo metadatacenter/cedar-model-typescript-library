@@ -176,3 +176,14 @@ describe('a field is held to the meta-schema its input type belongs to', () => {
     expect(missingIdentifier(inputType)).toBe(false);
   });
 });
+
+test('reports invalid nested pav:derivedFrom with the exact JSON pointer', () => {
+  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+  const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+  template.addChild(field, field.createDeploymentBuilder('Value').build());
+  const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
+  artifact.properties.Value['pav:derivedFrom'] = 'not a uri';
+  expect(SchemaArtifactValidator.structure(artifact).findings).toEqual(
+    expect.arrayContaining([expect.objectContaining({ path: '/properties/Value/pav:derivedFrom', code: 'valueShape' })]),
+  );
+});

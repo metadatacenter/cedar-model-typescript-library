@@ -25,7 +25,6 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
   }
 
   private buildProperties(template: Template): JsonNode {
-    // clone, because we will need to modify deep content
     const properties = ReaderUtil.deepClone(JsonTemplateContent.PROPERTIES_PARTIAL);
 
     // Include the IRI mapping. The context may require exactly the terms it declares: a child with
@@ -42,13 +41,11 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
       ...new Set([...properties[JsonSchema.atContext][JsonSchema.required], ...requiredChildren]),
     ];
 
-    // Attribute value modification
     if (template.getChildrenInfo().hasAttributeValue()) {
       properties[JsonSchema.atContext][TemplateProperty.additionalProperties] =
         JsonTemplateFieldContentDynamic.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_INSIDE;
     }
 
-    // include the field/element definitions
     const extendedProperties = {
       ...properties,
       ...this.getChildMapAsJson(template),
@@ -82,7 +79,6 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
       templateUI[CedarModel.footer] = template.footer;
     }
 
-    // build the final object
     return template.extensions.applyJson({
       [JsonSchema.atId]: this.atomicWriter.write(template.at_id),
       [JsonSchema.atType]: this.atomicWriter.write(CedarArtifactType.TEMPLATE),

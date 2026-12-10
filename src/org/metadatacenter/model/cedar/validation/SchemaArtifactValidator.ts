@@ -124,17 +124,56 @@ export class SchemaArtifactValidator {
 
   // The schema describes numeric *shapes*. Keep the original exact atoms for value-policy checks;
   // only this disposable view uses JS numbers. Reader-size limits are checked against the originals.
+  // Copy-on-write: subtrees without ExactDecimal atoms are returned as-is without allocation.
   private static schemaView(value: unknown, ancestors = new Set<object>()): unknown {
     if (ExactDecimal.isExact(value)) return Number(String(value));
     if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Nonfinite JSON number.');
     if (value === null || typeof value !== 'object') return value;
     if (ancestors.has(value)) throw new Error('A schema artifact cannot contain a cycle.');
     ancestors.add(value);
-    const result = Array.isArray(value)
-      ? value.map((item) => this.schemaView(item, ancestors))
-      : Object.fromEntries(Object.entries(value).map(([key, item]) => [key, this.schemaView(item, ancestors)]));
-    ancestors.delete(value);
-    return result;
+    try {
+      if (Array.isArray(value)) {
+        let copy: unknown[] | null = null;
+        for (let i = 0; i < value.length; i++) {
+          const item = value[i];
+          const converted = this.schemaView(item, ancestors);
+          if (copy !== null) {
+            copy[i] = converted;
+          } else if (converted !== item) {
+            copy = value.slice(0, i);
+            copy[i] = converted;
+          }
+        }
+        return copy ?? value;
+      }
+      const record = value as Record<string, unknown>;
+      const keys = Object.keys(record);
+      let copy: Record<string, unknown> | null = null;
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        const item = record[key];
+        const converted = this.schemaView(item, ancestors);
+        if (copy !== null) {
+          if (key === '__proto__')
+            Object.defineProperty(copy, key, { value: converted, enumerable: true, writable: true, configurable: true });
+          else copy[key] = converted;
+        } else if (converted !== item) {
+          copy = {};
+          for (let j = 0; j < i; j++) {
+            const k = keys[j];
+            if (k === '__proto__')
+              Object.defineProperty(copy, k, { value: record[k], enumerable: true, writable: true, configurable: true });
+            else copy[k] = record[k];
+          }
+          if (key === '__proto__')
+            Object.defineProperty(copy, key, { value: converted, enumerable: true, writable: true, configurable: true });
+          else copy[key] = converted;
+        }
+      }
+      return copy ?? value;
+    } finally {
+      ancestors.delete(value);
+    }
   }
 
   private static occurrences(value: unknown, path: string, findings: ValidationFinding[]): void {
@@ -171,7 +210,7 @@ export class SchemaArtifactValidator {
       this.propertyIris(node, '', findings);
       this.childKeys(node, kind, '', findings);
     }
-    this.derivedFrom(node, '', findings);
+    this.derivedFrom(node, [], findings);
     this.iriDefaults(node, '', findings);
     this.identifiers(node, '', true, findings);
     this.versions(node, '', findings);
@@ -180,10 +219,14 @@ export class SchemaArtifactValidator {
   /** A template's or element's children: each property whose definition has a `_ui`, with that definition. */
   private static children(container: ObjectNode): [string, unknown, ObjectNode][] {
     if (!object(container.properties)) return [];
-    return Object.entries(container.properties).flatMap(([key, declared]): [string, unknown, ObjectNode][] => {
+    const result: [string, unknown, ObjectNode][] = [];
+    const props = container.properties;
+    for (const key of Object.keys(props)) {
+      const declared = props[key];
       const child = definition(declared);
-      return child !== null && object(child._ui) ? [[key, declared, child]] : [];
-    });
+      if (child !== null && object(child._ui)) result.push([key, declared, child]);
+    }
+    return result;
   }
 
   private static refuse(findings: ValidationFinding[], path: string, message: string): void {
@@ -220,13 +263,35 @@ export class SchemaArtifactValidator {
     }
   }
 
-  private static derivedFrom(node: unknown, path: string, findings: ValidationFinding[]): void {
-    if (Array.isArray(node)) node.forEach((item, index) => this.derivedFrom(item, ValidationPolicy.child(path, index), findings));
+  private static derivedFrom(node: unknown, segments: (string | number)[], findings: ValidationFinding[]): void {
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        const item = node[i];
+        if (item !== null && typeof item === 'object') {
+          segments.push(i);
+          this.derivedFrom(item, segments, findings);
+          segments.pop();
+        }
+      }
+      return;
+    }
     if (!object(node)) return;
     const value = node['pav:derivedFrom'];
-    if (typeof value === 'string' && !IdentifierPolicy.isValid(value))
-      this.refuse(findings, path + '/pav:derivedFrom', 'pav:derivedFrom must be an absolute IRI when present.');
-    for (const [key, item] of Object.entries(node)) this.derivedFrom(item, ValidationPolicy.child(path, key), findings);
+    if (typeof value === 'string' && !IdentifierPolicy.isValid(value)) {
+      this.refuse(
+        findings,
+        ValidationPolicy.pointer(segments) + '/pav:derivedFrom',
+        'pav:derivedFrom must be an absolute IRI when present.',
+      );
+    }
+    for (const key of Object.keys(node)) {
+      const item = node[key];
+      if (item !== null && typeof item === 'object') {
+        segments.push(key);
+        this.derivedFrom(item, segments, findings);
+        segments.pop();
+      }
+    }
   }
 
   /** A stated default of a field whose value is an IRI. The readers take an empty one as no default. */

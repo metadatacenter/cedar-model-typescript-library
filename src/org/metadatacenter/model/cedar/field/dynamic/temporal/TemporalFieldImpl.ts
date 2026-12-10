@@ -8,7 +8,6 @@ import { TemporalField } from './TemporalField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class TemporalFieldImpl extends TemplateField implements TemporalField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsTemporalField;
 
   public timezoneEnabled: boolean | null = null;

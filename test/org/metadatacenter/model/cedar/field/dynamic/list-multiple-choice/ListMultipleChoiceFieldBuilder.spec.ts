@@ -53,7 +53,6 @@ describe('ListMultipleChoiceFieldBuilder', () => {
     const jsonWriter = writers.getFieldWriterForField(field);
 
     const stringified = jsonWriter.getAsJsonString(field);
-    // console.log(stringified);
     const backparsed = JSON.parse(stringified);
 
     expect(backparsed['@id']).toBe('https://repo.metadatacenter.org/template-fields/f38b5ef4-a078-4d82-90c0-a9a721ad5ecf');
@@ -111,13 +110,9 @@ describe('ListMultipleChoiceFieldBuilder', () => {
     const templateElementBuilder: TemplateElementBuilder = CedarBuilders.templateElementBuilder();
     const templateElement: TemplateElement = templateElementBuilder.addChild(listField, listFieldDeployment).build();
 
-    // TestUtil.p(templateElement);
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateElementWriter = writers.getTemplateElementWriter();
-    //
     const stringified = JSON.stringify(writer.getAsJsonNode(templateElement), null, 2);
-    // console.log(stringified);
     const backparsed = JSON.parse(stringified);
 
     expect(backparsed['properties']).not.toBeNull();
@@ -141,13 +136,9 @@ describe('ListMultipleChoiceFieldBuilder', () => {
     const templateElementBuilder: TemplateElementBuilder = CedarBuilders.templateElementBuilder();
     const templateElement: TemplateElement = templateElementBuilder.addChild(listField, listFieldDeployment).build();
 
-    // TestUtil.p(templateElement);
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateElementWriter = writers.getTemplateElementWriter();
-    //
     const stringified = JSON.stringify(writer.getAsJsonNode(templateElement), null, 2);
-    // console.log(stringified);
     const backparsed = JSON.parse(stringified);
 
     expect(backparsed['properties']).not.toBeNull();

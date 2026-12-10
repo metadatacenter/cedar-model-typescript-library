@@ -6,7 +6,6 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ValueConstraintsTextArea } from './ValueConstraintsTextArea';
 
 export class TextAreaImpl extends TemplateField implements TextArea {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsTextArea;
 
   private constructor() {

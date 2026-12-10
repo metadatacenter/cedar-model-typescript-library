@@ -6,7 +6,6 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ExtNihGrantIdField } from './ExtNihGrantIdField';
 
 export class ExtNihGrantIdFieldImpl extends TemplateField implements ExtNihGrantIdField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsIriField;
 
   private constructor() {

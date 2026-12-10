@@ -6,7 +6,6 @@ import { EmailField } from './EmailField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class EmailFieldImpl extends TemplateField implements EmailField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsLiteralField;
 
   private constructor() {

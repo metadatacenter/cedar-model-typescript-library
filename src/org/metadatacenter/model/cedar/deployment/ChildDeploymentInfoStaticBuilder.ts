@@ -20,13 +20,4 @@ export class ChildDeploymentInfoStaticBuilder extends AbstractChildDeploymentInf
     info.hidden = this.hidden;
     return info;
   }
-
-  // protected setCommonData(info: AbstractDynamicChildDeploymentInfo) {
-  //   super.setCommonData(info);
-  //   info.label = this.label;
-  //   info.description = this.description;
-  //   info.iri = this.iri;
-  //   info.requiredValue = this.requiredValue;
-  //   info.hidden = this.hidden;
-  // }
 }

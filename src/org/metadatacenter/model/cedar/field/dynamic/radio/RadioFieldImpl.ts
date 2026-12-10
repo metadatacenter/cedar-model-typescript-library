@@ -6,7 +6,6 @@ import { RadioField } from './RadioField';
 import { ChildDeploymentInfoAlwaysSingleBuilder } from '../../../deployment/ChildDeploymentInfoAlwaysSingleBuilder';
 
 export class RadioFieldImpl extends TemplateField implements RadioField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsRadioField;
 
   private constructor() {

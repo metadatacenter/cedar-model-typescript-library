@@ -25,7 +25,6 @@ export abstract class YamlAbstractContainerArtifactWriter extends YamlAbstractAr
           let childDefinition: JsonNode = JsonNode.getEmpty();
           const childMetaAbstract: AbstractChildDeploymentInfo | null = container.getChildrenInfo().get(childName);
           if (childMetaAbstract !== null) {
-            // Put child deployment name
             childDefinition[YamlKeys.key] = childName;
             if (child instanceof TemplateField) {
               childDefinition = {
@@ -55,16 +54,12 @@ export abstract class YamlAbstractContainerArtifactWriter extends YamlAbstractAr
     if (childMeta instanceof AbstractDynamicChildDeploymentInfo) {
       /*
        * Only where the field type has somewhere to keep it. An attribute-value
-       * field records no requirement, and this block was the only place one could
-       * exist: the JSON form has no constraints node for that type, so the same
-       * template said the field was required in YAML and said nothing in JSON —
-       * and JSON is the form that is stored and rendered from.
+       * field records no requirement, because the JSON form has no constraints
+       * node for that type.
        *
-       * `AbstractDynamicChildDeploymentInfoBuilder` declines such a requirement,
+       * `AbstractFieldChildDeploymentInfoBuilder` declines such a requirement,
        * so a model assembled through a builder cannot reach here carrying one.
-       * This guards the models that are not: `ChildDeploymentInfo` holds these as
-       * public fields and the YAML reader sets them directly while assembling a
-       * child, as may a caller.
+       * This guards models assembled directly without the builder.
        */
       const recordsRequirement = !(child instanceof TemplateField) || child.cedarFieldType.recordsRequirement;
       if (childMeta.requiredValue && recordsRequirement) {
@@ -126,9 +121,8 @@ export abstract class YamlAbstractContainerArtifactWriter extends YamlAbstractAr
       }
     }
 
-    // A static field's display size is the parent's business, so it goes here rather than among the
-    // field's own keys — where it sat, and where the specification puts it only for a field written
-    // standalone, with no parent to hold it.
+    // A static field's display size is parent-owned, so it belongs in `configuration`
+    // for a child and among the field's own keys only when written standalone.
     if (isSizedStaticField(child)) {
       if (child.width !== null) {
         childConfiguration[YamlKeys.width] = child.width;

@@ -15,9 +15,9 @@ import { editorCanSave } from './EditorSave';
  * is were each decided separately by the validator, by the Java readers and by this library, and the
  * copies disagreed. Each case puts one input into one position of an artifact every checker accepts,
  * and records whether each reader takes the result unchanged, rewrites it or refuses it. This
- * library's JSON and YAML readers must give the verdict Java's reader of the same form gives. Java
- * has a reader for a standalone element instance and this library does not, so those cases are
- * Java's alone.
+ * library's JSON and YAML readers must give the verdict Java's reader of the same form gives.
+ * Standalone `elementInstance` reader lanes are not wired here (`lanes.elementInstance` is empty),
+ * so those cases are not exercised by this matrix.
  */
 type Verdict = 'accepted' | 'rewritten' | 'refused' | 'crashed';
 type Case = { input: string; value?: string; expected: Verdict | null; java: Record<string, Verdict> };

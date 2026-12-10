@@ -6,7 +6,6 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ExtPfasField } from './ExtPfasField';
 
 export class ExtPfasFieldImpl extends TemplateField implements ExtPfasField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsIriField;
 
   private constructor() {

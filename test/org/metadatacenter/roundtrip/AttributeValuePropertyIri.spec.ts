@@ -13,8 +13,7 @@ import { CedarReaders, CedarWriters, JsonNode } from '../../../../src';
  * A library that invented one would be asserting an identity nothing assigned, and would do it in the
  * one place a reader cannot tell an invention from a value the document carried. This pins the absence:
  * a term missing on the way in is missing on the way out, and the value it belongs to survives either
- * way. `PropertyIri` mints for an ordinary child that declares no IRI of its own, deriving it from the
- * child's name; an attribute is not that, and nothing should reach for it here.
+ * way.
  */
 const CORPUS = path.resolve(__dirname, '../../../../cedar-test-artifacts/artifacts/cee-suite/013/instance-013.json');
 const CONTEXT = '@context';

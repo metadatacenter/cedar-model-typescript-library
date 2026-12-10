@@ -118,6 +118,19 @@ describe('writing', () => {
   ])('refuses %s', (_name, value) => {
     expect(() => JsonSourcePolicy.stringify(value)).toThrow(TypeError);
   });
+
+  test('matches slow-path formatting for -0, ExactDecimal, floats, and toJSON properties', () => {
+    expect(JsonSourcePolicy.stringify({ z: -0, i: 42, s: 'ok', b: true, n: null, u: undefined })).toBe(
+      '{"z":0,"i":42,"s":"ok","b":true,"n":null}',
+    );
+    expect(JsonSourcePolicy.stringify({ exact: ExactDecimal.forValue('9007199254740993'), big: 1e23 })).toBe(
+      '{"exact":9007199254740993,"big":99999999999999990000000}',
+    );
+    const objWithToJson = { a: 1, toJSON: () => 'custom' };
+    expect(() => JsonSourcePolicy.stringify(objWithToJson)).toThrow(TypeError);
+    const arrWithToJson = Object.assign([1, 2], { toJSON: () => 'custom' });
+    expect(JsonSourcePolicy.stringify(arrWithToJson)).toBe('[1,2]');
+  });
 });
 
 describe('cloning', () => {
@@ -126,5 +139,14 @@ describe('cloning', () => {
     cyclic.self = [cyclic];
     expect(() => JsonSourcePolicy.clone(cyclic)).toThrow(new TypeError('Expected acyclic JSON data'));
     expect(() => JsonSourcePolicy.clone({ a: () => 1 })).toThrow(TypeError);
+  });
+
+  test('preserves own __proto__ properties without mutating prototypes', () => {
+    const input = JSON.parse('{"__proto__":{"polluted":true},"a":1}');
+    const cloned = JsonSourcePolicy.clone(input);
+    expect(Object.getPrototypeOf(cloned)).toBe(Object.prototype);
+    expect(Object.hasOwn(cloned, '__proto__')).toBe(true);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(cloned.a).toBe(1);
   });
 });

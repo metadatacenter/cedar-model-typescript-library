@@ -8,7 +8,6 @@ import { TestUtil } from '../../../../../../itest/TestUtil';
 
 describe('TemplateInstanceBuilder Reference Comparison', () => {
   test('creates template instance matching reference file instance-002.json and compares JSON output', () => {
-    // Create multi-value array for the "Multi Text Field"
     const multiTextFieldValues: InstanceDataAtomList = [new InstanceDataStringAtom('value 1'), new InstanceDataStringAtom('value 2')];
 
     const templateInstanceBuilder: TemplateInstanceBuilder = CedarBuilders.templateInstanceBuilder();
@@ -26,18 +25,15 @@ describe('TemplateInstanceBuilder Reference Comparison', () => {
       .withDataId('https://repo.metadatacenter.org/template-instances/2ee5bd6a-47ca-4e77-be67-8a5d51d6fd9c')
       .build();
 
-    // Serialize to JSON
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateInstanceWriter = writers.getTemplateInstanceWriter();
     const generatedJson = writer.getAsJsonNode(templateInstance);
 
-    // Read the reference file
     const testResource: TestResource = TestResource.instance(2);
     const referenceFilePath: string = TestUtil.getReferenceJsonFileName(testResource);
     const referenceJsonString = fs.readFileSync(referenceFilePath, 'utf8');
     const referenceJson = JSON.parse(referenceJsonString);
 
-    // Compare the generated JSON with the reference
     expect(generatedJson['@id']).toBe(referenceJson['@id']);
     expect(generatedJson['schema:name']).toBe(referenceJson['schema:name']);
     expect(generatedJson['schema:description']).toBe(referenceJson['schema:description']);
@@ -47,21 +43,14 @@ describe('TemplateInstanceBuilder Reference Comparison', () => {
     expect(generatedJson['pav:lastUpdatedOn']).toBe(referenceJson['pav:lastUpdatedOn']);
     expect(generatedJson['oslc:modifiedBy']).toBe(referenceJson['oslc:modifiedBy']);
 
-    // Compare the multi-value field
     expect(generatedJson['Multi Text Field']).toEqual(referenceJson['Multi Text Field']);
 
-    // Compare the context - check that all reference context properties exist in generated context
     const referenceContext = referenceJson['@context'] as Record<string, any>;
     const generatedContext = generatedJson['@context'] as Record<string, any>;
 
-    // Check that all properties from reference context exist in generated context
     expect(generatedContext).not.toBeNull();
     Object.keys(referenceContext).forEach((key) => {
       expect(generatedContext[key]).toEqual(referenceContext[key]);
     });
-
-    // Optional: Log the generated JSON for debugging
-    // console.log('Generated JSON:', generatedString);
-    // console.log('Reference JSON:', referenceJsonString);
   });
 });

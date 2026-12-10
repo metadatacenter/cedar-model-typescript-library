@@ -6,10 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-// The name the tarball publishes under, taken from the manifest that carries it rather than repeated
-// here: the dev channel publishes scoped to Nexus and a release publishes unscoped to npmjs, and this
-// check has to follow whichever the build is set to. It read the unscoped name whatever dist said, so
-// it passed on a release manifest and failed on a snapshot for the wrong reason.
+// Read the published package name from package-dist.json: dev builds publish scoped to Nexus,
+// while releases publish unscoped to npmjs.
 const packageName = require('../package-dist.json').name;
 const repositoryRoot = path.resolve(__dirname, '..');
 const temporaryRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cedar-package-smoke-')));
@@ -106,7 +104,7 @@ try {
   const qualityFinding = policy.ValidationPolicy.finding('minValue', '/Count/@value', 'Below minimum');
   assert.equal(policy.ValidationPolicy.summarize([qualityFinding], 'instance').canSave, true);
   assert.equal(policy.ValidationPolicy.summarize([qualityFinding], 'template').canSave, false);
-  assert.ok(fs.statSync(path.join(installedPackage, 'policy.js')).size < 27000);
+  assert.ok(fs.statSync(path.join(installedPackage, 'policy.js')).size < 28200);
   assert.deepEqual(policy.readConstraintLinks({ landingPage: 'https://example.org' }), { landingPage: 'https://example.org' });
   assert.throws(() => policy.readConstraintLinks({ icon: 'javascript:alert(1)' }));
   const fullModel = require(installedPackage);

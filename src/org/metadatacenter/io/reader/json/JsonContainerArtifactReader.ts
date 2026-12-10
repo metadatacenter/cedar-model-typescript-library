@@ -125,15 +125,6 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       path.add(CedarModel.type),
     );
 
-    // Read and validate, but do not store top level additionalProperties
-    // TODO: this is either false, or verbatim CedarJsonTemplateFieldContentStatic.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE
-    // ObjectComparator.comparePrimitive(
-    //   parsingResult,
-    //   false,
-    //   ReaderUtil.getBoolean(templateSourceObject, TemplateProperty.additionalProperties),
-    //   path.add(TemplateProperty.additionalProperties),
-    // );
-
     // Read and validate, but do not store top level $schema
     JsonObjectComparator.comparePrimitive(
       parsingResult,
@@ -163,8 +154,6 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     parsingResult: JsonArtifactParsingResult,
     path: JsonPath,
   ) {
-    // Parse children
-    // TODO: handle elements, generalize this code, since it will be used in templates and elements as well
     for (const childInfo of finalChildrenInfo.children) {
       let childDefinition: JsonNode = ReaderUtil.getNode(containerProperties, childInfo.name);
       let childPath: JsonPath = path.add(JsonSchema.properties, childInfo.name);
@@ -188,7 +177,6 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
           childInfo.name,
         ) as AbstractFieldChildDeploymentInfoBuilder;
         const dynaChildInfo: AbstractDynamicChildDeploymentInfo = childInfo as AbstractDynamicChildDeploymentInfo;
-        // console.log('CHILD INFO1:', childInfo);
         finalChildInfoBuilder.withIri(dynaChildInfo.iri).withLabel(childInfo.label).withDescription(childInfo.description);
         if (childInfo instanceof AbstractFieldChildDeploymentInfo) {
           finalChildInfoBuilder
@@ -210,7 +198,6 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
           finalChildInfoBuilder.withMinItems(dynaChildInfo.minItems).withMaxItems(dynaChildInfo.maxItems);
         }
         const finalChildInfo = finalChildInfoBuilder.build();
-        // console.log('CHILD INFO2:', finalChildInfo);
         container.addChild(cedarFieldReaderResult.field, finalChildInfo);
         // Each entry is read as the server's validator reads it, a non-string entry included.
         StoredValueRequirements.record(
@@ -225,7 +212,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
          * The candidate the parent's own keys produced is a field's deployment info, since that is
          * what most children are. An element's is a different type — one with no line placement on
          * it — so what the parent said about this child is carried across into one here, the way a
-         * field child is rebuilt through its own deployment builder below.
+         * field child is rebuilt through its own deployment builder above.
          */
         const finalChildInfoBuilder: ChildDeploymentInfoElementBuilder = cedarElementReaderResult.element
           .createDeploymentBuilder(childInfo.name)

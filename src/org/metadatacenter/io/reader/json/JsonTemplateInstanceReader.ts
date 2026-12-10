@@ -77,10 +77,6 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     this.readNonReportableAttributes(instance, instanceSourceObject);
     instance.schema_description = instance.schema_description ?? '';
 
-    // The caller's path was accepted and then discarded in favour of a fresh
-    // one, so anything reported here was rooted at the document rather than
-    // where the document actually sits. It mattered for nothing while nothing
-    // was reported; it does now.
     const path = topPath ?? new JsonPath();
     this.readInstanceData(instanceSourceObject, instance, path, parsingResult);
     JsonTemplateInstanceReader.reportEnvelope(instanceSourceObject, path, parsingResult);

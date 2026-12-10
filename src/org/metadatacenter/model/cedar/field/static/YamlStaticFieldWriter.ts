@@ -40,8 +40,6 @@ export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
     isCompact: boolean = false,
     isDocumentRoot: boolean = true,
   ): JsonNode {
-    // Build ui wrapper
-    //const uiObject: JsonNode = this.buildUIObject(field);
     return field.extensions.applyYaml({
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),

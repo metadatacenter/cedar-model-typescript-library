@@ -20,9 +20,6 @@ export class YamlObjectComparator {
   ): void {
     function recurse(currentPath: JsonPath, obj1: ComparableObject, obj2: ComparableObject) {
       if (Array.isArray(obj1) && Array.isArray(obj2)) {
-        // Handle arrays (lists) comparison
-
-        // Original order-sensitive comparison
         const maxLength = Math.max(obj1.length, obj2.length);
         for (let index = 0; index < maxLength; index++) {
           const newPath = currentPath.add(index);
@@ -49,7 +46,6 @@ export class YamlObjectComparator {
           }
         }
       } else {
-        // Handle objects (maps) comparison
         const allKeys = new Set([...Object.keys(obj1), ...Object.keys(obj2)]);
         allKeys.forEach((key) => {
           const newPath = currentPath.add(key);

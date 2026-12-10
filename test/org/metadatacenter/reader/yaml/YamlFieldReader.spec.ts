@@ -39,15 +39,12 @@ describe('YAMLFieldReader', () => {
     const jsonWriter = jsonWriters.getFieldWriterForField(field);
 
     const fieldSourceJSONString = jsonWriter.getAsJsonString(field);
-    // console.log('JSON generated from BUILDER', fieldSourceJSONString);
 
     const yamlWriters: CedarYamlWriters = CedarWriters.yaml().getStrict();
     const yamlWriter = yamlWriters.getFieldWriterForField(field);
 
     const fieldSourceYAMLString = yamlWriter.getAsYamlString(field);
     const fieldSourceYAMLObject = yamlWriter.getYamlAsJsonNode(field);
-
-    // console.log('YAML generated from JSON', fieldSourceYAMLString);
 
     const fieldJSONReader: JsonTemplateFieldReader = JsonTemplateFieldReader.getStrict();
     const fieldJSONReaderResult = fieldJSONReader.readFromString(fieldSourceJSONString);
@@ -60,7 +57,6 @@ describe('YAMLFieldReader', () => {
     const fieldYAMLWriter = yamlWriters.getFieldWriterForField(fieldYAMLReaderResult.field);
     const reYAMLString = fieldYAMLWriter.getAsYamlString(fieldYAMLReaderResult.field);
     const reYAMLObject = fieldYAMLWriter.getYamlAsJsonNode(fieldYAMLReaderResult.field);
-    // console.log('YAML generated and re-parsed from YAML\n', reYAMLString);
 
     const comparisonResult: ComparisonResult = YamlObjectComparator.compare(fieldSourceYAMLObject, reYAMLObject);
 
@@ -139,14 +135,8 @@ describe('a standalone field with value recommendation', () => {
 });
 
 /**
- * What a standalone field says about itself survives its own YAML round trip.
- *
- * Whether a field is hidden, and whether it demands a value, are the container's to state for a
- * child and the field's own when it is written alone. The model kept them only on the child
- * deployment info, so a field written on its own had nowhere to hold either: the JSON came back
- * with the field shown and optional however it was stored, and production fields disagreed with
- * the Java library because of it. The renderer states `hidden` at the document's top level and
- * `required` under `configuration`, and both placements are accepted from either.
+ * A standalone field retains its own top-level display flags (`hidden`, `continuePreviousLine`)
+ * across a YAML round trip, while parent-owned keys (`required`, `configuration`) are refused.
  */
 describe('a standalone field that is hidden, and that cannot demand a value', () => {
   const roundTrip = (yaml: string) => {

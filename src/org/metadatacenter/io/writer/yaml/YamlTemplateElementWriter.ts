@@ -23,7 +23,6 @@ export class YamlTemplateElementWriter extends YamlAbstractContainerArtifactWrit
     if (element.footer !== null) {
       uiObject[YamlKeys.footer] = element.footer;
     }
-    // build the final object
     const template: JsonNode = {
       ...this.macroType(element),
       ...this.macroNameAndDescription(element),

@@ -35,7 +35,6 @@ export class RadioFieldBuilderImpl extends TemplateFieldBuilder implements Radio
 
     radioField.valueConstraints.defaultValue = this.defaultValue;
 
-    // Find the last option that was marked as selectedByDefault
     let lastSelectedIndex = -1;
     for (let i = this.literals.length - 1; i >= 0; i--) {
       if (this.literals[i].selectedByDefault) {

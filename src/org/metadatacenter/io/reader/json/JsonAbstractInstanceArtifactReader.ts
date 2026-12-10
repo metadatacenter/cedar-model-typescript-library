@@ -20,10 +20,8 @@ export abstract class JsonAbstractInstanceArtifactReader extends JsonAbstractArt
     container.schema_isBasedOn = CedarArtifactId.forValue(
       ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.schemaIsBasedOn, this.lenient),
     );
-    // The writer emits an instance's `pav:derivedFrom` and nothing read it, so a document that named
-    // what it was copied from lost that on the way through. The YAML instance reader has always read
-    // it; this is the JSON side catching up. A compatibility reader takes a legacy empty string as
-    // "no source", so the writer omits the bad spelling; a strict one refuses it, as Java does.
+    // A compatibility reader treats a legacy empty `pav:derivedFrom` string as absent so the
+    // writer omits it; a strict reader refuses it, matching Java.
     container.pav_derivedFrom = CedarArtifactId.forValue(
       ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.pavDerivedFrom, this.lenient),
     );

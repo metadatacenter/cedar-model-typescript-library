@@ -6,7 +6,6 @@ import { PhoneNumberField } from './PhoneNumberField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class PhoneNumberFieldImpl extends TemplateField implements PhoneNumberField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsLiteralField;
 
   private constructor() {

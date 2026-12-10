@@ -6,7 +6,6 @@ import { LinkField } from './LinkField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class LinkFieldImpl extends TemplateField implements LinkField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsIriField;
 
   private constructor() {

@@ -27,6 +27,4 @@ export class JsonSchema {
   static oneOf: string = 'oneOf';
   static type: string = 'type';
   static items: string = 'items';
-
-  // special properties used to add attribute-value fields to the model
 }

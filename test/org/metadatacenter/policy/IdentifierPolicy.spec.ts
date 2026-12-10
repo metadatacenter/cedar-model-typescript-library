@@ -101,3 +101,19 @@ test('reads null as no identifier, and refuses a value that is no string', () =>
   const read = () => Reflect.apply(IdentifierPolicy.assertFieldIri, IdentifierPolicy, [['https://example.org/a'], 'value']);
   expect(read).toThrow('Invalid URI/IRI at "value": expected string.');
 });
+
+test.each([
+  ['https://example.org/resource', true],
+  ['https://example.org/resource?a=1#frag', true],
+  ['urn:isbn:0451450523', true],
+  ['https://', false],
+  ['https://#frag', false],
+  ['https://example.org/a#b#c', false],
+  ['https://example.org/a b', false],
+  ['https://example.org/%20', true],
+  ['https://example.org/%zz', false],
+  ['1bad://example.org/a', false],
+])('ASCII fast-path parity for %j: admitted %s', (value, admitted) => {
+  expect(IdentifierPolicy.isValid(value)).toBe(admitted);
+  expect(IdentifierPolicy.isValidFieldValue(value)).toBe(admitted);
+});

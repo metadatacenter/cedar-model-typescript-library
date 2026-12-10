@@ -144,16 +144,22 @@ export class JsonSourcePolicy {
   public static clone<T>(source: T): T {
     const active = new Set<object>();
     function copy(value: unknown): unknown {
-      if (ExactDecimal.isExact(value)) return ExactDecimal.forValue(String(value));
       if (value === null || value === undefined || typeof value === 'string' || typeof value === 'boolean') return value;
       if (typeof value === 'number' && Number.isFinite(value)) return value;
+      if (ExactDecimal.isExact(value)) return ExactDecimal.forValue(String(value));
       if (typeof value !== 'object' || active.has(value)) throw new TypeError('Expected acyclic JSON data');
       active.add(value);
       try {
         if (Array.isArray(value)) return value.map(copy);
-        if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)
-          throw new TypeError('Expected a JSON object');
-        return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, copy(child)]));
+        const proto = Object.getPrototypeOf(value);
+        if (proto !== Object.prototype && proto !== null) throw new TypeError('Expected a JSON object');
+        const out: Record<string, unknown> = {};
+        for (const key of Object.keys(value)) {
+          const copied = copy((value as Record<string, unknown>)[key]);
+          if (key === '__proto__') Object.defineProperty(out, key, { value: copied, enumerable: true, writable: true, configurable: true });
+          else out[key] = copied;
+        }
+        return out;
       } finally {
         active.delete(value);
       }
@@ -165,6 +171,29 @@ export class JsonSourcePolicy {
   public static stringify(value: unknown, indent = 0): string {
     const gap = ' '.repeat(Math.max(0, Math.min(10, indent)));
     const active = new Set<object>();
+    function nativeSafe(v: unknown, d: number): boolean {
+      if (v === null || typeof v === 'string' || typeof v === 'boolean') return true;
+      if (typeof v === 'number') return Number.isSafeInteger(v);
+      if (v === undefined) return d > 0;
+      if (
+        typeof v !== 'object' ||
+        d >= maximumNesting ||
+        active.has(v) ||
+        ExactDecimal.isExact(v) ||
+        typeof (v as { toJSON?: unknown }).toJSON === 'function'
+      )
+        return false;
+      active.add(v);
+      try {
+        if (Array.isArray(v)) return v.every((c) => nativeSafe(c, d + 1));
+        const p = Object.getPrototypeOf(v);
+        if (p !== Object.prototype && p !== null) return false;
+        return Object.keys(v).every((k) => nativeSafe((v as Record<string, unknown>)[k], d + 1));
+      } finally {
+        active.delete(v);
+      }
+    }
+    if (nativeSafe(value, 0)) return gap ? JSON.stringify(value, undefined, gap) : JSON.stringify(value);
     function write(value: unknown, depth: number): string | undefined {
       if (ExactDecimal.isExact(value)) return value.toString();
       if (typeof value === 'number') return javaPlainDecimal(value);

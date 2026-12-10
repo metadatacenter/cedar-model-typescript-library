@@ -2,7 +2,6 @@ import { ReaderUtil } from '../../../../io/reader/ReaderUtil';
 import { JsonNode } from '../../types/basic-types/JsonNode';
 
 export class JsonTemplateFieldContentStatic {
-  // This is a verbatim representation
   public static CONTEXT_VERBATIM: JsonNode = {
     schema: 'http://schema.org/',
     pav: 'http://purl.org/pav/',

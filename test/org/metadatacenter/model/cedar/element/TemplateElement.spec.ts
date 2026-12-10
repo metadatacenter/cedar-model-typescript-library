@@ -66,14 +66,11 @@ describe('TemplateElement', () => {
       .addChild(textField, textFieldDeployment)
       .build();
 
-    //TestUtil.p(template);
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateElementWriter = writers.getTemplateElementWriter();
 
     const stringified = JSON.stringify(writer.getAsJsonNode(templateElement), null, 2);
     const backparsed = JSON.parse(stringified);
-    // TestUtil.p(backparsed);
 
     expect(backparsed['@id']).toBe('https://repo.metadatacenter.org/template-elements/f38b5ef4-a078-4d82-90c0-a9a721ad5999');
     expect(backparsed['@type']).toBe('https://schema.metadatacenter.org/core/TemplateElement');

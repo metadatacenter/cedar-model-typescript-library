@@ -7,14 +7,12 @@ import { Annotations } from './annotation/Annotations';
 
 export abstract class AbstractArtifact {
   public at_id: CedarArtifactId = CedarArtifactId.NULL;
-  // provenance
   public pav_createdOn: IsoDate = IsoDate.NULL;
   public pav_createdBy: CedarUser = CedarUser.NULL;
   public pav_lastUpdatedOn: IsoDate = IsoDate.NULL;
   public oslc_modifiedBy: CedarUser = CedarUser.NULL;
   public pav_derivedFrom: CedarArtifactId = CedarArtifactId.NULL;
 
-  // schema name and description
   public schema_name: NullableString = null;
   /**
    * The artifact's description, empty when it has none.
@@ -25,9 +23,7 @@ export abstract class AbstractArtifact {
    * YAML differ - the YAML reader has always supplied an empty string here.
    */
   public schema_description: string = '';
-  //
   public cedarArtifactType: CedarArtifactType = CedarArtifactType.NULL;
 
-  //
   public annotations: Annotations | null = null;
 }

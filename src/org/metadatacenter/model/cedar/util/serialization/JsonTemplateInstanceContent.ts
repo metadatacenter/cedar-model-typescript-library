@@ -2,7 +2,6 @@ import { ReaderUtil } from '../../../../io/reader/ReaderUtil';
 import { JsonNode } from '../../types/basic-types/JsonNode';
 
 export class JsonTemplateInstanceContent {
-  // This is a verbatim representation
   public static CONTEXT_VERBATIM: JsonNode = {
     rdfs: 'http://www.w3.org/2000/01/rdf-schema#',
     xsd: 'http://www.w3.org/2001/XMLSchema#',

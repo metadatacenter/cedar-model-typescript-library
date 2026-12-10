@@ -156,19 +156,6 @@ export class ContainerArtifactChildrenInfo {
     return iriMap;
   }
 
-  // public getNonStaticNonAttributeValueIRIMap(): { [key: string]: { [key in typeof JsonSchema.enum]: Array<NullableString> } } {
-  //   const iriMap: { [key: string]: { [key in typeof JsonSchema.enum]: Array<string | null> } } = {};
-  //   this.childNameList.forEach((childName) => {
-  //     const childInfo = this.getChildInfo(childName);
-  //     if (childInfo.atType !== CedarArtifactType.STATIC_TEMPLATE_FIELD && childInfo.uiInputType !== UiInputType.ATTRIBUTE_VALUE) {
-  //       if (childInfo instanceof AbstractDynamicChildDeploymentInfo) {
-  //         iriMap[childInfo.name] = { [JsonSchema.enum]: [childInfo.iri] };
-  //       }
-  //     }
-  //   });
-  //   return iriMap;
-  // }
-
   hasAttributeValue(): boolean {
     for (const childInfo of this.childMap.values()) {
       if (childInfo.uiInputType === UiInputType.ATTRIBUTE_VALUE) {

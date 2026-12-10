@@ -6,7 +6,6 @@ import { ControlledTermField } from './ControlledTermField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class ControlledTermFieldImpl extends TemplateField implements ControlledTermField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsControlledTermField;
 
   public valueRecommendationEnabled: boolean = false;

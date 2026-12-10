@@ -15,12 +15,10 @@ export abstract class AbstractArtifactBuilder {
   protected title: string | null = null;
   protected description: string | null = null;
   protected schema_schemaVersion: SchemaVersion = SchemaVersion.CURRENT;
-  // provenance
   protected pav_createdOn: IsoDate = IsoDate.NULL;
   protected pav_createdBy: CedarUser = CedarUser.NULL;
   protected pav_lastUpdatedOn: IsoDate = IsoDate.NULL;
   protected oslc_modifiedBy: CedarUser = CedarUser.NULL;
-  // status and version
   protected extensions: SchemaExtensions = new SchemaExtensions();
 
   public withExtensions(extensions: SchemaExtensions): this {
@@ -30,11 +28,9 @@ export abstract class AbstractArtifactBuilder {
 
   protected pav_version: PavVersion = PavVersion.DEFAULT;
   protected bibo_status: BiboStatus = BiboStatus.DRAFT;
-  // schema name and description
   protected schema_name: string | null = null;
   protected schema_description: string = '';
   protected schema_identifier: string | null = null;
-  //
   protected pav_derivedFrom: CedarArtifactId = CedarArtifactId.NULL;
 
   withAtId(at_id: CedarArtifactId | string): this {

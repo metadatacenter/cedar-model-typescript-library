@@ -149,8 +149,8 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
   }
 
   /**
-   * The three source-explicit keys, in the order every constraint constructor takes them. Optional and
-   * usually absent: a constraint written before they existed has none, and reads as it always did.
+   * The optional source-explicit, version, and links fields (`iri`, `sourceSystem`, `version`,
+   * `links`), in the order every constraint constructor takes them.
    */
   private static readSourceAndVersion(node: JsonNode): [Iri | null, string | null, ControlledTermVersion | null, ConstraintLinks | null] {
     // Java reads a stated null as no IRI, as it reads the empty string. Read as an IRI, null reached

@@ -28,6 +28,6 @@ export class JsonFieldWriterLink extends JsonTemplateFieldWriterInternal {
   }
 
   override expandRequiredNode(_requiredObject: JsonNode): void {
-    // TODO: Should the @id be required in case of a link?
+    // IRI fields omit a required array so unfilled instances can be {}.
   }
 }

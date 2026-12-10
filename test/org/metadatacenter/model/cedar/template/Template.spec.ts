@@ -68,14 +68,11 @@ describe('Template', () => {
       .withDerivedFrom(CedarArtifactId.forValue('https://repo.metadatacenter.org/template/f38b5ef4-a078-4d82-90c0-a9a721ad5888'))
       .build();
 
-    //TestUtil.p(template);
-
     const writers: CedarJsonWriters = CedarWriters.json().getStrict();
     const writer: JsonTemplateWriter = writers.getTemplateWriter();
 
     const stringified = JSON.stringify(writer.getAsJsonNode(template), null, 2);
     const backparsed = JSON.parse(stringified);
-    // TestUtil.p(backparsed);
 
     expect(backparsed['@id']).toBe('https://repo.metadatacenter.org/template-fields/f38b5ef4-a078-4d82-90c0-a9a721ad5999');
     expect(backparsed['@type']).toBe('https://schema.metadatacenter.org/core/Template');

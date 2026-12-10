@@ -3,29 +3,8 @@ import * as path from 'node:path';
 import { CedarReaders, InstanceValidator } from '../../../../../../src';
 
 /**
- * The validator against the shared corpus: it must not cry wolf.
- *
- * `InstanceValidator.spec.ts` proves each check fires on a document built to
- * break it. That is the easy half. The half that decides whether the verdict is
- * worth anything is this one — real template and instance pairs, written by
- * other tools, which should come back clean. A validator that reports errors
- * which are not errors is worse than one that stays quiet, because consumers
- * stop reading it.
- *
- * This caught two false positives while the checks were being written, both
- * from instance shapes the reader represents unobviously:
- *
- *  - an **attribute-value field**, whose instance form is a set of user-invented
- *    keys rather than a value node, was read as a container and failed the
- *    cardinality check. The template declares nothing to compare it against, so
- *    it is not checked at all now.
- *  - an **empty list**, which the reader returns as an
- *    `InstanceDataAttributeValueField` rather than an empty array, so every
- *    unfilled multi child looked like a cardinality mismatch.
- *
- * Ten of the fifty-six pairs failed before those were understood. Both are the
- * same underlying thing — the reader has no template, so it cannot always tell
- * which shape it is looking at — which is the whole reason this class exists.
+ * The validator against the shared corpus: real template and instance pairs written by other tools
+ * should validate without false positives, including attribute-value fields and empty repeated lists.
  */
 const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/artifacts/cee-suite');
 

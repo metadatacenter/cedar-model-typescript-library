@@ -6,7 +6,6 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ExtOrcidField } from './ExtOrcidField';
 
 export class ExtOrcidFieldImpl extends TemplateField implements ExtOrcidField {
-  // Redeclare valueConstraints with a more specific type
   public valueConstraints: ValueConstraintsIriField;
 
   private constructor() {

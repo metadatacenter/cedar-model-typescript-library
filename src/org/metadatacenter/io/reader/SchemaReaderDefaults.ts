@@ -1,3 +1,4 @@
+import { mutable } from '../../model/cedar/ModelCopies';
 import { AbstractSchemaArtifact } from '../../model/cedar/AbstractSchemaArtifact';
 import { JsonNode } from '../../model/cedar/types/basic-types/JsonNode';
 import { JsonPath } from '../../model/cedar/util/path/JsonPath';
@@ -14,7 +15,7 @@ export function applySchemaReaderDefaults(
   if (!path.equal(new JsonPath())) return;
   const versionKey = format === 'json' ? 'pav:version' : 'version';
   const statusKey = format === 'json' ? 'bibo:status' : 'status';
-  if (source[versionKey] == null) artifact.pav_version = PavVersion.DEFAULT;
+  if (source[versionKey] == null) mutable(artifact).pav_version = PavVersion.DEFAULT;
   // Java's YAML reader reads an empty status as none, so it takes the default as an absent one does.
-  if (source[statusKey] == null || (format === 'yaml' && source[statusKey] === '')) artifact.bibo_status = BiboStatus.DRAFT;
+  if (source[statusKey] == null || (format === 'yaml' && source[statusKey] === '')) mutable(artifact).bibo_status = BiboStatus.DRAFT;
 }

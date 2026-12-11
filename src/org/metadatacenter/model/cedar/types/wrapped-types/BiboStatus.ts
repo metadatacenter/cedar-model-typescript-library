@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
 
 export const BiboStatusJsonValues = {
@@ -20,6 +21,8 @@ export class BiboStatus {
   private constructor(jsonValue: BiboStatusJsonValue, yamlValue: BiboStatusYamlValue) {
     this.jsonValue = jsonValue;
     this.yamlValue = yamlValue;
+
+    immutableValue(this);
   }
 
   public getJsonValue(): BiboStatusJsonValue {

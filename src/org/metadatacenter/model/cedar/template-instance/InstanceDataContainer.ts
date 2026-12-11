@@ -1,3 +1,4 @@
+import { finishModel, mutable } from '../ModelCopies';
 import { ReservedNames } from '../ReservedNames';
 import { InstanceDataAtomType } from './InstanceDataAtomType';
 
@@ -23,6 +24,8 @@ export class InstanceDataContainer {
   constructor() {
     this._values = Object.create(null);
     this._iris = Object.create(null);
+
+    if (new.target === InstanceDataContainer) return finishModel(this);
   }
 
   setValue(key: string, instanceDataAtom: InstanceDataAtomType) {
@@ -45,6 +48,7 @@ export class InstanceDataContainer {
    * only the identity.
    */
   removeValue(key: string): void {
+    mutable(this);
     delete this._values[key];
     delete this._iris[key];
   }
@@ -69,6 +73,7 @@ export class InstanceDataContainer {
 
   /** Forget a property IRI, leaving any child under that key where it is. */
   removeIri(key: string): void {
+    mutable(this);
     delete this._iris[key];
   }
 

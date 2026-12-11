@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../src';
 import { CedarBuilders, CedarReaders, CedarWriters, CedarArtifactId, Language, Annotations, AnnotationAtValue } from '../src';
 
 for (const build of [
@@ -8,12 +9,13 @@ for (const build of [
   CedarBuilders.pageBreakFieldBuilder,
 ]) {
   test(`${build.name} retains complete static field metadata in JSON`, () => {
-    const field = build().withSchemaName('Static field').withSchemaIdentifier('identifier').build();
-    field.language = Language.forValue('fr');
-    field.pav_derivedFrom = CedarArtifactId.forValue('https://example.org/source');
-    field.pav_previousVersion = CedarArtifactId.forValue('https://example.org/previous');
-    field.annotations = new Annotations();
-    field.annotations.add(new AnnotationAtValue('note', 'Preserved'));
+    let field = build().withSchemaName('Static field').withSchemaIdentifier('identifier').build();
+    field = ModelCopies.withChanges(field, { language: Language.forValue('fr') });
+    field = ModelCopies.withChanges(field, { pav_derivedFrom: CedarArtifactId.forValue('https://example.org/source') });
+    field = ModelCopies.withChanges(field, { pav_previousVersion: CedarArtifactId.forValue('https://example.org/previous') });
+    const annotations = ModelDrafts.create(() => new Annotations());
+    annotations.add(new AnnotationAtValue('note', 'Preserved'));
+    field = ModelCopies.withChanges(field, { annotations });
     const writer = CedarWriters.json().getStrict().getFieldWriterForField(field);
     const json = writer.getAsJsonNode(field);
     expect(json['schema:identifier']).toBe('identifier');

@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 import { JsonReaderBehavior } from '../../../behavior/JsonReaderBehavior';
@@ -20,7 +21,7 @@ export class JsonTemplateFieldReaderInternal extends JsonTemplateFieldReader {
     childInfo?: AbstractChildDeploymentInfo,
     path?: JsonPath,
   ): JsonTemplateFieldReaderResult {
-    childInfo = childInfo || ChildDeploymentInfo.standalone();
+    childInfo = childInfo || ModelDrafts.create(() => ChildDeploymentInfo.standalone());
     path = path || new JsonPath();
     return super.readFromObjectInternal(fieldSourceObject, childInfo, path);
   }

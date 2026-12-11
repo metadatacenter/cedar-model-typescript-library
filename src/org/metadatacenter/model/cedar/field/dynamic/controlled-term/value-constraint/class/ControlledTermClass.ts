@@ -1,3 +1,4 @@
+import { finishModel } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermAbstractValueConstraint } from '../ControlledTermAbstractValueConstraint';
 import { ControlledTermVersion } from '../ControlledTermVersion';
@@ -6,7 +7,7 @@ import { BioportalTermType } from '../../../../../types/bioportal-types/Bioporta
 
 export class ControlledTermClass extends ControlledTermAbstractValueConstraint {
   static className = 'ControlledTermClass';
-  public className = 'ControlledTermClass';
+  public readonly className: string = 'ControlledTermClass';
   private readonly _label: string;
   private readonly _source: string;
   private readonly _type: BioportalTermType;
@@ -30,6 +31,8 @@ export class ControlledTermClass extends ControlledTermAbstractValueConstraint {
     this._type = type;
     this._prefLabel = prefLabel;
     this._uri = uri;
+
+    if (new.target === ControlledTermClass) return finishModel(this);
   }
 
   get label(): string {

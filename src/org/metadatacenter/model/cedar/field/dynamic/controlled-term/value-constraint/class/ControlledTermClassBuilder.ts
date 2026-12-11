@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermClass } from './ControlledTermClass';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
@@ -55,12 +56,12 @@ export class ControlledTermClassBuilder {
 
   /** The snapshot this entry is pinned to; null resolves against the latest. */
   public withVersion(version: ControlledTermVersion | null): ControlledTermClassBuilder {
-    this._version = version;
+    this._version = version === null ? null : ModelCopies.snapshot(version);
     return this;
   }
 
   public withLinks(links: ConstraintLinks | null): ControlledTermClassBuilder {
-    this._links = links;
+    this._links = links === null ? null : ModelCopies.snapshot(links);
     return this;
   }
 
@@ -70,16 +71,21 @@ export class ControlledTermClassBuilder {
     ValueConstraintRequirements.requireText(this._prefLabel, 'a preferred label', 'A class constraint');
     ValueConstraintRequirements.requireText(this._source, 'a source', 'A class constraint');
     ValueConstraintRequirements.requireTermType(this._type, 'A class constraint');
-    return new ControlledTermClass(
-      this._label,
-      this._source,
-      this._type,
-      this._prefLabel,
-      this._uri,
-      this._iri,
-      this._sourceSystem,
-      this._version,
-      this._links,
+    return ModelCopies.snapshot(
+      ModelDrafts.create(
+        () =>
+          new ControlledTermClass(
+            this._label,
+            this._source,
+            this._type,
+            this._prefLabel,
+            this._uri,
+            this._iri,
+            this._sourceSystem,
+            this._version,
+            this._links,
+          ),
+      ),
     );
   }
 }

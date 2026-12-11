@@ -15,7 +15,7 @@ export class JsonFieldWriterNumeric extends JsonTemplateFieldWriterInternal {
   }
 
   override expandPropertiesNode(propertiesObject: JsonNode): void {
-    propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.PROPERTIES_VERBATIM_LITERAL;
+    propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.createPropertiesLiteral();
   }
 
   override expandRequiredNode(requiredObject: JsonNode): void {

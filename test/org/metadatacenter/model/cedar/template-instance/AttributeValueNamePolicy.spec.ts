@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../../../../src';
 import {
   AttributeValueNamePolicy,
   CedarBuilders,
@@ -19,9 +20,9 @@ const instanceWith = (container: InstanceDataContainer) =>
     .build();
 
 const collidingContainer = (): InstanceDataContainer => {
-  const container = new InstanceDataContainer();
+  const container = ModelDrafts.create(() => new InstanceDataContainer());
   container.setValue('_title', new InstanceDataStringAtom('ordinary'));
-  const attributes = new InstanceDataAttributeValueField('_attributes');
+  const attributes = ModelDrafts.create(() => new InstanceDataAttributeValueField('_attributes'));
   attributes.addValue('_title', new InstanceDataStringAtom('attribute'));
   container.setValue('_attributes', attributes);
   return container;
@@ -38,7 +39,7 @@ const jsonInstance = (values: object) => ({
 
 describe('Unicode attribute-name preservation', () => {
   test.each(['\u00a0', '\u2007', '\u202f', '\ufeff', 'é', 'e\u0301', '😀'])('preserves %j through built and read JSON/YAML', (name) => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_attributes', [new InstanceDataAttributeValueFieldName(name)]);
     container.setValue(name, new InstanceDataStringAtom('kept value'));
     const writer = CedarWriters.json().getStrict().getTemplateInstanceWriter();
@@ -86,9 +87,9 @@ describe('attribute-value name policy', () => {
   });
 
   it('finds one attribute name used by two AV fields', () => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     for (const groupName of ['_first', '_second']) {
-      const group = new InstanceDataAttributeValueField(groupName);
+      const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(groupName));
       group.addValue('shared', new InstanceDataStringAtom(groupName));
       container.setValue(groupName, group);
     }
@@ -98,7 +99,7 @@ describe('attribute-value name policy', () => {
   });
 
   it('checks nested containers independently', () => {
-    const root = new InstanceDataContainer();
+    const root = ModelDrafts.create(() => new InstanceDataContainer());
     root.setValue('_element', collidingContainer());
     expect(AttributeValueNamePolicy.findConflicts(root)).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: '_title', path: ['_element'] })]),
@@ -108,8 +109,8 @@ describe('attribute-value name policy', () => {
 
 describe('assertValid says which conflict it refused, and where', () => {
   it('names a reserved attribute', () => {
-    const container = new InstanceDataContainer();
-    const attributes = new InstanceDataAttributeValueField('_attributes');
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
+    const attributes = ModelDrafts.create(() => new InstanceDataAttributeValueField('_attributes'));
     attributes.values['@context'] = new InstanceDataStringAtom('reserved');
     container.setValue('_attributes', attributes);
 
@@ -125,9 +126,9 @@ describe('assertValid says which conflict it refused, and where', () => {
   });
 
   it('names the other field an attribute is already used by', () => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     for (const groupName of ['_first', '_second']) {
-      const group = new InstanceDataAttributeValueField(groupName);
+      const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(groupName));
       group.addValue('shared', new InstanceDataStringAtom(groupName));
       container.setValue(groupName, group);
     }
@@ -138,8 +139,8 @@ describe('assertValid says which conflict it refused, and where', () => {
   });
 
   it('passes a container that holds no conflict', () => {
-    const container = new InstanceDataContainer();
-    const attributes = new InstanceDataAttributeValueField('_attributes');
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
+    const attributes = ModelDrafts.create(() => new InstanceDataAttributeValueField('_attributes'));
     attributes.addValue('colour', new InstanceDataStringAtom('blue'));
     container.setValue('_attributes', attributes);
 
@@ -158,7 +159,7 @@ describe('writers fail before a collision can overwrite data', () => {
 
 describe('writers keep pending attribute rows out of artifacts', () => {
   it('omits an unnamed slot while retaining named attributes', () => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_attributes', [
       new InstanceDataAttributeValueFieldName(''),
       new InstanceDataAttributeValueFieldName('   '),
@@ -231,7 +232,7 @@ describe('template-aware validation resolves JSON ambiguity', () => {
 
 describe('YAML attribute-group envelope safety', () => {
   it('rejects a conflicting group in the unpacked shape edited by CEE', () => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('children', [new InstanceDataAttributeValueFieldName('colour')]);
     container.setValue('colour', new InstanceDataStringAtom('blue'));
     expect(() => CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getYamlAsJsonNode(instanceWith(container))).toThrow(
@@ -240,8 +241,8 @@ describe('YAML attribute-group envelope safety', () => {
   });
 
   it.each(['type', 'name', 'children', 'id', 'annotations'])('refuses group key %s rather than losing data', (key) => {
-    const container = new InstanceDataContainer();
-    const group = new InstanceDataAttributeValueField(key);
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
+    const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
     group.addValue('colour', new InstanceDataStringAtom('blue'));
     container.setValue(key, group);
     expect(() => CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getYamlAsJsonNode(instanceWith(container))).toThrow(
@@ -249,7 +250,7 @@ describe('YAML attribute-group envelope safety', () => {
     );
   });
   it.each(['type', 'properties', 'name', 'true', 'null', 'yes'])('preserves ordinary child key %s in both formats', (key) => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue(key, new InstanceDataStringAtom('value'));
     const instance = instanceWith(container);
     const json = CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance);

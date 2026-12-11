@@ -51,7 +51,7 @@ test.each([
   expect(fromYaml.properties['@context']).toEqual(rendered.properties['@context']);
   expect(fromYaml.properties.nested.properties['@context']).toEqual(rendered.properties.nested.properties['@context']);
   expect(elementFromYaml.properties['@context']).toEqual(renderedElement.properties['@context']);
-  const sparse = yamlReaders.getTemplateInstanceReader().readFromString(`type: instance
+  let sparse = yamlReaders.getTemplateInstanceReader().readFromString(`type: instance
 name: metadata
 isBasedOn: ${templateId}
 children:
@@ -61,7 +61,7 @@ children:
       text:
         value: example
 `).instance;
-  InstanceInflater.inflate(sparse, jsonTemplate);
+  sparse = InstanceInflater.inflate(sparse, jsonTemplate);
   const instance: any = writers.getTemplateInstanceWriter().getAsJsonNode(sparse);
   expect(instance['@context'].attributes).toBeUndefined();
   expect(instance.nested['@context'].attributes).toBeUndefined();

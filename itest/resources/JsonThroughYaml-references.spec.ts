@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../src';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CedarArtifactId, CedarReaders, CedarWriters, InstanceInflater, JsonNode, Template } from '../../src';
@@ -52,11 +53,15 @@ const fieldTrip = (source: string) => {
 // It also names itself and its template, as Java requires; most CEE suite instances do neither, so the
 // trip supplies both before either JSON is written.
 const instanceTrip = (source: string, template: Template) => {
-  const instance = jsonReaders().getTemplateInstanceReader().readFromString(source).instance;
-  instance.schema_name ??= `${template.schema_name ?? 'Template'} metadata`;
+  let instance = jsonReaders().getTemplateInstanceReader().readFromString(source).instance;
+  instance = ModelCopies.withChanges(instance, { schema_name: instance.schema_name ?? `${template.schema_name ?? 'Template'} metadata` });
   if (instance.schema_isBasedOn === CedarArtifactId.NULL) {
-    instance.schema_isBasedOn =
-      template.at_id === CedarArtifactId.NULL ? CedarArtifactId.forValue('https://repo.metadatacenter.org/templates/trip') : template.at_id;
+    instance = ModelCopies.withChanges(instance, {
+      schema_isBasedOn:
+        template.at_id === CedarArtifactId.NULL
+          ? CedarArtifactId.forValue('https://repo.metadatacenter.org/templates/trip')
+          : template.at_id,
+    });
   }
   const read = yamlReaders()
     .getTemplateInstanceReader()

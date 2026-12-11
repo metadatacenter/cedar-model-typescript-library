@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { ListFieldImpl } from '../list/ListFieldImpl';
 import { ListField } from '../list/ListField';
 import { MultipleChoiceListField } from './MultipleChoiceListField';
@@ -7,12 +8,14 @@ import { ChildDeploymentInfoAlwaysMultipleBuilder } from '../../../deployment/Ch
 export class MultipleChoiceListFieldImpl extends ListFieldImpl implements ListField {
   private constructor() {
     super();
-    this.multipleChoice = true;
-    this.cedarFieldType = CedarFieldType.MULTIPLE_SELECT_LIST;
+    mutable(this).multipleChoice = true;
+    mutable(this).cedarFieldType = CedarFieldType.MULTIPLE_SELECT_LIST;
+
+    if (new.target === MultipleChoiceListFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): MultipleChoiceListField {
-    return new MultipleChoiceListFieldImpl();
+    return finishModel(ModelDrafts.create(() => new MultipleChoiceListFieldImpl()));
   }
 
   override isMultiInstanceByDefinition(): boolean {

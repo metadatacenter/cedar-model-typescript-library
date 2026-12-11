@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { PhoneNumberField } from './PhoneNumberField';
@@ -22,11 +23,11 @@ export class PhoneNumberFieldBuilderImpl extends TemplateFieldBuilder implements
 
   public build(): PhoneNumberField {
     FieldValuePolicy.assertConsistent({ _ui: { inputType: 'phone-number' }, _valueConstraints: { defaultValue: this.defaultValue } });
-    const phoneNumberField = PhoneNumberFieldImpl.buildEmpty();
+    const phoneNumberField = ModelDrafts.create(() => PhoneNumberFieldImpl.buildEmpty());
     super.buildInternal(phoneNumberField);
 
-    phoneNumberField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(phoneNumberField.valueConstraints).defaultValue = this.defaultValue;
 
-    return phoneNumberField;
+    return ModelCopies.snapshot(phoneNumberField);
   }
 }

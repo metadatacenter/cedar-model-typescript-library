@@ -64,8 +64,8 @@ children:
 `;
 
 describe('InstanceInflater', () => {
-  const instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(sparseYaml).instance;
-  InstanceInflater.inflate(instance, template);
+  let instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(sparseYaml).instance;
+  instance = InstanceInflater.inflate(instance, template);
   const json = JSON.parse(CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonString(instance));
   const yaml = CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getAsYamlString(instance);
 
@@ -124,12 +124,12 @@ describe('InstanceInflater on an attribute-value field', () => {
   const jsonReader = CedarReaders.json().getStrict().getTemplateInstanceReader();
 
   const inflatedFrom = (yaml: string) => {
-    const instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(yaml).instance;
-    InstanceInflater.inflate(instance, avTemplate);
+    let instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(yaml).instance;
+    instance = InstanceInflater.inflate(instance, avTemplate);
     return JSON.parse(jsonWriter.getAsJsonString(instance));
   };
 
-  const sparse = `type: "instance"
+  let sparse = `type: "instance"
 name: "AV Instance"
 isBasedOn: "https://repo.metadatacenter.org/templates/t2"
 children:
@@ -142,8 +142,8 @@ children:
   });
 
   test('an inflated empty attribute-value field stays omitted from YAML', () => {
-    const instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(sparse).instance;
-    InstanceInflater.inflate(instance, avTemplate);
+    let instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(sparse).instance;
+    instance = InstanceInflater.inflate(instance, avTemplate);
     const yaml = CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getAsYamlString(instance);
 
     expect(yaml).not.toContain('_attributes:');
@@ -173,8 +173,8 @@ children:
       _attributes: ['colour'],
       colour: { '@value': 'red' },
     };
-    const instance = jsonReader.readFromString(JSON.stringify(named)).instance;
-    InstanceInflater.inflate(instance, avTemplate);
+    let instance = jsonReader.readFromString(JSON.stringify(named)).instance;
+    instance = InstanceInflater.inflate(instance, avTemplate);
     const out = JSON.parse(jsonWriter.getAsJsonString(instance));
 
     expect(out._attributes).toEqual(['colour']);
@@ -210,7 +210,7 @@ describe('InstanceInflater missing repeated children', () => {
       .addChild(nested, nested.createDeploymentBuilder('_absentElements').withMultiInstance(true).withMinItems(1).build())
       .addChild(parent, parent.createDeploymentBuilder('_parent').build())
       .build();
-    const instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(`type: instance
+    let instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(`type: instance
 name: Sparse
 isBasedOn: https://repo.metadatacenter.org/templates/t1
 children:
@@ -221,7 +221,7 @@ children:
         - type: element-instance
 `).instance;
     const writer = CedarWriters.json().getStrict().getTemplateInstanceWriter();
-    InstanceInflater.inflate(instance, schema);
+    instance = InstanceInflater.inflate(instance, schema);
     const first = JSON.parse(writer.getAsJsonString(instance));
     expect(first._many).toEqual([]);
     // Its template states a minimum of one, so an empty list would fail it, as the Java inflater's
@@ -233,7 +233,7 @@ children:
       expect(occurrence._many).toEqual([]);
       expect(occurrence._single).toEqual(_name === 'text' ? { '@value': null } : {});
     }
-    InstanceInflater.inflate(instance, schema);
+    instance = InstanceInflater.inflate(instance, schema);
     expect(JSON.parse(writer.getAsJsonString(instance))).toEqual(first);
   });
 });
@@ -257,7 +257,7 @@ describe('InstanceInflater asked to start repeated children empty', () => {
       .addChild(nested, nested.createDeploymentBuilder('_absentElements').withMultiInstance(true).withMinItems(2).build())
       .addChild(nested, nested.createDeploymentBuilder('_absentSingle').build())
       .build();
-    const sparse = () =>
+    let sparse = () =>
       CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(`type: instance
 name: Sparse
 isBasedOn: https://repo.metadatacenter.org/templates/t1
@@ -309,14 +309,14 @@ children:
   const writer = CedarWriters.json().getStrict().getTemplateInstanceWriter();
 
   test('keeps the occurrences held and adds empty ones after them, up to the lower bound', () => {
-    const instance = InstanceInflater.inflate(held(), schema);
+    let instance = InstanceInflater.inflate(held(), schema);
     const filled = JSON.parse(writer.getAsJsonString(instance));
     expect(filled._short).toEqual([{ '@value': 'first' }, { '@value': null }, { '@value': null }]);
     expect(filled._elements).toHaveLength(2);
     expect(filled._elements[0]._single).toEqual({ '@value': 'kept' });
     expect(filled._elements[1]._single).toEqual({ '@value': null });
     expect(filled._enough).toEqual([{ '@value': 'a' }, { '@value': 'b' }]);
-    InstanceInflater.inflate(instance, schema);
+    instance = InstanceInflater.inflate(instance, schema);
     expect(JSON.parse(writer.getAsJsonString(instance))).toEqual(filled);
   });
 
@@ -341,11 +341,11 @@ describe('InstanceInflater empty single-field shapes', () => {
       .withSchemaName('test')
       .addChild(element, element.createDeploymentBuilder('_element').build())
       .build();
-    const instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(`type: instance
+    let instance = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(`type: instance
 name: Sparse
 isBasedOn: https://repo.metadatacenter.org/templates/t1
 `).instance;
-    InstanceInflater.inflate(instance, schema);
+    instance = InstanceInflater.inflate(instance, schema);
     const json = JSON.parse(CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonString(instance));
     expect(json._element._number).toEqual({ '@value': null, '@type': 'xsd:int' });
     expect(json._element._date).toEqual({ '@value': null, '@type': 'xsd:date' });

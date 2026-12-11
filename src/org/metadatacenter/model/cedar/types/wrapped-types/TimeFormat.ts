@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 export const TimeFormatValues = {
   H24: '24h',
   H12: '12h',
@@ -10,6 +11,8 @@ export class TimeFormat {
 
   private constructor(value: TimeFormatValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): TimeFormatValue {

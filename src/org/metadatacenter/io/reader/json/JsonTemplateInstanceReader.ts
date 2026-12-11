@@ -1,3 +1,4 @@
+import { finishModel, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { AttributeValueFieldParent, ReservedNames } from '../../../model/cedar/ReservedNames';
@@ -72,10 +73,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
 
   public readFromObject(instanceSourceObject: JsonNode, topPath?: JsonPath): JsonTemplateInstanceReaderResult {
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
-    const instance = TemplateInstance.buildEmptyWithNullValues();
+    const instance = ModelDrafts.create(() => TemplateInstance.buildEmptyWithNullValues());
 
     this.readNonReportableAttributes(instance, instanceSourceObject);
-    instance.schema_description = instance.schema_description ?? '';
+    mutable(instance).schema_description = instance.schema_description ?? '';
 
     const path = topPath ?? new JsonPath();
     this.readInstanceData(instanceSourceObject, instance, path, parsingResult);
@@ -150,7 +151,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     path: JsonPath,
     parsingResult: JsonArtifactParsingResult,
   ): void {
-    instance.dataContainer = this.readInstanceContainer(sourceObject, path, parsingResult);
+    mutable(instance).dataContainer = this.readInstanceContainer(sourceObject, path, parsingResult);
     this.readAnnotations(instance, sourceObject);
   }
 
@@ -159,7 +160,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
    * with the same method. `JsonElementInstanceReader` reads the rest of the document.
    */
   public readElementInstanceData(sourceObject: JsonNode, path: JsonPath, parsingResult: JsonArtifactParsingResult): InstanceDataContainer {
-    return this.parseContainer(sourceObject, path, parsingResult, 'element');
+    return finishModel(this.parseContainer(sourceObject, path, parsingResult, 'element'));
   }
 
   private readInstanceContainer(sourceObject: JsonNode, path: JsonPath, parsingResult: JsonArtifactParsingResult): InstanceDataContainer {
@@ -176,7 +177,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     parsingResult: JsonArtifactParsingResult,
     parent: AttributeValueFieldParent = 'element',
   ): InstanceDataContainer {
-    const ret: InstanceDataContainer = new InstanceDataContainer();
+    const ret: InstanceDataContainer = ModelDrafts.create(() => new InstanceDataContainer());
     Object.keys(sourceObject).forEach((key) => {
       if (!this.isKnownKey(key)) {
         const content: JsonNode = ReaderUtil.getNode(sourceObject, key);
@@ -281,13 +282,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       // writer writes again. A standard term's type declaration, such as that of `pav:createdOn`, is
       // no IRI, and the Java reader keeps only text.
       Object.keys(atContext).forEach((key: string) => {
-        if (Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) && typeof atContext[key] !== 'string') {
+        if (typeof atContext[key] !== 'string') {
           return;
         }
-        const iri = ReaderUtil.getString(atContext, key);
-        if (iri !== null) {
-          ret.setIri(key, iri);
-        }
+        ret.setIri(key, atContext[key]);
       });
       const contextOrder = JsonSourcePolicy.statedKeyOrder(atContext);
       if (contextOrder !== null) {
@@ -307,7 +305,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     // readNonReportableAttributes, so this leniency applies only to nested
     // containers, not to an artifact pretending its own identifier is blank.
     if (Object.hasOwn(sourceObject, JsonSchema.atId)) {
-      const atId = ReaderUtil.getString(sourceObject, JsonSchema.atId);
+      const atId = sourceObject[JsonSchema.atId] as string | null;
       if (atId !== null) {
         if (typeof atId !== 'string') {
           throw new Error(`Invalid URI at "${JsonSchema.atId}": expected a string.`);
@@ -455,15 +453,15 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
    */
   public static readValueNode(sourceObject: JsonNode | string | null): InstanceDataAtomType {
     if (sourceObject === null || sourceObject === undefined) {
-      return new InstanceDataEmptyNode();
+      return finishModel(ModelDrafts.create(() => new InstanceDataEmptyNode()));
     }
     if (typeof sourceObject === 'string') {
-      return new InstanceDataAttributeValueFieldName(sourceObject);
+      return finishModel(ModelDrafts.create(() => new InstanceDataAttributeValueFieldName(sourceObject)));
     }
     if (!JsonTemplateInstanceReader.isValueNode(sourceObject)) {
-      return new InstanceDataEmptyNode();
+      return finishModel(ModelDrafts.create(() => new InstanceDataEmptyNode()));
     }
-    return JsonTemplateInstanceReader.parseDataAtom(sourceObject);
+    return finishModel(JsonTemplateInstanceReader.parseDataAtom(sourceObject));
   }
 
   private parseNode(
@@ -476,10 +474,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     // with `Object.hasOwn`, which throws on it, so an instance containing one
     // took the reader down rather than parsing.
     if (sourceObject === null || sourceObject === undefined) {
-      return new InstanceDataEmptyNode();
+      return ModelDrafts.create(() => new InstanceDataEmptyNode());
     }
     if (typeof sourceObject === 'string') {
-      return new InstanceDataAttributeValueFieldName(sourceObject);
+      return ModelDrafts.create(() => new InstanceDataAttributeValueFieldName(sourceObject));
     }
     if (typeof sourceObject === 'object') {
       JsonTemplateInstanceReader.refuseChildWithoutContext(sourceObject, path);
@@ -490,7 +488,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       return atom;
     }
     if (Object.keys(sourceObject).length === 0) {
-      return new InstanceDataEmptyNode();
+      return ModelDrafts.create(() => new InstanceDataEmptyNode());
     }
     return this.parseContainer(sourceObject, path, parsingResult);
   }
@@ -546,13 +544,13 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       atom,
       JsonTemplateInstanceReader.NULLABLE_VALUE_KEYS.filter((key) => Object.hasOwn(content, key) && content[key] === null),
     );
-    if ('language' in atom) atom.language = ReaderUtil.getString(content, JsonSchema.atLanguage);
-    if ('preferredLabel' in atom) atom.preferredLabel = ReaderUtil.getString(content, CedarModel.skosPrefLabel);
+    if ('language' in atom) mutable(atom).language = ReaderUtil.getString(content, JsonSchema.atLanguage);
+    if ('preferredLabel' in atom) mutable(atom).preferredLabel = ReaderUtil.getString(content, CedarModel.skosPrefLabel);
     if ('notation' in atom && !(atom instanceof InstanceDataNotationAtom)) {
-      atom.notation = ReaderUtil.getString(content, JsonSchema.skosNotation);
+      mutable(atom).notation = ReaderUtil.getString(content, JsonSchema.skosNotation);
     }
     const types = ReaderUtil.getTypes(content, JsonSchema.atType);
-    if ('typeList' in atom && types.length > 1) atom.typeList = types;
+    if ('typeList' in atom && types.length > 1) mutable(atom).typeList = types;
     return atom;
   }
 
@@ -563,36 +561,43 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
 
   private static parseDataAtomWithoutNotation(content: JsonNode): InstanceDataAtomType {
     if (Object.hasOwn(content, JsonSchema.atValue)) {
-      const value = ReaderUtil.getString(content, JsonSchema.atValue);
+      const rawValue: unknown = content[JsonSchema.atValue];
+      if (rawValue !== null && typeof rawValue === 'object') {
+        throw new Error(`Value at "${JsonSchema.atValue}" must be a string or null.`);
+      }
+      const value = rawValue as string | null;
       const type = JsonTemplateInstanceReader.firstType(content);
       if (type === null) {
-        return new InstanceDataStringAtom(value, ReaderUtil.getString(content, JsonSchema.rdfsLabel));
+        return ModelDrafts.create(() => new InstanceDataStringAtom(value, ReaderUtil.getString(content, JsonSchema.rdfsLabel)));
       } else {
-        return new InstanceDataTypedAtom(value, type, ReaderUtil.getString(content, JsonSchema.rdfsLabel));
+        return ModelDrafts.create(() => new InstanceDataTypedAtom(value, type, ReaderUtil.getString(content, JsonSchema.rdfsLabel)));
       }
     }
     if (Object.hasOwn(content, JsonSchema.atId)) {
-      ReaderUtil.assertFieldIri(ReaderUtil.getString(content, JsonSchema.atId), JsonSchema.atId);
-      const id = ReaderUtil.getString(content, JsonSchema.atId);
+      const rawId = content[JsonSchema.atId] as string | null;
+      ReaderUtil.assertFieldIri(rawId, JsonSchema.atId);
+      const id = rawId;
       const label = ReaderUtil.getString(content, JsonSchema.rdfsLabel);
       // `fromParsedNode` on both: a document that arrives with a null `@id` is
       // preserved as it came and reported by `reportNullIri`, rather than
       // refused here. See the note on that method.
       if (label === null) {
-        return InstanceDataLinkAtom.fromParsedNode(id, JsonTemplateInstanceReader.firstType(content));
+        return ModelDrafts.create(() => InstanceDataLinkAtom.fromParsedNode(id, JsonTemplateInstanceReader.firstType(content)));
       } else {
-        return InstanceDataControlledAtom.fromParsedNode(id, label, JsonTemplateInstanceReader.firstType(content));
+        return ModelDrafts.create(() =>
+          InstanceDataControlledAtom.fromParsedNode(id, label, JsonTemplateInstanceReader.firstType(content)),
+        );
       }
     }
     const label = ReaderUtil.getString(content, JsonSchema.rdfsLabel);
     if (label !== null) {
-      return new InstanceDataLabelAtom(label, JsonTemplateInstanceReader.firstType(content));
+      return ModelDrafts.create(() => new InstanceDataLabelAtom(label, JsonTemplateInstanceReader.firstType(content)));
     }
     const notation = ReaderUtil.getString(content, JsonSchema.skosNotation);
     if (notation !== null) {
-      return new InstanceDataNotationAtom(notation, JsonTemplateInstanceReader.firstType(content));
+      return ModelDrafts.create(() => new InstanceDataNotationAtom(notation, JsonTemplateInstanceReader.firstType(content)));
     }
-    return new InstanceDataEmptyAtom(content);
+    return ModelDrafts.create(() => new InstanceDataEmptyAtom(content));
   }
 
   private packAttributeValues(dataContainer: InstanceDataContainer) {
@@ -622,7 +627,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
          * changes is that the empty list is read as the empty list it is.
          */
         if (value.length > 0 && !foundNonAttributeValueName) {
-          const avField = new InstanceDataAttributeValueField(key);
+          const avField = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
           newAttributeValues.push(avField);
           const names: string[] = [];
           value.forEach((arrayElement: InstanceDataAttributeValueFieldName, _index: number) => {

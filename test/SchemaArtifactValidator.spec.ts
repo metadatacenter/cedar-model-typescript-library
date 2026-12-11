@@ -1,11 +1,5 @@
 import { SchemaArtifactValidator } from '../src/schema';
-import {
-  CedarBuilders,
-  CedarReaders,
-  CedarWriters,
-  JsonSourcePolicy,
-  ChildDeploymentInfoAlwaysMultipleBuilder,
-} from '../src';
+import { CedarBuilders, CedarReaders, CedarWriters, JsonSourcePolicy, ChildDeploymentInfoAlwaysMultipleBuilder } from '../src';
 import { schemaFormats } from '../src/org/metadatacenter/model/cedar/validation/SchemaFormats';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -52,9 +46,9 @@ test('refuses non-JSON numbers and cycles without mutating the document', () => 
 });
 
 test('checks original exact numbers without rounding the artifact', () => {
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
   const field = CedarBuilders.numericFieldBuilder().withSchemaName('Value').withDescription('Schema definition').build();
-  template.addChild(field, field.createDeploymentBuilder('Value').build());
+  template = template.withChild(field, field.createDeploymentBuilder('Value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   const text = JsonSourcePolicy.stringify(artifact).replace('"requiredValue":false', '"requiredValue":false,"maxValue":9007199254740993.1');
   const exact = JsonSourcePolicy.parse(text);
@@ -69,8 +63,8 @@ test.each([2147483648, 9007199254740992, 1.5, -1])('refuses occurrence %s in bot
     .addCheckboxOption('A')
     .build();
   expect(() => (field.createDeploymentBuilder('Value') as ChildDeploymentInfoAlwaysMultipleBuilder).withMaxItems(limit).build()).toThrow();
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
-  template.addChild(
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
+  template = template.withChild(
     field,
     (field.createDeploymentBuilder('Value') as ChildDeploymentInfoAlwaysMultipleBuilder).withMaxItems(2147483647).build(),
   );
@@ -82,9 +76,9 @@ test.each([2147483648, 9007199254740992, 1.5, -1])('refuses occurrence %s in bot
 });
 
 test('runs raw default-value checks after structural validation', () => {
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema definition').build();
-  template.addChild(field, field.createDeploymentBuilder('Value').build());
+  template = template.withChild(field, field.createDeploymentBuilder('Value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   Object.assign(artifact.properties.Value._valueConstraints, { minLength: 3, defaultValue: 'a' });
   expect(SchemaArtifactValidator.structure(artifact).canSave).toBe(true);
@@ -101,9 +95,9 @@ test('formats accept the shared Java reader forms and reject malformed values', 
 });
 
 test('a nested language error reports only the applicable field schema, not every oneOf alternative', () => {
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
-  template.addChild(field, field.createDeploymentBuilder('Value').build());
+  template = template.withChild(field, field.createDeploymentBuilder('Value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   artifact.properties.Value['@context']['@language'] = 'a b';
   expect(SchemaArtifactValidator.structure(artifact).findings).toEqual([
@@ -120,8 +114,8 @@ test('a literal field must declare a value slot, @value or the @id a controlled 
   identified.properties['@id'] = { type: 'string', format: 'uri' };
   expect(SchemaArtifactValidator.structure(identified, 'field').canSave).toBe(true);
 
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
-  template.addChild(model, model.createDeploymentBuilder('Value').build());
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+  template = template.withChild(model, model.createDeploymentBuilder('Value').build());
   const nested: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
   delete nested.properties.Value.properties['@value'];
   expect(SchemaArtifactValidator.structure(nested).canSave).toBe(false);
@@ -145,8 +139,8 @@ test.each([
   standalone[key] = value;
   expect(SchemaArtifactValidator.structure(standalone, 'field').canSave).toBe(valid);
 
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
-  template.addChild(model, model.createDeploymentBuilder('Part').build());
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+  template = template.withChild(model, model.createDeploymentBuilder('Part').build());
   const nested: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
   nested.properties.Part[key] = value;
   expect(SchemaArtifactValidator.structure(nested).canSave).toBe(valid);
@@ -178,9 +172,9 @@ describe('a field is held to the meta-schema its input type belongs to', () => {
 });
 
 test('reports invalid nested pav:derivedFrom with the exact JSON pointer', () => {
-  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+  let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
-  template.addChild(field, field.createDeploymentBuilder('Value').build());
+  template = template.withChild(field, field.createDeploymentBuilder('Value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   artifact.properties.Value['pav:derivedFrom'] = 'not a uri';
   expect(SchemaArtifactValidator.structure(artifact).findings).toEqual(

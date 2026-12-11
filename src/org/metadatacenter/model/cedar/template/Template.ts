@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../ModelCopies';
 import { BiboStatus } from '../types/wrapped-types/BiboStatus';
 import { SchemaVersion } from '../types/wrapped-types/SchemaVersion';
 import { PavVersion } from '../types/wrapped-types/PavVersion';
@@ -6,25 +7,27 @@ import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { AbstractDynamicChildDeploymentInfoBuilder } from '../deployment/AbstractDynamicChildDeploymentInfoBuilder';
 
 export class Template extends AbstractContainerArtifact {
-  public header: string | null = null;
-  public footer: string | null = null;
+  public readonly header: string | null = null;
+  public readonly footer: string | null = null;
 
   private constructor() {
     super();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE;
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE;
+
+    if (new.target === Template) return finishModel(this);
   }
 
   public static buildEmptyWithNullValues(): Template {
-    return new Template();
+    return finishModel(ModelDrafts.create(() => new Template()));
   }
 
   // TODO: probably should be removed
   public static buildEmptyWithDefaultValues(): Template {
-    const r = new Template();
-    r.schema_schemaVersion = SchemaVersion.CURRENT;
-    r.bibo_status = BiboStatus.DRAFT;
-    r.pav_version = PavVersion.DEFAULT;
-    return r;
+    const r = ModelDrafts.create(() => new Template());
+    mutable(r).schema_schemaVersion = SchemaVersion.CURRENT;
+    mutable(r).bibo_status = BiboStatus.DRAFT;
+    mutable(r).pav_version = PavVersion.DEFAULT;
+    return finishModel(r);
   }
 
   override isMultiInstanceByDefinition(): boolean {

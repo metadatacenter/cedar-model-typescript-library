@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonArtifactShape } from './JsonArtifactShape';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -58,7 +59,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     JsonArtifactShape.assertObjectType(elementSourceObject, topPath, this.lenient);
     JsonArtifactShape.assertModelVersion(elementSourceObject, topPath, this.lenient);
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
-    const element = TemplateElement.buildEmptyWithNullValues();
+    const element = ModelDrafts.create(() => TemplateElement.buildEmptyWithNullValues());
 
     // A nested element's `@id` may be a temporary one the server replaces on a write.
     if (topPath.getLastComponent() === null) {
@@ -76,12 +77,12 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
   }
 
   protected readNonReportableAttributes(element: TemplateElement, elementSourceObject: JsonNode) {
-    element.skos_prefLabel = ReaderUtil.getText(elementSourceObject, CedarModel.skosPrefLabel);
-    element.skos_altLabel = ReaderUtil.getFilteredTextList(elementSourceObject, CedarModel.skosAltLabel);
+    mutable(element).skos_prefLabel = ReaderUtil.getText(elementSourceObject, CedarModel.skosPrefLabel);
+    mutable(element).skos_altLabel = ReaderUtil.getFilteredTextList(elementSourceObject, CedarModel.skosAltLabel);
     const elementUi: JsonNode = ReaderUtil.getNode(elementSourceObject, CedarModel.ui);
     if (elementUi !== null) {
-      element.header = ReaderUtil.getText(elementUi, CedarModel.header);
-      element.footer = ReaderUtil.getText(elementUi, CedarModel.footer);
+      mutable(element).header = ReaderUtil.getText(elementUi, CedarModel.header);
+      mutable(element).footer = ReaderUtil.getText(elementUi, CedarModel.footer);
     }
     super.readNonReportableAttributes(element, elementSourceObject);
   }

@@ -30,19 +30,10 @@ The package includes CommonJS and ES module bundles together with TypeScript
 declarations. Import its public API from the package entry point:
 
 ```typescript
-import {
-  CedarReaders,
-  CedarWriters,
-  JsonTemplateReaderResult,
-  Template,
-} from 'cedar-model-typescript-library';
+import { CedarReaders, CedarWriters, JsonTemplateReaderResult, Template } from 'cedar-model-typescript-library';
 
 export function jsonTemplateToYaml(templateJson: string): string {
-  const result: JsonTemplateReaderResult = CedarReaders
-    .json()
-    .getStrict()
-    .getTemplateReader()
-    .readFromString(templateJson);
+  const result: JsonTemplateReaderResult = CedarReaders.json().getStrict().getTemplateReader().readFromString(templateJson);
 
   const errorCount = result.parsingResult.getBlueprintComparisonErrorCount();
   if (errorCount > 0) {
@@ -51,16 +42,47 @@ export function jsonTemplateToYaml(templateJson: string): string {
 
   const template: Template = result.template;
 
-  return CedarWriters
-    .yaml()
-    .getStrict()
-    .getTemplateWriter()
-    .getAsYamlString(template);
+  return CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template);
 }
 ```
 
 Reader results also contain a parsing report. Applications that accept external
 artifacts should inspect its errors and warnings before using the parsed artifact.
+
+## Immutable models and editing drafts
+
+Constructors, model factories, builders and readers return immutable model graphs. Nested
+constraints, child deployments, annotations, arrays and collection contents are protected at
+runtime, including for JavaScript callers. Publishing a model detaches mutable inputs; it does
+not freeze the caller's data. Already immutable children can be shared by cached parents.
+
+Use `artifact.withChanges({ schema_name: 'New name' })` or
+`ModelCopies.withChanges(value, changes)` for a changed copy. A container's
+`withChild(child, deployment)` adds or replaces the named child without changing its order or
+any earlier model. Builders remain reusable and mutable; each `build()` publishes a snapshot.
+Serialized JSON remains a fresh, editable document.
+
+Editors can keep an explicitly owned mutable draft, then publish an immutable snapshot:
+
+```typescript
+import { ModelDrafts, InstanceDataStringAtom } from 'cedar-model-typescript-library';
+
+const draft = ModelDrafts.copyOf(instance);
+draft.dataContainer.setValue('Answer', new InstanceDataStringAtom('Updated'));
+ModelDrafts.assign(draft, { schema_name: 'Edited metadata' });
+const saved = ModelDrafts.finish(draft);
+```
+
+For scratch construction, `ModelDrafts.create(() => new InstanceDataContainer())` creates
+working data directly. Its callback must be synchronous. Drafts must belong to one builder or
+editing session; do not publish or cache them as completed artifacts. Legacy setters and
+collection-editing methods operate on drafts and reject changes to completed graphs.
+TypeScript `readonly` annotations help catch mistakes; runtime ownership protection also
+applies when a caller casts away those annotations.
+
+`InstanceInflater.inflate` and `inflated` both return a new completed instance. Always use
+the returned value; neither changes the input. Snapshot and draft copies preserve reader
+validation evidence and stored ordering, so making a copy does not change validation verdicts.
 
 ## Paragraph length constraints
 
@@ -70,11 +92,7 @@ by Java's `TextAreaField`:
 ```typescript
 import { CedarBuilders, TextArea } from 'cedar-model-typescript-library';
 
-const paragraph: TextArea = CedarBuilders.textAreaBuilder()
-  .withSchemaName('Summary')
-  .withMinLength(20)
-  .withMaxLength(500)
-  .build();
+const paragraph: TextArea = CedarBuilders.textAreaBuilder().withSchemaName('Summary').withMinLength(20).withMaxLength(500).build();
 ```
 
 Both limits are optional; pass `null` to clear one. Zero is retained as an explicit

@@ -1,3 +1,4 @@
+import { finishModel } from '../ModelCopies';
 /**
  * The name of one attribute-value slot, as it sits in the field's list.
  *
@@ -10,6 +11,8 @@ export class InstanceDataAttributeValueFieldName {
 
   constructor(name: string) {
     this._name = name;
+
+    if (new.target === InstanceDataAttributeValueFieldName) return finishModel(this);
   }
 
   get name(): string {

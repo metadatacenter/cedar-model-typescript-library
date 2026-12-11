@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../ModelCopies';
 import { assertItemBounds } from './ItemBounds';
 import { NullableNumber } from '../types/basic-types/NullableNumber';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
@@ -31,11 +32,11 @@ export class ChildDeploymentInfoElementBuilder extends AbstractDynamicChildDeplo
 
   public override build(): ChildDeploymentInfoElement {
     assertItemBounds(this.name, this.minItems, this.maxItems);
-    const info: ChildDeploymentInfoElement = new ChildDeploymentInfoElement(this.name);
+    const info: ChildDeploymentInfoElement = ModelDrafts.create(() => new ChildDeploymentInfoElement(this.name));
     this.setCommonData(info);
     info.multiInstance = this.multiInstance;
     info.minItems = this.minItems;
     info.maxItems = this.maxItems;
-    return info;
+    return ModelCopies.snapshot(info);
   }
 }

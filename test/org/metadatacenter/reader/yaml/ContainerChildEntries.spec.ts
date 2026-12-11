@@ -23,12 +23,12 @@ const template = (label: string | null) => {
   if (label !== null) {
     deployment.withLabel(label);
   }
-  const built = CedarBuilders.templateBuilder()
+  let built = CedarBuilders.templateBuilder()
     .withAtId('https://repo.metadatacenter.org/templates/00000000-0000-0000-0000-000000000000')
     .withSchemaName('Lab')
     .withSchemaDescription('d')
     .build();
-  built.addChild(field, deployment.build());
+  built = built.withChild(field, deployment.build());
   return built;
 };
 

@@ -1,3 +1,4 @@
+import { finishModel } from '../ModelCopies';
 import { ValueConstraints } from './ValueConstraints';
 import { Iri } from '../types/wrapped-types/Iri';
 
@@ -14,9 +15,11 @@ import { Iri } from '../types/wrapped-types/Iri';
  * against a register names nothing but itself.
  */
 export class ValueConstraintsIriField extends ValueConstraints {
-  public defaultValue: Iri | null = null;
+  public readonly defaultValue: Iri | null = null;
 
   public constructor() {
     super();
+
+    if (new.target === ValueConstraintsIriField) return finishModel(this);
   }
 }

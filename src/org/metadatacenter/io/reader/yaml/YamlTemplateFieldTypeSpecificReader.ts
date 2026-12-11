@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
@@ -17,7 +18,7 @@ export abstract class YamlTemplateFieldTypeSpecificReader {
     _parsingResult: YamlArtifactParsingResult,
     _path: JsonPath,
   ): TemplateField {
-    return UnknownTemplateField.build();
+    return ModelDrafts.create(() => UnknownTemplateField.build());
   }
 
   /**
@@ -26,7 +27,7 @@ export abstract class YamlTemplateFieldTypeSpecificReader {
    * writing what had just been read drop it.
    */
   protected static readAndStoreListValueConstraints(fieldSourceObject: JsonNode, field: ListField) {
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
     const literals: Array<JsonNode> = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.values);
     if (literals !== null) {
       literals.forEach((literal) => {
@@ -36,8 +37,8 @@ export abstract class YamlTemplateFieldTypeSpecificReader {
         if (label != null) {
           const selectedByDefault = ReaderUtil.getBoolean(literal, YamlKeys.selected);
           const statesSelectedByDefault = Object.hasOwn(literal, YamlKeys.selected);
-          const option = new ListOption(label, selectedByDefault, statesSelectedByDefault);
-          field.valueConstraints.literals.push(option);
+          const option = ModelDrafts.create(() => new ListOption(label, selectedByDefault, statesSelectedByDefault));
+          mutable(field.valueConstraints.literals).push(option);
         }
       });
     }

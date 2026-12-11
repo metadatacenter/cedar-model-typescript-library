@@ -1,3 +1,4 @@
+import { finishModel } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermAbstractValueConstraint } from '../ControlledTermAbstractValueConstraint';
 import { BioportalTermType } from '../../../../../types/bioportal-types/BioportalTermType';
@@ -28,7 +29,7 @@ export class ControlledTermAction extends ControlledTermAbstractValueConstraint 
     return value;
   }
 
-  public className = 'ControlledTermAction';
+  public readonly className: string = 'ControlledTermAction';
   private readonly _to: number | null = null;
   private readonly _action: string; //move, delete
   private readonly _termUri: Iri;
@@ -44,6 +45,8 @@ export class ControlledTermAction extends ControlledTermAbstractValueConstraint 
     this._sourceUri = sourceUri;
     this._source = source;
     this._type = type;
+
+    if (new.target === ControlledTermAction) return finishModel(this);
   }
 
   get to(): number | null {

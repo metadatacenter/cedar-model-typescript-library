@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 import { UiInputType } from '../wrapped-types/UiInputType';
 import { YamlArtifactType } from '../wrapped-types/YamlArtifactType';
 
@@ -43,6 +44,8 @@ export class CedarFieldType {
     this._uiInputType = uiInputType;
     this._yamlType = yamlType;
     this.staticField = staticField;
+
+    immutableValue(this);
   }
 
   public getValue(): CedarFieldTypeValue {

@@ -3,7 +3,6 @@ import { stringifyInstance, writtenChildOrder } from './stringifyInstance';
 import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance/InstanceDataNotationAtom';
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { JsonWriterBehavior } from '../../../behavior/JsonWriterBehavior';
-import { ReaderUtil } from '../../reader/ReaderUtil';
 import { JsonSchema } from '../../../model/cedar/constants/JsonSchema';
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -11,7 +10,6 @@ import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
 import { CedarJsonWriters } from './CedarJsonWriters';
 import { JsonAbstractArtifactWriter } from './JsonAbstractArtifactWriter';
 import { TemplateInstance } from '../../../model/cedar/template-instance/TemplateInstance';
-import { AbstractInstanceArtifact } from '../../../model/cedar/AbstractInstanceArtifact';
 import { JsonTemplateInstanceContent } from '../../../model/cedar/util/serialization/JsonTemplateInstanceContent';
 import { InstanceDataContainer } from '../../../model/cedar/template-instance/InstanceDataContainer';
 import { InstanceDataAtomType } from '../../../model/cedar/template-instance/InstanceDataAtomType';
@@ -32,10 +30,6 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     super(behavior, writers);
   }
 
-  protected macroContext(_artifact: AbstractInstanceArtifact) {
-    return JsonTemplateInstanceContent.CONTEXT_VERBATIM;
-  }
-
   public static getFor(behavior: JsonWriterBehavior, writers: CedarJsonWriters): JsonTemplateInstanceWriter {
     return new JsonTemplateInstanceWriter(behavior, writers);
   }
@@ -48,17 +42,13 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
   }
 
   private buildContext(instance: TemplateInstance): JsonNode {
-    const context = ReaderUtil.deepClone(JsonTemplateInstanceContent.CONTEXT_VERBATIM);
+    const context = JsonTemplateInstanceContent.createContext();
 
     StoredForm.keysInOrder(instance.dataContainer.iris).forEach((key) => {
       context[key] = instance.dataContainer.iris[key];
     });
 
-    const extendedContext = {
-      ...context,
-    };
-
-    return extendedContext;
+    return context;
   }
 
   private getDataTree(instance: TemplateInstance): JsonNode {

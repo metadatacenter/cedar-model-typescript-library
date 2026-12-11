@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../src';
 import { CedarJsonReaders, CedarYamlReaders, CedarWriters } from '../../../../../src';
 
 const writer = CedarWriters.json().getStrict().getTemplateInstanceWriter();
@@ -30,8 +31,8 @@ describe('Java instance description insertion order', () => {
   });
 
   test('an edited description is explicit even when absent on read', () => {
-    const instance = CedarYamlReaders.getStrict().getTemplateInstanceReader().readFromString(baseYaml).instance;
-    instance.schema_description = 'Added later';
+    let instance = CedarYamlReaders.getStrict().getTemplateInstanceReader().readFromString(baseYaml).instance;
+    instance = ModelCopies.withChanges(instance, { schema_description: 'Added later' });
     const keys = Object.keys(writer.getAsJsonNode(instance));
     expect(keys.indexOf('schema:description')).toBe(keys.indexOf('schema:name') + 1);
   });

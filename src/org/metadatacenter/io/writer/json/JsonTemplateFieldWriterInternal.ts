@@ -23,7 +23,6 @@ import { AbstractChildDeploymentInfo } from '../../../model/cedar/deployment/Abs
 import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
 import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
-import { ReaderUtil } from '../../reader/ReaderUtil';
 
 export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifactWriter {
   protected constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
@@ -31,10 +30,9 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
   }
 
   protected expandPropertiesNode(propertiesObject: JsonNode): void {
-    propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.PROPERTIES_VERBATIM_LITERAL;
-    if (!this.behavior.usePropertiesAtLanguage()) {
-      propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.PROPERTIES_VERBATIM_LITERAL_NO_AT_LANGUAGE;
-    }
+    propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.createPropertiesLiteral(
+      this.behavior.usePropertiesAtLanguage(),
+    );
   }
 
   protected expandRequiredNode(requiredObject: JsonNode): void {
@@ -174,7 +172,7 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
   }
 
   protected macroContext(field: TemplateField) {
-    const context = ReaderUtil.deepClone(JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM);
+    const context = JsonTemplateFieldContentDynamic.createContext();
     if (field.language !== Language.NULL) {
       context[JsonSchema.atLanguage] = this.atomicWriter.write(field.language);
     }

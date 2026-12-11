@@ -1,3 +1,4 @@
+import { ModelCopies } from '../src';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -89,11 +90,12 @@ export function editorCanSave(document: JsonNode, template: JsonNode, options: I
  * rest, so that is left to whoever judges the document.
  */
 export function editorWrite(document: JsonNode, template: JsonNode): JsonNode | null {
-  const instance = editorInstance(document);
+  let instance = editorInstance(document);
   const model = editorTemplate(template);
   if (instance === null || model === null) return null;
-  if (instance.schema_isBasedOn.getValue() === null) instance.schema_isBasedOn = CedarArtifactId.forValue(template['@id'] as string);
-  instance.schema_name ??= 'Corpus instance';
+  if (instance.schema_isBasedOn.getValue() === null)
+    instance = ModelCopies.withChanges(instance, { schema_isBasedOn: CedarArtifactId.forValue(template['@id'] as string) });
+  instance = ModelCopies.withChanges(instance, { schema_name: instance.schema_name ?? 'Corpus instance' });
   try {
     const inflated = InstanceInflater.inflate(instance, model, 'empty');
     return CedarWriters.json().getFebruary2024().getTemplateInstanceWriter().getAsJsonNode(inflated);

@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { ReservedNames } from '../../../model/cedar/ReservedNames';
 import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { YamlAbstractArtifactReader } from './YamlAbstractArtifactReader';
@@ -48,7 +49,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
     const childrenNodeList: JsonNode[] = ReaderUtil.getNodeList(elementSourceObject, YamlKeys.children);
     childrenNodeList.forEach((childNode) => {
       const type = ReaderUtil.getString(childNode, YamlKeys.type);
-      const name = ReaderUtil.getString(childNode, YamlKeys.key);
+      const name: unknown = Object.hasOwn(childNode, YamlKeys.key) ? childNode[YamlKeys.key] : null;
       const yamlArtifactType = YamlArtifactType.forValue(type);
       if (name !== null) {
         if (typeof name !== 'string') {
@@ -57,7 +58,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
         if (ReservedNames.isReservedName(name)) {
           throw new Error(`Child schema uses a reserved instance property name at ${path.add(YamlKeys.children, name).toString()}`);
         }
-        const childDeploymentInfo = new ChildDeploymentInfo(name);
+        const childDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(name));
         childDeploymentInfo.atType = CedarArtifactType.forYamlArtifactType(yamlArtifactType);
         const configuration: JsonNode = ReaderUtil.getNode(childNode, YamlKeys.configuration);
         childDeploymentInfo.label = ReaderUtil.getText(configuration, YamlKeys.overrideLabel);
@@ -99,19 +100,19 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
           // A child's display size is written by its parent, into `configuration`, so it is read back
           // from there. The field readers take it from the field's own keys, which is where a field
           // written standalone carries it.
-          if (isSizedStaticField(fieldReadingResult.field)) {
-            fieldReadingResult.field.width = ReaderUtil.getNumber(configuration, YamlKeys.width);
-            fieldReadingResult.field.height = ReaderUtil.getNumber(configuration, YamlKeys.height);
+          let field = fieldReadingResult.field;
+          if (isSizedStaticField(field)) {
+            field = ModelCopies.withChanges(field, {
+              width: ReaderUtil.getNumber(configuration, YamlKeys.width),
+              height: ReaderUtil.getNumber(configuration, YamlKeys.height),
+            });
           }
 
           // The container's entry for this child, restored where the document leaves it out.
-          childDeploymentInfo.label = YamlContainerArtifactReader.entryFor(childDeploymentInfo.label, fieldReadingResult.field.schema_name);
-          childDeploymentInfo.description = YamlContainerArtifactReader.entryFor(
-            childDeploymentInfo.description,
-            fieldReadingResult.field.schema_description,
-          );
+          childDeploymentInfo.label = YamlContainerArtifactReader.entryFor(childDeploymentInfo.label, field.schema_name);
+          childDeploymentInfo.description = YamlContainerArtifactReader.entryFor(childDeploymentInfo.description, field.schema_description);
 
-          const finalChildInfoBuilder = fieldReadingResult.field
+          const finalChildInfoBuilder = field
             .createDeploymentBuilder(childDeploymentInfo.name)
             .withLabel(childDeploymentInfo.label)
             .withDescription(childDeploymentInfo.description);
@@ -142,7 +143,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
               .withMaxItems(ReaderUtil.getNumber(configuration, YamlKeys.maxItems));
           }
           const finalChildInfo = finalChildInfoBuilder.build();
-          container.addChild(fieldReadingResult.field, finalChildInfo);
+          container.addChild(field, finalChildInfo);
         } else if (yamlArtifactType.isElement()) {
           // A field's settings stated for an element are read past, as above, as the Java library reads
           // past them.

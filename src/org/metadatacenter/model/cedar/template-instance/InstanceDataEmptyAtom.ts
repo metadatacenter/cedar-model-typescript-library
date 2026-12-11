@@ -1,3 +1,4 @@
+import { finishModel } from '../ModelCopies';
 /**
  * A value node the reader could not make a value out of.
  *
@@ -15,13 +16,15 @@ export class InstanceDataEmptyAtom {
    * The JSON-LD language tag an unfilled value stated. The Java artifact library keeps it and writes it
    * back in the JSON form, so the writer does too. The YAML form leaves out a value holding only a language.
    */
-  public language: string | null = null;
+  public readonly language: string | null = null;
   /** The SKOS preferred label an unfilled value stated, which both forms write back, as Java's do. */
-  public preferredLabel: string | null = null;
+  public readonly preferredLabel: string | null = null;
   private readonly _discarded: object | null;
 
   constructor(discarded: object | null = null) {
     this._discarded = discarded;
+
+    if (new.target === InstanceDataEmptyAtom) return finishModel(this);
   }
 
   /** What the node held, when it held something that was not a value. */

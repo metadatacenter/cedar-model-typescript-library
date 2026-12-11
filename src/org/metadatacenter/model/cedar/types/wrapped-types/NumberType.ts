@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
 
 export const NumberTypeValues = {
@@ -17,6 +18,8 @@ export class NumberType {
 
   private constructor(value: NumberTypeValue) {
     this.value = value;
+
+    immutableValue(this);
   }
 
   public getValue(): NumberTypeValue {

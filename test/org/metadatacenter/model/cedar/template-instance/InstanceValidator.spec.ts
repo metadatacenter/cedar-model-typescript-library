@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../../src';
 import {
   CedarBuilders,
   CedarReaders,
@@ -144,8 +145,8 @@ test('an undeclared field cannot bypass the template structure', () => {
 });
 
 test('an invalid imported default cannot throw away an instance validation report', () => {
-  const field = CedarBuilders.numericFieldBuilder().withSchemaName('Count').withNumberType(NumberType.INT).withMaxValue(10).build();
-  field.valueConstraints.defaultValue = 99;
+  let field = CedarBuilders.numericFieldBuilder().withSchemaName('Count').withNumberType(NumberType.INT).withMaxValue(10).build();
+  field = ModelCopies.withChanges(field, { valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: 99 }) });
   const definition = CedarBuilders.templateBuilder().withSchemaName('T').addChild(field, dep(field, '_count')).build();
   const instance = CedarReaders.json()
     .getFebruary2024()
@@ -651,10 +652,10 @@ describe("an instance's own @type and annotations", () => {
   });
 
   it('refuses a relative class a model holds, as the writer would write it', () => {
-    const instance = read(complete());
-    instance.dataContainer.types = ['Probe'];
+    let instance = read(complete());
+    instance = ModelCopies.withChanges(instance, { dataContainer: ModelCopies.withChanges(instance.dataContainer, { types: ['Probe'] }) });
     expect(InstanceValidator.validateReport(instance, template, stored(), { asWritten: true }).canSave).toBe(false);
-    instance.dataContainer.types = [CLASS];
+    instance = ModelCopies.withChanges(instance, { dataContainer: ModelCopies.withChanges(instance.dataContainer, { types: [CLASS] }) });
     expect(InstanceValidator.validateReport(instance, template, stored(), { asWritten: true }).canSave).toBe(true);
   });
 

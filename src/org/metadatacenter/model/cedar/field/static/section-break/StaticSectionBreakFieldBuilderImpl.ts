@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { StaticSectionBreakField } from './StaticSectionBreakField';
 import { StaticSectionBreakFieldBuilder } from './StaticSectionBreakFieldBuilder';
@@ -13,8 +14,8 @@ export class StaticSectionBreakFieldBuilderImpl extends TemplateFieldBuilder imp
   }
 
   public build(): StaticSectionBreakField {
-    const staticSectionBreakField = StaticSectionBreakFieldImpl.buildEmpty();
+    const staticSectionBreakField = ModelDrafts.create(() => StaticSectionBreakFieldImpl.buildEmpty());
     super.buildInternal(staticSectionBreakField);
-    return staticSectionBreakField;
+    return ModelCopies.snapshot(staticSectionBreakField);
   }
 }

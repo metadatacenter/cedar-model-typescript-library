@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
@@ -26,20 +27,20 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     // library, whose JSON and YAML readers both default a missing numeric type to
     // xsd:decimal. Assigning unconditionally clobbered that default with null on
     // the YAML side, so the same numeric field read as JSON and as YAML disagreed.
-    const datatype = ReaderUtil.getString(fieldSourceObject, YamlKeys.datatype);
+    const datatype = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
     if (datatype !== null) {
-      field.valueConstraints.numberType = NumberType.forDatatype(datatype);
+      mutable(field.valueConstraints).numberType = NumberType.forDatatype(datatype);
     }
-    field.valueConstraints.minValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.minValue);
-    field.valueConstraints.maxValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.maxValue);
-    field.valueConstraints.decimalPlaces = ReaderUtil.getJavaIntOrNull(
+    mutable(field.valueConstraints).minValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.minValue);
+    mutable(field.valueConstraints).maxValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.maxValue);
+    mutable(field.valueConstraints).decimalPlaces = ReaderUtil.getJavaIntOrNull(
       fieldSourceObject,
       YamlKeys.decimalPlaces,
       path,
       yamlNumberSpelling(fieldSourceObject, YamlKeys.decimalPlaces),
     );
-    field.valueConstraints.unitOfMeasure = ReaderUtil.getText(fieldSourceObject, YamlKeys.unit);
-    field.valueConstraints.defaultValue = ReaderUtil.getNumericDefault(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).unitOfMeasure = ReaderUtil.getText(fieldSourceObject, YamlKeys.unit);
+    mutable(field.valueConstraints).defaultValue = ReaderUtil.getNumericDefault(fieldSourceObject, YamlKeys.default);
     NumericDefaultValueValidator.assertValid(
       field.valueConstraints.numberType,
       field.valueConstraints.defaultValue,

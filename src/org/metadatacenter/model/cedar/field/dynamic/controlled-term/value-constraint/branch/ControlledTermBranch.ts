@@ -1,3 +1,4 @@
+import { finishModel } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermAbstractValueConstraint } from '../ControlledTermAbstractValueConstraint';
 import { ControlledTermVersion } from '../ControlledTermVersion';
@@ -5,7 +6,7 @@ import { ConstraintLinks } from '../ConstraintLinks';
 
 export class ControlledTermBranch extends ControlledTermAbstractValueConstraint {
   static className = 'ControlledTermBranch';
-  public className = 'ControlledTermBranch';
+  public readonly className: string = 'ControlledTermBranch';
   private readonly _source: string;
   private readonly _acronym: string;
   private readonly _name: string;
@@ -29,6 +30,8 @@ export class ControlledTermBranch extends ControlledTermAbstractValueConstraint 
     this._uri = uri;
     this._name = name;
     this._maxDepth = maxDepth;
+
+    if (new.target === ControlledTermBranch) return finishModel(this);
   }
 
   get source(): string {

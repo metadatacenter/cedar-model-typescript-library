@@ -1,3 +1,4 @@
+import { ModelCopies } from '../src';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CedarWriters, JsonNode, JsonTemplateFieldReader, TemplateField, TemporalField, TemporalGranularity, TimeFormat } from '../src';
@@ -22,10 +23,7 @@ const isTemporal = (model: TemplateField): model is TemporalField => 'temporalGr
 function field(granularity: TemporalGranularity): TemporalField {
   const model = JsonTemplateFieldReader.getFebruary2024().readFromObject(stored(granularity)).field;
   if (!isTemporal(model)) throw new Error('field-003 is a temporal field');
-  model.temporalGranularity = granularity;
-  model.inputTimeFormat = TimeFormat.H12;
-  model.timezoneEnabled = false;
-  return model;
+  return ModelCopies.withChanges(model, { temporalGranularity: granularity, inputTimeFormat: TimeFormat.H12, timezoneEnabled: false });
 }
 
 function written(model: TemporalField): { ui: JsonNode; yaml: string[] } {

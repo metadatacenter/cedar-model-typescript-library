@@ -43,7 +43,7 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
 
     if (template.getChildrenInfo().hasAttributeValue()) {
       properties[JsonSchema.atContext][TemplateProperty.additionalProperties] =
-        JsonTemplateFieldContentDynamic.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_INSIDE;
+        JsonTemplateFieldContentDynamic.createAdditionalPropertiesAttributeValueInside();
     }
 
     const extendedProperties = {

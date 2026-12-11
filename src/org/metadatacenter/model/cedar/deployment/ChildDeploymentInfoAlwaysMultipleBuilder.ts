@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../ModelCopies';
 import { assertItemBounds } from './ItemBounds';
 import { NullableNumber } from '../types/basic-types/NullableNumber';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
@@ -38,10 +39,10 @@ export class ChildDeploymentInfoAlwaysMultipleBuilder extends AbstractFieldChild
     if (attributeValue && this.declaredMinItems !== null && this.declaredMinItems > 0) {
       throw new Error(`minItems must be zero in attribute-value field ${this.name}`);
     }
-    const info: ChildDeploymentInfoAlwaysMultiple = new ChildDeploymentInfoAlwaysMultiple(this.name);
+    const info: ChildDeploymentInfoAlwaysMultiple = ModelDrafts.create(() => new ChildDeploymentInfoAlwaysMultiple(this.name));
     this.setCommonData(info);
     info.declaredMinItems = this.declaredMinItems;
     info.declaredMaxItems = this.declaredMaxItems;
-    return info;
+    return ModelCopies.snapshot(info);
   }
 }

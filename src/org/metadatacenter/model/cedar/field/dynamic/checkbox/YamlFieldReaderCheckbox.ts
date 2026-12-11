@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
@@ -18,7 +19,7 @@ export class YamlFieldReaderCheckbox extends YamlTemplateFieldTypeSpecificReader
     _path: JsonPath,
   ): CheckboxField {
     const field = CheckboxFieldImpl.buildEmpty();
-    field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
 
     const literals: Array<JsonNode> = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.values);
     if (literals !== null) {
@@ -29,8 +30,8 @@ export class YamlFieldReaderCheckbox extends YamlTemplateFieldTypeSpecificReader
         if (label != null) {
           const selectedByDefault = ReaderUtil.getBoolean(literal, YamlKeys.selected);
           const statesSelectedByDefault = Object.hasOwn(literal, YamlKeys.selected);
-          const option = new CheckboxOption(label, selectedByDefault, statesSelectedByDefault);
-          field.valueConstraints.literals.push(option);
+          const option = ModelDrafts.create(() => new CheckboxOption(label, selectedByDefault, statesSelectedByDefault));
+          mutable(field.valueConstraints.literals).push(option);
         }
       });
     }

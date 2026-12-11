@@ -1,3 +1,4 @@
+import { immutableValue } from '../../ModelCopies';
 import { CedarFieldCategory } from '../cedar-types/CedarFieldCategory';
 
 export const YamlArtifactTypeValues = {
@@ -45,6 +46,8 @@ export class YamlArtifactType {
   private constructor(value: YamlArtifactTypeValue, category: CedarFieldCategory) {
     this.value = value;
     this.category = category;
+
+    immutableValue(this);
   }
 
   public getValue(): YamlArtifactTypeValue {

@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermValueSet } from './ControlledTermValueSet';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
@@ -49,12 +50,12 @@ export class ControlledTermValueSetBuilder {
 
   /** The snapshot this entry is pinned to; null resolves against the latest. */
   public withVersion(version: ControlledTermVersion | null): ControlledTermValueSetBuilder {
-    this._version = version;
+    this._version = version === null ? null : ModelCopies.snapshot(version);
     return this;
   }
 
   public withLinks(links: ConstraintLinks | null): ControlledTermValueSetBuilder {
-    this._links = links;
+    this._links = links === null ? null : ModelCopies.snapshot(links);
     return this;
   }
 
@@ -62,15 +63,20 @@ export class ControlledTermValueSetBuilder {
     ValueConstraintRequirements.requireIri(this._uri, 'a URI', 'A value-set constraint');
     ValueConstraintRequirements.requireText(this._vsCollection, 'a value-set collection', 'A value-set constraint');
     ValueConstraintRequirements.requireText(this._name, 'a name', 'A value-set constraint');
-    return new ControlledTermValueSet(
-      this._vsCollection,
-      this._name,
-      this._numTerms,
-      this._uri,
-      this._iri,
-      this._sourceSystem,
-      this._version,
-      this._links,
+    return ModelCopies.snapshot(
+      ModelDrafts.create(
+        () =>
+          new ControlledTermValueSet(
+            this._vsCollection,
+            this._name,
+            this._numTerms,
+            this._uri,
+            this._iri,
+            this._sourceSystem,
+            this._version,
+            this._links,
+          ),
+      ),
     );
   }
 }

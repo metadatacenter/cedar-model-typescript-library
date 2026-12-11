@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../src';
 import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, Template, TemplateField } from '../../../../src';
 
 /**
@@ -103,8 +104,9 @@ describe('a requirement on an attribute-value field', () => {
      * can hold a requirement the builder never accepted.
      */
     const field = attributeValueField();
-    const info = field.createDeploymentBuilder('Attribute').build() as unknown as { requiredValue: boolean };
-    info.requiredValue = true;
+    const info = ModelCopies.withChanges(field.createDeploymentBuilder('Attribute').build() as unknown as { requiredValue: boolean }, {
+      requiredValue: true,
+    });
 
     const template = CedarBuilders.templateBuilder()
       .withSchemaName('Template')

@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ExtRorField } from './ExtRorField';
 
 export class ExtRorFieldImpl extends TemplateField implements ExtRorField {
-  public valueConstraints: ValueConstraintsIriField;
+  public readonly valueConstraints: ValueConstraintsIriField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.EXT_ROR;
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
-    this.valueConstraints = new ValueConstraintsIriField();
+    mutable(this).cedarFieldType = CedarFieldType.EXT_ROR;
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsIriField());
+
+    if (new.target === ExtRorFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): ExtRorField {
-    return new ExtRorFieldImpl();
+    return finishModel(ModelDrafts.create(() => new ExtRorFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

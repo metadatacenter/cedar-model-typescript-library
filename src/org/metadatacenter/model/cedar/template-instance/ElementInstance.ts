@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../ModelCopies';
 import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { AbstractArtifact } from '../AbstractArtifact';
 import { InstanceDataContainer } from './InstanceDataContainer';
@@ -9,21 +10,23 @@ import { InstanceDataContainer } from './InstanceDataContainer';
  * element instance's identifier and whose `types` are the classes it states.
  */
 export class ElementInstance extends AbstractArtifact {
-  dataContainer: InstanceDataContainer;
+  readonly dataContainer: InstanceDataContainer;
 
   /**
    * Whether the source stated no description. Java's model keeps a description only when one is
    * stated, and writes one only then, while this model holds an empty one in its place.
    */
-  descriptionWasAbsent: boolean = true;
+  readonly descriptionWasAbsent: boolean = true;
 
   private constructor() {
     super();
-    this.cedarArtifactType = CedarArtifactType.ELEMENT_INSTANCE;
-    this.dataContainer = new InstanceDataContainer();
+    mutable(this).cedarArtifactType = CedarArtifactType.ELEMENT_INSTANCE;
+    this.dataContainer = ModelDrafts.create(() => new InstanceDataContainer());
+
+    if (new.target === ElementInstance) return finishModel(this);
   }
 
   public static buildEmptyWithNullValues(): ElementInstance {
-    return new ElementInstance();
+    return finishModel(ModelDrafts.create(() => new ElementInstance()));
   }
 }

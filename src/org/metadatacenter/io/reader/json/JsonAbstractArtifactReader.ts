@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { JsonReaderBehavior } from '../../../behavior/JsonReaderBehavior';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -27,7 +28,7 @@ export abstract class JsonAbstractArtifactReader {
    * accepted as absence so stored production artifacts can open, then omitted by the writer.
    */
   protected static refuseEmptyIdentifier(sourceObject: JsonNode, key: string = JsonSchema.atId): void {
-    const raw = ReaderUtil.getString(sourceObject, key);
+    const raw = Object.hasOwn(sourceObject, key) ? (sourceObject[key] as string | null) : null;
     if (raw !== null && typeof raw !== 'string') {
       throw new Error(`Invalid URI at "${key}": expected a string.`);
     }
@@ -53,13 +54,15 @@ export abstract class JsonAbstractArtifactReader {
 
   protected readNonReportableAttributes(container: AbstractArtifact, sourceObject: JsonNode): void {
     JsonAbstractArtifactReader.refuseEmptyIdentifier(sourceObject);
-    container.at_id = CedarArtifactId.forValue(ReaderUtil.getString(sourceObject, JsonSchema.atId));
-    container.schema_name = ReaderUtil.getString(sourceObject, JsonSchema.schemaName);
-    container.schema_description = ReaderUtil.getStringOrEmpty(sourceObject, JsonSchema.schemaDescription);
-    container.pav_createdBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavCreatedBy));
-    container.pav_createdOn = IsoDate.forValue(JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavCreatedOn));
-    container.oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.oslcModifiedBy));
-    container.pav_lastUpdatedOn = IsoDate.forValue(JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavLastUpdatedOn));
+    mutable(container).at_id = CedarArtifactId.forValue(ReaderUtil.getString(sourceObject, JsonSchema.atId));
+    mutable(container).schema_name = ReaderUtil.getString(sourceObject, JsonSchema.schemaName);
+    mutable(container).schema_description = ReaderUtil.getStringOrEmpty(sourceObject, JsonSchema.schemaDescription);
+    mutable(container).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavCreatedBy));
+    mutable(container).pav_createdOn = IsoDate.forValue(JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavCreatedOn));
+    mutable(container).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.oslcModifiedBy));
+    mutable(container).pav_lastUpdatedOn = IsoDate.forValue(
+      JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavLastUpdatedOn),
+    );
   }
 
   /** A provenance timestamp, which is text where it is stated, as Java's reader requires. */
@@ -72,7 +75,7 @@ export abstract class JsonAbstractArtifactReader {
   }
 
   protected readAnnotations(artifact: AbstractArtifact, artifactSourceObject: JsonNode) {
-    const annotations = new Annotations();
+    const annotations = ModelDrafts.create(() => new Annotations());
     const annotationsNode: JsonNode | null = ReaderUtil.getNodeOrNull(artifactSourceObject, CedarModel.annotations);
     if (annotationsNode !== null) {
       if (typeof annotationsNode !== 'object' || Array.isArray(annotationsNode)) {
@@ -89,19 +92,19 @@ export abstract class JsonAbstractArtifactReader {
         if (Object.hasOwn(annotationNode, JsonSchema.atValue)) {
           const atValue: unknown = annotationNode[JsonSchema.atValue];
           if (typeof atValue !== 'string') throw new Error(`The @value of an annotation must be a string at /_annotations/${key}`);
-          annotations.add(new AnnotationAtValue(key, atValue));
+          annotations.add(ModelDrafts.create(() => new AnnotationAtValue(key, atValue)));
         } else if (Object.hasOwn(annotationNode, JsonSchema.atId)) {
           const atId: unknown = annotationNode[JsonSchema.atId];
           if (typeof atId !== 'string') throw new Error(`The @id of an annotation must be an IRI at /_annotations/${key}`);
           ReaderUtil.assertIdentifier(atId, `/_annotations/${key}/@id`);
-          annotations.add(new AnnotationAtId(key, atId));
+          annotations.add(ModelDrafts.create(() => new AnnotationAtId(key, atId)));
         } else {
           throw new Error(`Value of annotation must contain an @id or @value at /_annotations/${key}`);
         }
       });
     }
     if (annotations.getSize() > 0) {
-      artifact.annotations = annotations;
+      mutable(artifact).annotations = annotations;
     }
   }
 }

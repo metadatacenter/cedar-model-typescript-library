@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermBranch } from './ControlledTermBranch';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
@@ -54,12 +55,12 @@ export class ControlledTermBranchBuilder {
 
   /** The snapshot this entry is pinned to; null resolves against the latest. */
   public withVersion(version: ControlledTermVersion | null): ControlledTermBranchBuilder {
-    this._version = version;
+    this._version = version === null ? null : ModelCopies.snapshot(version);
     return this;
   }
 
   public withLinks(links: ConstraintLinks | null): ControlledTermBranchBuilder {
-    this._links = links;
+    this._links = links === null ? null : ModelCopies.snapshot(links);
     return this;
   }
 
@@ -68,16 +69,21 @@ export class ControlledTermBranchBuilder {
     ValueConstraintRequirements.requireText(this._source, 'a source', 'A branch constraint');
     ValueConstraintRequirements.requireText(this._acronym, 'an acronym', 'A branch constraint');
     ValueConstraintRequirements.requireText(this._name, 'a name', 'A branch constraint');
-    return new ControlledTermBranch(
-      this._source,
-      this._acronym,
-      this._name,
-      this._maxDepth,
-      this._uri,
-      this._iri,
-      this._sourceSystem,
-      this._version,
-      this._links,
+    return ModelCopies.snapshot(
+      ModelDrafts.create(
+        () =>
+          new ControlledTermBranch(
+            this._source,
+            this._acronym,
+            this._name,
+            this._maxDepth,
+            this._uri,
+            this._iri,
+            this._sourceSystem,
+            this._version,
+            this._links,
+          ),
+      ),
     );
   }
 }

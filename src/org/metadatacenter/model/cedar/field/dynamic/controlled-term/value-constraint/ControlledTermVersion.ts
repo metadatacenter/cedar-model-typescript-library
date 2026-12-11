@@ -1,3 +1,4 @@
+import { finishModel } from '../../../../ModelCopies';
 import { JavaStrings } from '../../../../util/JavaStrings';
 
 /**
@@ -32,6 +33,8 @@ export class ControlledTermVersion {
     this._id = id;
     this._effectiveDate = effectiveDate;
     this._declaredVersion = declaredVersion;
+
+    if (new.target === ControlledTermVersion) return finishModel(this);
   }
 
   get id(): string {

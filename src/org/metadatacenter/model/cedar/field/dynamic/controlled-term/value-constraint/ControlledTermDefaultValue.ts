@@ -1,3 +1,4 @@
+import { finishModel } from '../../../../ModelCopies';
 import { Iri } from '../../../../types/wrapped-types/Iri';
 
 export class ControlledTermDefaultValue {
@@ -7,6 +8,8 @@ export class ControlledTermDefaultValue {
   constructor(termUri: Iri, rdfsLabel: string) {
     this._termUri = termUri;
     this._rdfsLabel = rdfsLabel;
+
+    if (new.target === ControlledTermDefaultValue) return finishModel(this);
   }
 
   get termUri(): Iri {

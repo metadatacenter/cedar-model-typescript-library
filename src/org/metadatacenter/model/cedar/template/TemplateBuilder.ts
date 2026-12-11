@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../ModelCopies';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { Template } from './Template';
 import { AbstractArtifactBuilder } from '../AbstractArtifacBuilder';
@@ -26,22 +27,22 @@ export class TemplateBuilder extends AbstractArtifactBuilder {
   }
 
   public addChild(child: TemplateChild, deploymentInfo: AbstractChildDeploymentInfo): TemplateBuilder {
-    this.children.push([child, deploymentInfo]);
+    this.children.push([ModelCopies.snapshot(child), ModelCopies.snapshot(deploymentInfo)]);
     return this;
   }
 
   public build(): Template {
-    const template: Template = Template.buildEmptyWithNullValues();
+    const template: Template = ModelDrafts.create(() => Template.buildEmptyWithNullValues());
     super.buildInternal(template);
 
-    template.header = this.header;
-    template.footer = this.footer;
+    mutable(template).header = this.header;
+    mutable(template).footer = this.footer;
     template.instanceTypeSpecification = this.instanceTypeSpecification;
 
     this.children.forEach(([child, deploymentInfo]: [TemplateChild, AbstractChildDeploymentInfo]) => {
       template.addChild(child, deploymentInfo);
     });
 
-    return template;
+    return ModelCopies.snapshot(template);
   }
 }

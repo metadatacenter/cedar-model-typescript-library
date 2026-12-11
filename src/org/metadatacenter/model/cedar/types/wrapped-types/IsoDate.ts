@@ -1,8 +1,11 @@
+import { immutableValue } from '../../ModelCopies';
 import { TimestampPolicy } from '../../../../policy/TimestampPolicy';
 
 /** A lossless provenance timestamp, independent of JavaScript Date's millisecond rounding. */
 export class IsoDate {
-  private constructor(private readonly value: string | null) {}
+  private constructor(private readonly value: string | null) {
+    immutableValue(this);
+  }
   public static NULL = new IsoDate(null);
 
   public getValue(): string | null {

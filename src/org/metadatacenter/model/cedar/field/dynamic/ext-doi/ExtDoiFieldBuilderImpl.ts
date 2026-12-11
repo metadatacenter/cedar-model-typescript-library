@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { ExtDoiField } from './ExtDoiField';
@@ -21,11 +22,11 @@ export class ExtDoiFieldBuilderImpl extends TemplateFieldBuilder implements ExtD
   }
 
   public build(): ExtDoiField {
-    const extDoiField = ExtDoiFieldImpl.buildEmpty();
+    const extDoiField = ModelDrafts.create(() => ExtDoiFieldImpl.buildEmpty());
     super.buildInternal(extDoiField);
 
-    extDoiField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(extDoiField.valueConstraints).defaultValue = this.defaultValue;
 
-    return extDoiField;
+    return ModelCopies.snapshot(extDoiField);
   }
 }

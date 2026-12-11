@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { ValueConstraintsControlledTermField } from './ValueConstraintsControlledTermField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
@@ -6,19 +7,21 @@ import { ControlledTermField } from './ControlledTermField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class ControlledTermFieldImpl extends TemplateField implements ControlledTermField {
-  public valueConstraints: ValueConstraintsControlledTermField;
+  public readonly valueConstraints: ValueConstraintsControlledTermField;
 
-  public valueRecommendationEnabled: boolean = false;
+  public readonly valueRecommendationEnabled: boolean = false;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.CONTROLLED_TERM;
-    this.valueConstraints = new ValueConstraintsControlledTermField();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.CONTROLLED_TERM;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsControlledTermField());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === ControlledTermFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): ControlledTermField {
-    return new ControlledTermFieldImpl();
+    return finishModel(ModelDrafts.create(() => new ControlledTermFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

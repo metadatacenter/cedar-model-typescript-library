@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { ExtPfasField } from './ExtPfasField';
@@ -21,11 +22,11 @@ export class ExtPfasFieldBuilderImpl extends TemplateFieldBuilder implements Ext
   }
 
   public build(): ExtPfasField {
-    const extPfasField = ExtPfasFieldImpl.buildEmpty();
+    const extPfasField = ModelDrafts.create(() => ExtPfasFieldImpl.buildEmpty());
     super.buildInternal(extPfasField);
 
-    extPfasField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(extPfasField.valueConstraints).defaultValue = this.defaultValue;
 
-    return extPfasField;
+    return ModelCopies.snapshot(extPfasField);
   }
 }

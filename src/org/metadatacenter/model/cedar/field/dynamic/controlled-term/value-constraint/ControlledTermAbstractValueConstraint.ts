@@ -4,7 +4,7 @@ import { ControlledTermVersion } from './ControlledTermVersion';
 import { ConstraintLinks, readConstraintLinks } from './ConstraintLinks';
 
 interface ClassWithClassName {
-  className: string;
+  readonly className: string;
 }
 
 /**
@@ -18,7 +18,7 @@ interface ClassWithClassName {
  * and its absence means the latest one. `links` holds optional public URLs for the constraint.
  */
 export abstract class ControlledTermAbstractValueConstraint extends ValueConstraints implements ClassWithClassName {
-  className = 'ControlledTermAbstractValueConstraint';
+  readonly className: string = 'ControlledTermAbstractValueConstraint';
   private readonly _iri: Iri | null;
   private readonly _sourceSystem: string | null;
   private readonly _version: ControlledTermVersion | null;

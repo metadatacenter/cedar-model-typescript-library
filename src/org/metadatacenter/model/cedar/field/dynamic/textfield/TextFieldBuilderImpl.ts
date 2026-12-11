@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { TextField } from './TextField';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
@@ -43,14 +44,14 @@ export class TextFieldBuilderImpl extends TemplateFieldBuilder implements TextFi
       _ui: { inputType: 'textfield' },
       _valueConstraints: { defaultValue: this.defaultValue, minLength: this.minLength, maxLength: this.maxLength, regex: this.regex },
     });
-    const textField = TextFieldImpl.buildEmpty();
+    const textField = ModelDrafts.create(() => TextFieldImpl.buildEmpty());
     super.buildInternal(textField);
 
-    textField.valueConstraints.defaultValue = this.defaultValue;
-    textField.valueConstraints.minLength = this.minLength;
-    textField.valueConstraints.maxLength = this.maxLength;
-    textField.valueConstraints.regex = this.regex;
+    mutable(textField.valueConstraints).defaultValue = this.defaultValue;
+    mutable(textField.valueConstraints).minLength = this.minLength;
+    mutable(textField.valueConstraints).maxLength = this.maxLength;
+    mutable(textField.valueConstraints).regex = this.regex;
 
-    return textField;
+    return ModelCopies.snapshot(textField);
   }
 }

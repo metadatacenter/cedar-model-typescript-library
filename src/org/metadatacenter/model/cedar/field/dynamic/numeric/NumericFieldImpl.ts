@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,17 +7,19 @@ import { NumericField } from './NumericField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class NumericFieldImpl extends TemplateField implements NumericField {
-  public valueConstraints: ValueConstraintsNumericField;
+  public readonly valueConstraints: ValueConstraintsNumericField;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.NUMERIC;
-    this.valueConstraints = new ValueConstraintsNumericField();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.NUMERIC;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsNumericField());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === NumericFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): NumericField {
-    return new NumericFieldImpl();
+    return finishModel(ModelDrafts.create(() => new NumericFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

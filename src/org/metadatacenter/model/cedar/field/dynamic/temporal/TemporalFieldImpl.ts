@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -8,21 +9,23 @@ import { TemporalField } from './TemporalField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class TemporalFieldImpl extends TemplateField implements TemporalField {
-  public valueConstraints: ValueConstraintsTemporalField;
+  public readonly valueConstraints: ValueConstraintsTemporalField;
 
-  public timezoneEnabled: boolean | null = null;
-  public inputTimeFormat: TimeFormat = TimeFormat.NULL;
-  public temporalGranularity: TemporalGranularity = TemporalGranularity.NULL;
+  public readonly timezoneEnabled: boolean | null = null;
+  public readonly inputTimeFormat: TimeFormat = TimeFormat.NULL;
+  public readonly temporalGranularity: TemporalGranularity = TemporalGranularity.NULL;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.TEMPORAL;
-    this.valueConstraints = new ValueConstraintsTemporalField();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.TEMPORAL;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsTemporalField());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === TemporalFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): TemporalField {
-    return new TemporalFieldImpl();
+    return finishModel(ModelDrafts.create(() => new TemporalFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

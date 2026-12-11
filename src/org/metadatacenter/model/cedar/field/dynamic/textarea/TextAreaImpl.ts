@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { TextArea } from './TextArea';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
@@ -6,17 +7,19 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 import { ValueConstraintsTextArea } from './ValueConstraintsTextArea';
 
 export class TextAreaImpl extends TemplateField implements TextArea {
-  public valueConstraints: ValueConstraintsTextArea;
+  public readonly valueConstraints: ValueConstraintsTextArea;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.TEXTAREA;
-    this.valueConstraints = new ValueConstraintsTextArea();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.TEXTAREA;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsTextArea());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+
+    if (new.target === TextAreaImpl) return finishModel(this);
   }
 
   public static buildEmpty(): TextArea {
-    return new TextAreaImpl();
+    return finishModel(ModelDrafts.create(() => new TextAreaImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {

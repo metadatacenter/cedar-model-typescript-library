@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { Iri } from '../../../types/wrapped-types/Iri';
 import { ExtOrcidField } from './ExtOrcidField';
@@ -21,11 +22,11 @@ export class ExtOrcidFieldBuilderImpl extends TemplateFieldBuilder implements Ex
   }
 
   public build(): ExtOrcidField {
-    const extOrcidField = ExtOrcidFieldImpl.buildEmpty();
+    const extOrcidField = ModelDrafts.create(() => ExtOrcidFieldImpl.buildEmpty());
     super.buildInternal(extOrcidField);
 
-    extOrcidField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(extOrcidField.valueConstraints).defaultValue = this.defaultValue;
 
-    return extOrcidField;
+    return ModelCopies.snapshot(extOrcidField);
   }
 }

@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../../../../src';
 import { AdditionalProperties } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/AdditionalProperties';
 import { AnnotationAtValue } from '../../../../../../src/org/metadatacenter/model/cedar/annotation/AnnotationAtValue';
 import { Annotations } from '../../../../../../src/org/metadatacenter/model/cedar/annotation/Annotations';
@@ -59,7 +60,7 @@ describe('value object edge cases', () => {
   });
 
   test('annotations return stored values and a clear result for unknown names', () => {
-    const annotations = new Annotations();
+    const annotations = ModelDrafts.create(() => new Annotations());
     const annotation = new AnnotationAtValue('study', 'CEDAR');
     annotations.add(annotation);
 

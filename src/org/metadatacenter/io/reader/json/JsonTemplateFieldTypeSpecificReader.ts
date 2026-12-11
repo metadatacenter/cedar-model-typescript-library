@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { JsonArtifactParsingResult } from '../../../model/cedar/util/compare/JsonArtifactParsingResult';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
@@ -15,7 +16,7 @@ export abstract class JsonTemplateFieldTypeSpecificReader {
     _parsingResult: JsonArtifactParsingResult,
     _path: JsonPath,
   ): TemplateField {
-    return UnknownTemplateField.build();
+    return ModelDrafts.create(() => UnknownTemplateField.build());
   }
 
   protected readRequiredAndHidden(fieldSourceObject: JsonNode, childInfo: ChildDeploymentInfo): void {

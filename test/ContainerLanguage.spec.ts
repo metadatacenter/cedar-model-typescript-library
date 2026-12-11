@@ -1,3 +1,4 @@
+import { ModelCopies } from '../src';
 import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, Language } from '../src';
 
 /**
@@ -26,8 +27,8 @@ const containers = [
 
 for (const { kind, build, write, read } of containers) {
   test(`a ${kind}'s language is written to its own context and read back from there`, () => {
-    const artifact = build();
-    artifact.language = Language.forValue('fr');
+    let artifact = build();
+    artifact = ModelCopies.withChanges(artifact, { language: Language.forValue('fr') });
     const json = write(artifact as never);
     expect(json['@context']).toMatchObject({ '@language': 'fr' });
     expect((json['properties'] as JsonNode)['@context']).not.toHaveProperty('@language');

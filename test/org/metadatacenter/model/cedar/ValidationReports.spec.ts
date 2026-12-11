@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../src';
 import {
   CedarBuilders,
   ComparisonError,
@@ -302,10 +303,10 @@ describe('template definition reports', () => {
   });
 
   test('checks nested model defaults and independently mutated deployment bounds without writing the model', () => {
-    const field = CedarBuilders.numericFieldBuilder().withSchemaName('Count').withNumberType(NumberType.INT).withMaxValue(10).build();
-    field.valueConstraints.defaultValue = 99; // A retained imported default, deliberately inconsistent.
-    const fieldDeployment = field.createDeploymentBuilder('Count').withMultiInstance(true).withMinItems(1).withMaxItems(3).build();
-    fieldDeployment.minItems = 4; // Model setters can retain an imported contradiction for correction.
+    let field = CedarBuilders.numericFieldBuilder().withSchemaName('Count').withNumberType(NumberType.INT).withMaxValue(10).build();
+    field = ModelCopies.withChanges(field, { valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: 99 }) }); // A retained imported default, deliberately inconsistent.
+    let fieldDeployment = field.createDeploymentBuilder('Count').withMultiInstance(true).withMinItems(1).withMaxItems(3).build();
+    fieldDeployment = ModelCopies.withChanges(fieldDeployment, { minItems: 4 }); // Model setters can retain an imported contradiction for correction.
     const element = CedarBuilders.templateElementBuilder().withSchemaName('Visit').addChild(field, fieldDeployment).build();
     const elementDeployment = element.createDeploymentBuilder('Visits').withMultiInstance(true).build();
     const template = CedarBuilders.templateBuilder().withSchemaName('Study').addChild(element, elementDeployment).build();

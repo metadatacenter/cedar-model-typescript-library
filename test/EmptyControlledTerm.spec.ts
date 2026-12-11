@@ -2,8 +2,8 @@ import { CedarBuilders, CedarFieldType, CedarReaders, CedarWriters } from '../sr
 
 test('an empty controlled-term field retains its IRI type through JSON and YAML', () => {
   const field = CedarBuilders.controlledTermFieldBuilder().withSchemaName('Terms').build();
-  const template = CedarBuilders.templateBuilder().withSchemaName('Draft').build();
-  template.addChild(field, field.createDeploymentBuilder('Terms').build());
+  let template = CedarBuilders.templateBuilder().withSchemaName('Draft').build();
+  template = template.withChild(field, field.createDeploymentBuilder('Terms').build());
   const json = CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
   const readJson = CedarReaders.json().getStrict().getTemplateReader().readFromObject(json).template;
   expect(readJson.getField('Terms')?.cedarFieldType).toBe(CedarFieldType.CONTROLLED_TERM);

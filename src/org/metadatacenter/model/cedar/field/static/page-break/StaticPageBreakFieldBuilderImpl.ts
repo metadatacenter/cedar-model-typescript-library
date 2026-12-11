@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../ModelCopies';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { StaticPageBreakField } from './StaticPageBreakField';
 import { StaticPageBreakFieldImpl } from './StaticPageBreakFieldImpl';
@@ -13,8 +14,8 @@ export class StaticPageBreakFieldBuilderImpl extends TemplateFieldBuilder implem
   }
 
   public build(): StaticPageBreakField {
-    const staticPageBreakField = StaticPageBreakFieldImpl.buildEmpty();
+    const staticPageBreakField = ModelDrafts.create(() => StaticPageBreakFieldImpl.buildEmpty());
     super.buildInternal(staticPageBreakField);
-    return staticPageBreakField;
+    return ModelCopies.snapshot(staticPageBreakField);
   }
 }

@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../ModelCopies';
 import { ListFieldBuilderImpl } from '../list/ListFieldBuilderImpl';
 import { SingleChoiceListField } from './SingleChoiceListField';
 import { SingleChoiceListFieldBuilder } from './SingleChoiceListFieldBuilder';
@@ -13,6 +14,6 @@ export class SingleChoiceListFieldBuilderImpl extends ListFieldBuilderImpl {
   }
 
   public build(): SingleChoiceListField {
-    return super.build() as SingleChoiceListField;
+    return ModelCopies.snapshot(super.build() as SingleChoiceListField);
   }
 }

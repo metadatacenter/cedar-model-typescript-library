@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../ModelCopies';
 import { TemplateInstance } from './TemplateInstance';
 import { InstanceDataContainer } from './InstanceDataContainer';
 import { InstanceDataAtomType } from './InstanceDataAtomType';
@@ -707,7 +708,7 @@ export class InstanceValidator {
          * requires — so it is judged as the empty container it is, which names
          * them individually rather than reporting one opaque error.
          */
-        const empty = new InstanceDataContainer();
+        const empty = ModelDrafts.create(() => new InstanceDataContainer());
         // As stored, the element's own object held nothing, its @context and @id included.
         StoredForm.recordMembers(empty, {});
         InstanceValidator.validateContainer(empty, child, path, result, stored, options);

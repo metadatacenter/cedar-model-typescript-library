@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonArtifactShape } from './JsonArtifactShape';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -78,33 +79,35 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     return new JsonTemplateFieldReader(behavior);
   }
 
-  static dynamicTypeReaderMap = new Map<CedarFieldType, JsonTemplateFieldTypeSpecificReader>([
-    [CedarFieldType.TEXT, new JsonFieldReaderTextField()],
-    [CedarFieldType.TEXTAREA, new JsonFieldReaderTextArea()],
-    [CedarFieldType.CONTROLLED_TERM, new JsonFieldReaderControlledTerm()],
-    [CedarFieldType.LINK, new JsonFieldReaderLink()],
-    [CedarFieldType.EXT_ROR, new JsonFieldReaderExtRor()],
-    [CedarFieldType.EXT_ORCID, new JsonFieldReaderExtOrcid()],
-    [CedarFieldType.EXT_PFAS, new JsonFieldReaderExtPfas()],
-    [CedarFieldType.EXT_PUBMED, new JsonFieldReaderExtPubmed()],
-    [CedarFieldType.EXT_RRID, new JsonFieldReaderExtRrid()],
-    [CedarFieldType.EXT_NIH_GRANT_ID, new JsonFieldReaderExtNihGrantId()],
-    [CedarFieldType.EXT_DOI, new JsonFieldReaderExtDoi()],
-    [CedarFieldType.TEMPORAL, new JsonFieldReaderTemporal()],
-    [CedarFieldType.EMAIL, new JsonFieldReaderEmail()],
-    [CedarFieldType.NUMERIC, new JsonFieldReaderNumeric()],
-    [CedarFieldType.PHONE_NUMBER, new JsonFieldReaderPhoneNumber()],
-    [CedarFieldType.RADIO, new JsonFieldReaderRadio()],
-    [CedarFieldType.CHECKBOX, new JsonFieldReaderCheckbox()],
-    [CedarFieldType.SINGLE_SELECT_LIST, new JsonFieldReaderList()],
-    [CedarFieldType.MULTIPLE_SELECT_LIST, new JsonFieldReaderList()],
-    [CedarFieldType.ATTRIBUTE_VALUE, new JsonFieldReaderAttributeValue()],
-    [CedarFieldType.STATIC_PAGE_BREAK, new JsonFieldReaderPageBreak()],
-    [CedarFieldType.STATIC_SECTION_BREAK, new JsonFieldReaderSectionBreak()],
-    [CedarFieldType.STATIC_IMAGE, new JsonFieldReaderImage()],
-    [CedarFieldType.STATIC_RICH_TEXT, new JsonFieldReaderRichText()],
-    [CedarFieldType.STATIC_YOUTUBE, new JsonFieldReaderYoutube()],
-  ]);
+  static readonly dynamicTypeReaderMap: ReadonlyMap<CedarFieldType, JsonTemplateFieldTypeSpecificReader> = ModelCopies.snapshot(
+    new Map<CedarFieldType, JsonTemplateFieldTypeSpecificReader>([
+      [CedarFieldType.TEXT, new JsonFieldReaderTextField()],
+      [CedarFieldType.TEXTAREA, new JsonFieldReaderTextArea()],
+      [CedarFieldType.CONTROLLED_TERM, new JsonFieldReaderControlledTerm()],
+      [CedarFieldType.LINK, new JsonFieldReaderLink()],
+      [CedarFieldType.EXT_ROR, new JsonFieldReaderExtRor()],
+      [CedarFieldType.EXT_ORCID, new JsonFieldReaderExtOrcid()],
+      [CedarFieldType.EXT_PFAS, new JsonFieldReaderExtPfas()],
+      [CedarFieldType.EXT_PUBMED, new JsonFieldReaderExtPubmed()],
+      [CedarFieldType.EXT_RRID, new JsonFieldReaderExtRrid()],
+      [CedarFieldType.EXT_NIH_GRANT_ID, new JsonFieldReaderExtNihGrantId()],
+      [CedarFieldType.EXT_DOI, new JsonFieldReaderExtDoi()],
+      [CedarFieldType.TEMPORAL, new JsonFieldReaderTemporal()],
+      [CedarFieldType.EMAIL, new JsonFieldReaderEmail()],
+      [CedarFieldType.NUMERIC, new JsonFieldReaderNumeric()],
+      [CedarFieldType.PHONE_NUMBER, new JsonFieldReaderPhoneNumber()],
+      [CedarFieldType.RADIO, new JsonFieldReaderRadio()],
+      [CedarFieldType.CHECKBOX, new JsonFieldReaderCheckbox()],
+      [CedarFieldType.SINGLE_SELECT_LIST, new JsonFieldReaderList()],
+      [CedarFieldType.MULTIPLE_SELECT_LIST, new JsonFieldReaderList()],
+      [CedarFieldType.ATTRIBUTE_VALUE, new JsonFieldReaderAttributeValue()],
+      [CedarFieldType.STATIC_PAGE_BREAK, new JsonFieldReaderPageBreak()],
+      [CedarFieldType.STATIC_SECTION_BREAK, new JsonFieldReaderSectionBreak()],
+      [CedarFieldType.STATIC_IMAGE, new JsonFieldReaderImage()],
+      [CedarFieldType.STATIC_RICH_TEXT, new JsonFieldReaderRichText()],
+      [CedarFieldType.STATIC_YOUTUBE, new JsonFieldReaderYoutube()],
+    ]),
+  );
 
   public readFromString(fieldSourceString: string): JsonTemplateFieldReaderResult {
     const fieldObject = JsonSourcePolicy.parse(fieldSourceString);
@@ -141,7 +144,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
         );
       }
     }
-    const childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.standalone();
+    const childInfo: AbstractChildDeploymentInfo = ModelDrafts.create(() => ChildDeploymentInfo.standalone());
     const path: JsonPath = new JsonPath();
     return this.readFromObjectInternal(fieldSourceObject, childInfo, path);
   }
@@ -156,7 +159,9 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     JsonArtifactShape.assertJsonSchemaUri(fieldSourceObject, path, path.getLastComponent() === null, this.lenient);
     JsonArtifactShape.assertModelVersion(fieldSourceObject, path, this.lenient);
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
-    const field: TemplateField = JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path);
+    const field: TemplateField = ModelDrafts.create(() =>
+      JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
+    );
     // Java's reader refuses an integer datatype that states decimal places, and so does every reader here,
     // the compatibility reader included: the server has never stored such a field since Java refused it.
     if (field instanceof NumericFieldImpl) {
@@ -172,15 +177,15 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       childInfo.isStandalone() &&
       (field instanceof TextFieldImpl || field instanceof ControlledTermFieldImpl)
     ) {
-      field.valueRecommendationEnabled = childInfo.valueRecommendationEnabled;
+      mutable(field).valueRecommendationEnabled = childInfo.valueRecommendationEnabled;
     }
     if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
       const ui = ReaderUtil.getNode(fieldSourceObject, CedarModel.ui);
-      field.hidden = ReaderUtil.getBoolean(ui, CedarModel.Ui.hidden);
-      field.continuePreviousLine = childInfo.continuePreviousLine;
+      mutable(field).hidden = ReaderUtil.getBoolean(ui, CedarModel.Ui.hidden);
+      mutable(field).continuePreviousLine = childInfo.continuePreviousLine;
       // A field written on its own is neither required nor recommended.
-      field.requiredValue = false;
-      field.recommendedValue = false;
+      mutable(field).requiredValue = false;
+      mutable(field).recommendedValue = false;
     }
     // A child's `@id` may be a temporary one the server replaces on a write.
     if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
@@ -197,8 +202,8 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode) {
     super.readNonReportableAttributes(field, fieldSourceObject);
     // Read field-specific nodes
-    field.skos_prefLabel = ReaderUtil.getText(fieldSourceObject, CedarModel.skosPrefLabel);
-    field.skos_altLabel = ReaderUtil.getFilteredTextList(fieldSourceObject, CedarModel.skosAltLabel);
+    mutable(field).skos_prefLabel = ReaderUtil.getText(fieldSourceObject, CedarModel.skosPrefLabel);
+    mutable(field).skos_altLabel = ReaderUtil.getFilteredTextList(fieldSourceObject, CedarModel.skosAltLabel);
   }
 
   protected readReportableAttributes(
@@ -254,7 +259,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       ReaderUtil.getString(fieldSourceObject, CedarModel.schema),
       path.add(CedarModel.schema),
     );
-    field.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+    mutable(field).language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
   }
 
   protected static readFieldSpecificAttributes(
@@ -288,7 +293,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
         }
       }
     }
-    return UnknownTemplateField.build();
+    return ModelDrafts.create(() => UnknownTemplateField.build());
   }
 
   private static fieldHasValueConstraint(fieldSourceObject: JsonNode) {

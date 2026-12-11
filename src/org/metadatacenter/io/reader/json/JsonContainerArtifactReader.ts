@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonArtifactShape } from './JsonArtifactShape';
 import { ReservedNames } from '../../../model/cedar/ReservedNames';
 import { SchemaArtifactKind } from '../../../model/cedar/AbstractSchemaArtifact';
@@ -80,7 +81,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     // A child whose type is not a schema artifact's was left out of the container, where Java refuses
     // the container, and so does this.
     const atType: CedarArtifactType = JsonArtifactShape.childType(childDefinitionNode, path);
-    const childInfo: ChildDeploymentInfo = new ChildDeploymentInfo(childCandidateName);
+    const childInfo: ChildDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(childCandidateName));
     childInfo.atType = atType;
     const uiNode: JsonNode = ReaderUtil.getNode(childDefinitionNode, CedarModel.ui);
     childInfo.uiInputType = UiInputType.forValue(ReaderUtil.getString(uiNode, CedarModel.inputType));
@@ -133,7 +134,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       path.add(CedarModel.schema),
     );
 
-    container.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+    mutable(container).language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
     // This library's JSON writer used to put a container's language in the schema of its instances'
     // context under `properties`, where the meta-schema refuses it, so no server holds one there. A
     // draft written before the writer was corrected still may. Reading it from there keeps the
@@ -143,7 +144,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
         ReaderUtil.getNode(elementSourceObject, JsonSchema.properties),
         JsonSchema.atContext,
       );
-      container.language = Language.forValue(ReaderUtil.getContextText(instanceContext, JsonSchema.atLanguage));
+      mutable(container).language = Language.forValue(ReaderUtil.getContextText(instanceContext, JsonSchema.atLanguage));
     }
   }
 
@@ -263,7 +264,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     path: JsonPath,
   ): ContainerArtifactChildrenInfo {
     // Generate final child info, based on the order and content of _ui/order. Disregard candidates not present in _ui/order with an error
-    const finalChildrenInfo = new ContainerArtifactChildrenInfo();
+    const finalChildrenInfo = ModelDrafts.create(() => new ContainerArtifactChildrenInfo());
     for (const key of elementUIOrder) {
       const candidate = candidateChildrenInfo.get(key);
       if (candidate !== null && candidate !== undefined) {
@@ -291,7 +292,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     path: JsonPath,
   ): ContainerArtifactChildrenInfo {
     // Generate the candidate children names list based on the unknown keys of "properties"
-    const candidateChildrenInfo: ContainerArtifactChildrenInfo = new ContainerArtifactChildrenInfo();
+    const candidateChildrenInfo: ContainerArtifactChildrenInfo = ModelDrafts.create(() => new ContainerArtifactChildrenInfo());
     Object.keys(containerProperties).forEach((key) => {
       if (ReservedNames.isReservedName(key)) {
         const property = ReaderUtil.getNode(containerProperties, key);

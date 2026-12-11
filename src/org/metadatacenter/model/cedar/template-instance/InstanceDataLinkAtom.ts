@@ -1,3 +1,4 @@
+import { finishModel, ModelDrafts } from '../ModelCopies';
 /**
  * The readers' way past the checks below.
  *
@@ -32,16 +33,16 @@ export function assertIri(id: string | null, className: string): void {
  */
 export class InstanceDataLinkAtom {
   /** Optional JSON-LD language tag, preserved across JSON and YAML. */
-  public language: string | null = null;
+  public readonly language: string | null = null;
   /** Optional SKOS preferred label, the vocabulary's own name for the value. */
-  public preferredLabel: string | null = null;
+  public readonly preferredLabel: string | null = null;
   /** Optional SKOS notation, including an explicitly empty string. */
-  public notation: string | null = null;
+  public readonly notation: string | null = null;
   /**
    * The types a stored value stated, in order, when it stated more than one. Empty otherwise, when `type`
    * holds the one there is, or none. JSON-LD and the validator allow a list, and the writers write it back.
    */
-  public typeList: readonly string[] = [];
+  public readonly typeList: readonly string[] = [];
   private readonly _id: string | null;
   private readonly _type: string | null;
 
@@ -53,6 +54,7 @@ export class InstanceDataLinkAtom {
     }
     this._id = id;
     this._type = parsed === PARSED_NODE ? type : (parsed ?? null);
+    if (new.target === InstanceDataLinkAtom) return finishModel(this);
   }
 
   /**
@@ -66,7 +68,7 @@ export class InstanceDataLinkAtom {
    * fix.
    */
   static fromParsedNode(id: string | null, type: string | null = null): InstanceDataLinkAtom {
-    return new InstanceDataLinkAtom(id, PARSED_NODE, type);
+    return finishModel(ModelDrafts.create(() => new InstanceDataLinkAtom(id, PARSED_NODE, type)));
   }
 
   /** Explicit linked-value datatype; absent types are not synthesized. */

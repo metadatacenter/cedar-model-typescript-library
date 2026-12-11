@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -67,33 +68,35 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
     return new YamlTemplateFieldReader(behavior, isCompact);
   }
 
-  static readerMap = new Map<YamlArtifactType, YamlTemplateFieldTypeSpecificReader>([
-    [YamlArtifactType.TEXTFIELD, new YamlFieldReaderTextField()],
-    [YamlArtifactType.TEXTAREA, new YamlFieldReaderTextArea()],
-    [YamlArtifactType.CONTROLLED_TERM, new YamlFieldReaderControlledTerm()],
-    [YamlArtifactType.LINK, new YamlFieldReaderLink()],
-    [YamlArtifactType.EXT_ROR, new YamlFieldReaderExtRor()],
-    [YamlArtifactType.EXT_ORCID, new YamlFieldReaderExtOrcid()],
-    [YamlArtifactType.EXT_PFAS, new YamlFieldReaderExtPfas()],
-    [YamlArtifactType.EXT_PUBMED, new YamlFieldReaderExtPubmed()],
-    [YamlArtifactType.EXT_RRID, new YamlFieldReaderExtRrid()],
-    [YamlArtifactType.EXT_NIH_GRANT_ID, new YamlFieldReaderExtNihGrantId()],
-    [YamlArtifactType.EXT_DOI, new YamlFieldReaderExtDoi()],
-    [YamlArtifactType.TEMPORAL, new YamlFieldReaderTemporal()],
-    [YamlArtifactType.EMAIL, new YamlFieldReaderEmail()],
-    [YamlArtifactType.NUMERIC, new YamlFieldReaderNumeric()],
-    [YamlArtifactType.PHONE_NUMBER, new YamlFieldReaderPhoneNumber()],
-    [YamlArtifactType.RADIO, new YamlFieldReaderRadio()],
-    [YamlArtifactType.CHECKBOX, new YamlFieldReaderCheckbox()],
-    [YamlArtifactType.SINGLE_SELECT_LIST, new YamlFieldReaderSingleSelectList()],
-    [YamlArtifactType.MULTI_SELECT_LIST, new YamlFieldReaderMultiSelectList()],
-    [YamlArtifactType.ATTRIBUTE_VALUE, new YamlFieldReaderAttributeValue()],
-    [YamlArtifactType.PAGE_BREAK, new YamlFieldReaderPageBreak()],
-    [YamlArtifactType.SECTION_BREAK, new YamlFieldReaderSectionBreak()],
-    [YamlArtifactType.IMAGE, new YamlFieldReaderImage()],
-    [YamlArtifactType.RICH_TEXT, new YamlFieldReaderRichText()],
-    [YamlArtifactType.YOUTUBE, new YamlFieldReaderYoutube()],
-  ]);
+  static readonly readerMap: ReadonlyMap<YamlArtifactType, YamlTemplateFieldTypeSpecificReader> = ModelCopies.snapshot(
+    new Map<YamlArtifactType, YamlTemplateFieldTypeSpecificReader>([
+      [YamlArtifactType.TEXTFIELD, new YamlFieldReaderTextField()],
+      [YamlArtifactType.TEXTAREA, new YamlFieldReaderTextArea()],
+      [YamlArtifactType.CONTROLLED_TERM, new YamlFieldReaderControlledTerm()],
+      [YamlArtifactType.LINK, new YamlFieldReaderLink()],
+      [YamlArtifactType.EXT_ROR, new YamlFieldReaderExtRor()],
+      [YamlArtifactType.EXT_ORCID, new YamlFieldReaderExtOrcid()],
+      [YamlArtifactType.EXT_PFAS, new YamlFieldReaderExtPfas()],
+      [YamlArtifactType.EXT_PUBMED, new YamlFieldReaderExtPubmed()],
+      [YamlArtifactType.EXT_RRID, new YamlFieldReaderExtRrid()],
+      [YamlArtifactType.EXT_NIH_GRANT_ID, new YamlFieldReaderExtNihGrantId()],
+      [YamlArtifactType.EXT_DOI, new YamlFieldReaderExtDoi()],
+      [YamlArtifactType.TEMPORAL, new YamlFieldReaderTemporal()],
+      [YamlArtifactType.EMAIL, new YamlFieldReaderEmail()],
+      [YamlArtifactType.NUMERIC, new YamlFieldReaderNumeric()],
+      [YamlArtifactType.PHONE_NUMBER, new YamlFieldReaderPhoneNumber()],
+      [YamlArtifactType.RADIO, new YamlFieldReaderRadio()],
+      [YamlArtifactType.CHECKBOX, new YamlFieldReaderCheckbox()],
+      [YamlArtifactType.SINGLE_SELECT_LIST, new YamlFieldReaderSingleSelectList()],
+      [YamlArtifactType.MULTI_SELECT_LIST, new YamlFieldReaderMultiSelectList()],
+      [YamlArtifactType.ATTRIBUTE_VALUE, new YamlFieldReaderAttributeValue()],
+      [YamlArtifactType.PAGE_BREAK, new YamlFieldReaderPageBreak()],
+      [YamlArtifactType.SECTION_BREAK, new YamlFieldReaderSectionBreak()],
+      [YamlArtifactType.IMAGE, new YamlFieldReaderImage()],
+      [YamlArtifactType.RICH_TEXT, new YamlFieldReaderRichText()],
+      [YamlArtifactType.YOUTUBE, new YamlFieldReaderYoutube()],
+    ]),
+  );
 
   public readFromString(fieldSourceString: string): YamlTemplateFieldReaderResult {
     const fieldObject = YamlSourcePolicy.parse(fieldSourceString);
@@ -107,7 +110,9 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
         YamlTemplateFieldReader.refuseNullAndEmptySchemaValues(fieldSourceObject, path);
       }
       const parsingResult: YamlArtifactParsingResult = new YamlArtifactParsingResult();
-      const field: TemplateField = YamlTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path);
+      const field: TemplateField = ModelDrafts.create(() =>
+        YamlTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
+      );
       // Java's reader refuses an integer datatype that states decimal places.
       if (!this.behavior.useWarningForKnownIssues() && field instanceof NumericFieldImpl) {
         NumericDefaultValueValidator.assertDecimalPlacesFitDatatype(field.valueConstraints, path.add(YamlKeys.decimalPlaces).toPointer());
@@ -127,20 +132,21 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
 
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode, isDocumentRoot: boolean = false) {
     super.readNonReportableAttributes(field, fieldSourceObject);
-    field.skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
-    field.skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject);
+    mutable(field).skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
+    mutable(field).skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject);
     // A field's own presentation settings sit among its keys, and a child's may also sit in its
     // configuration, as in Java's reader. A configuration is what a parent says of its child,
     // whether it is required or recommended among it, so a field written on its own has none and
     // is neither, and a document stating one for it is refused.
     const configuration: JsonNode = isDocumentRoot ? JsonNode.getEmpty() : ReaderUtil.getNode(fieldSourceObject, YamlKeys.configuration);
     if (field instanceof ControlledTermFieldImpl || field instanceof TextFieldImpl) {
-      field.valueRecommendationEnabled = ReaderUtil.getBoolean(fieldSourceObject, YamlKeys.valueRecommendation);
+      mutable(field).valueRecommendationEnabled = ReaderUtil.getBoolean(fieldSourceObject, YamlKeys.valueRecommendation);
     }
-    field.hidden = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.hidden);
-    field.continuePreviousLine = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.continuePreviousLine);
-    field.requiredValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.required);
-    field.recommendedValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.recommended);
+    mutable(field).hidden = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.hidden);
+    mutable(field).continuePreviousLine = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.continuePreviousLine);
+    mutable(field).requiredValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.required);
+    mutable(field).recommendedValue =
+      !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.recommended);
   }
 
   /**
@@ -172,7 +178,7 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
       } else if (yamlArtifactType.isDynamicField()) {
         cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
       }
-      templateField.cedarArtifactType = cedarArtifactType;
+      mutable(templateField).cedarArtifactType = cedarArtifactType;
       return templateField;
     }
 

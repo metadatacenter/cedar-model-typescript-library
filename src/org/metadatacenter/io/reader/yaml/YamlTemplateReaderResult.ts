@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../model/cedar/ModelCopies';
 import { Template } from '../../../model/cedar/template/Template';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
@@ -8,7 +9,7 @@ export class YamlTemplateReaderResult {
   private readonly _templateSourceObject: JsonNode;
 
   constructor(template: Template, parsingResult: YamlArtifactParsingResult, templateSourceObject: JsonNode) {
-    this._template = template;
+    this._template = ModelCopies.snapshot(template);
     this._parsingResult = parsingResult;
     this._templateSourceObject = templateSourceObject;
   }

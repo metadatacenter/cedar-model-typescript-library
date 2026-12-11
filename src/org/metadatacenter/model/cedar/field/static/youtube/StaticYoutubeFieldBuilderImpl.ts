@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../../../ModelCopies';
 import { StaticYoutubeField } from './StaticYoutubeField';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { StaticYoutubeFieldBuilder } from './StaticYoutubeFieldBuilder';
@@ -32,11 +33,11 @@ export class StaticYoutubeFieldBuilderImpl extends TemplateFieldBuilder implemen
   }
 
   public build(): StaticYoutubeField {
-    const staticYoutubeField = StaticYoutubeFieldImpl.buildEmpty();
+    const staticYoutubeField = ModelDrafts.create(() => StaticYoutubeFieldImpl.buildEmpty());
     super.buildInternal(staticYoutubeField);
     staticYoutubeField.videoId = this.videoId;
     staticYoutubeField.width = this.width;
     staticYoutubeField.height = this.height;
-    return staticYoutubeField;
+    return ModelCopies.snapshot(staticYoutubeField);
   }
 }

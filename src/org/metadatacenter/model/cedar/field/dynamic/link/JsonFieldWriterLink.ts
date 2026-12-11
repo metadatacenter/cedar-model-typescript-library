@@ -20,11 +20,9 @@ export class JsonFieldWriterLink extends JsonTemplateFieldWriterInternal {
   }
 
   override expandPropertiesNode(propertiesObject: JsonNode): void {
-    if (this.behavior.includeSkosNotationForLinksAndControlled()) {
-      propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.PROPERTIES_VERBATIM_IRI;
-    } else {
-      propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.PROPERTIES_VERBATIM_IRI_NO_SKOS_NOTATION;
-    }
+    propertiesObject[JsonSchema.properties] = JsonTemplateFieldContentDynamic.createPropertiesIri(
+      this.behavior.includeSkosNotationForLinksAndControlled(),
+    );
   }
 
   override expandRequiredNode(_requiredObject: JsonNode): void {

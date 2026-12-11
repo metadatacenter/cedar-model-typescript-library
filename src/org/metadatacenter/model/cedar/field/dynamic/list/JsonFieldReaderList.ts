@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonArtifactParsingResult } from '../../../util/compare/JsonArtifactParsingResult';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -33,7 +34,7 @@ export class JsonFieldReaderList extends JsonTemplateFieldTypeSpecificReader {
       if (multipleChoice) {
         field = MultipleChoiceListFieldImpl.buildEmpty();
       }
-      field.valueConstraints.defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
+      mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
       const literals: Array<JsonNode> = ReaderUtil.getNodeList(valueConstraints, CedarModel.literals);
       if (literals !== null) {
         literals.forEach((literal) => {
@@ -41,8 +42,8 @@ export class JsonFieldReaderList extends JsonTemplateFieldTypeSpecificReader {
           const selectedByDefault = ReaderUtil.getBoolean(literal, CedarModel.selectedByDefault);
           const statesSelectedByDefault = Object.hasOwn(literal, CedarModel.selectedByDefault);
           if (label != null) {
-            const option = new ListOption(label, selectedByDefault, statesSelectedByDefault);
-            field.valueConstraints.literals.push(option);
+            const option = ModelDrafts.create(() => new ListOption(label, selectedByDefault, statesSelectedByDefault));
+            mutable(field.valueConstraints.literals).push(option);
           }
         });
       }

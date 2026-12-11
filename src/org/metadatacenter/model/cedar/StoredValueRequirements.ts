@@ -1,3 +1,5 @@
+import { mutable } from './ModelCopies';
+
 /**
  * The keys each child field's stored value schema lists as required, by child name.
  *
@@ -17,13 +19,27 @@ export class StoredValueRequirements {
 
   private constructor() {}
 
+  /** Publishing a model must not discard the requirements read from its stored schema. */
+  static copyRecords(source: object, target: object): void {
+    const requirements = StoredValueRequirements.required.get(source);
+    if (requirements !== undefined) {
+      StoredValueRequirements.required.set(target, new Map([...requirements].map(([key, names]) => [key, Object.freeze([...names])])));
+    }
+  }
+
   static record(container: object, childName: string, keys: readonly string[]): void {
+    mutable(container);
     let byChild = StoredValueRequirements.required.get(container);
     if (byChild === undefined) {
       byChild = new Map();
       StoredValueRequirements.required.set(container, byChild);
     }
     byChild.set(childName, [...keys]);
+  }
+
+  static delete(container: object, childName: string): void {
+    mutable(container);
+    StoredValueRequirements.required.get(container)?.delete(childName);
   }
 
   /**

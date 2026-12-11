@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -6,14 +7,14 @@ import { ListField } from './ListField';
 
 export abstract class ListFieldImpl extends TemplateField implements ListField {
   // Redeclare valueConstraints with a more specific type
-  public valueConstraints: ValueConstraintsListField;
-  public multipleChoice: boolean;
+  public readonly valueConstraints: ValueConstraintsListField;
+  public readonly multipleChoice: boolean;
 
   protected constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.NULL;
-    this.valueConstraints = new ValueConstraintsListField();
-    this.cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.NULL;
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsListField());
+    mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
     this.multipleChoice = false;
   }
 }

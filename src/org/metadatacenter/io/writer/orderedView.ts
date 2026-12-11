@@ -5,8 +5,24 @@
  * order. The object itself stays an ordinary one, and the view reads its keys when it is made.
  */
 export function orderedView<T extends object>(value: T, keys: readonly string[]): T {
-  const order = [...new Set([...keys.filter((key) => Object.hasOwn(value, key)), ...Object.keys(value)])];
-  return new Proxy(value, { ownKeys: () => order });
+  const preferred = [...new Set(keys)];
+  return new Proxy(value, {
+    ownKeys(target) {
+      const current = Reflect.ownKeys(target);
+      const present = new Set(current);
+      const order: (string | symbol)[] = [];
+      for (const key of preferred) {
+        if (present.has(key)) {
+          order.push(key);
+          present.delete(key);
+        }
+      }
+      for (const key of current) {
+        if (present.has(key)) order.push(key);
+      }
+      return order;
+    },
+  });
 }
 
 /**

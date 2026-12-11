@@ -41,9 +41,10 @@ export abstract class JsonAbstractContainerArtifactWriter extends JsonAbstractAr
    * under `properties` takes no `@language`, and the meta-schema refuses one there.
    */
   protected macroContext(artifact: AbstractContainerArtifact) {
-    if (artifact.language === Language.NULL) return JsonContainerArtifactContent.CONTEXT_VERBATIM;
-    const context = ReaderUtil.deepClone(JsonContainerArtifactContent.CONTEXT_VERBATIM);
-    context[JsonSchema.atLanguage] = this.atomicWriter.write(artifact.language);
+    const context = JsonContainerArtifactContent.createContext();
+    if (artifact.language !== Language.NULL) {
+      context[JsonSchema.atLanguage] = this.atomicWriter.write(artifact.language);
+    }
     return context;
   }
 

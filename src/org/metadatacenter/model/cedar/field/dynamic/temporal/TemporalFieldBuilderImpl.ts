@@ -1,3 +1,4 @@
+import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemporalField } from './TemporalField';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { TimeFormat } from '../../../types/wrapped-types/TimeFormat';
@@ -54,15 +55,15 @@ export class TemporalFieldBuilderImpl extends TemplateFieldBuilder implements Te
       _ui: { inputType: 'temporal', timezoneEnabled: this.timezoneEnabled, temporalGranularity: this.temporalGranularity.getValue() },
       _valueConstraints: { temporalType: this.temporalType.getValue(), defaultValue: this.defaultValue },
     });
-    const temporalField = TemporalFieldImpl.buildEmpty();
+    const temporalField = ModelDrafts.create(() => TemporalFieldImpl.buildEmpty());
     super.buildInternal(temporalField);
 
     temporalField.timezoneEnabled = this.timezoneEnabled;
     temporalField.inputTimeFormat = this.inputTimeFormat;
     temporalField.temporalGranularity = this.temporalGranularity;
-    temporalField.valueConstraints.temporalType = this.temporalType;
-    temporalField.valueConstraints.defaultValue = this.defaultValue;
+    mutable(temporalField.valueConstraints).temporalType = this.temporalType;
+    mutable(temporalField.valueConstraints).defaultValue = this.defaultValue;
 
-    return temporalField;
+    return ModelCopies.snapshot(temporalField);
   }
 }

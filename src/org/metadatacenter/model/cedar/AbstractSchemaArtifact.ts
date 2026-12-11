@@ -1,3 +1,4 @@
+import { ModelDrafts } from './ModelCopies';
 import { SchemaExtensions } from './SchemaExtensions';
 import { PavVersion } from './types/wrapped-types/PavVersion';
 import { BiboStatus } from './types/wrapped-types/BiboStatus';
@@ -25,19 +26,19 @@ export function internalNameFor(name: string, kind: SchemaArtifactKind): string 
 }
 
 export abstract class AbstractSchemaArtifact extends AbstractArtifact {
-  public extensions: SchemaExtensions = new SchemaExtensions();
-  public title: NullableString = null;
-  public description: NullableString = null;
-  public schema_schemaVersion: SchemaVersion = SchemaVersion.NULL;
+  public readonly extensions: SchemaExtensions = ModelDrafts.create(() => new SchemaExtensions());
+  public readonly title: NullableString = null;
+  public readonly description: NullableString = null;
+  public readonly schema_schemaVersion: SchemaVersion = SchemaVersion.NULL;
   // status and version
-  public pav_version: PavVersion = PavVersion.NULL;
-  public bibo_status: BiboStatus = BiboStatus.NULL;
+  public readonly pav_version: PavVersion = PavVersion.NULL;
+  public readonly bibo_status: BiboStatus = BiboStatus.NULL;
 
-  public schema_identifier: NullableString = null;
+  public readonly schema_identifier: NullableString = null;
   //
-  public pav_previousVersion: CedarArtifactId = CedarArtifactId.NULL;
+  public readonly pav_previousVersion: CedarArtifactId = CedarArtifactId.NULL;
   //
-  public language: Language = Language.NULL;
+  public readonly language: Language = Language.NULL;
 
   abstract isMultiInstanceByDefinition(): boolean;
 

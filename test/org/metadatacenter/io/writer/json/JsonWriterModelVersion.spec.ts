@@ -1,3 +1,4 @@
+import { ModelCopies } from '../../../../../../src';
 import { CedarBuilders, CedarReaders, CedarWriters, JsonNode } from '../../../../../../src';
 import { SchemaVersion } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/SchemaVersion';
 
@@ -31,8 +32,8 @@ describe('JSON writers and the model version', () => {
     expect(() => readers.getTemplateReader().readFromObject({ ...templateJson(), 'schema:schemaVersion': STALE })).toThrow(
       `Expecting model version ${CURRENT}, got ${STALE}`,
     );
-    const template = readers.getTemplateReader().readFromObject(templateJson()).template;
-    template.schema_schemaVersion = SchemaVersion.forValue(STALE);
+    let template = readers.getTemplateReader().readFromObject(templateJson()).template;
+    template = ModelCopies.withChanges(template, { schema_schemaVersion: SchemaVersion.forValue(STALE) });
     expect(writers.getTemplateWriter().getAsJsonNode(template)['schema:schemaVersion']).toBe(CURRENT);
   });
 
@@ -40,10 +41,11 @@ describe('JSON writers and the model version', () => {
     const stale = templateJson();
     ((stale['properties'] as JsonNode)['field'] as JsonNode)['schema:schemaVersion'] = STALE;
     expect(() => readers.getTemplateReader().readFromObject(stale)).toThrow(`Expecting model version ${CURRENT}, got ${STALE}`);
-    const template = readers.getTemplateReader().readFromObject(templateJson()).template;
-    const child = template.getChild('field');
+    let template = readers.getTemplateReader().readFromObject(templateJson()).template;
+    let child = template.getChild('field');
     expect(child).not.toBeNull();
-    child!.schema_schemaVersion = SchemaVersion.forValue(STALE);
+    child = ModelCopies.withChanges(child!, { schema_schemaVersion: SchemaVersion.forValue(STALE) });
+    template = template.withChild(child!, template.getChildInfo('field')!);
     const written = writers.getTemplateWriter().getAsJsonNode(template);
     const field = (written['properties'] as JsonNode)['field'] as JsonNode;
     expect(field['schema:schemaVersion']).toBe(CURRENT);
@@ -55,8 +57,8 @@ describe('JSON writers and the model version', () => {
     expect(() => readers.getTemplateFieldReader().readFromObject({ ...source, 'schema:schemaVersion': STALE })).toThrow(
       `Expecting model version ${CURRENT}, got ${STALE}`,
     );
-    const field = readers.getTemplateFieldReader().readFromObject(source).field;
-    field.schema_schemaVersion = SchemaVersion.forValue(STALE);
+    let field = readers.getTemplateFieldReader().readFromObject(source).field;
+    field = ModelCopies.withChanges(field, { schema_schemaVersion: SchemaVersion.forValue(STALE) });
     expect(writers.getFieldWriterForField(field).getAsJsonNode(field)['schema:schemaVersion']).toBe(CURRENT);
   });
 });

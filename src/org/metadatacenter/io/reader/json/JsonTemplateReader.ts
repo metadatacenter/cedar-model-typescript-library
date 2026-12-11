@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonArtifactShape } from './JsonArtifactShape';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
@@ -60,7 +61,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     JsonArtifactShape.assertObjectType(templateSourceObject, topPath, this.lenient);
     JsonArtifactShape.assertModelVersion(templateSourceObject, topPath, this.lenient);
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
-    const template = Template.buildEmptyWithNullValues();
+    const template = ModelDrafts.create(() => Template.buildEmptyWithNullValues());
 
     ReaderUtil.getArtifactIdentifier(templateSourceObject, JsonSchema.atId, this.lenient);
     if (!this.lenient) this.assertTitleNameAndDescription(templateSourceObject, topPath);
@@ -78,8 +79,8 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     super.readNonReportableAttributes(template, templateSourceObject);
     const templateUI: JsonNode = ReaderUtil.getNode(templateSourceObject, CedarModel.ui);
     if (templateUI !== null) {
-      template.header = ReaderUtil.getText(templateUI, CedarModel.header);
-      template.footer = ReaderUtil.getText(templateUI, CedarModel.footer);
+      mutable(template).header = ReaderUtil.getText(templateUI, CedarModel.header);
+      mutable(template).footer = ReaderUtil.getText(templateUI, CedarModel.footer);
     }
   }
 

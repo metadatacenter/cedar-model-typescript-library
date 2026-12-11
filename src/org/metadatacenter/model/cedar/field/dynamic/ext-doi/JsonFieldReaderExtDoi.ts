@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonArtifactParsingResult } from '../../../util/compare/JsonArtifactParsingResult';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -21,7 +22,7 @@ export class JsonFieldReaderExtDoi extends JsonTemplateFieldTypeSpecificReader {
 
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
-      field.valueConstraints.defaultValue = DefaultValueSerialization.iriFromNode(valueConstraints, CedarModel.defaultValue);
+      mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.iriFromNode(valueConstraints, CedarModel.defaultValue);
     }
     return field;
   }

@@ -1,4 +1,5 @@
 import type { AttributeValueNameConflict } from './AttributeValueNamePolicy';
+import { mutable } from '../ModelCopies';
 
 /**
  * What a document stated that the instance model does not keep.
@@ -8,8 +9,9 @@ import type { AttributeValueNameConflict } from './AttributeValueNamePolicy';
  * null nor a stored term survives into it. The server judges the document as it
  * was stored, and so does a validator asked about that document. The reader
  * records both here, keyed by the objects it builds, which leaves the model, its
- * equality and its serializations as they were. A copy of a model carries no
- * record, and is judged as the writer would write it.
+ * equality and its serializations as they were. Model snapshots and editing drafts retain
+ * this evidence. The save-completion copy made by InstanceInflater deliberately retains only
+ * the evidence its writers need and is judged as the writer would write it.
  *
  * Three records reach a serialization. `InstanceInflater` keeps each stated
  * null whose key the stored template requires of the field's value, and the
@@ -32,8 +34,23 @@ export class StoredForm {
 
   private constructor() {}
 
+  /** Preserve reader evidence when publishing a detached snapshot or opening an editing draft. */
+  static copyRecords(source: object, target: object, copy: <T>(value: T) => T): void {
+    for (const records of [StoredForm.nulls, StoredForm.keptNulls, StoredForm.childOrders, StoredForm.keyOrders]) {
+      const value = records.get(source);
+      if (value !== undefined) records.set(target, copy(value));
+    }
+    for (const records of [StoredForm.contextTerms, StoredForm.members]) {
+      const value = records.get(source);
+      if (value !== undefined) records.set(target, copy(value));
+    }
+    const conflicts = StoredForm.attributeNameConflicts.get(source);
+    if (conflicts !== undefined) StoredForm.attributeNameConflicts.set(target, copy(conflicts));
+  }
+
   /** The optional properties a value held as null. */
   static recordNulls(value: object, keys: readonly string[]): void {
+    mutable(value);
     if (keys.length > 0) StoredForm.nulls.set(value, keys);
   }
 
@@ -43,6 +60,7 @@ export class StoredForm {
 
   /** The stated nulls of a value that the JSON writer writes: those its stored value schema requires. */
   static recordKeptNulls(value: object, keys: readonly string[]): void {
+    mutable(value);
     if (keys.length > 0) StoredForm.keptNulls.set(value, keys);
   }
 
@@ -52,6 +70,7 @@ export class StoredForm {
 
   /** The standard prefixes and term definitions a container's `@context` held. */
   static recordContextTerms(container: object, terms: { [key: string]: unknown }): void {
+    mutable(container);
     StoredForm.contextTerms.set(container, terms);
   }
 
@@ -66,6 +85,7 @@ export class StoredForm {
    * provenance. The model keeps a missing identifier and a null one alike.
    */
   static recordMembers(container: object, members: { [key: string]: unknown }): void {
+    mutable(container);
     StoredForm.members.set(container, members);
   }
 
@@ -80,6 +100,7 @@ export class StoredForm {
    * leaves its attribute out, and only this record says that the document stated it.
    */
   static recordAttributeNameConflicts(container: object, conflicts: readonly AttributeValueNameConflict[]): void {
+    mutable(container);
     if (conflicts.length > 0) StoredForm.attributeNameConflicts.set(container, conflicts);
   }
 
@@ -95,6 +116,7 @@ export class StoredForm {
    * document gave them, then the template's.
    */
   static recordChildOrder(container: object, keys: readonly string[]): void {
+    mutable(container);
     StoredForm.childOrders.set(container, keys);
   }
 
@@ -110,6 +132,7 @@ export class StoredForm {
    * `InstanceInflater` the order completion gives.
    */
   static recordKeyOrder(object: object, keys: readonly string[]): void {
+    mutable(object);
     StoredForm.keyOrders.set(object, keys);
   }
 

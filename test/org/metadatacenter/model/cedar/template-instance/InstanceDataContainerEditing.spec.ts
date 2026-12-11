@@ -1,3 +1,4 @@
+import { ModelDrafts } from '../../../../../../src';
 import { InstanceDataContainer, InstanceDataStringAtom } from '../../../../../../src';
 
 /**
@@ -11,7 +12,7 @@ import { InstanceDataContainer, InstanceDataStringAtom } from '../../../../../..
  */
 describe('a container edited through its own methods', () => {
   const filled = () => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_colour', new InstanceDataStringAtom('blue'));
     container.setIri('_colour', 'https://schema.metadatacenter.org/properties/1');
     return container;
@@ -36,7 +37,7 @@ describe('a container edited through its own methods', () => {
   });
 
   test('removing what is not there is not an error', () => {
-    const container = new InstanceDataContainer();
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
     expect(() => container.removeValue('_absent')).not.toThrow();
     expect(container.hasValue('_absent')).toBe(false);
   });

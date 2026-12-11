@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from '../ModelCopies';
 import { TemplateChild } from '../types/basic-types/TemplateChild';
 import { AbstractArtifactBuilder } from '../AbstractArtifacBuilder';
 import { TemplateElement } from './TemplateElement';
@@ -14,12 +15,12 @@ export class TemplateElementBuilder extends AbstractArtifactBuilder {
   }
 
   public addChild(child: TemplateChild, deploymentInfo: AbstractChildDeploymentInfo): TemplateElementBuilder {
-    this.children.push([child, deploymentInfo]);
+    this.children.push([ModelCopies.snapshot(child), ModelCopies.snapshot(deploymentInfo)]);
     return this;
   }
 
   public build(): TemplateElement {
-    const templateElement: TemplateElement = TemplateElement.buildEmptyWithNullValues();
+    const templateElement: TemplateElement = ModelDrafts.create(() => TemplateElement.buildEmptyWithNullValues());
     super.buildInternal(templateElement);
     templateElement.instanceTypeSpecification = this.instanceTypeSpecification;
 
@@ -27,6 +28,6 @@ export class TemplateElementBuilder extends AbstractArtifactBuilder {
       templateElement.addChild(child, deploymentInfo);
     });
 
-    return templateElement;
+    return ModelCopies.snapshot(templateElement);
   }
 }

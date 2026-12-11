@@ -1,3 +1,4 @@
+import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -10,16 +11,18 @@ export class StaticSectionBreakFieldImpl extends TemplateField implements Static
    * static field, and the model had nowhere to keep it, so a break read from either
    * serialization came back blank and was written out blank.
    */
-  public content: string | null = null;
+  public readonly content: string | null = null;
 
   private constructor() {
     super();
-    this.cedarFieldType = CedarFieldType.STATIC_SECTION_BREAK;
-    this.cedarArtifactType = CedarArtifactType.STATIC_TEMPLATE_FIELD;
+    mutable(this).cedarFieldType = CedarFieldType.STATIC_SECTION_BREAK;
+    mutable(this).cedarArtifactType = CedarArtifactType.STATIC_TEMPLATE_FIELD;
+
+    if (new.target === StaticSectionBreakFieldImpl) return finishModel(this);
   }
 
   public static buildEmpty(): StaticSectionBreakField {
-    return new StaticSectionBreakFieldImpl();
+    return finishModel(ModelDrafts.create(() => new StaticSectionBreakFieldImpl()));
   }
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoStaticBuilder {

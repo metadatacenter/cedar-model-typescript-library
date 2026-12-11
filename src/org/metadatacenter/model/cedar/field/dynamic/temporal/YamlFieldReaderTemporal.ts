@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
@@ -21,8 +22,9 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
   ): TemporalField {
     const field = TemporalFieldImpl.buildEmpty();
 
-    field.temporalGranularity = TemporalGranularity.forGranularity(ReaderUtil.getString(fieldSourceObject, YamlKeys.granularity));
-    const inputTimeFormat = ReaderUtil.getString(fieldSourceObject, YamlKeys.inputTimeFormat);
+    const granularity = Object.hasOwn(fieldSourceObject, YamlKeys.granularity) ? fieldSourceObject[YamlKeys.granularity] : null;
+    field.temporalGranularity = TemporalGranularity.forGranularity(granularity);
+    const inputTimeFormat = Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeFormat) ? fieldSourceObject[YamlKeys.inputTimeFormat] : null;
     if (inputTimeFormat !== null) {
       field.inputTimeFormat = TimeFormat.forInputTimeFormat(inputTimeFormat);
     }
@@ -30,11 +32,11 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     // nothing, as an absent `timezoneEnabled` states nothing in the JSON.
     field.timezoneEnabled = ReaderUtil.getBooleanOrNull(fieldSourceObject, YamlKeys.inputTimeZone);
 
-    const temporalType = ReaderUtil.getString(fieldSourceObject, YamlKeys.datatype);
+    const temporalType = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
     if (temporalType !== null) {
-      field.valueConstraints.temporalType = TemporalType.forDatatype(temporalType);
+      mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
     }
-    field.valueConstraints.defaultValue = ReaderUtil.getString(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).defaultValue = ReaderUtil.getString(fieldSourceObject, YamlKeys.default);
     // The Java YAML reader refuses an empty default, and neither YAML writer states one.
     if (field.valueConstraints.defaultValue === '') {
       throw new Error(`A default value at "${YamlKeys.default}" must not be empty; leave the key out where there is none.`);

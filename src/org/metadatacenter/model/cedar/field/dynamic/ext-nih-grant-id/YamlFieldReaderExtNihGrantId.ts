@@ -1,3 +1,4 @@
+import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
@@ -16,7 +17,7 @@ export class YamlFieldReaderExtNihGrantId extends YamlTemplateFieldTypeSpecificR
     _path: JsonPath,
   ): ExtNihGrantIdField {
     const field = ExtNihGrantIdFieldImpl.buildEmpty();
-    field.valueConstraints.defaultValue = DefaultValueSerialization.iriFromNode(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.iriFromNode(fieldSourceObject, YamlKeys.default);
     return field;
   }
 }

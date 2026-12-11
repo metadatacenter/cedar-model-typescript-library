@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { JsonReaderBehavior } from '../../../behavior/JsonReaderBehavior';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -48,12 +49,16 @@ export class JsonElementInstanceReader extends JsonAbstractArtifactReader {
       throw new Error('An element instance must be a JSON object.');
     }
     const parsingResult = new JsonArtifactParsingResult();
-    const instance = ElementInstance.buildEmptyWithNullValues();
+    const instance = ModelDrafts.create(() => ElementInstance.buildEmptyWithNullValues());
     this.readNonReportableAttributes(instance, instanceSourceObject);
-    instance.descriptionWasAbsent = ReaderUtil.getString(instanceSourceObject, JsonSchema.schemaDescription) === null;
-    instance.dataContainer = this.dataReader.readElementInstanceData(instanceSourceObject, topPath ?? new JsonPath(), parsingResult);
+    mutable(instance).descriptionWasAbsent = ReaderUtil.getString(instanceSourceObject, JsonSchema.schemaDescription) === null;
+    mutable(instance).dataContainer = this.dataReader.readElementInstanceData(
+      instanceSourceObject,
+      topPath ?? new JsonPath(),
+      parsingResult,
+    );
     // The identifier is the occurrence's, which the data reader has held to the identifier rules.
-    instance.at_id = CedarArtifactId.forValue(instance.dataContainer.id);
+    mutable(instance).at_id = CedarArtifactId.forValue(instance.dataContainer.id);
     return new JsonElementInstanceReaderResult(instance, parsingResult, instanceSourceObject);
   }
 }

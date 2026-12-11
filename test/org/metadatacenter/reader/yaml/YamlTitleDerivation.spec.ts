@@ -83,12 +83,12 @@ describe('YAML reader reads an absent description as the empty string', () => {
       .withSchemaName('inner')
       .withSchemaDescription('')
       .build();
-    const template = CedarBuilders.templateBuilder()
+    let template = CedarBuilders.templateBuilder()
       .withAtId('https://repo.metadatacenter.org/templates/00000000-0000-0000-0000-000000000000')
       .withSchemaName('Study')
       .withSchemaDescription('')
       .build();
-    template.addChild(child, child.createDeploymentBuilder('inner').build());
+    template = template.withChild(child, child.createDeploymentBuilder('inner').build());
     const yaml = CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template);
     const read = YamlTemplateReader.getStrict().readFromString(yaml).template;
     const node = jsonNode(CedarWriters.json().getStrict().getTemplateWriter(), read);

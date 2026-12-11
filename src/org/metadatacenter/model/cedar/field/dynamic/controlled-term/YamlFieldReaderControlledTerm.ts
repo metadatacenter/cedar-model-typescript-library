@@ -1,3 +1,4 @@
+import { mutable, ModelDrafts } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ControlledTermField } from './ControlledTermField';
@@ -66,7 +67,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       if (typeof label !== 'string' || label === '') {
         throw new Error(`A controlled-term default must state a ${YamlKeys.label} that is a string and not empty.`);
       }
-      field.valueConstraints.defaultValue = new ControlledTermDefaultValue(uri, label);
+      mutable(field.valueConstraints).defaultValue = ModelDrafts.create(() => new ControlledTermDefaultValue(uri, label));
     }
 
     const actions: JsonNode[] = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.actions);
@@ -83,7 +84,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
         .withTo(YamlFieldReaderControlledTerm.readInteger(actionNode, YamlKeys.Controlled.to, path.add(YamlKeys.actions, index)))
         .withSourceUri(ReaderUtil.getURI(actionNode, YamlKeys.Controlled.sourceIri));
-      field.valueConstraints.actions.push(actionBuilder.build());
+      mutable(field.valueConstraints.actions).push(actionBuilder.build());
     });
     return field;
   }
@@ -101,7 +102,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withUri(this.ontologyUri(valueNode))
         .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath));
       this.readSourceAndVersion(valueNode, ontologyBuilder);
-      field.valueConstraints.ontologies.push(ontologyBuilder.build());
+      mutable(field.valueConstraints.ontologies).push(ontologyBuilder.build());
     } else if (type === YamlValues.Controlled.class) {
       const prefLabel = ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termLabel);
       // A display label of the template's own where the author set one, the ontology's preferred
@@ -115,7 +116,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withPrefLabel(prefLabel)
         .withType(BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termType)));
       this.readSourceAndVersion(valueNode, classBuilder);
-      field.valueConstraints.classes.push(classBuilder.build());
+      mutable(field.valueConstraints.classes).push(classBuilder.build());
     } else if (type === YamlValues.Controlled.branch) {
       refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
       const branchBuilder = new ControlledTermBranchBuilder()
@@ -125,7 +126,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withAcronym(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
         .withMaxDepth(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termMaxDepth, entryPath) ?? 0);
       this.readSourceAndVersion(valueNode, branchBuilder);
-      field.valueConstraints.branches.push(branchBuilder.build());
+      mutable(field.valueConstraints.branches).push(branchBuilder.build());
     } else if (type === YamlValues.Controlled.valueSet) {
       refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
       const valueSetBuilder = new ControlledTermValueSetBuilder()
@@ -136,7 +137,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withVsCollection(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
         .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel));
       this.readSourceAndVersion(valueNode, valueSetBuilder);
-      field.valueConstraints.valueSets.push(valueSetBuilder.build());
+      mutable(field.valueConstraints.valueSets).push(valueSetBuilder.build());
     }
   }
 
@@ -215,10 +216,13 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     if (JavaStrings.isBlank(id)) {
       throw new Error(`A pinned version's id at "${YamlKeys.version}.${YamlKeys.Controlled.versionId}" must not be blank.`);
     }
-    return new ControlledTermVersion(
-      id,
-      ReaderUtil.getString(versionNode, YamlKeys.Controlled.versionEffectiveDate),
-      ReaderUtil.getString(versionNode, YamlKeys.Controlled.versionDeclaredVersion),
+    return ModelDrafts.create(
+      () =>
+        new ControlledTermVersion(
+          id,
+          ReaderUtil.getString(versionNode, YamlKeys.Controlled.versionEffectiveDate),
+          ReaderUtil.getString(versionNode, YamlKeys.Controlled.versionDeclaredVersion),
+        ),
     );
   }
 }

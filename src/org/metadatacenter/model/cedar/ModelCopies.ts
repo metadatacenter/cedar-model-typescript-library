@@ -157,11 +157,10 @@ const UNSUPPORTED_BUILTINS = new Set([
   '[object WeakSet]',
 ]);
 
-function assertCopyableObject(source: object): void {
+function assertCopyableObject(source: object, tag: string): void {
   if (ArrayBuffer.isView(source)) {
     throw new TypeError('Model state does not support typed arrays or DataView objects.');
   }
-  const tag = Object.prototype.toString.call(source);
   if (UNSUPPORTED_BUILTINS.has(tag)) {
     throw new TypeError(`Model state does not support built-in ${tag} objects.`);
   }
@@ -201,7 +200,10 @@ function copy<T>(source: T, freeze: boolean, seen: WeakMap<object, object>): T {
   if (values.has(source) || (freeze && snapshots.has(source))) return source;
   const held = seen.get(source);
   if (held) return held as T;
-  const mapEntries = mapEntriesOf(source);
+  // Only a Map or Set, of this realm or another, takes the brand check: a check that throws for
+  // every other object made each snapshot of a large template several times slower.
+  const tag = Object.prototype.toString.call(source);
+  const mapEntries = source instanceof FrozenMap || source instanceof Map || tag === '[object Map]' ? mapEntriesOf(source) : null;
   if (mapEntries !== null) {
     const entries = new Map<unknown, unknown>();
     const result = freeze ? new FrozenMap(entries) : entries;
@@ -210,7 +212,7 @@ function copy<T>(source: T, freeze: boolean, seen: WeakMap<object, object>): T {
     if (freeze) snapshots.add(result);
     return result as T;
   }
-  const setValues = setValuesOf(source);
+  const setValues = source instanceof FrozenSet || source instanceof Set || tag === '[object Set]' ? setValuesOf(source) : null;
   if (setValues !== null) {
     const entries = new Set<unknown>();
     const result = freeze ? new FrozenSet(entries) : entries;
@@ -219,7 +221,7 @@ function copy<T>(source: T, freeze: boolean, seen: WeakMap<object, object>): T {
     if (freeze) snapshots.add(result);
     return result as T;
   }
-  assertCopyableObject(source);
+  assertCopyableObject(source, tag);
   const result = (Array.isArray(source) ? [] : Object.create(Object.getPrototypeOf(source))) as Record<PropertyKey, unknown>;
   seen.set(source, result);
   for (const key of Reflect.ownKeys(source)) {

@@ -334,6 +334,25 @@ describe('immutable model ownership', () => {
     expect(() => ModelDrafts.create(async () => new InstanceDataContainer())).toThrow(TypeError);
   });
 
+  it('copies plain objects without attempting a Map or Set brand check', () => {
+    const entries = jest.spyOn(Map.prototype, 'entries');
+    const values = jest.spyOn(Set.prototype, 'values');
+    try {
+      const snap = ModelCopies.snapshot({ a: { b: [{ c: 1 }] }, d: Object.create(null) });
+      expect(snap.a.b[0]).toEqual({ c: 1 });
+      expect(Object.isFrozen(snap.a.b[0])).toBe(true);
+      expect(entries).not.toHaveBeenCalled();
+      expect(values).not.toHaveBeenCalled();
+    } finally {
+      entries.mockRestore();
+      values.mockRestore();
+    }
+    class LocalMap extends Map<string, number> {}
+    const subclass = ModelCopies.snapshot({ m: new LocalMap([['k', 1]]) });
+    expect(subclass.m.get('k')).toBe(1);
+    expect(Object.prototype.toString.call(subclass.m)).toBe('[object FrozenMap]');
+  });
+
   it('clears stale StoredValueRequirements on genuine child replacement but keeps them for same-field updates', () => {
     const fieldA = CedarBuilders.textFieldBuilder().withSchemaName('A').build();
     const fieldB = CedarBuilders.textFieldBuilder().withSchemaName('B').build();

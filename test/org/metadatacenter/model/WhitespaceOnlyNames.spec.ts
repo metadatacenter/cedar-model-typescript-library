@@ -34,9 +34,9 @@ describe('a whitespace-only name', () => {
 
   test('the facade offers the builders this covers', () => {
     expect(BUILDERS).toEqual(
-      expect.arrayContaining(['templateBuilder', 'templateElementBuilder', 'textFieldBuilder', 'imageFieldBuilder']),
+      expect.arrayContaining(['templateBuilder', 'templateElementBuilder', 'textFieldBuilder', 'durationFieldBuilder', 'imageFieldBuilder']),
     );
-    expect(BUILDERS).toHaveLength(28);
+    expect(BUILDERS).toHaveLength(29);
   });
 
   test.each(BUILDERS)('%s refuses one', (builder) => {

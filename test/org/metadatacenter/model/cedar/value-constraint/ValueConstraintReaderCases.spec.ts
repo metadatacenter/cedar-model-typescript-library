@@ -134,7 +134,7 @@ function yamlDoc(overrides: Record<string, string | null> = {}, extraLines: stri
 }
 
 describe('ValueConstraintDatatype', () => {
-  it('lists twelve datatypes in four families with matching number types', () => {
+  it('lists thirteen datatypes in five families with matching number types', () => {
     const all = ValueConstraintDatatype.values();
     expect(all.map((dt) => dt.getValue())).toEqual([
       'xsd:string',
@@ -149,9 +149,10 @@ describe('ValueConstraintDatatype', () => {
       'xsd:date',
       'xsd:time',
       'xsd:dateTime',
+      'xsd:duration',
     ]);
     for (const dt of all) {
-      const flags = [dt.isText(), dt.isNumeric(), dt.isIri(), dt.isTemporal()];
+      const flags = [dt.isText(), dt.isNumeric(), dt.isIri(), dt.isTemporal(), dt.isDuration()];
       expect(flags.filter(Boolean)).toHaveLength(1);
       expect(dt.toString()).toBe(dt.getValue());
       expect(dt.equals(dt)).toBe(true);

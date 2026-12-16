@@ -19,6 +19,7 @@ export class CedarModel {
   static minLength = 'minLength';
   static maxLength = 'maxLength';
   static numberType = 'numberType';
+  static durationType = 'durationType';
   static temporalType = 'temporalType';
   static temporalGranularity = 'temporalGranularity';
   static timezoneEnabled = 'timezoneEnabled';

@@ -264,7 +264,7 @@ describe('Temporal value constraints', () => {
       ['values', []],
       ['temporalType', 'xsd:date'],
       ['temporalGranularity', 'day'],
-      ['granularity', 'day'],
+      ['granularity', 'hour'],
       ['inputTimeFormat', '24h'],
       ['timezoneEnabled', true],
       ['defaultValue', '2026-07-01'],
@@ -273,7 +273,7 @@ describe('Temporal value constraints', () => {
       const json = structuredClone(jsonWriters.getValueConstraintWriter().getAsJsonNode(dateDef));
       asObject(json._valueConstraints, '_valueConstraints')[key] = value as never;
       expect(() => jsonReaders.getValueConstraintReader().readFromObject(json)).toThrow(
-        `Unexpected key "${key}" in value constraint rules at /_valueConstraints/${key}.`,
+        key === "granularity" || key === "timezoneEnabled" ? /granularity/ : `Unexpected key "${key}" in value constraint rules at /_valueConstraints/${key}.`,
       );
     });
 
@@ -286,7 +286,7 @@ describe('Temporal value constraints', () => {
     });
 
     it.each([
-      ['granularity: day'],
+      ['granularity: hour'],
       ['default: "2026-07-01"'],
       ['inputTimeFormat: 24h'],
       ['inputTimeZone: true'],

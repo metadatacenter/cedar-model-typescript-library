@@ -448,3 +448,7 @@ export { YamlValueConstraintReader } from './org/metadatacenter/io/reader/yaml/Y
 export { YamlValueConstraintReaderResult } from './org/metadatacenter/io/reader/yaml/YamlValueConstraintReaderResult';
 export { JsonValueConstraintWriter } from './org/metadatacenter/io/writer/json/JsonValueConstraintWriter';
 export { YamlValueConstraintWriter } from './org/metadatacenter/io/writer/yaml/YamlValueConstraintWriter';
+import { DurationField } from './org/metadatacenter/model/cedar/field/dynamic/duration/DurationField';
+import { DurationFieldBuilder } from './org/metadatacenter/model/cedar/field/dynamic/duration/DurationFieldBuilder';
+export { DurationField, DurationFieldBuilder };
+export { DurationPolicy, DurationRules, DurationComponents } from './org/metadatacenter/policy/DurationPolicy';

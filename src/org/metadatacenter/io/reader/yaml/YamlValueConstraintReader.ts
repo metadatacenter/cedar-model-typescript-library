@@ -1,3 +1,4 @@
+import { durationKeys } from '../../../policy/DurationPolicy';
 import { ModelDrafts, mutable } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy, yamlNumberSpelling } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -177,9 +178,19 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minValue, maxValue, decimalPlaces, unit }));
     }
 
-    // A temporal definition reads no key beyond its datatype, so the key tracking refuses any other.
-    if (datatype.isTemporal()) {
-      return ModelDrafts.create(() => new ValueConstraintRules({ datatype }));
+    if (datatype.isDuration() || datatype.isTemporal()) {
+      const keys = datatype.isDuration() ? durationKeys : ['granularity', 'timezoneEnabled', 'inputTimeZone'];
+      const entries: Record<string, string | boolean> = {};
+      for (const key of keys) {
+        if (!Object.hasOwn(source, key)) continue;
+        const value = source[key];
+        const canonical = key === 'inputTimeZone' ? 'timezoneEnabled' : key;
+        if (typeof value !== (canonical === 'timezoneEnabled' ? 'boolean' : 'string')) throw new Error('Invalid ' + key);
+        if (Object.hasOwn(entries, canonical) && entries[canonical] !== value)
+          throw new Error('Conflicting timezoneEnabled and inputTimeZone.');
+        entries[canonical] = value as string | boolean;
+      }
+      return ModelDrafts.create(() => new ValueConstraintRules({ datatype, ...entries }));
     }
 
     const rawValues: unknown = Object.hasOwn(source, YamlKeys.values) ? source[YamlKeys.values] : undefined;

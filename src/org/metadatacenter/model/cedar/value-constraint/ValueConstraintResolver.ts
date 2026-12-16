@@ -1,3 +1,6 @@
+import { DurationFieldImpl } from '../field/dynamic/duration/DurationFieldImpl';
+import { durationKeys } from '../../../policy/DurationPolicy';
+import { TemporalGranularity } from '../types/wrapped-types/TemporalGranularity';
 import { ModelCopies, ModelDrafts, mutable } from '../ModelCopies';
 import { Template } from '../template/Template';
 import { TemplateElement } from '../element/TemplateElement';
@@ -157,6 +160,12 @@ export class ValueConstraintResolver {
     };
     visit(artifact);
     return [...seen.values()];
+  }
+
+  /** Explicitly replace a pin, retaining local defaults and rechecking them against the new revision. */
+  static rebindField<T extends TemplateField>(field: T, definition: ValueConstraint): T {
+    const detached = ModelCopies.withChanges(field, { valueConstraintRef: null, valueConstraintResolved: false } as never);
+    return this.projectToField(detached, definition);
   }
 
   /** Resolve a single field against `registry`, returning a new immutable field with projected rules. */
@@ -331,6 +340,22 @@ export class ValueConstraintResolver {
       } as never);
     }
 
+    if (field instanceof DurationFieldImpl) {
+      if (!definition.rules.datatype.isDuration())
+        throw new ValueConstraintResolutionError('INCOMPATIBLE_DATATYPE', refPath, 'Expected duration definition.');
+      const nextVc = ModelCopies.withChanges(field.valueConstraints, definition.rules.durationRules());
+      try {
+        FieldValuePolicy.assertConsistent({ _ui: { inputType: 'duration' }, _valueConstraints: { ...nextVc } });
+      } catch (e) {
+        throw new ValueConstraintResolutionError('INVALID_DEFAULT', path + '/_valueConstraints/defaultValue', String(e));
+      }
+      return ModelCopies.withChanges(field, {
+        valueConstraints: nextVc,
+        valueConstraintRef: expectedRef,
+        valueConstraintResolved: true,
+        schema_schemaVersion: SchemaVersion.EXTENDED,
+      } as never);
+    }
     if (field instanceof TemporalFieldImpl) {
       const temporalType = definition.rules.datatype.toTemporalType();
       if (!definition.rules.datatype.isTemporal() || temporalType === null) {
@@ -340,21 +365,31 @@ export class ValueConstraintResolver {
           `Temporal field cannot bind a ${definition.rules.datatype.getValue()} value constraint.`,
         );
       }
-      // Only the datatype comes from the definition. Granularity, input format, time zone and the
-      // default stay as the field states them, and the default is checked as an inline one is.
+      const shared = definition.rules.granularity !== null;
+      if (field.isUnresolvedValueConstraint() && shared === (field.temporalGranularity !== TemporalGranularity.NULL))
+        throw new ValueConstraintResolutionError('INCOMPATIBLE_DATATYPE', refPath, 'Temporal rules must come from the pinned profile.');
+      const precision = shared ? TemporalGranularity.forGranularity(definition.rules.granularity) : field.temporalGranularity;
+      const zone = shared ? definition.rules.timezoneEnabled : field.timezoneEnabled;
       const nextVc = ModelDrafts.create(() => new ValueConstraintsTemporalField());
       mutable(nextVc).temporalType = temporalType;
+      if (shared) {
+        mutable(nextVc).temporalGranularity = precision;
+        mutable(nextVc).timezoneEnabled = zone;
+      }
       mutable(nextVc).defaultValue = field.valueConstraints.defaultValue;
 
       try {
-        TemporalDefaultValueValidator.assertValid(nextVc.temporalType, field.temporalGranularity, nextVc.defaultValue);
+        if (!shared) TemporalDefaultValueValidator.assertValid(nextVc.temporalType, precision, nextVc.defaultValue);
         FieldValuePolicy.assertConsistent({
           _ui: {
             inputType: 'temporal',
-            timezoneEnabled: field.timezoneEnabled ?? undefined,
-            temporalGranularity: field.temporalGranularity.getValue(),
+            ...(!shared ? { timezoneEnabled: zone ?? undefined, temporalGranularity: precision.getValue() } : {}),
           },
-          _valueConstraints: { temporalType: nextVc.temporalType.getValue(), defaultValue: nextVc.defaultValue },
+          _valueConstraints: {
+            temporalType: nextVc.temporalType.getValue(),
+            defaultValue: nextVc.defaultValue,
+            ...(shared ? { temporalGranularity: precision.getValue(), timezoneEnabled: zone } : {}),
+          },
         });
       } catch (error) {
         throw new ValueConstraintResolutionError(
@@ -366,6 +401,8 @@ export class ValueConstraintResolver {
 
       return ModelCopies.withChanges(field, {
         valueConstraints: ModelCopies.snapshot(nextVc),
+        // A datatype-only revision owns no clock rules. Retain the effective settings locally on explicit rebind.
+        ...(!shared ? { temporalGranularity: precision, timezoneEnabled: zone } : {}),
         valueConstraintRef: expectedRef,
         valueConstraintResolved: true,
         schema_schemaVersion: SchemaVersion.EXTENDED,
@@ -493,7 +530,16 @@ export class ValueConstraintResolver {
       return;
     }
 
+    if (field instanceof DurationFieldImpl && expected instanceof DurationFieldImpl) {
+      for (const k of durationKeys)
+        if (field.valueConstraints[k] !== expected.valueConstraints[k])
+          throw new ValueConstraintVerificationError(path + '/_valueConstraints/' + k, 'Mismatched duration rule ' + k);
+      return;
+    }
     if (field instanceof TemporalFieldImpl && expected instanceof TemporalFieldImpl) {
+      for (const k of ['temporalGranularity', 'timezoneEnabled'] as const)
+        if (field.valueConstraints[k] !== expected.valueConstraints[k])
+          throw new ValueConstraintVerificationError(path + '/_valueConstraints/' + k, 'Mismatched temporal rule ' + k);
       const actual = field.valueConstraints.temporalType;
       const exp = expected.valueConstraints.temporalType;
       if (actual !== exp) {

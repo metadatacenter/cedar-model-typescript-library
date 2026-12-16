@@ -1,3 +1,5 @@
+import { DurationPolicy, durationKeys } from '../../../policy/DurationPolicy';
+import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
 import { SemVer } from '../types/wrapped-types/SemVer';
 import { SchemaVersionValues } from '../types/wrapped-types/SchemaVersion';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
@@ -249,8 +251,16 @@ export class SchemaArtifactValidator {
         });
       return;
     }
-    // A temporal definition states its datatype alone; the meta-schema refuses any other key.
-    if (temporalTypes.has(text(rules.datatype))) return;
+    if (temporalTypes.has(text(rules.datatype)) || DurationPolicy.isDatatype(rules.datatype)) {
+      try {
+        if (DurationPolicy.isDatatype(rules.datatype)) DurationPolicy.assertRules(rules);
+        else if (Object.hasOwn(rules, 'granularity') || Object.hasOwn(rules, 'timezoneEnabled'))
+          TemporalDefaultPolicy.assertRules(text(rules.datatype), text(rules.granularity), rules.timezoneEnabled);
+      } catch (e) {
+        this.refuse(findings, '/_valueConstraints', String(e));
+      }
+      return;
+    }
     const textRule = rules.datatype === 'xsd:string';
     const projected: ObjectNode = { ...rules };
     if (!textRule) {
@@ -298,8 +308,10 @@ export class SchemaArtifactValidator {
         keys.forEach((key) => allowed.add(key));
         if (input === 'numeric' && !Object.hasOwn(rules, 'numberType'))
           this.refuse(findings, path + '/_valueConstraints/numberType', 'A bound numeric field needs a datatype.');
+      } else if (input === 'duration' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
+        ['durationType', ...durationKeys].forEach((k) => allowed.add(k));
       } else if (input === 'temporal' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
-        allowed.add('temporalType');
+        allowed.add('temporalType').add('temporalGranularity').add('timezoneEnabled');
         if (!temporalTypes.has(text(rules.temporalType)))
           this.refuse(findings, path + '/_valueConstraints/temporalType', 'A bound temporal field needs its exact projected datatype.');
       } else this.refuse(findings, path + '/_valueConstraintRef', 'This field cannot bind to a value constraint.');

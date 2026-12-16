@@ -7,6 +7,7 @@ import { ValueConstraintReference } from '../../../value-constraint/ValueConstra
 import { ValueConstraint } from '../../../value-constraint/ValueConstraint';
 
 export interface TemporalFieldBuilder extends TemplateFieldBuilder {
+  withConstraintRules(enabled?: boolean): TemporalFieldBuilder;
   withTimezoneEnabled(timezoneEnabled: boolean): TemporalFieldBuilder;
 
   withInputTimeFormat(inputTimeFormat: TimeFormat): TemporalFieldBuilder;

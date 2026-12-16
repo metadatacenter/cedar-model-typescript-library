@@ -1,3 +1,5 @@
+import { DurationPolicy, DurationRules } from '../../../policy/DurationPolicy';
+import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
 import { finishModel, ModelCopies } from '../ModelCopies';
 import { NumericPolicy, NumericValue } from '../../../policy/NumericPolicy';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
@@ -15,11 +17,15 @@ export type ValueConstraintCodedEntry = ControlledTermOntology | ControlledTermC
 
 export interface ValueConstraintRulesInit {
   datatype: ValueConstraintDatatype;
+  granularity?: string | null;
+  timezoneEnabled?: boolean | null;
+  coarsestGranularity?: string | null;
+  finestGranularity?: string | null;
   minLength?: number | null;
   maxLength?: number | null;
   regex?: string | null;
-  minValue?: NumericValue | null;
-  maxValue?: NumericValue | null;
+  minValue?: NumericValue | string | null;
+  maxValue?: NumericValue | string | null;
   decimalPlaces?: number | null;
   unit?: string | null;
   values?: ReadonlyArray<ValueConstraintCodedEntry>;
@@ -101,6 +107,7 @@ export function codedEntryEquals(left: ValueConstraintCodedEntry, right: ValueCo
 export function numericValueEquals(left: NumericValue | null, right: NumericValue | null): boolean {
   if (left === right) return true;
   if (left === null || right === null) return false;
+
   return NumericPolicy.compare(left, right) === 0;
 }
 
@@ -110,10 +117,16 @@ export function numericValueEquals(left: NumericValue | null, right: NumericValu
  */
 export class ValueConstraintRules {
   public readonly datatype: ValueConstraintDatatype;
+  readonly granularity: string | null;
+  readonly timezoneEnabled: boolean | null;
+  readonly coarsestGranularity: string | null;
+  readonly finestGranularity: string | null;
   public readonly minLength: number | null;
   public readonly maxLength: number | null;
   public readonly regex: string | null;
+  readonly durationMinValue: string | null;
   public readonly minValue: NumericValue | null;
+  readonly durationMaxValue: string | null;
   public readonly maxValue: NumericValue | null;
   public readonly decimalPlaces: number | null;
   public readonly unit: string | null;
@@ -121,11 +134,21 @@ export class ValueConstraintRules {
 
   public constructor(init: ValueConstraintRulesInit) {
     this.datatype = init.datatype;
+    this.granularity = init.granularity ?? null;
+    this.timezoneEnabled = init.timezoneEnabled ?? null;
+    this.coarsestGranularity = init.coarsestGranularity ?? null;
+    this.finestGranularity = init.finestGranularity ?? null;
     this.minLength = init.minLength ?? null;
     this.maxLength = init.maxLength ?? null;
     this.regex = init.regex ?? null;
-    this.minValue = init.minValue ?? null;
-    this.maxValue = init.maxValue ?? null;
+    if (init.minValue != null && this.datatype.isDuration() !== (typeof init.minValue === 'string'))
+      throw new Error('Wrong bound datatype for minValue.');
+    this.durationMinValue = typeof init.minValue === 'string' ? init.minValue : null;
+    this.minValue = typeof init.minValue === 'string' ? null : (init.minValue ?? null);
+    if (init.maxValue != null && this.datatype.isDuration() !== (typeof init.maxValue === 'string'))
+      throw new Error('Wrong bound datatype for maxValue.');
+    this.durationMaxValue = typeof init.maxValue === 'string' ? init.maxValue : null;
+    this.maxValue = typeof init.maxValue === 'string' ? null : (init.maxValue ?? null);
     this.decimalPlaces = init.decimalPlaces ?? null;
     this.unit = init.unit ?? null;
     this.values = init.values ? [...init.values] : [];
@@ -150,15 +173,28 @@ export class ValueConstraintRules {
     return this.values.filter((entry): entry is ControlledTermValueSet => entry instanceof ControlledTermValueSet);
   }
 
+  durationRules(): DurationRules {
+    if (!this.datatype.isDuration()) throw new Error('Expected xsd:duration.');
+    return {
+      minValue: this.durationMinValue,
+      maxValue: this.durationMaxValue,
+      coarsestGranularity: this.coarsestGranularity,
+      finestGranularity: this.finestGranularity,
+    };
+  }
   public clone(): ValueConstraintRules {
     return ModelCopies.snapshot(
       new ValueConstraintRules({
         datatype: this.datatype,
+        granularity: this.granularity,
+        timezoneEnabled: this.timezoneEnabled,
+        coarsestGranularity: this.coarsestGranularity,
+        finestGranularity: this.finestGranularity,
         minLength: this.minLength,
         maxLength: this.maxLength,
         regex: this.regex,
-        minValue: this.minValue,
-        maxValue: this.maxValue,
+        minValue: this.durationMinValue ?? this.minValue,
+        maxValue: this.durationMaxValue ?? this.maxValue,
         decimalPlaces: this.decimalPlaces,
         unit: this.unit,
         values: this.values,
@@ -168,10 +204,19 @@ export class ValueConstraintRules {
 
   public equals(other: unknown): boolean {
     if (!(other instanceof ValueConstraintRules)) return false;
+    if (
+      this.granularity !== other.granularity ||
+      this.timezoneEnabled !== other.timezoneEnabled ||
+      this.coarsestGranularity !== other.coarsestGranularity ||
+      this.finestGranularity !== other.finestGranularity
+    )
+      return false;
     if (!this.datatype.equals(other.datatype)) return false;
     if (this.minLength !== other.minLength || this.maxLength !== other.maxLength || this.regex !== other.regex) return false;
     if (
+      this.durationMinValue !== other.durationMinValue ||
       !numericValueEquals(this.minValue, other.minValue) ||
+      this.durationMaxValue !== other.durationMaxValue ||
       !numericValueEquals(this.maxValue, other.maxValue) ||
       this.decimalPlaces !== other.decimalPlaces ||
       this.unit !== other.unit
@@ -187,6 +232,24 @@ export class ValueConstraintRules {
     const dt = rules.datatype;
     const prefix = path ? `${path}/` : '';
 
+    if (rules.granularity != null || rules.timezoneEnabled != null) {
+      if (!dt.isTemporal()) throw new Error('Temporal rules require a temporal datatype.');
+      TemporalDefaultPolicy.assertRules(dt.getValue(), rules.granularity, rules.timezoneEnabled);
+    }
+    if (dt.isDuration()) {
+      if (
+        rules.minLength !== null ||
+        rules.maxLength !== null ||
+        rules.regex !== null ||
+        rules.unit !== null ||
+        rules.decimalPlaces !== null ||
+        rules.values.length
+      )
+        throw new Error('Unexpected rule for duration.');
+      DurationPolicy.assertRules(rules.durationRules());
+      return;
+    }
+    if (rules.coarsestGranularity != null || rules.finestGranularity != null) throw new Error('Duration endpoints require xsd:duration.');
     if (dt.isText()) {
       if (rules.minValue !== null || rules.maxValue !== null || rules.decimalPlaces !== null || rules.unit !== null) {
         throw new Error(`Numeric rule keys are not permitted on a string value constraint at ${prefix}_valueConstraints.`);
@@ -245,8 +308,6 @@ export class ValueConstraintRules {
     }
 
     if (dt.isTemporal()) {
-      // A temporal definition states its datatype alone. Granularity, input format and time zone
-      // stay with each field that uses it, as do the default and the flags.
       if (
         rules.minLength !== null ||
         rules.maxLength !== null ||

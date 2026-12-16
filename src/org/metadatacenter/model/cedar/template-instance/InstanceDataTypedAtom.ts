@@ -1,3 +1,4 @@
+import { DurationPolicy } from '../../../policy/DurationPolicy';
 import { finishModel } from '../ModelCopies';
 /**
  * A literal that declares its XSD type, as a temporal or numeric field does.
@@ -32,11 +33,15 @@ export class InstanceDataTypedAtom {
       throw new Error('InstanceDataTypedAtom requires a type. A literal with no declared type is an InstanceDataStringAtom.');
     }
     this._value = value;
-    this._type = type;
+    this._type = type === 'http://www.w3.org/2001/XMLSchema#duration' ? 'xsd:duration' : type;
 
     if (new.target === InstanceDataTypedAtom) return finishModel(this);
   }
 
+  static duration(value: string | null): InstanceDataTypedAtom {
+    if (value !== null) DurationPolicy.parse(value);
+    return new InstanceDataTypedAtom(value, 'xsd:duration');
+  }
   get value(): string | null {
     return this._value;
   }

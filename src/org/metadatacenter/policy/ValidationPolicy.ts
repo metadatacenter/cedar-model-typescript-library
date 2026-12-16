@@ -33,6 +33,7 @@ export class ValidationPolicy {
     'minValue',
     'maxValue',
     'decimalPlace',
+    'durationGranularity',
     'temporalGranularity',
     'timezone',
     'choiceMembership',

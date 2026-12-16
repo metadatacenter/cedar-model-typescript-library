@@ -2,7 +2,7 @@
  * Checks that this library accepts a declared default exactly where the Java
  * artifact library does, and writes it in the same shape.
  *
- * The Java library settles the question and states it in five sealed interfaces.
+ * The Java library settles the question and states it in six sealed interfaces.
  * A `permits` clause is a closed list the compiler enforces, so a field type
  * cannot be given a default there without being named in one, and cannot be
  * removed from one without every implementor being changed. That makes those
@@ -38,13 +38,14 @@ import {
   TemporalType,
 } from '../../src';
 
-/** The shape of a declared default, as the Java library's five interfaces divide them. */
-type DefaultShape = 'literal' | 'iri' | 'numeric' | 'temporal' | 'controlledTerm' | 'none';
+/** The shape of a declared default, as the Java library's six interfaces divide them. */
+type DefaultShape = 'literal' | 'iri' | 'numeric' | 'duration' | 'temporal' | 'controlledTerm' | 'none';
 
 const JAVA_INTERFACES: ReadonlyArray<readonly [string, DefaultShape]> = [
   ['LiteralDefaultableFieldBuilder', 'literal'],
   ['IriDefaultableFieldBuilder', 'iri'],
   ['NumericDefaultableFieldBuilder', 'numeric'],
+  ['DurationDefaultableFieldBuilder', 'duration'],
   ['TemporalDefaultableFieldBuilder', 'temporal'],
   ['ControlledTermDefaultableFieldBuilder', 'controlledTerm'],
 ];
@@ -54,6 +55,7 @@ const SHAPE_NAMES: Readonly<Record<DefaultShape, string>> = {
   literal: 'a literal',
   iri: 'an IRI',
   numeric: 'a number',
+  duration: 'a duration literal',
   temporal: 'a temporal literal',
   controlledTerm: 'a term and its label',
   none: 'no',
@@ -83,6 +85,7 @@ const CORRESPONDENCE: Readonly<Record<string, ReadonlyArray<string>>> = {
   NihGrantIdField: ['extNihGrantIdFieldBuilder'],
   DoiField: ['extDoiFieldBuilder'],
   NumericField: ['numericFieldBuilder'],
+  DurationField: ['durationFieldBuilder'],
   TemporalField: ['temporalFieldBuilder'],
   ControlledTermField: ['controlledTermFieldBuilder'],
   AttributeValueField: ['attributeValueFieldBuilder'],
@@ -201,6 +204,8 @@ const built = (factory: string, shape: DefaultShape): TemplateField => {
       return builder.withDefaultValue(new Iri('https://example.org/default-identifier')).build();
     case 'numeric':
       return builder.withNumberType(NumberType.DECIMAL).withDefaultValue(42.5).build();
+    case 'duration':
+      return builder.withDefaultValue('P1DT2H').build();
     case 'temporal':
       return builder
         .withTemporalType(TemporalType.DATE)

@@ -44,12 +44,32 @@ export class ValueConstraintBuilder {
   private extensions: SchemaExtensions = ModelDrafts.create(() => new SchemaExtensions());
   private annotations: Annotations | null = null;
 
+  private granularity: string | null = null;
+  private timezoneEnabled: boolean | null = null;
+  private coarsestGranularity: string | null = null;
+  private finestGranularity: string | null = null;
+  withGranularity(value: string | null): this {
+    this.granularity = value;
+    return this;
+  }
+  withTimezoneEnabled(value: boolean | null): this {
+    this.timezoneEnabled = value;
+    return this;
+  }
+  withCoarsestGranularity(value: string | null): this {
+    this.coarsestGranularity = value;
+    return this;
+  }
+  withFinestGranularity(value: string | null): this {
+    this.finestGranularity = value;
+    return this;
+  }
   private datatype: ValueConstraintDatatype | null = null;
   private minLength: number | null = null;
   private maxLength: number | null = null;
   private regex: string | null = null;
-  private minValue: NumericValue | null = null;
-  private maxValue: NumericValue | null = null;
+  private minValue: NumericValue | string | null = null;
+  private maxValue: NumericValue | string | null = null;
   private decimalPlaces: number | null = null;
   private unit: string | null = null;
   private values: Array<ValueConstraintCodedEntry> = [];
@@ -217,12 +237,14 @@ export class ValueConstraintBuilder {
   }
 
   public withMinValue(minValue: NumericInput | null): this {
-    this.minValue = minValue === null ? null : NumericPolicy.value(minValue);
+    this.minValue =
+      minValue === null ? null : typeof minValue === 'string' && /^-?P/.test(minValue) ? minValue : NumericPolicy.value(minValue);
     return this;
   }
 
   public withMaxValue(maxValue: NumericInput | null): this {
-    this.maxValue = maxValue === null ? null : NumericPolicy.value(maxValue);
+    this.maxValue =
+      maxValue === null ? null : typeof maxValue === 'string' && /^-?P/.test(maxValue) ? maxValue : NumericPolicy.value(maxValue);
     return this;
   }
 
@@ -279,6 +301,12 @@ export class ValueConstraintBuilder {
       () =>
         new ValueConstraintRules({
           datatype: this.datatype!,
+          granularity: this.granularity,
+          timezoneEnabled:
+            this.timezoneEnabled ??
+            (this.granularity && ['hour', 'minute', 'second', 'decimalSecond'].includes(this.granularity) ? false : null),
+          coarsestGranularity: this.coarsestGranularity,
+          finestGranularity: this.finestGranularity,
           minLength: this.minLength,
           maxLength: this.maxLength,
           regex: this.regex,

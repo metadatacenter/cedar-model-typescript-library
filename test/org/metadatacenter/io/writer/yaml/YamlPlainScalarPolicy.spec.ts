@@ -29,9 +29,14 @@ const members: ReadonlyArray<readonly [string, string]> = [
     ['modelVersion', value] as const,
   ]),
   ...Object.values(BiboStatusYamlValues).map((value) => ['status', value] as const),
-  ...['xsd:string', 'xsd:anyURI', ...Object.values(TemporalTypeValues), ...Object.values(NumberTypeValues), YamlValues.iri].map(
-    (value) => ['datatype', value] as const,
-  ),
+  ...[
+    'xsd:duration',
+    'xsd:string',
+    'xsd:anyURI',
+    ...Object.values(TemporalTypeValues),
+    ...Object.values(NumberTypeValues),
+    YamlValues.iri,
+  ].map((value) => ['datatype', value] as const),
   ...['move', 'delete'].map((value) => ['action', value] as const),
   ...Object.values(TemporalGranularityValues).map((value) => ['granularity', value] as const),
   ...Object.values(BioportalTermTypeYamlValues).map((value) => ['termType', value] as const),

@@ -1,3 +1,4 @@
+import { TemporalDefaultPolicy } from '../../../../../policy/TemporalDefaultPolicy';
 import { ModelCopies, mutable, ModelDrafts } from '../../../ModelCopies';
 import { TemporalField } from './TemporalField';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
@@ -13,6 +14,12 @@ import { ValueConstraint } from '../../../value-constraint/ValueConstraint';
 import { SchemaVersion } from '../../../types/wrapped-types/SchemaVersion';
 
 export class TemporalFieldBuilderImpl extends TemplateFieldBuilder implements TemporalFieldBuilder {
+  private migrated = false;
+  private zoneExplicit = false;
+  withConstraintRules(enabled = true): this {
+    this.migrated = enabled;
+    return this;
+  }
   private timezoneEnabled: boolean = false;
   private inputTimeFormat: TimeFormat = TimeFormat.NULL;
   private temporalGranularity: TemporalGranularity = TemporalGranularity.NULL;
@@ -31,6 +38,7 @@ export class TemporalFieldBuilderImpl extends TemplateFieldBuilder implements Te
   }
 
   public withTimezoneEnabled(timezoneEnabled: boolean): TemporalFieldBuilder {
+    this.zoneExplicit = true;
     this.timezoneEnabled = timezoneEnabled;
     return this;
   }
@@ -83,19 +91,51 @@ export class TemporalFieldBuilderImpl extends TemplateFieldBuilder implements Te
       ? (this.boundDefinition.rules.datatype.toTemporalType() ?? this.temporalType)
       : this.temporalType;
 
+    if (this.valueConstraintRef && this.temporalGranularity === TemporalGranularity.NULL && this.zoneExplicit)
+      throw new Error('A local zone requires legacy granularity.');
+    const shared = this.boundDefinition?.rules.granularity != null;
+    if (
+      (this.valueConstraintRef && this.migrated) ||
+      (shared && (this.zoneExplicit || this.temporalGranularity !== TemporalGranularity.NULL))
+    )
+      throw new Error('Cannot override referenced temporal rules.');
+    const precision = shared ? TemporalGranularity.forGranularity(this.boundDefinition!.rules.granularity) : this.temporalGranularity;
+    const zone = shared ? this.boundDefinition!.rules.timezoneEnabled : this.timezoneEnabled;
+    const migrated = shared || this.migrated;
+    if (migrated)
+      TemporalDefaultPolicy.assertRules(
+        effectiveTemporalType.getValue() ?? '',
+        precision.getValue(),
+        shared || this.zoneExplicit || TemporalGranularity.hasTime(precision) ? zone : null,
+      );
     if (this.valueConstraintRef === null || this.boundDefinition !== null) {
-      TemporalDefaultValueValidator.assertValid(effectiveTemporalType, this.temporalGranularity, this.defaultValue);
+      if (!migrated) TemporalDefaultValueValidator.assertValid(effectiveTemporalType, precision, this.defaultValue);
       FieldValuePolicy.assertConsistent({
-        _ui: { inputType: 'temporal', timezoneEnabled: this.timezoneEnabled, temporalGranularity: this.temporalGranularity.getValue() },
-        _valueConstraints: { temporalType: effectiveTemporalType.getValue(), defaultValue: this.defaultValue },
+        _ui: {
+          inputType: 'temporal',
+          ...(!migrated ? { timezoneEnabled: zone ?? undefined, temporalGranularity: precision.getValue() } : {}),
+        },
+        _valueConstraints: {
+          temporalType: effectiveTemporalType.getValue(),
+          defaultValue: this.defaultValue,
+          ...(migrated
+            ? { temporalGranularity: precision.getValue(), timezoneEnabled: TemporalGranularity.hasTime(precision) ? zone : null }
+            : {}),
+        },
       });
     }
     const temporalField = ModelDrafts.create(() => TemporalFieldImpl.buildEmpty());
     super.buildInternal(temporalField);
 
-    temporalField.timezoneEnabled = this.timezoneEnabled;
+    if (migrated) {
+      mutable(temporalField.valueConstraints).temporalGranularity = precision;
+      mutable(temporalField.valueConstraints).timezoneEnabled = TemporalGranularity.hasTime(precision) ? zone : null;
+    } else {
+      temporalField.timezoneEnabled = this.timezoneEnabled;
+      temporalField.temporalGranularity = precision;
+    }
     temporalField.inputTimeFormat = this.inputTimeFormat;
-    temporalField.temporalGranularity = this.temporalGranularity;
+
     mutable(temporalField.valueConstraints).temporalType = effectiveTemporalType;
     mutable(temporalField.valueConstraints).defaultValue = this.defaultValue;
 

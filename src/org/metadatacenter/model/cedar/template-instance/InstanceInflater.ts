@@ -1,3 +1,4 @@
+import { ValueConstraintsDurationField } from '../field/dynamic/duration/ValueConstraintsDurationField';
 import { ModelCopies, mutable, ModelDrafts } from '../ModelCopies';
 import { TemplateField } from '../field/TemplateField';
 import { CedarFieldType } from '../types/cedar-types/CedarFieldType';
@@ -153,6 +154,7 @@ export class InstanceInflater {
     if (constraints instanceof ValueConstraintsNumericField) {
       return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.numberType.getValue() ?? 'xsd:decimal'));
     }
+    if (constraints instanceof ValueConstraintsDurationField) return ModelDrafts.create(() => InstanceDataTypedAtom.duration(null));
     if (constraints instanceof ValueConstraintsTemporalField) {
       return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.temporalType.getValue() ?? 'xsd:dateTime'));
     }

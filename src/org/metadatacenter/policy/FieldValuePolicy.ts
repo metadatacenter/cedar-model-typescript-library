@@ -1,3 +1,4 @@
+import { DurationPolicy, durationKeys } from './DurationPolicy';
 import { TemporalDefaultPolicy } from './TemporalDefaultPolicy';
 import { IdentifierPolicy } from './IdentifierPolicy';
 import { ExactDecimal, NumericInput, NumericPolicy } from './NumericPolicy';
@@ -81,6 +82,42 @@ export class FieldValuePolicy {
     const out: ValidationFinding[] = [];
     const bad = (key: string, message: string) =>
       out.push(ValidationPolicy.finding('templateConstraint', ValidationPolicy.child(path + '/_valueConstraints', key), message));
+    const ui = field._ui ?? {};
+    if (ui.inputType === 'duration') {
+      if (!DurationPolicy.isDatatype(c.durationType)) bad('durationType', 'Expected xsd:duration.');
+      for (const k of ['inputTimeFormat', 'temporalGranularity', 'timezoneEnabled', 'inputTimeZone', 'granularity'])
+        if (Object.hasOwn(ui, k)) bad(k, 'Duration cannot have clock settings.');
+      for (const key of Object.keys(c)) {
+        if (![...durationKeys, 'durationType', 'defaultValue', 'requiredValue', 'recommendedValue', 'multipleChoice'].includes(key))
+          bad(key, 'Unsupported duration rule.');
+        else if (!['requiredValue', 'recommendedValue', 'multipleChoice'].includes(key) && typeof c[key] !== 'string')
+          bad(key, 'Expected a duration string.');
+      }
+      try {
+        DurationPolicy.assertRules(c);
+      } catch (e) {
+        bad('durationType', String(e));
+      }
+      return out;
+    }
+    for (const k of ['durationType', 'coarsestGranularity', 'finestGranularity'])
+      if (Object.hasOwn(c, k)) bad(k, 'Duration rules require a duration field.');
+    if (Object.hasOwn(c, 'temporalGranularity') || Object.hasOwn(c, 'timezoneEnabled')) {
+      if (ui.inputType !== 'temporal') bad('temporalType', 'Expected a temporal field.');
+      for (const k of ['temporalGranularity', 'timezoneEnabled']) {
+        if (Object.hasOwn(c, k) && (c[k] == null || (Object.hasOwn(ui, k) && ui[k] !== c[k])))
+          bad(k, 'Invalid or conflicting _valueConstraints/' + k + ' and _ui/' + k);
+      }
+      try {
+        TemporalDefaultPolicy.assertRules(
+          c.temporalType,
+          c.temporalGranularity ?? ui.temporalGranularity,
+          c.timezoneEnabled ?? ui.timezoneEnabled,
+        );
+      } catch (e) {
+        bad('temporalGranularity', String(e));
+      }
+    }
     for (const key of ['minLength', 'maxLength', 'decimalPlace']) {
       if (Object.hasOwn(c, key) && (!Number.isInteger(c[key]) || c[key] < 0 || c[key] > 2147483647))
         bad(key, `${key} must be a nonnegative integer.`);
@@ -123,6 +160,7 @@ export class FieldValuePolicy {
   }
 
   static validate(field: ValidationField, value: unknown, path = '', context: ValidationContext = 'instance'): ValidationFinding[] {
+    if (field._ui?.inputType === 'duration' && value != null) return DurationPolicy.validate(value, field._valueConstraints, path);
     if (value === null || value === undefined || value === '') return [];
     const c = field._valueConstraints ?? {};
     const type = field._ui?.inputType;
@@ -151,11 +189,16 @@ export class FieldValuePolicy {
     if (type === 'temporal') {
       if (context === 'template') {
         try {
-          TemporalDefaultPolicy.assertValid(c.temporalType ?? null, field._ui?.temporalGranularity ?? null, text);
+          TemporalDefaultPolicy.assertValid(
+            c.temporalType ?? null,
+            field._valueConstraints?.temporalGranularity ?? field._ui?.temporalGranularity ?? null,
+            text,
+            c.temporalGranularity != null || c.timezoneEnabled != null,
+          );
         } catch (error) {
           add('temporalType', error instanceof Error ? error.message : 'Invalid temporal default.');
         }
-        if (/(Z|[+-]\d{2}:\d{2})$/.test(text) && field._ui?.timezoneEnabled !== true)
+        if (/(Z|[+-]\d{2}:\d{2})$/.test(text) && (field._valueConstraints?.timezoneEnabled ?? field._ui?.timezoneEnabled) !== true)
           add('timezone', 'Carries a timezone offset but none is enabled.');
       } else out.push(...this.temporal(field, text, path));
     }
@@ -234,6 +277,14 @@ export class FieldValuePolicy {
       return out;
     }
     const value = atom['@value'];
+    if (field._ui?.inputType === 'duration') {
+      if ((value !== null || Object.hasOwn(atom, '@type')) && !DurationPolicy.isDatatype(atom['@type']))
+        add('valueType', '@type', 'Expected xsd:duration.');
+      if (value === null) {
+        if (c.requiredValue === true) add('required', '@value', 'A value is required.');
+      } else out.push(...DurationPolicy.validate(value, c, path + '/@value'));
+      return out;
+    }
     if (value === null || value === '') {
       if (c.requiredValue === true) add('required', '@value', 'A value is required.');
       return out;
@@ -357,7 +408,7 @@ export class FieldValuePolicy {
     const out: ValidationFinding[] = [];
     const add = (code: string, message: string) => out.push(ValidationPolicy.finding(code, path, message));
     const type = field._valueConstraints?.temporalType;
-    const granularity = field._ui?.temporalGranularity;
+    const granularity = field._valueConstraints?.temporalGranularity ?? field._ui?.temporalGranularity;
     const offset = text.match(/(Z|[+-]\d{2}:\d{2})$/)?.[0];
     const rest = offset ? text.slice(0, -offset.length) : text;
     if (offset) {
@@ -366,7 +417,8 @@ export class FieldValuePolicy {
           minute = Number(offset.slice(4));
         if (hour > 14 || minute > 59 || (hour === 14 && minute !== 0)) add('timezoneOffset', 'Not a valid xsd timezone offset.');
       }
-      if (field._ui?.timezoneEnabled !== true) add('timezone', 'Carries a timezone offset but none is enabled.');
+      if ((field._valueConstraints?.timezoneEnabled ?? field._ui?.timezoneEnabled) !== true)
+        add('timezone', 'Carries a timezone offset but none is enabled.');
     }
     const date = /^(\d{4})-(\d{2})-(\d{2})$/;
     const time = /^(\d{2}):(\d{2})(?::(\d{2}))?(\.\d+)?$/;

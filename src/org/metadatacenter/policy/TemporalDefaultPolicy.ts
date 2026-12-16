@@ -5,7 +5,13 @@ export class TemporalDefaultPolicy {
   private static readonly minute = '[0-5]\\d';
   private static readonly second = '[0-5]\\d';
 
-  public static assertValid(temporalType: string | null, granularity: string | null, defaultValue: string | null): void {
+  static assertRules(type: string, precision: string | null, zone: unknown): void {
+    if (!['xsd:date', 'xsd:time', 'xsd:dateTime'].includes(type) || !precision || !this.isCompatibleGranularity(type, precision))
+      throw new Error('Expected compatible temporal granularity for ' + type);
+    if (['year', 'month', 'day'].includes(precision) ? zone != null : typeof zone !== 'boolean')
+      throw new Error('timezoneEnabled must be Boolean for clock precision and absent for dates.');
+  }
+  public static assertValid(temporalType: string | null, granularity: string | null, defaultValue: string | null, migrated = false): void {
     if (defaultValue === null || defaultValue === '') {
       return;
     }
@@ -18,6 +24,16 @@ export class TemporalDefaultPolicy {
       throw new Error(`Temporal datatype ${type} is not compatible with ${granularity} granularity.`);
     }
 
+    // A migrated field may retain a complete zero-padded clock after rebinding.
+    if (
+      migrated &&
+      (granularity === 'hour' || granularity === 'minute') &&
+      /\d{2}:\d{2}:\d{2}/.test(defaultValue) &&
+      defaultValue.replace(/(?:Z|[+-]\d{2}:\d{2})$/, '').endsWith(granularity === 'hour' ? ':00:00' : ':00')
+    ) {
+      this.assertValid(type, 'second', defaultValue);
+      return;
+    }
     const date = this.datePattern(granularity, type === 'xsd:date');
     const time = this.timePattern(granularity);
     let pattern: RegExp;
@@ -36,7 +52,7 @@ export class TemporalDefaultPolicy {
     }
   }
 
-  private static isCompatibleGranularity(temporalType: string | null, granularity: string | null): boolean {
+  static isCompatibleGranularity(temporalType: string | null, granularity: string | null): boolean {
     if (granularity === null) {
       return true;
     }

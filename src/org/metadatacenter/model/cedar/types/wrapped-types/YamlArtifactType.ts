@@ -17,6 +17,7 @@ export const YamlArtifactTypeValues = {
   EXT_RRID: 'ext-rrid-field',
   EXT_NIH_GRANT_ID: 'ext-nih-grant-id-field',
   EXT_DOI: 'ext-doi-field',
+  DURATION: 'duration-field',
   TEMPORAL: 'temporal-field',
   EMAIL: 'email-field',
   NUMERIC: 'numeric-field',
@@ -69,6 +70,7 @@ export class YamlArtifactType {
   public static EXT_RRID = new YamlArtifactType(YamlArtifactTypeValues.EXT_RRID, CedarFieldCategory.DYNAMIC);
   public static EXT_NIH_GRANT_ID = new YamlArtifactType(YamlArtifactTypeValues.EXT_NIH_GRANT_ID, CedarFieldCategory.DYNAMIC);
   public static EXT_DOI = new YamlArtifactType(YamlArtifactTypeValues.EXT_DOI, CedarFieldCategory.DYNAMIC);
+  public static DURATION = new YamlArtifactType(YamlArtifactTypeValues.DURATION, CedarFieldCategory.DYNAMIC);
   public static TEMPORAL = new YamlArtifactType(YamlArtifactTypeValues.TEMPORAL, CedarFieldCategory.DYNAMIC);
   public static EMAIL = new YamlArtifactType(YamlArtifactTypeValues.EMAIL, CedarFieldCategory.DYNAMIC);
   public static NUMERIC = new YamlArtifactType(YamlArtifactTypeValues.NUMERIC, CedarFieldCategory.DYNAMIC);
@@ -107,6 +109,7 @@ export class YamlArtifactType {
       YamlArtifactType.EXT_RRID,
       YamlArtifactType.EXT_NIH_GRANT_ID,
       YamlArtifactType.EXT_DOI,
+      YamlArtifactType.DURATION,
       YamlArtifactType.TEMPORAL,
       YamlArtifactType.EMAIL,
       YamlArtifactType.NUMERIC,

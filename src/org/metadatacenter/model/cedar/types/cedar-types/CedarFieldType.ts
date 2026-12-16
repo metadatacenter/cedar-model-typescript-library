@@ -14,6 +14,7 @@ export const CedarFieldTypeValues = {
   EXT_RRID: 'DYNAMIC-ext-rrid',
   EXT_NIH_GRANT_ID: 'DYNAMIC-ext-nih-grant-id',
   EXT_DOI: 'DYNAMIC-ext-doi',
+  DURATION: 'DYNAMIC-duration',
   TEMPORAL: 'DYNAMIC-temporal',
   EMAIL: 'DYNAMIC-email',
   NUMERIC: 'DYNAMIC-numeric',
@@ -96,6 +97,7 @@ export class CedarFieldType {
       CedarFieldType.EXT_RRID,
       CedarFieldType.EXT_NIH_GRANT_ID,
       CedarFieldType.EXT_DOI,
+      CedarFieldType.DURATION,
       CedarFieldType.TEMPORAL,
       CedarFieldType.EMAIL,
       CedarFieldType.NUMERIC,
@@ -139,6 +141,7 @@ export class CedarFieldType {
     false,
   );
   public static EXT_DOI = new CedarFieldType(CedarFieldTypeValues.EXT_DOI, UiInputType.EXT_DOI, YamlArtifactType.EXT_DOI, false);
+  public static DURATION = new CedarFieldType(CedarFieldTypeValues.DURATION, UiInputType.DURATION, YamlArtifactType.DURATION, false);
   public static TEMPORAL = new CedarFieldType(CedarFieldTypeValues.TEMPORAL, UiInputType.TEMPORAL, YamlArtifactType.TEMPORAL, false);
   public static EMAIL = new CedarFieldType(CedarFieldTypeValues.EMAIL, UiInputType.EMAIL, YamlArtifactType.EMAIL, false);
   public static NUMERIC = new CedarFieldType(CedarFieldTypeValues.NUMERIC, UiInputType.NUMERIC, YamlArtifactType.NUMERIC, false);

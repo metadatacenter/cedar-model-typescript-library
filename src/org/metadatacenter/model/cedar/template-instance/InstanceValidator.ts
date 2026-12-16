@@ -740,7 +740,8 @@ export class InstanceValidator {
       for (const finding of FieldValuePolicy.validateNode(field, node, at)) {
         let diagnostic: ComparisonError | undefined;
         if ((finding.code === 'valueType' || (finding.code === 'missingProperty' && finding.path.endsWith('/@type'))) && node) {
-          const expected = field._valueConstraints?.numberType ?? field._valueConstraints?.temporalType;
+          const expected =
+            field._valueConstraints?.numberType ?? field._valueConstraints?.temporalType ?? field._valueConstraints?.durationType;
           diagnostic = new ComparisonError(
             'ValidationPolicy',
             Object.hasOwn(node, '@type') ? ComparisonErrorType.VALUE_MISMATCH : ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT,

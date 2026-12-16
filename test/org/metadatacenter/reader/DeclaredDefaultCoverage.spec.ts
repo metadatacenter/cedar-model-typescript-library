@@ -17,11 +17,11 @@ import {
  *
  * The table below is the whole point of this file. The Java artifact library
  * settles which types take a default and what shape each one is, and it says so
- * in five sealed interfaces whose `permits` clauses cannot be added to by
+ * in six sealed interfaces whose `permits` clauses cannot be added to by
  * accident — `LiteralDefaultableFieldBuilder`, `IriDefaultableFieldBuilder`,
- * `NumericDefaultableFieldBuilder` and `TemporalDefaultableFieldBuilder`, plus
+ * `NumericDefaultableFieldBuilder` , `DurationDefaultableFieldBuilder` and `TemporalDefaultableFieldBuilder`, plus
  * `ControlledTermDefaultableFieldBuilder`. This library has to agree with all
- * five, and a type that quietly drops what an author declares is the failure
+ * six, and a type that quietly drops what an author declares is the failure
  * this file exists to catch: a designer offering a default value box has no way
  * to find out that the value it collects goes nowhere.
  *
@@ -30,12 +30,12 @@ import {
  * `permits` clauses from the sibling repository. So a restatement here that
  * drifts from Java fails there, and a type this library forgets fails here.
  *
- * `none` is a claim as much as the other five are. An attribute-value field
+ * `none` is a claim as much as the other six are. An attribute-value field
  * carries no `_valueConstraints` at all in CEDAR's own meta-schema, and a static
  * field shows something rather than collecting it, so neither has anywhere to put
  * a default. A `withDefaultValue` on either would be a method that lies.
  */
-type DefaultShape = 'literal' | 'iri' | 'numeric' | 'temporal' | 'controlledTerm' | 'none';
+type DefaultShape = 'literal' | 'iri' | 'numeric' | 'duration' | 'temporal' | 'controlledTerm' | 'none';
 
 interface TypeUnderTest {
   readonly label: string;
@@ -62,6 +62,7 @@ const TYPES: ReadonlyArray<TypeUnderTest> = [
   { label: 'NIH grant identifier', shape: 'iri', builder: () => CedarBuilders.extNihGrantIdFieldBuilder() },
   { label: 'DOI', shape: 'iri', builder: () => CedarBuilders.extDoiFieldBuilder() },
 
+  { label: 'duration', shape: 'duration', builder: () => CedarBuilders.durationFieldBuilder() },
   { label: 'numeric', shape: 'numeric', builder: () => CedarBuilders.numericFieldBuilder() },
   // A temporal field has a granularity, and the writers refuse one without it.
   {
@@ -101,6 +102,8 @@ const withDeclaredDefault = (type: TypeUnderTest): TemplateField => {
       return builder.withDefaultValue(new Iri('https://example.org/default-identifier')).build();
     case 'numeric':
       return builder.withNumberType(NumberType.DECIMAL).withDefaultValue(42.5).build();
+    case 'duration':
+      return builder.withDefaultValue('P1DT2H').build();
     case 'temporal':
       return builder
         .withTemporalType(TemporalType.DATE)

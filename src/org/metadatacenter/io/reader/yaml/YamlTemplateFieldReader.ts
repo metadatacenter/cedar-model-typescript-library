@@ -17,6 +17,7 @@ import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
 import { YamlFieldReaderTextField } from '../../../model/cedar/field/dynamic/textfield/YamlFieldReaderTextField';
 import { YamlFieldReaderTextArea } from '../../../model/cedar/field/dynamic/textarea/YamlFieldReaderTextArea';
+import { YamlFieldReaderDuration } from '../../../model/cedar/field/dynamic/duration/YamlFieldReaderDuration';
 import { YamlFieldReaderTemporal } from '../../../model/cedar/field/dynamic/temporal/YamlFieldReaderTemporal';
 import { YamlFieldReaderNumeric } from '../../../model/cedar/field/dynamic/numeric/YamlFieldReaderNumeric';
 import { YamlFieldReaderAttributeValue } from '../../../model/cedar/field/dynamic/attribute-value/YamlFieldReaderAttributeValue';
@@ -51,11 +52,13 @@ const BINDABLE_YAML_FIELD_TYPES: ReadonlySet<YamlArtifactType> = new Set([
   YamlArtifactType.TEXTFIELD,
   YamlArtifactType.NUMERIC,
   YamlArtifactType.CONTROLLED_TERM,
+  YamlArtifactType.DURATION,
   YamlArtifactType.TEMPORAL,
 ]);
 
-// A bound temporal field keeps its granularity, input format and time zone, which are presentation.
+// Legacy temporal references retain their precision and zone. Resolution checks ownership.
 const FORBIDDEN_INLINE_KEYS_WHEN_BOUND: ReadonlyMap<YamlArtifactType, ReadonlyArray<string>> = new Map([
+  [YamlArtifactType.DURATION, [YamlKeys.datatype, 'minValue', 'maxValue', 'coarsestGranularity', 'finestGranularity']],
   [YamlArtifactType.TEMPORAL, [YamlKeys.datatype]],
   [YamlArtifactType.TEXTFIELD, [YamlKeys.datatype, YamlKeys.minLength, YamlKeys.maxLength, YamlKeys.regex]],
   [YamlArtifactType.NUMERIC, [YamlKeys.datatype, YamlKeys.unit, YamlKeys.minValue, YamlKeys.maxValue, YamlKeys.decimalPlaces]],
@@ -98,6 +101,7 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
       [YamlArtifactType.EXT_RRID, new YamlFieldReaderExtRrid()],
       [YamlArtifactType.EXT_NIH_GRANT_ID, new YamlFieldReaderExtNihGrantId()],
       [YamlArtifactType.EXT_DOI, new YamlFieldReaderExtDoi()],
+      [YamlArtifactType.DURATION, new YamlFieldReaderDuration()],
       [YamlArtifactType.TEMPORAL, new YamlFieldReaderTemporal()],
       [YamlArtifactType.EMAIL, new YamlFieldReaderEmail()],
       [YamlArtifactType.NUMERIC, new YamlFieldReaderNumeric()],

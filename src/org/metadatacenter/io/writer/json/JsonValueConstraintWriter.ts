@@ -1,3 +1,4 @@
+import { durationKeys } from '../../../policy/DurationPolicy';
 import { stringifySchema } from './stringifySchema';
 import { JsonWriterBehavior } from '../../../behavior/JsonWriterBehavior';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -44,7 +45,12 @@ export class JsonValueConstraintWriter extends JsonAbstractArtifactWriter {
     const vcNode: JsonNode = {
       [CedarModel.datatype]: constraint.rules.datatype.getValue(),
     };
-    if (constraint.rules.datatype.isText()) {
+    if (constraint.rules.datatype.isDuration()) {
+      const rules = constraint.rules.durationRules();
+      for (const k of durationKeys) if (rules[k] != null) vcNode[k] = rules[k];
+    } else if (constraint.rules.datatype.isTemporal()) {
+      for (const key of ['granularity', 'timezoneEnabled'] as const) if (constraint.rules[key] != null) vcNode[key] = constraint.rules[key];
+    } else if (constraint.rules.datatype.isText()) {
       if (constraint.rules.minLength !== null) {
         vcNode[CedarModel.minLength] = constraint.rules.minLength;
       }

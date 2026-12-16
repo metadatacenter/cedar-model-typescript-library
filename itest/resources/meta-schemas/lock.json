@@ -1,7 +1,7 @@
 {
   "repository": "cedar-model-validation-library",
-  "revision": "f0979f14d6d533a886499e90235346099c68e3a4",
-  "modified": true,
+  "revision": "d0d2829e33e749ae7ea15765240d91f81a46d70f",
+  "modified": false,
   "hashes": {
     "template-meta-schema.json": "b572430caea436488c911ec62232c875c0f6c366579ea845506d230e4e1e199e",
     "element-meta-schema.json": "dc4e355567ecba7151f29b118343bd4f953ecd0c1b819431ef8d7a6fd74c145a",

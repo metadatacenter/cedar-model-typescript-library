@@ -625,7 +625,7 @@ describe('ValueConstraintResolver edge cases', () => {
     });
 
     describe('text snapshot drift', () => {
-      const bound = CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
+      const boundField = () => CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
       const donor = (min: number, max: number, regex: string | null) => {
         const builder = CedarBuilders.textFieldBuilder().withSchemaName('D').withSchemaDescription('D').withMinLength(min).withMaxLength(max);
         if (regex !== null) builder.withRegex(regex);
@@ -638,7 +638,7 @@ describe('ValueConstraintResolver edge cases', () => {
         ['missing regex', donor(6, 16, null), 'regex', 'Projected regex (null) does not match definition (^SP-[A-Z0-9]+$).'],
       ])('detects altered %s', (_label, donorField, key, message) => {
         const error = expectVerificationError(
-          () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(bound, donorField), registry, '/properties/s'),
+          () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donorField), registry, '/properties/s'),
           `/properties/s/_valueConstraints/${key}`,
         );
         expect(error.message).toBe(message);
@@ -653,13 +653,13 @@ describe('ValueConstraintResolver edge cases', () => {
           .withRegex('^SP-[A-Z0-9]+$')
           .withDefaultValue('SP-A12')
           .build();
-        const withDefault = withRulesOf(bound, sameRules);
+        const withDefault = withRulesOf(boundField(), sameRules);
         expect(() => ValueConstraintResolver.verifyFieldProjection(withDefault, registry)).not.toThrow();
       });
     });
 
     describe('numeric snapshot drift', () => {
-      const bound = CedarBuilders.numericFieldBuilder().withSchemaName('N').withSchemaDescription('N').withBoundValueConstraint(numericDef).build();
+      const boundField = () => CedarBuilders.numericFieldBuilder().withSchemaName('N').withSchemaDescription('N').withBoundValueConstraint(numericDef).build();
       const donor = (numberType: NumberType, min: number, max: number, decimalPlaces: number | null) =>
         CedarBuilders.numericFieldBuilder()
           .withSchemaName('D')
@@ -683,19 +683,19 @@ describe('ValueConstraintResolver edge cases', () => {
         ['decimalPlace', donor(NumberType.DECIMAL, 0, 100, 2), 'decimalPlace', 'Projected decimalPlace (2) does not match definition (1).'],
       ])('detects altered %s', (_label, donorField, key, message) => {
         const error = expectVerificationError(
-          () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(bound, donorField), registry),
+          () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donorField), registry),
           `/_valueConstraints/${key}`,
         );
         expect(error.message).toMatch(message);
       });
 
       it('accepts an untouched numeric projection', () => {
-        expect(() => ValueConstraintResolver.verifyFieldProjection(withRulesOf(bound, donor(NumberType.DECIMAL, 0, 100, 1)), registry)).not.toThrow();
+        expect(() => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donor(NumberType.DECIMAL, 0, 100, 1)), registry)).not.toThrow();
       });
     });
 
     describe('controlled-term snapshot drift', () => {
-      const bound = CedarBuilders.controlledTermFieldBuilder().withSchemaName('C').withSchemaDescription('C').withBoundValueConstraint(branchDef).build();
+      const boundField = () => CedarBuilders.controlledTermFieldBuilder().withSchemaName('C').withSchemaDescription('C').withBoundValueConstraint(branchDef).build();
       const donor = () => CedarBuilders.controlledTermFieldBuilder().withSchemaName('D').withSchemaDescription('D');
 
       it.each<[string, () => TemplateField, string]>([
@@ -705,14 +705,14 @@ describe('ValueConstraintResolver edge cases', () => {
         ['valueSets', () => donor().addBranch(branch()).addValueSet(valueSet()).build(), 'Projected valueSets do not match the bound value constraint definition.'],
       ])('detects altered %s', (key, makeDonor, message) => {
         const error = expectVerificationError(
-          () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(bound, makeDonor()), registry, '/properties/cell'),
+          () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), makeDonor()), registry, '/properties/cell'),
           `/properties/cell/_valueConstraints/${key}`,
         );
         expect(error.message).toBe(message);
       });
 
       it('accepts an equal snapshot built independently', () => {
-        expect(() => ValueConstraintResolver.verifyFieldProjection(withRulesOf(bound, donor().addBranch(branch()).build()), registry)).not.toThrow();
+        expect(() => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donor().addBranch(branch()).build()), registry)).not.toThrow();
       });
     });
   });

@@ -718,10 +718,10 @@ describe('ValueConstraintResolver edge cases', () => {
   });
 
   describe('verifyArtifactProjections', () => {
-    const boundText = CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
+    const boundText = () => CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
 
     it('enforces maxDepth with the path of the first node beyond it', () => {
-      const nested = template([['group', element([['code', boundText]])]]);
+      const nested = template([['group', element([['code', boundText()]])]]);
       expectResolutionError(
         () => ValueConstraintResolver.verifyArtifactProjections(nested, registry, { maxDepth: 1 }),
         'DEPTH_LIMIT_EXCEEDED',
@@ -737,9 +737,9 @@ describe('ValueConstraintResolver edge cases', () => {
     });
 
     it('verifies a bare field at depth zero and reports nested drift with its full path', () => {
-      expect(() => ValueConstraintResolver.verifyArtifactProjections(boundText, registry, { maxDepth: 0 })).not.toThrow();
+      expect(() => ValueConstraintResolver.verifyArtifactProjections(boundText(), registry, { maxDepth: 0 })).not.toThrow();
       const drifted = withRulesOf(
-        boundText,
+        boundText(),
         CedarBuilders.textFieldBuilder().withSchemaName('D').withSchemaDescription('D').withMinLength(6).withMaxLength(20).withRegex('^SP-[A-Z0-9]+$').build(),
       );
       expectVerificationError(

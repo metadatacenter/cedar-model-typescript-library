@@ -10,6 +10,9 @@ import { ValueConstraintsNumericField } from '../field/dynamic/numeric/ValueCons
 import { NumericDefaultValueValidator } from '../field/dynamic/numeric/NumericDefaultValueValidator';
 import { ControlledTermFieldImpl } from '../field/dynamic/controlled-term/ControlledTermFieldImpl';
 import { ValueConstraintsControlledTermField } from '../field/dynamic/controlled-term/ValueConstraintsControlledTermField';
+import { TemporalFieldImpl } from '../field/dynamic/temporal/TemporalFieldImpl';
+import { ValueConstraintsTemporalField } from '../field/dynamic/temporal/ValueConstraintsTemporalField';
+import { TemporalDefaultValueValidator } from '../field/dynamic/temporal/TemporalDefaultValueValidator';
 import { NumberType } from '../types/wrapped-types/NumberType';
 import { SchemaVersion } from '../types/wrapped-types/SchemaVersion';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
@@ -328,6 +331,47 @@ export class ValueConstraintResolver {
       } as never);
     }
 
+    if (field instanceof TemporalFieldImpl) {
+      const temporalType = definition.rules.datatype.toTemporalType();
+      if (!definition.rules.datatype.isTemporal() || temporalType === null) {
+        throw new ValueConstraintResolutionError(
+          'INCOMPATIBLE_DATATYPE',
+          refPath,
+          `Temporal field cannot bind a ${definition.rules.datatype.getValue()} value constraint.`,
+        );
+      }
+      // Only the datatype comes from the definition. Granularity, input format, time zone and the
+      // default stay as the field states them, and the default is checked as an inline one is.
+      const nextVc = ModelDrafts.create(() => new ValueConstraintsTemporalField());
+      mutable(nextVc).temporalType = temporalType;
+      mutable(nextVc).defaultValue = field.valueConstraints.defaultValue;
+
+      try {
+        TemporalDefaultValueValidator.assertValid(nextVc.temporalType, field.temporalGranularity, nextVc.defaultValue);
+        FieldValuePolicy.assertConsistent({
+          _ui: {
+            inputType: 'temporal',
+            timezoneEnabled: field.timezoneEnabled ?? undefined,
+            temporalGranularity: field.temporalGranularity.getValue(),
+          },
+          _valueConstraints: { temporalType: nextVc.temporalType.getValue(), defaultValue: nextVc.defaultValue },
+        });
+      } catch (error) {
+        throw new ValueConstraintResolutionError(
+          'INVALID_DEFAULT',
+          `${path}/_valueConstraints/defaultValue`,
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+
+      return ModelCopies.withChanges(field, {
+        valueConstraints: ModelCopies.snapshot(nextVc),
+        valueConstraintRef: expectedRef,
+        valueConstraintResolved: true,
+        schema_schemaVersion: SchemaVersion.EXTENDED,
+      } as never);
+    }
+
     throw new ValueConstraintResolutionError(
       'UNSUPPORTED_FIELD_TYPE',
       refPath,
@@ -444,6 +488,18 @@ export class ValueConstraintResolver {
         throw new ValueConstraintVerificationError(
           `${path}/_valueConstraints/actions`,
           'Bound controlled-term fields may not carry legacy actions.',
+        );
+      }
+      return;
+    }
+
+    if (field instanceof TemporalFieldImpl && expected instanceof TemporalFieldImpl) {
+      const actual = field.valueConstraints.temporalType;
+      const exp = expected.valueConstraints.temporalType;
+      if (actual !== exp) {
+        throw new ValueConstraintVerificationError(
+          `${path}/_valueConstraints/temporalType`,
+          `Projected temporalType (${String(actual.getValue())}) does not match definition (${String(exp.getValue())}).`,
         );
       }
       return;

@@ -51,9 +51,12 @@ const BINDABLE_YAML_FIELD_TYPES: ReadonlySet<YamlArtifactType> = new Set([
   YamlArtifactType.TEXTFIELD,
   YamlArtifactType.NUMERIC,
   YamlArtifactType.CONTROLLED_TERM,
+  YamlArtifactType.TEMPORAL,
 ]);
 
+// A bound temporal field keeps its granularity, input format and time zone, which are presentation.
 const FORBIDDEN_INLINE_KEYS_WHEN_BOUND: ReadonlyMap<YamlArtifactType, ReadonlyArray<string>> = new Map([
+  [YamlArtifactType.TEMPORAL, [YamlKeys.datatype]],
   [YamlArtifactType.TEXTFIELD, [YamlKeys.datatype, YamlKeys.minLength, YamlKeys.maxLength, YamlKeys.regex]],
   [YamlArtifactType.NUMERIC, [YamlKeys.datatype, YamlKeys.unit, YamlKeys.minValue, YamlKeys.maxValue, YamlKeys.decimalPlaces]],
   [YamlArtifactType.CONTROLLED_TERM, [YamlKeys.datatype, YamlKeys.values, YamlKeys.exclude, YamlKeys.actions]],

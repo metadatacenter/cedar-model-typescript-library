@@ -58,11 +58,14 @@ import { JsonTermConstraintChecks } from './JsonTermConstraintChecks';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
 import { ValueConstraintReference } from '../../../model/cedar/value-constraint/ValueConstraintReference';
+import { TemporalFieldImpl } from '../../../model/cedar/field/dynamic/temporal/TemporalFieldImpl';
+import { TemporalType } from '../../../model/cedar/types/wrapped-types/TemporalType';
 
 const BINDABLE_FIELD_TYPES: ReadonlySet<CedarFieldType> = new Set([
   CedarFieldType.TEXT,
   CedarFieldType.NUMERIC,
   CedarFieldType.CONTROLLED_TERM,
+  CedarFieldType.TEMPORAL,
 ]);
 
 const FORBIDDEN_ALIASES: ReadonlyArray<string> = ['value-domain', 'valueDomain', 'constraintIri'];
@@ -203,6 +206,18 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       );
       mutable(field).valueConstraintRef = ref;
       mutable(field).valueConstraintResolved = true;
+      // A bound temporal field carries the projected datatype exactly as the definition spells it.
+      if (field instanceof TemporalFieldImpl) {
+        const projected: unknown =
+          rawVc !== null && typeof rawVc === 'object' && !Array.isArray(rawVc) && Object.hasOwn(rawVc, CedarModel.temporalType)
+            ? rawVc[CedarModel.temporalType]
+            : undefined;
+        if (!TemporalType.values().some((temporalType) => temporalType.getValue() === projected)) {
+          throw new Error(
+            `A bound temporal field must state its projected ${CedarModel.temporalType} exactly, got ${projected === undefined ? 'none' : JSON.stringify(projected)} at ${path.add(CedarModel.valueConstraints, CedarModel.temporalType).toPointer()}.`,
+          );
+        }
+      }
     }
     // Java's reader refuses an integer datatype that states decimal places, and so does every reader here,
     // the compatibility reader included: the server has never stored such a field since Java refused it.

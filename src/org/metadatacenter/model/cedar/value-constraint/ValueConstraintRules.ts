@@ -244,6 +244,26 @@ export class ValueConstraintRules {
       return;
     }
 
+    if (dt.isTemporal()) {
+      // A temporal definition states its datatype alone. Granularity, input format and time zone
+      // stay with each field that uses it, as do the default and the flags.
+      if (
+        rules.minLength !== null ||
+        rules.maxLength !== null ||
+        rules.regex !== null ||
+        rules.minValue !== null ||
+        rules.maxValue !== null ||
+        rules.decimalPlaces !== null ||
+        rules.unit !== null
+      ) {
+        throw new Error(`Text or numeric rule keys are not permitted on a temporal value constraint at ${prefix}_valueConstraints.`);
+      }
+      if (rules.values.length > 0) {
+        throw new Error(`Coded "values" are not permitted on a temporal value constraint at ${prefix}_valueConstraints.`);
+      }
+      return;
+    }
+
     // Coded (`iri`) family
     if (
       rules.minLength !== null ||

@@ -67,7 +67,7 @@ export class JsonValueConstraintWriter extends JsonAbstractArtifactWriter {
       if (constraint.rules.decimalPlaces !== null) {
         vcNode[CedarModel.decimalPlaces] = constraint.rules.decimalPlaces;
       }
-    } else {
+    } else if (constraint.rules.datatype.isIri()) {
       vcNode[CedarModel.values] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.values, this.getYamlWriters());
     }
 

@@ -1,9 +1,10 @@
 import { immutableValue } from '../ModelCopies';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { NumberType, NumberTypeValues } from '../types/wrapped-types/NumberType';
+import { TemporalType, TemporalTypeValues } from '../types/wrapped-types/TemporalType';
 import { YamlValues } from '../constants/YamlValues';
 
-export type ValueConstraintFamily = 'text' | 'numeric' | 'iri';
+export type ValueConstraintFamily = 'text' | 'numeric' | 'iri' | 'temporal';
 
 export const ValueConstraintDatatypeValues = {
   STRING: 'xsd:string',
@@ -15,6 +16,9 @@ export const ValueConstraintDatatypeValues = {
   FLOAT: NumberTypeValues.FLOAT,
   DOUBLE: NumberTypeValues.DOUBLE,
   IRI: YamlValues.iri,
+  DATE: TemporalTypeValues.DATE,
+  TIME: TemporalTypeValues.TIME,
+  DATETIME: TemporalTypeValues.DATETIME,
 } as const;
 
 export type ValueConstraintDatatypeValue = (typeof ValueConstraintDatatypeValues)[keyof typeof ValueConstraintDatatypeValues];
@@ -24,16 +28,27 @@ export type ValueConstraintDatatypeValue = (typeof ValueConstraintDatatypeValues
  * - `xsd:string` (text family)
  * - `xsd:decimal`, `xsd:int`, `xsd:long`, `xsd:byte`, `xsd:short`, `xsd:float`, `xsd:double` (numeric family)
  * - `iri` (controlled-term family)
+ * - `xsd:date`, `xsd:time`, `xsd:dateTime` (temporal family)
+ *
+ * A temporal datatype is recognized only by its exact spelling. The other datatypes keep their
+ * case-insensitive spelling.
  */
 export class ValueConstraintDatatype {
   private readonly value: ValueConstraintDatatypeValue;
   private readonly _family: ValueConstraintFamily;
   private readonly _numberType: NumberType | null;
+  private readonly _temporalType: TemporalType | null;
 
-  private constructor(value: ValueConstraintDatatypeValue, family: ValueConstraintFamily, numberType: NumberType | null = null) {
+  private constructor(
+    value: ValueConstraintDatatypeValue,
+    family: ValueConstraintFamily,
+    numberType: NumberType | null = null,
+    temporalType: TemporalType | null = null,
+  ) {
     this.value = value;
     this._family = family;
     this._numberType = numberType;
+    this._temporalType = temporalType;
     immutableValue(this);
   }
 
@@ -57,8 +72,16 @@ export class ValueConstraintDatatype {
     return this._family === 'iri';
   }
 
+  public isTemporal(): boolean {
+    return this._family === 'temporal';
+  }
+
   public toNumberType(): NumberType | null {
     return this._numberType;
+  }
+
+  public toTemporalType(): TemporalType | null {
+    return this._temporalType;
   }
 
   public equals(other: unknown): boolean {
@@ -78,6 +101,14 @@ export class ValueConstraintDatatype {
   public static readonly FLOAT = new ValueConstraintDatatype(ValueConstraintDatatypeValues.FLOAT, 'numeric', NumberType.FLOAT);
   public static readonly DOUBLE = new ValueConstraintDatatype(ValueConstraintDatatypeValues.DOUBLE, 'numeric', NumberType.DOUBLE);
   public static readonly IRI = new ValueConstraintDatatype(ValueConstraintDatatypeValues.IRI, 'iri');
+  public static readonly DATE = new ValueConstraintDatatype(ValueConstraintDatatypeValues.DATE, 'temporal', null, TemporalType.DATE);
+  public static readonly TIME = new ValueConstraintDatatype(ValueConstraintDatatypeValues.TIME, 'temporal', null, TemporalType.TIME);
+  public static readonly DATETIME = new ValueConstraintDatatype(
+    ValueConstraintDatatypeValues.DATETIME,
+    'temporal',
+    null,
+    TemporalType.DATETIME,
+  );
 
   public static values(): ValueConstraintDatatype[] {
     return [
@@ -90,6 +121,9 @@ export class ValueConstraintDatatype {
       ValueConstraintDatatype.FLOAT,
       ValueConstraintDatatype.DOUBLE,
       ValueConstraintDatatype.IRI,
+      ValueConstraintDatatype.DATE,
+      ValueConstraintDatatype.TIME,
+      ValueConstraintDatatype.DATETIME,
     ];
   }
 
@@ -101,11 +135,20 @@ export class ValueConstraintDatatype {
     return match;
   }
 
+  public static fromTemporalType(temporalType: TemporalType): ValueConstraintDatatype {
+    const match = ValueConstraintDatatype.values().find((dt) => dt._temporalType !== null && dt._temporalType === temporalType);
+    if (match === undefined) {
+      throw new Error(`Unsupported temporal datatype "${String(temporalType.getValue())}" for value constraint.`);
+    }
+    return match;
+  }
+
   public static forValue(raw: unknown, location: string = 'datatype'): ValueConstraintDatatype {
     if (typeof raw !== 'string' || raw === '') {
       throw new Error(`Missing or invalid value constraint datatype at "${location}".`);
     }
-    const match = ValueConstraintDatatype.values().find((dt) => TextPolicy.equalsIgnoreCase(dt.value, raw));
+    const exact = ValueConstraintDatatype.values().find((dt) => dt.isTemporal() && dt.value === raw);
+    const match = exact ?? ValueConstraintDatatype.values().find((dt) => !dt.isTemporal() && TextPolicy.equalsIgnoreCase(dt.value, raw));
     if (match === undefined) {
       throw new Error(`Unsupported value constraint datatype "${raw}" at "${location}".`);
     }

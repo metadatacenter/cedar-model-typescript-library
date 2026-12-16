@@ -20,12 +20,18 @@ export class YamlFieldWriterTemporal extends YamlTemplateFieldWriterInternal {
     if (field.temporalGranularity === TemporalGranularity.NULL) {
       throw new Error('A temporal field must have a granularity.');
     }
-    TemporalDefaultValueValidator.assertValid(
-      field.valueConstraints.temporalType,
-      field.temporalGranularity,
-      field.valueConstraints.defaultValue,
-    );
-    vcNode[YamlKeys.datatype] = this.atomicWriter.write(field.valueConstraints.temporalType);
+    // An unresolved bound field does not know its datatype yet; resolution checks its default.
+    if (!field.isUnresolvedValueConstraint()) {
+      TemporalDefaultValueValidator.assertValid(
+        field.valueConstraints.temporalType,
+        field.temporalGranularity,
+        field.valueConstraints.defaultValue,
+      );
+    }
+    // A bound field names its definition with `constraint` and never repeats the datatype inline.
+    if (!field.hasValueConstraintRef()) {
+      vcNode[YamlKeys.datatype] = this.atomicWriter.write(field.valueConstraints.temporalType);
+    }
     vcNode[YamlKeys.granularity] = this.atomicWriter.write(field.temporalGranularity);
     if (field.valueConstraints.defaultValue != null && field.valueConstraints.defaultValue !== '') {
       vcNode[YamlKeys.default] = field.valueConstraints.defaultValue;

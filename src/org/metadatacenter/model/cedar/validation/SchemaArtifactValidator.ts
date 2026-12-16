@@ -17,6 +17,7 @@ const definition = (declared: unknown): ObjectNode | null =>
   !object(declared) ? null : object(declared.items) ? declared.items : declared;
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const core = 'https://schema.metadatacenter.org/core/';
+const temporalTypes: ReadonlySet<string> = new Set(['xsd:date', 'xsd:time', 'xsd:dateTime']);
 const iriInputs = new Set(['link', 'ext-orcid', 'ext-ror', 'ext-pfas', 'ext-rrid', 'ext-pubmed', 'ext-nih-grant-id', 'ext-doi']);
 
 /**
@@ -248,6 +249,8 @@ export class SchemaArtifactValidator {
         });
       return;
     }
+    // A temporal definition states its datatype alone; the meta-schema refuses any other key.
+    if (temporalTypes.has(text(rules.datatype))) return;
     const textRule = rules.datatype === 'xsd:string';
     const projected: ObjectNode = { ...rules };
     if (!textRule) {
@@ -295,6 +298,10 @@ export class SchemaArtifactValidator {
         keys.forEach((key) => allowed.add(key));
         if (input === 'numeric' && !Object.hasOwn(rules, 'numberType'))
           this.refuse(findings, path + '/_valueConstraints/numberType', 'A bound numeric field needs a datatype.');
+      } else if (input === 'temporal' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
+        allowed.add('temporalType');
+        if (!temporalTypes.has(text(rules.temporalType)))
+          this.refuse(findings, path + '/_valueConstraints/temporalType', 'A bound temporal field needs its exact projected datatype.');
       } else this.refuse(findings, path + '/_valueConstraintRef', 'This field cannot bind to a value constraint.');
       for (const key of Object.keys(rules))
         if (!allowed.has(key)) this.refuse(findings, ValidationPolicy.child(path + '/_valueConstraints', key), 'Incompatible bound rule.');

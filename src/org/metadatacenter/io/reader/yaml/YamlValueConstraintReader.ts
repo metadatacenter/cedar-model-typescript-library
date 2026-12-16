@@ -177,6 +177,11 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minValue, maxValue, decimalPlaces, unit }));
     }
 
+    // A temporal definition reads no key beyond its datatype, so the key tracking refuses any other.
+    if (datatype.isTemporal()) {
+      return ModelDrafts.create(() => new ValueConstraintRules({ datatype }));
+    }
+
     const rawValues: unknown = Object.hasOwn(source, YamlKeys.values) ? source[YamlKeys.values] : undefined;
     const values = ValueConstraintCodedEntryCodec.readEntries(rawValues, path.add(YamlKeys.values), 'yaml');
     return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values }));

@@ -134,7 +134,7 @@ function yamlDoc(overrides: Record<string, string | null> = {}, extraLines: stri
 }
 
 describe('ValueConstraintDatatype', () => {
-  it('lists nine datatypes in three families with matching number types', () => {
+  it('lists twelve datatypes in four families with matching number types', () => {
     const all = ValueConstraintDatatype.values();
     expect(all.map((dt) => dt.getValue())).toEqual([
       'xsd:string',
@@ -146,9 +146,12 @@ describe('ValueConstraintDatatype', () => {
       'xsd:float',
       'xsd:double',
       'iri',
+      'xsd:date',
+      'xsd:time',
+      'xsd:dateTime',
     ]);
     for (const dt of all) {
-      const flags = [dt.isText(), dt.isNumeric(), dt.isIri()];
+      const flags = [dt.isText(), dt.isNumeric(), dt.isIri(), dt.isTemporal()];
       expect(flags.filter(Boolean)).toHaveLength(1);
       expect(dt.toString()).toBe(dt.getValue());
       expect(dt.equals(dt)).toBe(true);
@@ -180,7 +183,7 @@ describe('ValueConstraintDatatype', () => {
     expect(() => ValueConstraintDatatype.forValue(raw, '/x/datatype')).toThrow(/at "\/x\/datatype"/);
   });
 
-  it.each([['xsd:boolean'], ['string'], ['xsd:dateTime'], ['iri ']])('refuses unsupported datatype %p', (raw) => {
+  it.each([['xsd:boolean'], ['string'], ['xsd:datetime'], ['iri ']])('refuses unsupported datatype %p', (raw) => {
     expect(() => ValueConstraintDatatype.forValue(raw)).toThrow(`Unsupported value constraint datatype "${raw}" at "datatype".`);
   });
 

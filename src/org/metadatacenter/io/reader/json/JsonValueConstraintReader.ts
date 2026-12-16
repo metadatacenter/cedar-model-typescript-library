@@ -63,6 +63,8 @@ const ALLOWED_NUMERIC_VC_KEYS: ReadonlySet<string> = new Set([
 
 const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, CedarModel.values]);
 
+const ALLOWED_TEMPORAL_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype]);
+
 export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.VALUE_CONSTRAINT;
 
@@ -212,7 +214,13 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       vcPath.add(CedarModel.datatype).toPointer(),
     );
 
-    const allowedKeys = datatype.isText() ? ALLOWED_TEXT_VC_KEYS : datatype.isNumeric() ? ALLOWED_NUMERIC_VC_KEYS : ALLOWED_IRI_VC_KEYS;
+    const allowedKeys = datatype.isText()
+      ? ALLOWED_TEXT_VC_KEYS
+      : datatype.isNumeric()
+        ? ALLOWED_NUMERIC_VC_KEYS
+        : datatype.isTemporal()
+          ? ALLOWED_TEMPORAL_VC_KEYS
+          : ALLOWED_IRI_VC_KEYS;
     for (const key of Object.keys(vc)) {
       if (!allowedKeys.has(key)) {
         throw new Error(`Unexpected key "${key}" in value constraint rules at ${vcPath.add(key).toPointer()}.`);
@@ -232,6 +240,10 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       const decimalPlaces = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.decimalPlaces, vcPath);
       const unit = ReaderUtil.getText(vc, CedarModel.unit);
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minValue, maxValue, decimalPlaces, unit }));
+    }
+
+    if (datatype.isTemporal()) {
+      return ModelDrafts.create(() => new ValueConstraintRules({ datatype }));
     }
 
     // iri

@@ -1,4 +1,5 @@
 import { mutable } from '../../../ModelCopies';
+import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
@@ -32,14 +33,22 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     // nothing, as an absent `timezoneEnabled` states nothing in the JSON.
     field.timezoneEnabled = ReaderUtil.getBooleanOrNull(fieldSourceObject, YamlKeys.inputTimeZone);
 
-    const temporalType = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
-    if (temporalType !== null) {
-      mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
+    // A bound field takes its datatype from the definition it names. The field reader refuses an inline
+    // datatype beside the reference, and resolution checks the default against the projected datatype.
+    const bound = YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.constraint);
+    if (!bound) {
+      const temporalType = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
+      if (temporalType !== null) {
+        mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
+      }
     }
     mutable(field.valueConstraints).defaultValue = ReaderUtil.getString(fieldSourceObject, YamlKeys.default);
     // The Java YAML reader refuses an empty default, and neither YAML writer states one.
     if (field.valueConstraints.defaultValue === '') {
       throw new Error(`A default value at "${YamlKeys.default}" must not be empty; leave the key out where there is none.`);
+    }
+    if (bound) {
+      return field;
     }
     TemporalDefaultValueValidator.assertValid(
       field.valueConstraints.temporalType,

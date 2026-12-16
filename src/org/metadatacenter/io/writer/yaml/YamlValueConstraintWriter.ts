@@ -102,7 +102,7 @@ export class YamlValueConstraintWriter extends YamlAbstractArtifactWriter {
       if (constraint.rules.decimalPlaces !== null) {
         node[YamlKeys.decimalPlaces] = constraint.rules.decimalPlaces;
       }
-    } else {
+    } else if (constraint.rules.datatype.isIri()) {
       node[YamlKeys.values] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.values, this.writers);
     }
 

@@ -10,6 +10,7 @@ import { Language } from '../types/wrapped-types/Language';
 import { SchemaExtensions } from '../SchemaExtensions';
 import { Annotations } from '../annotation/Annotations';
 import { NumberType } from '../types/wrapped-types/NumberType';
+import { TemporalType } from '../types/wrapped-types/TemporalType';
 import { NumericInput, NumericPolicy, NumericValue } from '../../../policy/NumericPolicy';
 import { JavaStrings } from '../util/JavaStrings';
 import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
@@ -187,11 +188,13 @@ export class ValueConstraintBuilder {
     return this;
   }
 
-  public withDatatype(datatype: ValueConstraintDatatype | NumberType | string): this {
+  public withDatatype(datatype: ValueConstraintDatatype | NumberType | TemporalType | string): this {
     if (datatype instanceof ValueConstraintDatatype) {
       this.datatype = datatype;
     } else if (datatype instanceof NumberType) {
       this.datatype = ValueConstraintDatatype.fromNumberType(datatype);
+    } else if (datatype instanceof TemporalType) {
+      this.datatype = ValueConstraintDatatype.fromTemporalType(datatype);
     } else {
       this.datatype = ValueConstraintDatatype.forValue(datatype);
     }

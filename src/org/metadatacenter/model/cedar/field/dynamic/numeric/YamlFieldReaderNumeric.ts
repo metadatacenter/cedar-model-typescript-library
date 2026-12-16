@@ -1,3 +1,4 @@
+import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -20,6 +21,11 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     path: JsonPath,
   ): NumericField {
     const field = NumericFieldImpl.buildEmpty();
+
+    if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.constraint)) {
+      mutable(field.valueConstraints).defaultValue = ReaderUtil.getNumericDefault(fieldSourceObject, YamlKeys.default);
+      return field;
+    }
 
     // Only override the type when the YAML states one, so an unspecified datatype
     // keeps the empty field's default of xsd:decimal. This matches

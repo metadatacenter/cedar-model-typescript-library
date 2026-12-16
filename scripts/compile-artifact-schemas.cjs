@@ -16,6 +16,7 @@ const files = {
   iri: 'iri-field-meta-schema.json',
   staticField: 'static-field-meta-schema.json',
   multiple: 'multi-instance-field-meta-schema.json',
+  valueConstraint: 'value-constraint-meta-schema.json',
 };
 const sync = process.argv.indexOf('--sync');
 if (sync !== -1) {

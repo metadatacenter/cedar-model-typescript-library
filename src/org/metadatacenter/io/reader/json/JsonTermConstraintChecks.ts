@@ -41,6 +41,18 @@ const optionalString: Check = (entry, key, at) => {
   if (value !== undefined && value !== null && typeof value !== 'string') throw invalid(key, value, at, 'a string');
 };
 
+/** Optional list of non-empty strings (e.g. per-source exclusions on an ontology or value set). */
+const optionalStringList: Check = (entry, key, at) => {
+  const value = own(entry, key);
+  if (value === undefined || value === null) return;
+  if (!Array.isArray(value)) throw invalid(key, value, at, 'a list of strings');
+  value.forEach((item: unknown, index: number) => {
+    if (typeof item !== 'string' || item === '') {
+      throw invalid(`${key}[${index}]`, item, at, 'a non-empty string');
+    }
+  });
+};
+
 /** An absolute IRI the constraint must state, as Java's `readRequiredAbsoluteUri` reads one. */
 const requiredIdentifier: Check = (entry, key, at) => {
   const value = own(entry, key);
@@ -103,11 +115,25 @@ const SOURCE: ReadonlyArray<[string, Check]> = [
 const LISTS: ReadonlyArray<[string, ReadonlyArray<[string, Check]>]> = [
   [
     CedarModel.ontologies,
-    [[V.uri, requiredIdentifier], [V.acronym, requiredString], [V.name, requiredString], [V.numTerms, optionalInt], ...SOURCE],
+    [
+      [V.uri, requiredIdentifier],
+      [V.acronym, requiredString],
+      [V.name, requiredString],
+      [V.numTerms, optionalInt],
+      ...SOURCE,
+      [V.exclusions, optionalStringList],
+    ],
   ],
   [
     CedarModel.valueSets,
-    [[V.uri, requiredIdentifier], [V.name, requiredString], [V.vsCollection, requiredString], [V.numTerms, optionalInt], ...SOURCE],
+    [
+      [V.uri, requiredIdentifier],
+      [V.name, requiredString],
+      [V.vsCollection, requiredString],
+      [V.numTerms, optionalInt],
+      ...SOURCE,
+      [V.exclusions, optionalStringList],
+    ],
   ],
   [
     CedarModel.classes,

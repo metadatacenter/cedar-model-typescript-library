@@ -44,6 +44,7 @@ import { YamlFieldWriterExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { YamlFieldWriterExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/YamlFieldWriterExtRrid';
 import { YamlFieldWriterExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/YamlFieldWriterExtNihGrantId';
 import { YamlFieldWriterExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/YamlFieldWriterExtDoi';
+import { YamlValueConstraintWriter } from './YamlValueConstraintWriter';
 
 export class CedarYamlWriters {
   private readonly behavior: YamlWriterBehavior;
@@ -56,6 +57,7 @@ export class CedarYamlWriters {
   private readonly yamlTemplateElementWriter: YamlTemplateElementWriter;
   private readonly yamlTemplateInstanceWriter: YamlTemplateInstanceWriter;
   private readonly yamlElementInstanceWriter: YamlElementInstanceWriter;
+  private readonly yamlValueConstraintWriter: YamlValueConstraintWriter;
 
   private constructor(behavior: YamlWriterBehavior) {
     this.behavior = behavior;
@@ -66,6 +68,7 @@ export class CedarYamlWriters {
     this.yamlTemplateElementWriter = YamlTemplateElementWriter.getFor(behavior, this);
     this.yamlTemplateInstanceWriter = YamlTemplateInstanceWriter.getFor(behavior, this);
     this.yamlElementInstanceWriter = YamlElementInstanceWriter.getFor(behavior, this);
+    this.yamlValueConstraintWriter = YamlValueConstraintWriter.getFor(behavior, this);
 
     this.yamlDynamicFieldWriters = new Map<CedarFieldType, YamlTemplateFieldWriterInternal>([
       [CedarFieldType.TEXT, new YamlFieldWriterTextField(behavior, this)],
@@ -155,6 +158,10 @@ export class CedarYamlWriters {
   /** The writer of an element instance that stands on its own, outside a template instance. */
   getElementInstanceWriter(): YamlElementInstanceWriter {
     return this.yamlElementInstanceWriter;
+  }
+
+  getValueConstraintWriter(): YamlValueConstraintWriter {
+    return this.yamlValueConstraintWriter;
   }
 
   public getWriterForValueConstraint(object: ControlledTermAbstractValueConstraint): AbstractYamlControlledTermValueConstraintWriter {

@@ -35,6 +35,7 @@ export const YamlArtifactTypeValues = {
 
   TEMPLATE_INSTANCE: 'instance',
   ELEMENT_INSTANCE: 'element-instance',
+  VALUE_CONSTRAINT: 'value-constraint',
 } as const;
 
 export type YamlArtifactTypeValue = (typeof YamlArtifactTypeValues)[keyof typeof YamlArtifactTypeValues] | null;
@@ -86,6 +87,7 @@ export class YamlArtifactType {
 
   public static TEMPLATE_INSTANCE = new YamlArtifactType(YamlArtifactTypeValues.TEMPLATE_INSTANCE, CedarFieldCategory.NONE);
   public static ELEMENT_INSTANCE = new YamlArtifactType(YamlArtifactTypeValues.ELEMENT_INSTANCE, CedarFieldCategory.NONE);
+  public static VALUE_CONSTRAINT = new YamlArtifactType(YamlArtifactTypeValues.VALUE_CONSTRAINT, CedarFieldCategory.NONE);
 
   public static NULL = new YamlArtifactType(null, CedarFieldCategory.NULL);
 
@@ -123,6 +125,7 @@ export class YamlArtifactType {
 
       YamlArtifactType.TEMPLATE_INSTANCE,
       YamlArtifactType.ELEMENT_INSTANCE,
+      YamlArtifactType.VALUE_CONSTRAINT,
 
       YamlArtifactType.NULL,
     ];
@@ -163,5 +166,9 @@ export class YamlArtifactType {
 
   isElementInstance() {
     return this.value === YamlArtifactTypeValues.ELEMENT_INSTANCE;
+  }
+
+  isValueConstraint(): boolean {
+    return this.value === YamlArtifactTypeValues.VALUE_CONSTRAINT;
   }
 }

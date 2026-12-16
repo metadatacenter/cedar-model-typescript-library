@@ -73,6 +73,9 @@ export class YamlKeys {
   static multipleChoice: string = 'multipleChoice';
 
   static values: string = 'values';
+  static exclude: string = 'exclude';
+  static of: string = 'of';
+  static constraint: string = 'constraint';
   static selected: string = 'selected';
 
   static actions: string = 'actions';
@@ -106,6 +109,7 @@ export class YamlKeys {
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
+    static exclusions: string = 'exclusions';
 
     static to: string = 'to';
   };

@@ -13,6 +13,7 @@ import { YamlTemplateElementReaderResult } from './YamlTemplateElementReaderResu
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
 import { ReaderUtil } from '../ReaderUtil';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
+import { SchemaVersion } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
 
 export class YamlTemplateElementReader extends YamlContainerArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.TEMPLATE_ELEMENT;
@@ -65,6 +66,13 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
       applySchemaReaderDefaults(element, elementSourceObject, topPath, 'yaml');
       this.readAnnotations(element, elementSourceObject, parsingResult, topPath);
       super.readAndValidateChildrenInfo(element, elementSourceObject, parsingResult, topPath);
+      const bound = element.requiresExtendedModelVersion();
+      this.assertBindingVersion(elementSourceObject, topPath, bound);
+      if (bound) {
+        if (element.schema_schemaVersion === SchemaVersion.NULL) {
+          mutable(element).schema_schemaVersion = SchemaVersion.EXTENDED;
+        }
+      }
 
       return new YamlTemplateElementReaderResult(element, parsingResult, sourceObject);
     });

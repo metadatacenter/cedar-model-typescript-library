@@ -22,6 +22,31 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     return SimpleYamlSerializer.serialize(this.getYamlAsJsonNode(field, ChildDeploymentInfo.empty(), isCompact));
   }
 
+  /** Minimal authoring YAML form: omits root `id`, `status`, `version`, `modelVersion`, and provenance. */
+  public getAsMinimalYamlString(field: TemplateField): string {
+    return SimpleYamlSerializer.serialize(this.getMinimalYamlAsJsonNode(field));
+  }
+
+  public getMinimalYamlAsJsonNode(field: TemplateField): JsonNode {
+    const uiObject: JsonNode = this.buildUIObject(field, ChildDeploymentInfo.empty());
+    const vcObject: JsonNode = this.buildValueConstraintsObject(field, ChildDeploymentInfo.empty());
+    const constraintObject: JsonNode =
+      field.valueConstraintRef !== null ? { [YamlKeys.constraint]: field.valueConstraintRef.toJsonNode() } : JsonNode.getEmpty();
+
+    return field.extensions.applyYaml({
+      ...this.macroType(field),
+      ...this.macroNameAndDescription(field),
+      ...constraintObject,
+      ...this.macroSchemaIdentifier(field),
+      ...this.macroSkos(field),
+      ...uiObject,
+      ...vcObject,
+      ...this.macroAnnotations(field),
+      ...this.macroStandaloneFieldFlags(field),
+      ...this.macroValueRecommendation(field),
+    });
+  }
+
   public getYamlAsJsonNode(field: TemplateField): JsonNode;
 
   public getYamlAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo): JsonNode;
@@ -45,9 +70,13 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
 
     const vcObject: JsonNode = this.buildValueConstraintsObject(field, childInfo);
 
+    const constraintObject: JsonNode =
+      field.valueConstraintRef !== null ? { [YamlKeys.constraint]: field.valueConstraintRef.toJsonNode() } : JsonNode.getEmpty();
+
     return field.extensions.applyYaml({
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
+      ...constraintObject,
       ...this.macroSchemaIdentifier(field),
       ...this.macroId(field, isCompact, isDocumentRoot),
       ...this.macroStatusAndVersion(field, isCompact),

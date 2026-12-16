@@ -13,6 +13,12 @@ export class YamlFieldWriterNumeric extends YamlTemplateFieldWriterInternal {
   }
 
   override expandValueConstraintsNodeForYAML(vcNode: JsonNode, field: NumericField, _childInfo: ChildDeploymentInfo): void {
+    if (field.hasValueConstraintRef()) {
+      if (field.valueConstraints.defaultValue != null) {
+        vcNode[YamlKeys.default] = field.valueConstraints.defaultValue;
+      }
+      return;
+    }
     NumericDefaultValueValidator.assertValid(
       field.valueConstraints.numberType,
       field.valueConstraints.defaultValue,

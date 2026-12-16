@@ -45,4 +45,8 @@ export abstract class AbstractSchemaArtifact extends AbstractArtifact {
   abstract isSingleInstanceByDefinition(): boolean;
 
   abstract createDeploymentBuilder(childName: string): AbstractChildDeploymentInfoBuilder;
+
+  public requiresExtendedModelVersion(): boolean {
+    return false;
+  }
 }

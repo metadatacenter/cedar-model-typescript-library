@@ -1,0 +1,114 @@
+import { immutableValue } from '../ModelCopies';
+import { TextPolicy } from '../../../policy/TextPolicy';
+import { NumberType, NumberTypeValues } from '../types/wrapped-types/NumberType';
+import { YamlValues } from '../constants/YamlValues';
+
+export type ValueConstraintFamily = 'text' | 'numeric' | 'iri';
+
+export const ValueConstraintDatatypeValues = {
+  STRING: 'xsd:string',
+  DECIMAL: NumberTypeValues.DECIMAL,
+  INT: NumberTypeValues.INT,
+  LONG: NumberTypeValues.LONG,
+  BYTE: NumberTypeValues.BYTE,
+  SHORT: NumberTypeValues.SHORT,
+  FLOAT: NumberTypeValues.FLOAT,
+  DOUBLE: NumberTypeValues.DOUBLE,
+  IRI: YamlValues.iri,
+} as const;
+
+export type ValueConstraintDatatypeValue = (typeof ValueConstraintDatatypeValues)[keyof typeof ValueConstraintDatatypeValues];
+
+/**
+ * Supported datatypes for standalone value constraints:
+ * - `xsd:string` (text family)
+ * - `xsd:decimal`, `xsd:int`, `xsd:long`, `xsd:byte`, `xsd:short`, `xsd:float`, `xsd:double` (numeric family)
+ * - `iri` (controlled-term family)
+ */
+export class ValueConstraintDatatype {
+  private readonly value: ValueConstraintDatatypeValue;
+  private readonly _family: ValueConstraintFamily;
+  private readonly _numberType: NumberType | null;
+
+  private constructor(value: ValueConstraintDatatypeValue, family: ValueConstraintFamily, numberType: NumberType | null = null) {
+    this.value = value;
+    this._family = family;
+    this._numberType = numberType;
+    immutableValue(this);
+  }
+
+  public getValue(): ValueConstraintDatatypeValue {
+    return this.value;
+  }
+
+  public get family(): ValueConstraintFamily {
+    return this._family;
+  }
+
+  public isText(): boolean {
+    return this._family === 'text';
+  }
+
+  public isNumeric(): boolean {
+    return this._family === 'numeric';
+  }
+
+  public isIri(): boolean {
+    return this._family === 'iri';
+  }
+
+  public toNumberType(): NumberType | null {
+    return this._numberType;
+  }
+
+  public equals(other: unknown): boolean {
+    return other instanceof ValueConstraintDatatype && this.value === other.value;
+  }
+
+  public toString(): string {
+    return this.value;
+  }
+
+  public static readonly STRING = new ValueConstraintDatatype(ValueConstraintDatatypeValues.STRING, 'text');
+  public static readonly DECIMAL = new ValueConstraintDatatype(ValueConstraintDatatypeValues.DECIMAL, 'numeric', NumberType.DECIMAL);
+  public static readonly INT = new ValueConstraintDatatype(ValueConstraintDatatypeValues.INT, 'numeric', NumberType.INT);
+  public static readonly LONG = new ValueConstraintDatatype(ValueConstraintDatatypeValues.LONG, 'numeric', NumberType.LONG);
+  public static readonly BYTE = new ValueConstraintDatatype(ValueConstraintDatatypeValues.BYTE, 'numeric', NumberType.BYTE);
+  public static readonly SHORT = new ValueConstraintDatatype(ValueConstraintDatatypeValues.SHORT, 'numeric', NumberType.SHORT);
+  public static readonly FLOAT = new ValueConstraintDatatype(ValueConstraintDatatypeValues.FLOAT, 'numeric', NumberType.FLOAT);
+  public static readonly DOUBLE = new ValueConstraintDatatype(ValueConstraintDatatypeValues.DOUBLE, 'numeric', NumberType.DOUBLE);
+  public static readonly IRI = new ValueConstraintDatatype(ValueConstraintDatatypeValues.IRI, 'iri');
+
+  public static values(): ValueConstraintDatatype[] {
+    return [
+      ValueConstraintDatatype.STRING,
+      ValueConstraintDatatype.DECIMAL,
+      ValueConstraintDatatype.INT,
+      ValueConstraintDatatype.LONG,
+      ValueConstraintDatatype.BYTE,
+      ValueConstraintDatatype.SHORT,
+      ValueConstraintDatatype.FLOAT,
+      ValueConstraintDatatype.DOUBLE,
+      ValueConstraintDatatype.IRI,
+    ];
+  }
+
+  public static fromNumberType(numberType: NumberType): ValueConstraintDatatype {
+    const match = ValueConstraintDatatype.values().find((dt) => dt._numberType === numberType);
+    if (match === undefined) {
+      throw new Error(`Unsupported numeric datatype "${String(numberType.getValue())}" for value constraint.`);
+    }
+    return match;
+  }
+
+  public static forValue(raw: unknown, location: string = 'datatype'): ValueConstraintDatatype {
+    if (typeof raw !== 'string' || raw === '') {
+      throw new Error(`Missing or invalid value constraint datatype at "${location}".`);
+    }
+    const match = ValueConstraintDatatype.values().find((dt) => TextPolicy.equalsIgnoreCase(dt.value, raw));
+    if (match === undefined) {
+      throw new Error(`Unsupported value constraint datatype "${raw}" at "${location}".`);
+    }
+    return match;
+  }
+}

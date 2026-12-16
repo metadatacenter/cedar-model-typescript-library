@@ -128,6 +128,12 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
   public getAsJsonNode(field: TemplateField): JsonNode;
   public getAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo): JsonNode;
   public getAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.standalone()): JsonNode {
+    if (field.isUnresolvedValueConstraint()) {
+      throw new Error(
+        `Cannot write unresolved bound field "${field.schema_name ?? ''}" to JSON: resolve its value constraint reference (${field.valueConstraintRef?.key()}) first.`,
+      );
+    }
+
     const propertiesObject: JsonNode = JsonNode.getEmpty();
     this.expandPropertiesNode(propertiesObject);
 
@@ -142,6 +148,10 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
       [CedarModel.type]: this.atomicWriter.write(JavascriptType.OBJECT),
     };
     this.expandTypeNode(typeNode, field);
+
+    const schemaVersion = field.requiresExtendedModelVersion() ? SchemaVersion.EXTENDED : SchemaVersion.CURRENT;
+    const valueConstraintRefNode: JsonNode =
+      field.valueConstraintRef !== null ? { [CedarModel.valueConstraintRef]: field.valueConstraintRef.toJsonNode() } : JsonNode.getEmpty();
 
     return field.extensions.applyJson({
       [JsonSchema.atId]: this.atomicWriter.write(field.at_id),
@@ -162,12 +172,12 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
       ...this.macroPreviousVersion(field),
       ...this.macroDerivedFrom(field),
       // The model version names the model the rendering conforms to, so it is the writer's to state
-      // and not the document's to carry forward. Preserving a stored one republished an assertion
-      // about a model this library no longer emits; the YAML writer has always stamped it.
-      [JsonSchema.schemaVersion]: this.atomicWriter.write(SchemaVersion.CURRENT),
+      // and not the document's to carry forward. Bound fields emit 1.7.0; ordinary fields keep 1.6.0.
+      [JsonSchema.schemaVersion]: this.atomicWriter.write(schemaVersion),
       [TemplateProperty.additionalProperties]: this.atomicWriter.write(AdditionalProperties.FALSE),
       ...this.macroSchemaIdentifier(field),
       [CedarModel.schema]: this.atomicWriter.write(ArtifactSchema.CURRENT),
+      ...valueConstraintRefNode,
     });
   }
 

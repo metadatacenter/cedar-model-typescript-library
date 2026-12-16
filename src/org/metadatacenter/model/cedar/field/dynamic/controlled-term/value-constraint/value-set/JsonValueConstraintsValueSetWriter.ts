@@ -23,6 +23,9 @@ export class JsonValueConstraintsValueSetWriter extends AbstractJsonControlledTe
       ret[CedarModel.ValueConstraints.numTerms] = valueSet.numTerms;
     }
     this.writeSourceAndVersion(ret, valueSet);
+    if (valueSet.exclusions.length > 0) {
+      ret[CedarModel.ValueConstraints.exclusions] = [...valueSet.exclusions];
+    }
     return ret;
   }
 }

@@ -76,6 +76,7 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
             ReaderUtil.getJsonJavaIntOrNull(o, CedarModel.ValueConstraints.numTerms, path.add(index)),
             ReaderUtil.getIdentifierURI(o, CedarModel.ValueConstraints.uri),
             ...JsonFieldReaderControlledTerm.readSourceAndVersion(o),
+            JsonFieldReaderControlledTerm.readExclusions(o, path.add(index)),
           ),
       );
       ret.push(ontology);
@@ -133,6 +134,7 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
             ReaderUtil.getJsonJavaIntOrNull(vs, CedarModel.ValueConstraints.numTerms, path.add(index)),
             ReaderUtil.getIdentifierURI(vs, CedarModel.ValueConstraints.uri),
             ...JsonFieldReaderControlledTerm.readSourceAndVersion(vs),
+            JsonFieldReaderControlledTerm.readExclusions(vs, path.add(index)),
           ),
       );
       ret.push(valueSet);
@@ -167,6 +169,23 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
   /** The value at `key`, or undefined where the node states none. */
   private static own(node: JsonNode, key: string): unknown {
     return Object.hasOwn(node, key) ? node[key] : undefined;
+  }
+
+  /** Per-source exclusion list on an ontology or value-set entry, preserving exact order. */
+  private static readExclusions(node: JsonNode, entryPath: JsonPath): string[] {
+    const raw = JsonFieldReaderControlledTerm.own(node, CedarModel.ValueConstraints.exclusions);
+    if (raw === undefined || raw === null) {
+      return [];
+    }
+    if (!Array.isArray(raw)) {
+      throw new Error(`Expected a list of strings at ${entryPath.add(CedarModel.ValueConstraints.exclusions).toPointer()}.`);
+    }
+    return raw.map((item: unknown, index: number) => {
+      if (typeof item !== 'string' || item === '') {
+        throw new Error(`Expected a non-empty string at ${entryPath.add(CedarModel.ValueConstraints.exclusions, index).toPointer()}.`);
+      }
+      return item;
+    });
   }
 
   /**

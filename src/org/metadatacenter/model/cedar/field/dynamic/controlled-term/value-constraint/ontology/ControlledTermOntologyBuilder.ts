@@ -14,6 +14,7 @@ export class ControlledTermOntologyBuilder {
   private sourceSystem: string | null = null;
   private version: ControlledTermVersion | null = null;
   private links: ConstraintLinks | null = null;
+  private exclusions: Array<string> = [];
 
   public withAcronym(acronym: string): ControlledTermOntologyBuilder {
     this.acronym = acronym;
@@ -58,6 +59,16 @@ export class ControlledTermOntologyBuilder {
     return this;
   }
 
+  public withExclusions(exclusions: readonly string[] | null): ControlledTermOntologyBuilder {
+    this.exclusions = exclusions === null ? [] : [...exclusions];
+    return this;
+  }
+
+  public addExclusion(exclusion: string): ControlledTermOntologyBuilder {
+    this.exclusions.push(exclusion);
+    return this;
+  }
+
   public build(): ControlledTermOntology {
     ValueConstraintRequirements.requireIri(this.uri, 'a URI', 'An ontology constraint');
     ValueConstraintRequirements.requireText(this.acronym, 'an acronym', 'An ontology constraint');
@@ -74,6 +85,7 @@ export class ControlledTermOntologyBuilder {
             this.sourceSystem,
             this.version,
             this.links,
+            this.exclusions,
           ),
       ),
     );

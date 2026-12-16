@@ -28,6 +28,9 @@ export class YamlValueConstraintsOntologyWriter extends AbstractYamlControlledTe
       ret[YamlKeys.Controlled.termCount] = ontology.numTerms;
     }
     this.writeVersion(ret, ontology);
+    if (ontology.exclusions.length > 0) {
+      ret[YamlKeys.Controlled.exclusions] = [...ontology.exclusions];
+    }
     return ret;
   }
 }

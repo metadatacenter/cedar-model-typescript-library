@@ -11,6 +11,7 @@ export class ControlledTermOntology extends ControlledTermAbstractValueConstrain
   private readonly _name: string;
   private readonly _uri: Iri;
   private readonly _numTerms: number | null = 0;
+  private readonly _exclusions: ReadonlyArray<string>;
 
   constructor(
     acronym: string,
@@ -21,12 +22,14 @@ export class ControlledTermOntology extends ControlledTermAbstractValueConstrain
     sourceSystem: string | null = null,
     version: ControlledTermVersion | null = null,
     links: ConstraintLinks | null = null,
+    exclusions: ReadonlyArray<string> = [],
   ) {
     super(iri, sourceSystem, version, links);
     this._acronym = acronym;
     this._name = name;
     this._uri = uri;
     this._numTerms = numTerms;
+    this._exclusions = [...exclusions];
 
     if (new.target === ControlledTermOntology) return finishModel(this);
   }
@@ -45,5 +48,9 @@ export class ControlledTermOntology extends ControlledTermAbstractValueConstrain
 
   get numTerms(): number | null {
     return this._numTerms;
+  }
+
+  get exclusions(): ReadonlyArray<string> {
+    return this._exclusions;
   }
 }

@@ -46,7 +46,7 @@ describe('writer edge cases', () => {
     expect(json.getWriterForArtifact(template)).toBeTruthy();
     expect(json.getWriterForArtifact(element)).toBeTruthy();
     expect(json.getWriterForArtifact(field)).toBeTruthy();
-    expect(() => json.getWriterForArtifact({} as never)).toThrow('No JSON reader available');
+    expect(() => json.getWriterForArtifact({} as never)).toThrow('No JSON writer available');
     expect(() => json.getFieldWriterForType(CedarFieldType.NULL)).toThrow('No JSON writer found');
     expect(() => yaml.getFieldWriterForType(CedarFieldType.NULL)).toThrow('No YAML writer found');
     expect(() => json.getWriterForValueConstraint({ className: 'missing' } as never)).toThrow('No JSON writer found');

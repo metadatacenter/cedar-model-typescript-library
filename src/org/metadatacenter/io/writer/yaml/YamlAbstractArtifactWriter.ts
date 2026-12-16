@@ -23,6 +23,7 @@ import { SchemaVersion } from '../../../model/cedar/types/wrapped-types/SchemaVe
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
 import { AbstractInstanceArtifact } from '../../../model/cedar/AbstractInstanceArtifact';
 import { TemplateInstance } from '../../../model/cedar/template-instance/TemplateInstance';
+import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueConstraint';
 
 export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter {
   protected behavior: YamlWriterBehavior;
@@ -69,7 +70,9 @@ export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter 
       if (artifact.pav_version !== PavVersion.NULL) {
         svObject[YamlKeys.version] = this.atomicWriter.write(artifact.pav_version);
       }
-      svObject[YamlKeys.modelVersion] = this.atomicWriter.write(SchemaVersion.CURRENT);
+      svObject[YamlKeys.modelVersion] = this.atomicWriter.write(
+        artifact.requiresExtendedModelVersion() ? SchemaVersion.EXTENDED : SchemaVersion.CURRENT,
+      );
     }
     return svObject;
   }
@@ -218,6 +221,8 @@ export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter 
       return artifact.cedarFieldType.getYamlType().getValue();
     } else if (artifact instanceof TemplateInstance) {
       return YamlArtifactType.TEMPLATE_INSTANCE.getValue();
+    } else if (artifact instanceof ValueConstraint) {
+      return YamlArtifactType.VALUE_CONSTRAINT.getValue();
     }
     return undefined;
   }

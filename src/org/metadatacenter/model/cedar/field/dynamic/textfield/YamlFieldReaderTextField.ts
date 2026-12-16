@@ -1,3 +1,4 @@
+import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -21,6 +22,9 @@ export class YamlFieldReaderTextField extends YamlTemplateFieldTypeSpecificReade
     const field = TextFieldImpl.buildEmpty();
 
     mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
+    if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.constraint)) {
+      return field;
+    }
     mutable(field.valueConstraints).minLength = ReaderUtil.getJavaIntOrNull(
       fieldSourceObject,
       YamlKeys.minLength,

@@ -412,3 +412,39 @@ export {
   ConstraintLinks,
   readConstraintLinks,
 } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ConstraintLinks';
+
+export { CedarValueConstraintId } from './org/metadatacenter/model/cedar/types/cedar-types/CedarValueConstraintId';
+export {
+  ValueConstraintDatatype,
+  ValueConstraintDatatypeValues,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintDatatype';
+export type {
+  ValueConstraintDatatypeValue,
+  ValueConstraintFamily,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintDatatype';
+export { ValueConstraintReference } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintReference';
+export { ValueConstraintRules } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintRules';
+export type {
+  ValueConstraintCodedEntry,
+  ValueConstraintRulesInit,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintRules';
+export { ValueConstraint } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraint';
+export { ValueConstraintBuilder } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintBuilder';
+export {
+  ValueConstraintResolver,
+  MapValueConstraintRegistry,
+  ValueConstraintResolutionError,
+  ValueConstraintVerificationError,
+  ValueConstraintUpdateError,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintResolver';
+export type {
+  ValueConstraintRegistry,
+  ValueConstraintResolutionOptions,
+  ValueConstraintResolutionReason,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintResolver';
+export { JsonValueConstraintReader } from './org/metadatacenter/io/reader/json/JsonValueConstraintReader';
+export { JsonValueConstraintReaderResult } from './org/metadatacenter/io/reader/json/JsonValueConstraintReaderResult';
+export { YamlValueConstraintReader } from './org/metadatacenter/io/reader/yaml/YamlValueConstraintReader';
+export { YamlValueConstraintReaderResult } from './org/metadatacenter/io/reader/yaml/YamlValueConstraintReaderResult';
+export { JsonValueConstraintWriter } from './org/metadatacenter/io/writer/json/JsonValueConstraintWriter';
+export { YamlValueConstraintWriter } from './org/metadatacenter/io/writer/yaml/YamlValueConstraintWriter';

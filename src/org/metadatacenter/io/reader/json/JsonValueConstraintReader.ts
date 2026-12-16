@@ -1,0 +1,242 @@
+import { ModelDrafts, mutable } from '../../../model/cedar/ModelCopies';
+import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
+import { JsonReaderBehavior } from '../../../behavior/JsonReaderBehavior';
+import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
+import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
+import { JsonSchema } from '../../../model/cedar/constants/JsonSchema';
+import { CedarModel } from '../../../model/cedar/constants/CedarModel';
+import { CedarArtifactType, CedarArtifactTypeValues } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
+import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
+import { CedarValueConstraintId } from '../../../model/cedar/types/cedar-types/CedarValueConstraintId';
+import { SchemaVersion, SchemaVersionValues } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
+import { PavVersion } from '../../../model/cedar/types/wrapped-types/PavVersion';
+import { BiboStatus } from '../../../model/cedar/types/wrapped-types/BiboStatus';
+import { Language } from '../../../model/cedar/types/wrapped-types/Language';
+import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
+import { JsonArtifactParsingResult } from '../../../model/cedar/util/compare/JsonArtifactParsingResult';
+import { JsonObjectComparator } from '../../../model/cedar/util/compare/JsonObjectComparator';
+import { JsonTemplateFieldContentDynamic } from '../../../model/cedar/util/serialization/JsonTemplateFieldContentDynamic';
+import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueConstraint';
+import { ValueConstraintDatatype } from '../../../model/cedar/value-constraint/ValueConstraintDatatype';
+import { ValueConstraintRules } from '../../../model/cedar/value-constraint/ValueConstraintRules';
+import { ValueConstraintCodedEntryCodec } from '../../../model/cedar/value-constraint/ValueConstraintCodedEntryCodec';
+import { ReaderUtil } from '../ReaderUtil';
+import { JsonAbstractArtifactReader } from './JsonAbstractArtifactReader';
+import { JsonValueConstraintReaderResult } from './JsonValueConstraintReaderResult';
+
+const ALLOWED_ROOT_KEYS: ReadonlySet<string> = new Set([
+  JsonSchema.atId,
+  JsonSchema.atType,
+  JsonSchema.atContext,
+  JsonSchema.schemaName,
+  JsonSchema.schemaDescription,
+  JsonSchema.pavCreatedOn,
+  JsonSchema.pavCreatedBy,
+  JsonSchema.pavLastUpdatedOn,
+  JsonSchema.oslcModifiedBy,
+  JsonSchema.pavVersion,
+  JsonSchema.biboStatus,
+  JsonSchema.schemaVersion,
+  JsonSchema.pavPreviousVersion,
+  JsonSchema.pavDerivedFrom,
+  JsonSchema.schemaIdentifier,
+  CedarModel.skosPrefLabel,
+  CedarModel.skosAltLabel,
+  CedarModel.annotations,
+  CedarModel.valueConstraints,
+]);
+
+const ALLOWED_TEXT_VC_KEYS: ReadonlySet<string> = new Set([
+  CedarModel.datatype,
+  CedarModel.minLength,
+  CedarModel.maxLength,
+  CedarModel.regex,
+]);
+
+const ALLOWED_NUMERIC_VC_KEYS: ReadonlySet<string> = new Set([
+  CedarModel.datatype,
+  CedarModel.unit,
+  CedarModel.minValue,
+  CedarModel.maxValue,
+  CedarModel.decimalPlaces,
+]);
+
+const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, CedarModel.values]);
+
+export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
+  protected knownArtifactType: CedarArtifactType = CedarArtifactType.VALUE_CONSTRAINT;
+
+  protected constructor(behavior: JsonReaderBehavior) {
+    super(behavior);
+  }
+
+  public static getStrict(): JsonValueConstraintReader {
+    return new JsonValueConstraintReader(JsonReaderBehavior.STRICT);
+  }
+
+  public static getFebruary2024(): JsonValueConstraintReader {
+    return new JsonValueConstraintReader(JsonReaderBehavior.FEBRUARY_2024);
+  }
+
+  public static getForBehavior(behavior: JsonReaderBehavior): JsonValueConstraintReader {
+    return new JsonValueConstraintReader(behavior);
+  }
+
+  public readFromString(sourceString: string): JsonValueConstraintReaderResult {
+    const sourceObject = JsonSourcePolicy.parse(sourceString);
+    return this.readFromObject(sourceObject);
+  }
+
+  public readFromObject(sourceObject: JsonNode, path: JsonPath = new JsonPath()): JsonValueConstraintReaderResult {
+    if (sourceObject === null || typeof sourceObject !== 'object' || Array.isArray(sourceObject)) {
+      throw new Error('A value constraint must be a JSON object.');
+    }
+
+    this.assertDeclaredType(sourceObject, path);
+    this.assertSchemaVersion(sourceObject, path);
+    this.assertNameAndDescription(sourceObject, path);
+
+    const parsingResult = new JsonArtifactParsingResult();
+    const artifact = ModelDrafts.create(() => ValueConstraint.buildEmpty());
+    const extensions = ModelDrafts.create(() => SchemaExtensions.fromJson(sourceObject));
+    const extensionKeys = new Set(Object.keys(extensions.properties));
+
+    for (const key of Object.keys(sourceObject)) {
+      if (!ALLOWED_ROOT_KEYS.has(key) && !extensionKeys.has(key)) {
+        throw new Error(`Unexpected key "${key}" on standalone value constraint at ${path.add(key).toPointer()}.`);
+      }
+    }
+
+    // Validate @id when present
+    const rawId = Object.hasOwn(sourceObject, JsonSchema.atId) ? sourceObject[JsonSchema.atId] : null;
+    if (rawId !== null && rawId !== undefined) {
+      if (typeof rawId !== 'string') {
+        throw new Error(`Invalid URI at "${JsonSchema.atId}": expected a string.`);
+      }
+      CedarValueConstraintId.forValue(rawId, JsonSchema.atId);
+    }
+
+    super.readNonReportableAttributes(artifact, sourceObject);
+    const m = mutable(artifact);
+    m.extensions = extensions;
+    m.schema_schemaVersion = SchemaVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.schemaVersion));
+    m.pav_version = PavVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavVersion));
+    m.bibo_status = BiboStatus.forJsonStatus(
+      Object.hasOwn(sourceObject, JsonSchema.biboStatus) ? sourceObject[JsonSchema.biboStatus] : undefined,
+    );
+    m.pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.pavDerivedFrom, this.lenient));
+    m.pav_previousVersion = CedarArtifactId.forValue(
+      this.lenient
+        ? ReaderUtil.getString(sourceObject, JsonSchema.pavPreviousVersion)
+        : ReaderUtil.getIdentifier(sourceObject, JsonSchema.pavPreviousVersion),
+    );
+    m.schema_identifier = ReaderUtil.getString(sourceObject, JsonSchema.schemaIdentifier);
+    m.skos_prefLabel = ReaderUtil.getText(sourceObject, CedarModel.skosPrefLabel);
+    const altLabels = ReaderUtil.getFilteredTextList(sourceObject, CedarModel.skosAltLabel);
+    m.skos_altLabel = altLabels.length > 0 ? altLabels : null;
+
+    // Root defaults matching SchemaReaderDefaults
+    if (path.equal(new JsonPath())) {
+      if (sourceObject[JsonSchema.pavVersion] == null) m.pav_version = PavVersion.DEFAULT;
+      if (sourceObject[JsonSchema.biboStatus] == null) m.bibo_status = BiboStatus.DRAFT;
+    }
+
+    // Validate @context
+    const topContextNode: JsonNode = ReaderUtil.getNode(sourceObject, JsonSchema.atContext);
+    JsonObjectComparator.compareBothWays(
+      parsingResult,
+      JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM,
+      topContextNode,
+      path.add(JsonSchema.atContext),
+      this.behavior,
+      [JsonSchema.atLanguage, ...Object.keys(artifact.extensions.prefixes)],
+    );
+    m.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+
+    // Read and strictly validate _valueConstraints
+    m.rules = this.readRules(sourceObject, path);
+
+    this.readAnnotations(artifact, sourceObject);
+
+    return new JsonValueConstraintReaderResult(artifact, parsingResult, sourceObject);
+  }
+
+  private assertDeclaredType(node: JsonNode, path: JsonPath): void {
+    const declared = Object.hasOwn(node, JsonSchema.atType) ? node[JsonSchema.atType] : undefined;
+    const types = Array.isArray(declared) ? declared : declared === undefined || declared === null ? [] : [declared];
+    if (types.length !== 1 || types[0] !== CedarArtifactTypeValues.VALUE_CONSTRAINT) {
+      throw new Error(
+        `Unexpected value constraint JSON-LD @type ${JSON.stringify(declared)} at ${path.toString()}. Expected "${CedarArtifactTypeValues.VALUE_CONSTRAINT}".`,
+      );
+    }
+  }
+
+  private assertSchemaVersion(node: JsonNode, path: JsonPath): void {
+    const declared = Object.hasOwn(node, JsonSchema.schemaVersion) ? node[JsonSchema.schemaVersion] : undefined;
+    if (typeof declared === 'string') {
+      SchemaVersion.forValue(declared);
+    }
+    if (declared !== SchemaVersionValues.EXTENDED) {
+      throw new Error(
+        `A value constraint requires model version ${SchemaVersionValues.EXTENDED}, got ${declared === undefined || declared === null ? 'none' : String(declared)} at ${path.add(JsonSchema.schemaVersion).toPointer()}.`,
+      );
+    }
+  }
+
+  private assertNameAndDescription(node: JsonNode, path: JsonPath): void {
+    const where = path.toPointer() === '' ? '/' : path.toPointer();
+    const name: unknown = Object.hasOwn(node, JsonSchema.schemaName) ? node[JsonSchema.schemaName] : undefined;
+    if (typeof name !== 'string' || name === '') {
+      throw new Error(`A value constraint must have a non-empty ${JsonSchema.schemaName} at ${where}.`);
+    }
+    const description: unknown = Object.hasOwn(node, JsonSchema.schemaDescription) ? node[JsonSchema.schemaDescription] : undefined;
+    if (typeof description !== 'string') {
+      throw new Error(`A value constraint must state ${JsonSchema.schemaDescription} as a string at ${where}.`);
+    }
+  }
+
+  private readRules(sourceObject: JsonNode, path: JsonPath): ValueConstraintRules {
+    const vcPath = path.add(CedarModel.valueConstraints);
+    const vcNode: unknown = Object.hasOwn(sourceObject, CedarModel.valueConstraints)
+      ? sourceObject[CedarModel.valueConstraints]
+      : undefined;
+    if (vcNode === null || typeof vcNode !== 'object' || Array.isArray(vcNode)) {
+      throw new Error(`Missing or invalid ${CedarModel.valueConstraints} object at ${vcPath.toPointer()}.`);
+    }
+    const vc = vcNode as JsonNode;
+    if (Object.hasOwn(vc, CedarModel.exclude)) {
+      throw new Error(`Composition "exclude" is not supported in this release at ${vcPath.add(CedarModel.exclude).toPointer()}.`);
+    }
+    const datatype = ValueConstraintDatatype.forValue(
+      Object.hasOwn(vc, CedarModel.datatype) ? vc[CedarModel.datatype] : undefined,
+      vcPath.add(CedarModel.datatype).toPointer(),
+    );
+
+    const allowedKeys = datatype.isText() ? ALLOWED_TEXT_VC_KEYS : datatype.isNumeric() ? ALLOWED_NUMERIC_VC_KEYS : ALLOWED_IRI_VC_KEYS;
+    for (const key of Object.keys(vc)) {
+      if (!allowedKeys.has(key)) {
+        throw new Error(`Unexpected key "${key}" in value constraint rules at ${vcPath.add(key).toPointer()}.`);
+      }
+    }
+
+    if (datatype.isText()) {
+      const minLength = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.minLength, vcPath);
+      const maxLength = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.maxLength, vcPath);
+      const regex = ReaderUtil.getText(vc, CedarModel.regex);
+      return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minLength, maxLength, regex }));
+    }
+
+    if (datatype.isNumeric()) {
+      const minValue = ReaderUtil.getExactNumber(vc, CedarModel.minValue);
+      const maxValue = ReaderUtil.getExactNumber(vc, CedarModel.maxValue);
+      const decimalPlaces = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.decimalPlaces, vcPath);
+      const unit = ReaderUtil.getText(vc, CedarModel.unit);
+      return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minValue, maxValue, decimalPlaces, unit }));
+    }
+
+    // iri
+    const rawValues: unknown = Object.hasOwn(vc, CedarModel.values) ? vc[CedarModel.values] : undefined;
+    const values = ValueConstraintCodedEntryCodec.readEntries(rawValues, vcPath.add(CedarModel.values), 'json');
+    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values }));
+  }
+}

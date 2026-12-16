@@ -48,6 +48,8 @@ import { JsonFieldWriterExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { JsonFieldWriterExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/JsonFieldWriterExtRrid';
 import { JsonFieldWriterExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/JsonFieldWriterExtNihGrantId';
 import { JsonFieldWriterExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/JsonFieldWriterExtDoi';
+import { JsonValueConstraintWriter } from './JsonValueConstraintWriter';
+import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueConstraint';
 
 export class CedarJsonWriters {
   private readonly behavior: JsonWriterBehavior;
@@ -60,6 +62,7 @@ export class CedarJsonWriters {
   private readonly jsonTemplateElementWriter: JsonTemplateElementWriter;
   private readonly jsonTemplateInstanceWriter: JsonTemplateInstanceWriter;
   private readonly jsonElementInstanceWriter: JsonElementInstanceWriter;
+  private readonly jsonValueConstraintWriter: JsonValueConstraintWriter;
 
   private constructor(behavior: JsonWriterBehavior) {
     this.behavior = behavior;
@@ -70,6 +73,7 @@ export class CedarJsonWriters {
     this.jsonTemplateElementWriter = JsonTemplateElementWriter.getFor(behavior, this);
     this.jsonTemplateInstanceWriter = JsonTemplateInstanceWriter.getFor(behavior, this);
     this.jsonElementInstanceWriter = JsonElementInstanceWriter.getFor(behavior, this);
+    this.jsonValueConstraintWriter = JsonValueConstraintWriter.getFor(behavior, this);
 
     this.jsonDynamicFieldWriters = new Map<CedarFieldType, JsonTemplateFieldWriterInternal>([
       [CedarFieldType.TEXT, new JsonFieldWriterTextField(behavior, this)],
@@ -140,6 +144,10 @@ export class CedarJsonWriters {
     return this.jsonElementInstanceWriter;
   }
 
+  public getValueConstraintWriter(): JsonValueConstraintWriter {
+    return this.jsonValueConstraintWriter;
+  }
+
   public getAtomicWriter() {
     return this.jsonAtomicWriter;
   }
@@ -181,7 +189,9 @@ export class CedarJsonWriters {
       return JsonTemplateElementWriter.getFor(this.behavior, this);
     } else if (cedarArtifact instanceof TemplateField) {
       return this.getFieldWriterForType(cedarArtifact.cedarFieldType);
+    } else if (cedarArtifact instanceof ValueConstraint) {
+      return this.jsonValueConstraintWriter;
     }
-    throw new Error(`No JSON reader available for CedarArtifact: ${cedarArtifact}`);
+    throw new Error(`No JSON writer available for CedarArtifact: ${cedarArtifact}`);
   }
 }

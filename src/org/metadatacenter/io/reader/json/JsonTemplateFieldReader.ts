@@ -57,6 +57,15 @@ import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/cont
 import { JsonTermConstraintChecks } from './JsonTermConstraintChecks';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
+import { ValueConstraintReference } from '../../../model/cedar/value-constraint/ValueConstraintReference';
+
+const BINDABLE_FIELD_TYPES: ReadonlySet<CedarFieldType> = new Set([
+  CedarFieldType.TEXT,
+  CedarFieldType.NUMERIC,
+  CedarFieldType.CONTROLLED_TERM,
+]);
+
+const FORBIDDEN_ALIASES: ReadonlyArray<string> = ['value-domain', 'valueDomain', 'constraintIri'];
 
 export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
   protected artifactTypeWord(): SchemaArtifactKind {
@@ -158,10 +167,43 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     // A child need not state the JSON Schema it is written in, as in Java.
     JsonArtifactShape.assertJsonSchemaUri(fieldSourceObject, path, path.getLastComponent() === null, this.lenient);
     JsonArtifactShape.assertModelVersion(fieldSourceObject, path, this.lenient);
+    for (const alias of FORBIDDEN_ALIASES) {
+      if (Object.hasOwn(fieldSourceObject, alias)) {
+        throw new Error(`Unsupported alias "${alias}" at ${path.add(alias).toPointer()}.`);
+      }
+    }
+    const rawVc = ReaderUtil.getNodeOrNull(fieldSourceObject, CedarModel.valueConstraints);
+    if (rawVc !== null && typeof rawVc === 'object' && !Array.isArray(rawVc)) {
+      if (Object.hasOwn(rawVc, CedarModel.exclude)) {
+        throw new Error(
+          `Composition "exclude" is not supported in this release at ${path.add(CedarModel.valueConstraints, CedarModel.exclude).toPointer()}.`,
+        );
+      }
+      if (Object.hasOwn(rawVc, CedarModel.values)) {
+        throw new Error(
+          `Composition "values" is not supported in field _valueConstraints in this release at ${path.add(CedarModel.valueConstraints, CedarModel.values).toPointer()}.`,
+        );
+      }
+    }
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
     const field: TemplateField = ModelDrafts.create(() =>
       JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
     );
+    const bound = Object.hasOwn(fieldSourceObject, CedarModel.valueConstraintRef);
+    JsonArtifactShape.assertBindingVersion(fieldSourceObject, path, bound, this.lenient);
+    if (bound) {
+      if (!BINDABLE_FIELD_TYPES.has(field.cedarFieldType)) {
+        throw new Error(
+          `Field type "${field.cedarFieldType.getValue()}" does not support ${CedarModel.valueConstraintRef} at ${path.add(CedarModel.valueConstraintRef).toPointer()}.`,
+        );
+      }
+      const ref = ValueConstraintReference.fromNode(
+        fieldSourceObject[CedarModel.valueConstraintRef],
+        path.add(CedarModel.valueConstraintRef).toPointer(),
+      );
+      mutable(field).valueConstraintRef = ref;
+      mutable(field).valueConstraintResolved = true;
+    }
     // Java's reader refuses an integer datatype that states decimal places, and so does every reader here,
     // the compatibility reader included: the server has never stored such a field since Java refused it.
     if (field instanceof NumericFieldImpl) {

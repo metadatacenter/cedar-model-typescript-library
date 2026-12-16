@@ -10,16 +10,23 @@ import { JsonTemplateWriter } from '../writer/json/JsonTemplateWriter';
 import { JsonTemplateElementReaderResult } from '../reader/json/JsonTemplateElementReaderResult';
 import { JsonTemplateElementWriter } from '../writer/json/JsonTemplateElementWriter';
 import { JsonWriterBehavior } from '../../behavior/JsonWriterBehavior';
+import { JsonValueConstraintReaderResult } from '../reader/json/JsonValueConstraintReaderResult';
+import { JsonValueConstraintWriter } from '../writer/json/JsonValueConstraintWriter';
 
 export class RoundTrip {
   static compare(jsonFieldReaderResult: JsonTemplateFieldReaderResult, writer: JsonTemplateFieldWriterInternal): JsonArtifactParsingResult;
   static compare(jsonElementReaderResult: JsonTemplateElementReaderResult, writer: JsonTemplateElementWriter): JsonArtifactParsingResult;
   static compare(jsonTemplateReaderResult: JsonTemplateReaderResult, writer: JsonTemplateWriter): JsonArtifactParsingResult;
+  static compare(
+    jsonValueConstraintReaderResult: JsonValueConstraintReaderResult,
+    writer: JsonValueConstraintWriter,
+  ): JsonArtifactParsingResult;
   static compare(left: string, right: string): JsonArtifactParsingResult;
 
   static compare(
-    readerResult: JsonTemplateFieldReaderResult | JsonTemplateElementReaderResult | JsonTemplateReaderResult | string,
-    writer: JsonTemplateFieldWriterInternal | JsonTemplateElementWriter | JsonTemplateWriter | string,
+    readerResult:
+      JsonTemplateFieldReaderResult | JsonTemplateElementReaderResult | JsonTemplateReaderResult | JsonValueConstraintReaderResult | string,
+    writer: JsonTemplateFieldWriterInternal | JsonTemplateElementWriter | JsonTemplateWriter | JsonValueConstraintWriter | string,
   ): JsonArtifactParsingResult {
     if (readerResult instanceof JsonTemplateFieldReaderResult && writer instanceof JsonTemplateFieldWriterInternal) {
       return this.compareField(readerResult, writer);
@@ -27,6 +34,8 @@ export class RoundTrip {
       return this.compareElement(readerResult, writer);
     } else if (readerResult instanceof JsonTemplateReaderResult && writer instanceof JsonTemplateWriter) {
       return this.compareTemplate(readerResult, writer);
+    } else if (readerResult instanceof JsonValueConstraintReaderResult && writer instanceof JsonValueConstraintWriter) {
+      return this.compareValueConstraint(readerResult, writer);
     } else if (typeof readerResult === 'string' && typeof writer === 'string') {
       return this.compareString(readerResult, writer);
     } else {
@@ -70,6 +79,21 @@ export class RoundTrip {
       compareResult,
       jsonTemplateReaderResult.templateSourceObject,
       writer.getAsJsonNode(jsonTemplateReaderResult.template),
+      new JsonPath(),
+      writer.getBehavior(),
+    );
+    return compareResult;
+  }
+
+  static compareValueConstraint(
+    jsonValueConstraintReaderResult: JsonValueConstraintReaderResult,
+    writer: JsonValueConstraintWriter,
+  ): JsonArtifactParsingResult {
+    const compareResult = new JsonArtifactParsingResult();
+    JsonObjectComparator.compareBothWays(
+      compareResult,
+      jsonValueConstraintReaderResult.valueConstraintSourceObject,
+      writer.getAsJsonNode(jsonValueConstraintReaderResult.valueConstraint),
       new JsonPath(),
       writer.getBehavior(),
     );

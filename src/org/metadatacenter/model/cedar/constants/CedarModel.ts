@@ -6,6 +6,12 @@ export class CedarModel {
   static type = 'type';
   static items = 'items';
   static valueConstraints = '_valueConstraints';
+  static valueConstraintRef = '_valueConstraintRef';
+  static datatype = 'datatype';
+  static unit = 'unit';
+  static decimalPlaces = 'decimalPlaces';
+  static values = 'values';
+  static exclude = 'exclude';
   static requiredValue = 'requiredValue';
   static defaultValue = 'defaultValue';
   static minItems = 'minItems';
@@ -86,6 +92,7 @@ export class CedarModel {
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
+    static exclusions: string = 'exclusions';
 
     static action: string = 'action';
     static to: string = 'to';

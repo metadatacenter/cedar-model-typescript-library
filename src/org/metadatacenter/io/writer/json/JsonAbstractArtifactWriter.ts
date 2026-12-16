@@ -34,7 +34,7 @@ export abstract class JsonAbstractArtifactWriter extends AbstractArtifactWriter 
     return this.behavior;
   }
 
-  public abstract getAsJsonString(artifact: AbstractSchemaArtifact | ValueConstraints): string;
+  public abstract getAsJsonString(artifact: AbstractArtifact | ValueConstraints): string;
 
   protected macroSchemaNameAndDescription(artifact: AbstractArtifact): JsonNode {
     return {

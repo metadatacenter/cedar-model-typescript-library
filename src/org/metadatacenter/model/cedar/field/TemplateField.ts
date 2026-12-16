@@ -2,6 +2,7 @@ import { ModelDrafts } from '../ModelCopies';
 import { ValueConstraints } from './ValueConstraints';
 import { CedarFieldType } from '../types/cedar-types/CedarFieldType';
 import { AbstractSchemaArtifact } from '../AbstractSchemaArtifact';
+import { ValueConstraintReference } from '../value-constraint/ValueConstraintReference';
 
 export abstract class TemplateField extends AbstractSchemaArtifact {
   public readonly skos_altLabel: ReadonlyArray<string> | null = null;
@@ -18,7 +19,21 @@ export abstract class TemplateField extends AbstractSchemaArtifact {
   public readonly continuePreviousLine: boolean = false;
 
   public readonly valueConstraints: ValueConstraints = ModelDrafts.create(() => new ValueConstraints());
+  public readonly valueConstraintRef: ValueConstraintReference | null = null;
+  public readonly valueConstraintResolved: boolean = true;
   public readonly cedarFieldType: CedarFieldType = CedarFieldType.NULL;
+
+  public hasValueConstraintRef(): boolean {
+    return this.valueConstraintRef !== null;
+  }
+
+  public isUnresolvedValueConstraint(): boolean {
+    return this.valueConstraintRef !== null && !this.valueConstraintResolved;
+  }
+
+  public requiresExtendedModelVersion(): boolean {
+    return this.valueConstraintRef !== null;
+  }
 
   override isMultiInstanceByDefinition(): boolean {
     return false;

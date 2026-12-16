@@ -1,13 +1,14 @@
 {
   "repository": "cedar-model-validation-library",
-  "revision": "34d7768632a67dd58f6c77169ebcabc28aa44920",
-  "modified": false,
+  "revision": "f0979f14d6d533a886499e90235346099c68e3a4",
+  "modified": true,
   "hashes": {
-    "template-meta-schema.json": "6dc4666c06df7c6579243763bd8bbb9c51fec2daeeb8dee3b351b40791ec2817",
-    "element-meta-schema.json": "b9a15666c415a49c233420e2f71e3fd8298e12d0607a9c4bc4095084340178f6",
-    "literal-field-meta-schema.json": "89c6e773273dd29f82458c508132346aac076034cdc2b0342b841291b36dbeec",
+    "template-meta-schema.json": "b572430caea436488c911ec62232c875c0f6c366579ea845506d230e4e1e199e",
+    "element-meta-schema.json": "dc4e355567ecba7151f29b118343bd4f953ecd0c1b819431ef8d7a6fd74c145a",
+    "literal-field-meta-schema.json": "ac8b05a2138c86572eea6417cb72e3818d2c510f09bd24c16712df66b8aebdb6",
     "iri-field-meta-schema.json": "ad02a5ffedd42449d7807fc7c00f923979f55044c716ecbe0cc4dcc042d28b92",
     "static-field-meta-schema.json": "48441a4d2c4c3f028f6630b5b0b5297dedbbb2826aa58a502fea6969f910796b",
-    "multi-instance-field-meta-schema.json": "4d71c428f157ee35fdf3795d58a396375ee5236aaf2b62daa65ded5f45456441"
+    "multi-instance-field-meta-schema.json": "e15abd09a819e819229299cf9976fb64c124c9b7c42747c69947ec46f4fb1d1d",
+    "value-constraint-meta-schema.json": "4bcb5f5747c858859707f1fe60a9423c598ff124de9cc86090cf5664164f31c1"
   }
 }

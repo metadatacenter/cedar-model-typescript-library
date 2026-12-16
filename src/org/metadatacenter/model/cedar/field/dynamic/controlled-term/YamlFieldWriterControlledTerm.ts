@@ -12,7 +12,10 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     super(behavior, writers);
   }
 
-  override expandUINodeForYAML(_field: ControlledTermField): JsonNode {
+  override expandUINodeForYAML(field: ControlledTermField): JsonNode {
+    if (field.hasValueConstraintRef()) {
+      return JsonNode.getEmpty();
+    }
     const ret: JsonNode = {
       [YamlKeys.datatype]: NonStandardDatatype.IRI,
     };
@@ -26,6 +29,10 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
         [YamlKeys.label]: field.valueConstraints.defaultValue.rdfsLabel,
       };
       vcNode[YamlKeys.default] = defaultNode;
+    }
+
+    if (field.hasValueConstraintRef()) {
+      return;
     }
 
     const valuesList: Array<JsonNode> = JsonNode.getEmptyList();

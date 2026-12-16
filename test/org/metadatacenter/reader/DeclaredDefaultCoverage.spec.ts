@@ -174,8 +174,8 @@ describe('which field types accept a declared default', () => {
      * without someone deciding what its default is. Every builder factory is a
      * field type except the three that build containers.
      */
-    const containers = ['templateBuilder', 'templateElementBuilder', 'templateInstanceBuilder'];
-    const factories = Object.getOwnPropertyNames(CedarBuilders).filter((name) => name.endsWith('Builder') && !containers.includes(name));
+    const nonFields = ['templateBuilder', 'templateElementBuilder', 'templateInstanceBuilder', 'valueConstraintBuilder'];
+    const factories = Object.getOwnPropertyNames(CedarBuilders).filter((name) => name.endsWith('Builder') && !nonFields.includes(name));
     expect(factories.length).toBe(TYPES.length);
   });
 });

@@ -6,6 +6,7 @@ import { YamlTemplateElementReader } from './YamlTemplateElementReader';
 import { YamlTemplateFieldReader } from './YamlTemplateFieldReader';
 import { YamlElementInstanceReader } from './YamlElementInstanceReader';
 import { YamlTemplateInstanceReader } from './YamlTemplateInstanceReader';
+import { YamlValueConstraintReader } from './YamlValueConstraintReader';
 
 export class CedarYamlReaders {
   private readonly behavior: YamlReaderBehavior;
@@ -58,6 +59,10 @@ export class CedarYamlReaders {
     return YamlElementInstanceReader.getForBehavior(this.behavior);
   }
 
+  public getValueConstraintReader(): YamlValueConstraintReader {
+    return YamlValueConstraintReader.getForBehavior(this.behavior, this.isCompact);
+  }
+
   public getReaderForArtifactType(
     cedarArtifactType: CedarArtifactType,
   ): YamlAbstractArtifactReader | YamlTemplateInstanceReader | YamlElementInstanceReader {
@@ -74,6 +79,8 @@ export class CedarYamlReaders {
         return YamlTemplateInstanceReader.getForBehavior(this.behavior);
       case CedarArtifactType.ELEMENT_INSTANCE:
         return YamlElementInstanceReader.getForBehavior(this.behavior);
+      case CedarArtifactType.VALUE_CONSTRAINT:
+        return YamlValueConstraintReader.getForBehavior(this.behavior, this.isCompact);
       default:
         throw new Error(`No YAML reader available for CedarArtifactType: ${cedarArtifactType}`);
     }

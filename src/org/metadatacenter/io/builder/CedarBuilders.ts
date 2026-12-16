@@ -44,6 +44,7 @@ import { ExtPubmedFieldBuilderImpl } from '../../model/cedar/field/dynamic/ext-p
 import { ExtRridFieldBuilderImpl } from '../../model/cedar/field/dynamic/ext-rrid/ExtRridFieldBuilderImpl';
 import { ExtNihGrantIdFieldBuilderImpl } from '../../model/cedar/field/dynamic/ext-nih-grant-id/ExtNihGrantIdFieldBuilderImpl';
 import { ExtDoiFieldBuilderImpl } from '../../model/cedar/field/dynamic/ext-doi/ExtDoiFieldBuilderImpl';
+import { ValueConstraintBuilder } from '../../model/cedar/value-constraint/ValueConstraintBuilder';
 
 export abstract class CedarBuilders {
   static templateBuilder(): TemplateBuilder {
@@ -56,6 +57,10 @@ export abstract class CedarBuilders {
 
   static templateInstanceBuilder(): TemplateInstanceBuilder {
     return new TemplateInstanceBuilder();
+  }
+
+  static valueConstraintBuilder(): ValueConstraintBuilder {
+    return ValueConstraintBuilder.create();
   }
 
   static textFieldBuilder(): TextFieldBuilder {

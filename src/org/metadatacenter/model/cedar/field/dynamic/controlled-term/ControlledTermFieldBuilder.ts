@@ -6,6 +6,8 @@ import { ControlledTermClass } from './value-constraint/class/ControlledTermClas
 import { ControlledTermBranch } from './value-constraint/branch/ControlledTermBranch';
 import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
+import { ValueConstraintReference } from '../../../value-constraint/ValueConstraintReference';
+import { ValueConstraint } from '../../../value-constraint/ValueConstraint';
 
 export interface ControlledTermFieldBuilder extends TemplateFieldBuilder {
   withDefaultValue(defaultValue: ControlledTermDefaultValue): ControlledTermFieldBuilder;
@@ -19,6 +21,10 @@ export interface ControlledTermFieldBuilder extends TemplateFieldBuilder {
   addBranch(branch: ControlledTermBranch): ControlledTermFieldBuilder;
 
   addAction(action: ControlledTermAction): ControlledTermFieldBuilder;
+
+  withValueConstraintRef(ref: ValueConstraintReference | null): ControlledTermFieldBuilder;
+
+  withBoundValueConstraint(definition: ValueConstraint): ControlledTermFieldBuilder;
 
   build(): ControlledTermField;
 }

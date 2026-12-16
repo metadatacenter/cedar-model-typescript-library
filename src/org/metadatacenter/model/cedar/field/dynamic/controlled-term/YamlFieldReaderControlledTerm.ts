@@ -7,6 +7,7 @@ import { ControlledTermDefaultValue } from './value-constraint/ControlledTermDef
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { BioportalTermType } from '../../../types/bioportal-types/BioportalTermType';
 import { YamlTemplateFieldTypeSpecificReader } from '../../../../../io/reader/yaml/YamlTemplateFieldTypeSpecificReader';
+import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
 import { YamlKeys } from '../../../constants/YamlKeys';
 import { YamlValues } from '../../../constants/YamlValues';
 import { ControlledTermOntologyBuilder } from './value-constraint/ontology/ControlledTermOntologyBuilder';
@@ -42,6 +43,24 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     path: JsonPath,
   ): ControlledTermField {
     const field = ControlledTermFieldImpl.buildEmpty();
+
+    if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.exclude)) {
+      throw new Error(`Composition "exclude" is not supported in this release at ${path.add(YamlKeys.exclude).toPointer()}.`);
+    }
+
+    if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.constraint)) {
+      const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
+      if (defaultNode !== null) {
+        refuseEmptyYamlUri(defaultNode, YamlKeys.value, YamlKeys.value, true);
+        const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.value);
+        const label: unknown = Object.hasOwn(defaultNode, YamlKeys.label) ? defaultNode[YamlKeys.label] : undefined;
+        if (typeof label !== 'string' || label === '') {
+          throw new Error(`A controlled-term default must state a ${YamlKeys.label} that is a string and not empty.`);
+        }
+        mutable(field.valueConstraints).defaultValue = ModelDrafts.create(() => new ControlledTermDefaultValue(uri, label));
+      }
+      return field;
+    }
 
     // The writer states the datatype a controlled term's value has, which is always an IRI, as
     // Java's reader requires.
@@ -100,7 +119,8 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withAcronym(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
         .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceName))
         .withUri(this.ontologyUri(valueNode))
-        .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath));
+        .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath))
+        .withExclusions(YamlFieldReaderControlledTerm.readExclusions(valueNode, entryPath));
       this.readSourceAndVersion(valueNode, ontologyBuilder);
       mutable(field.valueConstraints.ontologies).push(ontologyBuilder.build());
     } else if (type === YamlValues.Controlled.class) {
@@ -135,7 +155,8 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         // is empty, which is a different thing and one the schema takes literally.
         .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath))
         .withVsCollection(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
-        .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel));
+        .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel))
+        .withExclusions(YamlFieldReaderControlledTerm.readExclusions(valueNode, entryPath));
       this.readSourceAndVersion(valueNode, valueSetBuilder);
       mutable(field.valueConstraints.valueSets).push(valueSetBuilder.build());
     }
@@ -153,6 +174,9 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     const type: unknown = valueNode[YamlKeys.type];
     if (typeof type !== 'string' || !VALUE_CONSTRAINT_TYPES.includes(type)) {
       const shown = typeof type === 'string' ? type : JSON.stringify(type);
+      if (type === 'intersection' || type === 'reference') {
+        throw new Error(`Composition operator "${shown}" is not supported in this release at ${path.toPointer()}.`);
+      }
       throw new Error(
         `Invalid value constraint type "${shown}" at ${path.toPointer()}. A value constraint type is one of ontology, class, branch or valueSet.`,
       );
@@ -166,6 +190,23 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
    */
   private static readInteger(valueNode: JsonNode, key: string, entryPath: JsonPath): number | null {
     return ReaderUtil.getJavaIntOrNull(valueNode, key, entryPath, yamlNumberSpelling(valueNode, key));
+  }
+
+  /** Per-source exclusion list on an ontology or value-set entry, preserving exact order. */
+  private static readExclusions(valueNode: JsonNode, entryPath: JsonPath): string[] {
+    if (!YamlKeyTracking.hasExtension(valueNode, YamlKeys.Controlled.exclusions)) {
+      return [];
+    }
+    const raw: unknown = valueNode[YamlKeys.Controlled.exclusions];
+    if (!Array.isArray(raw)) {
+      throw new Error(`Expected a list of strings at ${entryPath.add(YamlKeys.Controlled.exclusions).toPointer()}.`);
+    }
+    return raw.map((item: unknown, index: number) => {
+      if (typeof item !== 'string' || item === '') {
+        throw new Error(`Expected a non-empty string at ${entryPath.add(YamlKeys.Controlled.exclusions, index).toPointer()}.`);
+      }
+      return item;
+    });
   }
 
   /**

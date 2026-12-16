@@ -15,6 +15,7 @@ export const literal: SchemaCheck;
 export const iri: SchemaCheck;
 export const staticField: SchemaCheck;
 export const multiple: SchemaCheck;
+export const valueConstraint: SchemaCheck;
 export const attributeField: SchemaCheck;
 export const multipleChild: SchemaCheck;
 export const schemaDigests: Readonly<Record<string, string>>;

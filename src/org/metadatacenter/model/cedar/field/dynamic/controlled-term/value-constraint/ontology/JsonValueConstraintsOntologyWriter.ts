@@ -23,6 +23,9 @@ export class JsonValueConstraintsOntologyWriter extends AbstractJsonControlledTe
       ret[CedarModel.ValueConstraints.numTerms] = ontology.numTerms;
     }
     this.writeSourceAndVersion(ret, ontology);
+    if (ontology.exclusions.length > 0) {
+      ret[CedarModel.ValueConstraints.exclusions] = [...ontology.exclusions];
+    }
     return ret;
   }
 }

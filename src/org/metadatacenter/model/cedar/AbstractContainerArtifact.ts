@@ -114,4 +114,14 @@ export abstract class AbstractContainerArtifact extends AbstractSchemaArtifact {
   getChildInfo(childName: string): AbstractChildDeploymentInfo | null {
     return this.childrenInfo.get(childName);
   }
+
+  public override requiresExtendedModelVersion(): boolean {
+    for (const name of this.childrenInfo.getChildrenNames()) {
+      const child = this.childMap.get(name);
+      if (child !== undefined && child.requiresExtendedModelVersion()) {
+        return true;
+      }
+    }
+    return false;
+  }
 }

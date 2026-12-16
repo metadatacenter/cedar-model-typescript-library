@@ -96,7 +96,7 @@ try {
   }
   const schema = require(path.join(installedPackage, 'schema.js'));
   assert.equal(schema.SchemaArtifactValidator.structure({}).canSave, false);
-  assert.equal(Object.keys(schema.SchemaArtifactValidator.schemaDigests).length, 6);
+  assert.equal(Object.keys(schema.SchemaArtifactValidator.schemaDigests).length, 7);
   const policy = require(path.join(installedPackage, 'policy.js'));
   assert.equal(policy.TextPolicy.isBlank('\u001c'), true);
   assert.equal(policy.TextPolicy.isBlank('\u00a0'), false);

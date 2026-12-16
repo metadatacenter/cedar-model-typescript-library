@@ -559,12 +559,17 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       expect([idOnly.id, idOnly.effectiveDate, idOnly.declaredVersion]).toEqual([PIN, null, null]);
     });
 
-    it('reads an absent or null version as no pin', () => {
+    it.each(['json', 'yaml'] as const)('reads the literal latest as an unpinned source in %s', (format) => {
+      expect(read(branchEntry({ version: 'latest' }), format).version).toBeNull();
+      expect(() => read(branchEntry({ version: 'Latest' }), format)).toThrow('A pinned source version must be an object');
+    });
+
+    it('reads an absent version as no pin', () => {
       expect(read(classEntry(), 'json').version).toBeNull();
-      expect(read(classEntry({ version: null }), 'json').version).toBeNull();
     });
 
     it.each([
+      ['null', null],
       ['a string', PIN],
       ['a list', [PIN]],
       ['a number', 1],

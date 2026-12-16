@@ -238,12 +238,14 @@ export class ValueConstraintCodedEntryCodec {
       builder.withIri(sourceIri);
     }
     builder.withSourceSystem(ReaderUtil.getString(entry, YamlKeys.Controlled.sourceSystem));
-    builder.withVersion(this.readVersion(ReaderUtil.getNodeOrNull(entry, YamlKeys.version), entryPath.add(YamlKeys.version)));
+    const version = Object.hasOwn(entry, YamlKeys.version) ? entry[YamlKeys.version] : undefined;
+    builder.withVersion(this.readVersion(version, entryPath.add(YamlKeys.version)));
     builder.withLinks(readConstraintLinks(entry.links));
   }
 
   private static readVersion(versionNode: unknown, versionPath: JsonPath): ControlledTermVersion | null {
-    if (versionNode === null || versionNode === undefined) {
+    // A standalone terminology entry may explicitly follow the active release.
+    if (versionNode === undefined || versionNode === 'latest') {
       return null;
     }
     if (!isPlainObject(versionNode)) {

@@ -213,7 +213,10 @@ describe('ValueConstraintResolver edge cases', () => {
   const numericDef = numericDefinition();
   const branchDef = branchDefinition();
   const shortDef = shortTextDefinition();
-  const registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef, shortDef]);
+  let registry: ReturnType<typeof ValueConstraintResolver.registryFrom>;
+  beforeEach(() => {
+    registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef, shortDef]);
+  });
 
   describe('error types', () => {
     it('carries name, reason, path and message on each error class', () => {
@@ -501,23 +504,23 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(error.message).toMatch(new RegExp(`^Value constraint "${TEXT_VC_ID}" is not published \\(status: "[^"]+"\\)\\.$`));
     });
 
-    it.each<[string, ValueConstraintReference, ValueConstraintResolutionReason, string, string]>([
+    it.each<[string, () => ValueConstraintReference, ValueConstraintResolutionReason, string, string]>([
       [
         'another id',
-        shortDef.toReference(),
+        () => shortDef.toReference(),
         'ID_MISMATCH',
         '/p/_valueConstraintRef/id',
         `Resolved value constraint id "${TEXT_VC_ID}" does not match requested "${SHORT_VC_ID}".`,
       ],
       [
         'another version',
-        ValueConstraintReference.of(TEXT_VC_ID, '1.2.3'),
+        () => ValueConstraintReference.of(TEXT_VC_ID, '1.2.3'),
         'VERSION_MISMATCH',
         '/p/_valueConstraintRef/version',
         'Resolved value constraint version "1.2.2" does not match requested "1.2.3".',
       ],
-    ])('rejects a definition when the field is bound to %s', (_label, ref, reason, path, message) => {
-      const error = expectResolutionError(() => ValueConstraintResolver.projectToField(unresolvedText(ref), textDef, '/p'), reason, path);
+    ])('rejects a definition when the field is bound to %s', (_label, makeRef, reason, path, message) => {
+      const error = expectResolutionError(() => ValueConstraintResolver.projectToField(unresolvedText(makeRef()), textDef, '/p'), reason, path);
       expect(error.message).toBe(message);
     });
 
@@ -827,7 +830,10 @@ describe('ValueConstraintResolver edge cases', () => {
   });
 
   describe('assertBindingsPreserved', () => {
-    const ref = textDef.toReference();
+    let ref: ValueConstraintReference;
+    beforeEach(() => {
+      ref = textDef.toReference();
+    });
 
     it('reports a detached bare field at the caller-supplied path', () => {
       const bound = unresolvedText(ref, FIELD_ID_A);

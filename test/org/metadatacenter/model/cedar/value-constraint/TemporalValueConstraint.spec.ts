@@ -72,7 +72,10 @@ const textDef = CedarBuilders.valueConstraintBuilder()
   .withDatatype(ValueConstraintDatatype.STRING)
   .withMinLength(6)
   .build();
-const registry = ValueConstraintResolver.registryFrom([dateDef, timeDef, dateTimeDef, textDef]);
+let registry: ReturnType<typeof ValueConstraintResolver.registryFrom>;
+beforeEach(() => {
+  registry = ValueConstraintResolver.registryFrom([dateDef, timeDef, dateTimeDef, textDef]);
+});
 
 /** One bound use per datatype, each with its own presentation and default. */
 interface TemporalCase {

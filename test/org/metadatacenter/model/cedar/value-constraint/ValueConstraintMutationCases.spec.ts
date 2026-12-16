@@ -60,7 +60,10 @@ const cellDef: ValueConstraint = published(CELL_VC_ID, 'Epithelial cell type')
   .withDatatype(ValueConstraintDatatype.IRI)
   .addBranch(epithelialBranch)
   .build();
-const registry = Resolver.registryFrom([textDef, dateTimeDef, cellDef]);
+let registry: ReturnType<typeof Resolver.registryFrom>;
+beforeEach(() => {
+  registry = Resolver.registryFrom([textDef, dateTimeDef, cellDef]);
+});
 
 function isObject(value: unknown): value is JsonNode {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -213,7 +216,10 @@ describe('ValueConstraintResolver mutation cases', () => {
   });
 
   describe('binding guards for a field used twice', () => {
-    const ref = textDef.toReference();
+    let ref: ValueConstraintReference;
+    beforeEach(() => {
+      ref = textDef.toReference();
+    });
 
     it('permits removing the bound use while the unbound use stays at its key', () => {
       const before = protocol([

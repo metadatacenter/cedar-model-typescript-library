@@ -320,7 +320,10 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
     const textDef = buildSpecimenDefinition();
     const numericDef = buildPercentageDefinition();
     const branchDef = buildBranchDefinition();
-    const registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
+    let registry: ReturnType<typeof ValueConstraintResolver.registryFrom>;
+    beforeEach(() => {
+      registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
+    });
 
     it('VC02: binds two differently worded text fields to one exact revision with independent defaults and language', async () => {
       const collectionYaml = [
@@ -522,7 +525,10 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
     const numericDef = buildPercentageDefinition();
     const branchDef = buildBranchDefinition();
     const draftDef = buildSpecimenDefinition(BiboStatus.DRAFT, '0.0.1');
-    const registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef, draftDef]);
+    let registry: ReturnType<typeof ValueConstraintResolver.registryFrom>;
+    beforeEach(() => {
+      registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef, draftDef]);
+    });
 
     it('rejects all standalone definition schema and rule violations', async () => {
       const baseTextJson = jsonWriters.getValueConstraintWriter().getAsJsonNode(textDef);
@@ -714,7 +720,10 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
     const textDef = buildSpecimenDefinition();
     const numericDef = buildPercentageDefinition();
     const branchDef = buildBranchDefinition();
-    const registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
+    let registry: ReturnType<typeof ValueConstraintResolver.registryFrom>;
+    beforeEach(() => {
+      registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
+    });
 
     it('rejects altered text snapshot, altered numeric unit, and lost branch pin', () => {
       // snapshot-altered

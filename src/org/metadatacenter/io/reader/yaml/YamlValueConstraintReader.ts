@@ -70,6 +70,7 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
 
       const m = mutable(artifact);
       m.extensions = ModelDrafts.create(() => SchemaExtensions.fromYaml(tracked));
+      ValueConstraint.assertExtensions(artifact.extensions);
 
       YamlValueConstraintReader.refuseEmptyIdentifier(tracked);
       const rawId = ReaderUtil.getString(tracked, YamlKeys.id);

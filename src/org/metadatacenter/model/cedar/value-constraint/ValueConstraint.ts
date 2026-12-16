@@ -1,4 +1,5 @@
 import { finishModel, ModelCopies, ModelDrafts, mutable } from '../ModelCopies';
+import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { AbstractArtifact } from '../AbstractArtifact';
 import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { CedarArtifactId } from '../types/cedar-types/CedarArtifactId';
@@ -75,6 +76,13 @@ export class ValueConstraint extends AbstractArtifact {
     return finishModel(ModelDrafts.create(() => new ValueConstraint()));
   }
 
+  /** Standalone definitions allow extra namespaces, but their top-level property vocabulary is closed. */
+  public static assertExtensions(extensions: SchemaExtensions): void {
+    if (Object.keys(extensions.properties).length)
+      throw new Error('A standalone definition permits context prefixes but no extension properties.');
+    for (const [name, iri] of Object.entries(extensions.prefixes)) IdentifierPolicy.assertIdentifier(iri, name);
+  }
+
   /** Typed value-constraint identity when `@id` is present, or `CedarValueConstraintId.NULL`. */
   public get valueConstraintId(): CedarValueConstraintId {
     return CedarValueConstraintId.forValue(this.at_id.getValue());
@@ -122,6 +130,7 @@ export class ValueConstraint extends AbstractArtifact {
       stringArraysEqual(this.skos_altLabel, other.skos_altLabel) &&
       this.language.getValue() === other.language.getValue() &&
       annotationsEqual(this.annotations, other.annotations) &&
+      JSON.stringify(this.extensions.prefixes) === JSON.stringify(other.extensions.prefixes) &&
       this.rules.equals(other.rules)
     );
   }

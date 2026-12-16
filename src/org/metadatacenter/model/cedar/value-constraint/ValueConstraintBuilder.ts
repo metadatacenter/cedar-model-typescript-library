@@ -199,6 +199,7 @@ export class ValueConstraintBuilder {
   }
 
   public withExtensions(extensions: SchemaExtensions): this {
+    ValueConstraint.assertExtensions(extensions);
     this.extensions = ModelCopies.snapshot(extensions);
     return this;
   }

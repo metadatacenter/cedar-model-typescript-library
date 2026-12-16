@@ -446,6 +446,17 @@ export class SchemaArtifactValidator {
     if (root) require(node['@id'], path + '/@id', '@id');
     require(node['pav:previousVersion'], path + '/pav:previousVersion', 'pav:previousVersion');
     const constraints = object(node._valueConstraints) ? node._valueConstraints : {};
+    if (node['@type'] === core + 'ValueConstraint' && Array.isArray(constraints.values)) {
+      constraints.values.forEach((entry, i) => {
+        if (!object(entry)) return;
+        const base = path + '/_valueConstraints/values/' + i;
+        for (const key of ['sourceIri', 'sourceUri', 'termIri', 'termBaseIri']) require(entry[key], base + '/' + key, key);
+        if (object(entry.links))
+          for (const key of ['landingPage', 'icon']) require(entry.links[key], base + '/links/' + key, 'links.' + key);
+        if (Array.isArray(entry.exclusions))
+          entry.exclusions.forEach((iri, j) => require(iri, base + '/exclusions/' + j, 'An exclusion entry'));
+      });
+    }
     for (const group of ['ontologies', 'classes', 'branches', 'valueSets']) {
       const entries = constraints[group];
       if (Array.isArray(entries))

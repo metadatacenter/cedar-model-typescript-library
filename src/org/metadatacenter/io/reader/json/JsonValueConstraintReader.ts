@@ -102,10 +102,9 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     const parsingResult = new JsonArtifactParsingResult();
     const artifact = ModelDrafts.create(() => ValueConstraint.buildEmpty());
     const extensions = ModelDrafts.create(() => SchemaExtensions.fromJson(sourceObject));
-    const extensionKeys = new Set(Object.keys(extensions.properties));
 
     for (const key of Object.keys(sourceObject)) {
-      if (!ALLOWED_ROOT_KEYS.has(key) && !extensionKeys.has(key)) {
+      if (!ALLOWED_ROOT_KEYS.has(key)) {
         throw new Error(`Unexpected key "${key}" on standalone value constraint at ${path.add(key).toPointer()}.`);
       }
     }
@@ -121,6 +120,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
 
     super.readNonReportableAttributes(artifact, sourceObject);
     const m = mutable(artifact);
+    ValueConstraint.assertExtensions(extensions);
     m.extensions = extensions;
     m.schema_schemaVersion = SchemaVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.schemaVersion));
     m.pav_version = PavVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavVersion));
@@ -146,13 +146,20 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
 
     // Validate @context
     const topContextNode: JsonNode = ReaderUtil.getNode(sourceObject, JsonSchema.atContext);
+    const namespaces = artifact.extensions.prefixes;
+    for (const [key, value] of Object.entries(topContextNode)) {
+      const expected = JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM[key];
+      if (typeof expected === 'string' && value !== expected) throw new Error(`Cannot redefine a CEDAR prefix: ${key}`);
+      if (expected === undefined && key !== JsonSchema.atLanguage && key !== '_annotations' && !Object.hasOwn(namespaces, key))
+        throw new Error(`Invalid context prefix: ${key}`);
+    }
     JsonObjectComparator.compareBothWays(
       parsingResult,
       JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM,
       topContextNode,
       path.add(JsonSchema.atContext),
       this.behavior,
-      [JsonSchema.atLanguage, ...Object.keys(artifact.extensions.prefixes)],
+      [JsonSchema.atLanguage, ...Object.keys(namespaces)],
     );
     m.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
 

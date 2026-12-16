@@ -145,6 +145,10 @@ export class InstanceInflater {
   }
 
   private static emptyField(field: TemplateField): InstanceDataAtomType {
+    // Even a blank literal can carry an @type. Never infer it from an unresolved reference.
+    if (field.isUnresolvedValueConstraint()) {
+      throw new InstanceTemplateDisagreement('Resolve the field value constraint before creating an empty instance.');
+    }
     const constraints = field.valueConstraints;
     if (constraints instanceof ValueConstraintsNumericField) {
       return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.numberType.getValue() ?? 'xsd:decimal'));

@@ -3,6 +3,7 @@ import {
   CedarBuilders,
   CedarReaders,
   CedarWriters,
+  InstanceInflater,
   JsonNode,
   NumberType,
   RoundTrip,
@@ -614,7 +615,10 @@ describe('Temporal value constraints', () => {
         .build();
 
       expect(ValueConstraintResolver.collectReferences(template)).toHaveLength(2);
+      const empty = CedarBuilders.templateInstanceBuilder().build();
+      expect(() => InstanceInflater.inflated(empty, template)).toThrow(/Resolve the field value constraint/);
       const resolved = ValueConstraintResolver.resolveTemplate(template, registry);
+      expect(() => InstanceInflater.inflated(empty, resolved)).not.toThrow();
       const json = jsonWriters.getTemplateWriter().getAsJsonNode(resolved);
       const props = asObject(json.properties, 'properties');
       const dates = asObject(props.dates, 'dates');

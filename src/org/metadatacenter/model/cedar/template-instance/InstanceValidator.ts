@@ -660,14 +660,25 @@ export class InstanceValidator {
       return;
     }
 
-    if (values !== null) {
-      InstanceValidator.validateCardinality(values, childInfo, path, result);
-      const items = InstanceValidator.object(stored?.items) ?? stored;
-      values.forEach((item, index) => InstanceValidator.validateItem(item, child, path.add(index), result, items, options));
+    if (child instanceof TemplateField && child.isUnresolvedValueConstraint()) {
+      result.addValidationFinding(
+        ValidationPolicy.finding(
+          'templateConstraint',
+          path.toPointer(),
+          `Bound field references unresolved value constraint (${child.valueConstraintRef?.key() ?? ''}).`,
+        ),
+      );
       return;
     }
 
-    InstanceValidator.validateItem(value, child, path, result, stored, options);
+    if (values !== null) {
+      InstanceValidator.validateCardinality(values, childInfo, path, result);
+      const items = InstanceValidator.object(stored?.items) ?? stored;
+      values.forEach((item, index) => InstanceValidator.validateItem(item, child, childInfo, path.add(index), result, items, options));
+      return;
+    }
+
+    InstanceValidator.validateItem(value, child, childInfo, path, result, stored, options);
   }
 
   private static validateCardinality(
@@ -691,6 +702,7 @@ export class InstanceValidator {
   private static validateItem(
     value: InstanceDataAtomType,
     child: unknown,
+    childInfo: AbstractChildDeploymentInfo | null,
     path: JsonPath,
     result: JsonArtifactParsingResult,
     stored: JsonNode | null,
@@ -721,7 +733,7 @@ export class InstanceValidator {
     }
 
     if (child instanceof TemplateField) {
-      const field = InstanceValidator.withStoredShape(validationFieldSchema(child), stored);
+      const field = InstanceValidator.withStoredShape(validationFieldSchema(child, false, childInfo), stored);
       const at = path.toPointer();
       for (const finding of FieldValuePolicy.validateConfiguration(field, at)) result.addValidationFinding(finding);
       const node = options.asWritten === true ? JsonTemplateInstanceWriter.writeValueNode(value) : InstanceValidator.asStored(value);

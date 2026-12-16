@@ -206,7 +206,7 @@ export class FieldValuePolicy {
         add('missingProperty', '@value', 'A literal field slot must contain @value.');
         return out;
       }
-      if (c.requiredValue === true) add('required', null, 'A value is required.');
+      if (c.requiredValue === true) add('required', '@id', 'A value is required.');
       return out;
     }
     if (this.isIri(field)) {
@@ -216,7 +216,7 @@ export class FieldValuePolicy {
       if (!Object.hasOwn(atom, '@id')) {
         // A value without @id is unfilled, whatever else it holds: a null or empty label, or a class
         // as @type. Only a controlled term's label claims a term, and one without an IRI names none.
-        if (c.requiredValue === true) add('required', null, 'A value is required.');
+        if (c.requiredValue === true) add('required', '@id', 'A value is required.');
         const label = atom['rdfs:label'];
         if (this.isControlled(field) && typeof label === 'string' && label !== '')
           add('controlledStructure', null, 'A controlled-term label requires an IRI.');

@@ -18,4 +18,6 @@ export const multiple: SchemaCheck;
 export const valueConstraint: SchemaCheck;
 export const attributeField: SchemaCheck;
 export const multipleChild: SchemaCheck;
+export const literalRules: SchemaCheck;
+export const durationRules: SchemaCheck;
 export const schemaDigests: Readonly<Record<string, string>>;

@@ -31,6 +31,7 @@ describe('Duration component arithmetic', () => {
     expect(value).toBe('-P2Y3M17DT4H5M6.007S');
     expect(policy.parse(value)).toEqual({ months: -27n, seconds: -1483506007n, scale: 1000n });
     expect(policy.parse('PT.9S')).toEqual({ months: 0n, seconds: 9n, scale: 10n });
+    expect(policy.parse('PT.25S')).toEqual({ months: 0n, seconds: 25n, scale: 100n });
   });
 
   test('zero components do not add a sign, placeholder or clock', () => {

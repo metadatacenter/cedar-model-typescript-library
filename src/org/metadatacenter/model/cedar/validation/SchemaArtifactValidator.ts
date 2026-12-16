@@ -104,6 +104,17 @@ export class SchemaArtifactValidator {
   // child's own diagnostics. A valid child never hides a parent/wrapper defect.
   private static explain(view: unknown, errors: schemas.SchemaError[]): schemas.SchemaError[] {
     if (!object(view)) return errors;
+    // The literal field schema accepts two shapes. Showing errors from the other shape
+    // can make an unrelated constraint error appear to invalidate a field's default.
+    if (
+      view['@type'] === core + 'TemplateField' &&
+      object(view._ui) &&
+      object(view._valueConstraints) &&
+      errors.some((error) => error.instancePath === '/_valueConstraints' && error.keyword === 'oneOf')
+    ) {
+      const check = view._ui.inputType === 'duration' ? schemas.durationRules : schemas.literalRules;
+      if (!check(view._valueConstraints)) return this.replaceErrors(errors, '/_valueConstraints', check.errors ?? []);
+    }
     const children: [string, unknown][] =
       view.type === 'array'
         ? [['/items', view.items]]
@@ -130,11 +141,15 @@ export class SchemaArtifactValidator {
                     : schemas.literal;
       if (!check || check(child)) continue;
       const specific = this.explain(child, [...(check.errors ?? [])]);
-      if (!specific.length) continue;
-      errors = errors.filter((error) => error.instancePath !== path && !error.instancePath.startsWith(path + '/'));
-      errors.push(...specific.map((error) => ({ ...error, instancePath: path + error.instancePath })));
+      errors = this.replaceErrors(errors, path, specific);
     }
     return errors;
+  }
+
+  private static replaceErrors(errors: schemas.SchemaError[], path: string, specific: schemas.SchemaError[]): schemas.SchemaError[] {
+    if (!specific.length) return errors;
+    const others = errors.filter((error) => error.instancePath !== path && !error.instancePath.startsWith(path + '/'));
+    return others.concat(specific.map((error) => ({ ...error, instancePath: path + error.instancePath })));
   }
 
   // The schema describes numeric *shapes*. Keep the original exact atoms for value-policy checks;

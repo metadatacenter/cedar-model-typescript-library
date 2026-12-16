@@ -136,6 +136,8 @@ const code =
     ...Object.fromEntries(Object.keys(files).map((name) => [name, 'cedar#/definitions/artifact_' + name])),
     attributeField: 'cedar#/definitions/attributeValueTemplateField',
     multipleChild: 'cedar#/definitions/multiInstanceTemplateFieldOrElement',
+    literalRules: 'cedar#/definitions/literalFieldValueConstraintsContent',
+    durationRules: 'cedar#/definitions/durationFieldValueConstraintsContent',
   }) +
   '\nexports.schemaDigests = ' +
   JSON.stringify(lock.hashes) +

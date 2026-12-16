@@ -1,6 +1,22 @@
 import { DurationPolicy as policy } from '../src/org/metadatacenter/policy/DurationPolicy';
 
 describe('Duration component arithmetic', () => {
+  test('accepts multiple digits in every component and fractions only in seconds', () => {
+    const parts = { years: '12', months: '11', days: '14', hours: '13', minutes: '25', seconds: '36' };
+    const value = policy.fromComponents(parts);
+    expect(value).toBe('P12Y11M14DT13H25M36S');
+    expect(policy.parse(value)).toEqual({ months: 155n, seconds: 1257936n, scale: 1n });
+    expect(policy.fromComponents({ seconds: '36.75' })).toBe('PT36.75S');
+    for (const unit of ['years', 'months', 'weeks', 'days', 'hours', 'minutes']) {
+      expect(() => policy.fromComponents({ [unit]: '1.5' })).toThrow('Invalid duration component: ' + unit);
+    }
+  });
+
+  test.each(['P', 'PT', 'P2DT', 'xP2D', 'P2Dx', 'P1M2Y', 'P1.5D', 'PT.5M', 'PT.5H', 'PT.S', 'P1S', 'P12H', 'PT4M4M'])(
+    'the parser rejects %p even outside the field builder',
+    (value) => expect(() => policy.parse(value)).toThrow(/Invalid xsd:duration/),
+  );
+
   test('a single sign applies to both calendar and elapsed amounts', () => {
     const value = policy.fromComponents({
       negative: true,
@@ -90,5 +106,9 @@ describe('Duration limits', () => {
       expect(policy.validate('PT0S', bad)[0]).toMatchObject({ code: 'templateConstraint', category: 'structural' });
     expect(() => policy.assertRules({ minValue: 'P1M', maxValue: 'P31D' })).toThrow(/incomparable/);
     expect(() => policy.assertRules({ minValue: 'P32D', maxValue: 'P1M' })).toThrow(/minimum/);
+    expect(() => policy.assertRules({ coarsestGranularity: 'hour', finestGranularity: 'day' })).toThrow(/reversed/);
+    expect(policy.validate('P30D', { minValue: 'P1M' })).toEqual([
+      expect.objectContaining({ path: '', code: 'minValue', message: expect.stringMatching(/incomparable/) }),
+    ]);
   });
 });

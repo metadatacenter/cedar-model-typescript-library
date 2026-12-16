@@ -74,7 +74,7 @@ export class JsonValueConstraintWriter extends JsonAbstractArtifactWriter {
         vcNode[CedarModel.decimalPlaces] = constraint.rules.decimalPlaces;
       }
     } else if (constraint.rules.datatype.isIri()) {
-      vcNode[CedarModel.values] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.values, this.getYamlWriters());
+      vcNode[CedarModel.values] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.values, this.getYamlWriters(), 'json');
     }
 
     const context = JsonTemplateFieldContentDynamic.createContext();

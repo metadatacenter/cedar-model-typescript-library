@@ -11,6 +11,7 @@ import { Iri } from '../types/wrapped-types/Iri';
 import { JavaStrings } from '../util/JavaStrings';
 import { ControlledTermVersion } from '../field/dynamic/controlled-term/value-constraint/ControlledTermVersion';
 import { ConstraintLinks, readConstraintLinks } from '../field/dynamic/controlled-term/value-constraint/ConstraintLinks';
+import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermOntologyBuilder } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntologyBuilder';
 import { ControlledTermClassBuilder } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermBranchBuilder } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranchBuilder';
@@ -187,8 +188,22 @@ export class ValueConstraintCodedEntryCodec {
     return valueSetBuilder.build();
   }
 
-  public static writeEntries(entries: ReadonlyArray<ValueConstraintCodedEntry>, yamlWriters: CedarYamlWriters): JsonNode[] {
-    return entries.map((entry) => yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry));
+  public static writeEntries(
+    entries: ReadonlyArray<ValueConstraintCodedEntry>,
+    yamlWriters: CedarYamlWriters,
+    format: 'json' | 'yaml' = 'yaml',
+  ): JsonNode[] {
+    return entries.map((entry) => {
+      const node = yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry);
+      // Standalone JSON requires the service URI. YAML may omit it only if the acronym recovers it exactly.
+      if (entry instanceof ControlledTermOntology) {
+        const uri = entry.uri.getValue();
+        if (format === 'json' || uri !== YamlValues.Controlled.derivedOntologyAddressPrefix + entry.acronym) {
+          node[YamlKeys.Controlled.sourceUri] = uri;
+        }
+      }
+      return node;
+    });
   }
 
   private static readInteger(entry: JsonNode, key: string, entryPath: JsonPath, format: 'json' | 'yaml'): number | null {

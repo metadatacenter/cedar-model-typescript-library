@@ -349,3 +349,38 @@ test('component entry distinguishes blank, zero, whole weeks and fractional seco
     expect(() => DurationPolicy.fromComponents({ [unit]: '1.5' })).toThrow();
   }
 });
+
+test('same-revision rebinding verifies the original Duration snapshot', () => {
+  const def = definition().withMinValue('PT0S').build();
+  const stored = duration().withBoundValueConstraint(def).build();
+  expect(V.rebindField(stored, def)).toBe(stored);
+  const wire = json(stored);
+  (wire._valueConstraints as JsonNode).minValue = '-P1D';
+  const forged = jr.getTemplateFieldReader().readFromObject(wire).field;
+  expect(() => V.rebindField(forged, def)).toThrow(/minValue/);
+  const changed = definition().withVersion('2.0.0').withMinValue('PT1S').build();
+  expect(json(V.rebindField(stored, changed))._valueConstraints).toMatchObject({ minValue: 'PT1S' });
+});
+
+test('a rebind without a default still checks precision against the new datatype', () => {
+  const field = B.temporalFieldBuilder()
+    .withAtId(fid)
+    .withSchemaName('Time')
+    .withSchemaDescription('Clock')
+    .withBoundValueConstraint(time)
+    .build();
+  const date = definition('xsd:date').withVersion('2.0.0').build();
+  expect(() => V.rebindField(field, date)).toThrow(/granularity/);
+  const timestamp = definition('xsd:dateTime').withVersion('2.0.0').build();
+  expect(json(V.rebindField(field, timestamp))._ui).toMatchObject({ temporalGranularity: 'minute', timezoneEnabled: true });
+  expect(json(field)._valueConstraints).toMatchObject({ temporalType: 'xsd:time' });
+});
+
+test('Duration rejects date presentation settings', () => {
+  expect(
+    FieldValuePolicy.validateConfiguration({
+      _ui: { inputType: 'duration', dateType: 'single-date' },
+      _valueConstraints: { durationType: 'xsd:duration' },
+    }),
+  ).toMatchObject([{ code: 'templateConstraint', path: '/_ui/dateType' }]);
+});

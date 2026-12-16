@@ -18,6 +18,7 @@ import { ValueConstraintsTemporalField } from '../field/dynamic/temporal/ValueCo
 import { TemporalDefaultValueValidator } from '../field/dynamic/temporal/TemporalDefaultValueValidator';
 import { NumberType } from '../types/wrapped-types/NumberType';
 import { SchemaVersion } from '../types/wrapped-types/SchemaVersion';
+import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
 import { ValueConstraint } from './ValueConstraint';
 import { ValueConstraintReference } from './ValueConstraintReference';
@@ -164,6 +165,24 @@ export class ValueConstraintResolver {
 
   /** Explicitly replace a pin, retaining local defaults and rechecking them against the new revision. */
   static rebindField<T extends TemplateField>(field: T, definition: ValueConstraint): T {
+    if (field.valueConstraintRef?.equals(definition.toReference()) && !field.isUnresolvedValueConstraint()) {
+      this.verifyFieldProjection(field, this.registryFrom([definition]));
+      return field;
+    }
+    // Check inherited precision only on an explicit revision change. Existing datatype-only
+    // bindings keep their original field-local presentation when they are read.
+    if (
+      field instanceof TemporalFieldImpl &&
+      field.valueConstraintRef !== null &&
+      definition.rules.datatype.isTemporal() &&
+      definition.rules.granularity === null &&
+      !TemporalDefaultPolicy.isCompatibleGranularity(definition.rules.datatype.getValue(), field.temporalGranularity.getValue())
+    )
+      throw new ValueConstraintResolutionError(
+        'INCOMPATIBLE_DATATYPE',
+        '/granularity',
+        'The existing granularity is incompatible with the new datatype.',
+      );
     const detached = ModelCopies.withChanges(field, { valueConstraintRef: null, valueConstraintResolved: false } as never);
     return this.projectToField(detached, definition);
   }

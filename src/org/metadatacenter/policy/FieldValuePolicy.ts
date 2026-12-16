@@ -85,8 +85,15 @@ export class FieldValuePolicy {
     const ui = field._ui ?? {};
     if (ui.inputType === 'duration') {
       if (!DurationPolicy.isDatatype(c.durationType)) bad('durationType', 'Expected xsd:duration.');
-      for (const k of ['inputTimeFormat', 'temporalGranularity', 'timezoneEnabled', 'inputTimeZone', 'granularity'])
-        if (Object.hasOwn(ui, k)) bad(k, 'Duration cannot have clock settings.');
+      for (const k of ['inputTimeFormat', 'temporalGranularity', 'timezoneEnabled', 'inputTimeZone', 'granularity', 'dateType'])
+        if (Object.hasOwn(ui, k))
+          out.push(
+            ValidationPolicy.finding(
+              'templateConstraint',
+              ValidationPolicy.child(path + '/_ui', k),
+              'Duration cannot have date or clock settings.',
+            ),
+          );
       for (const key of Object.keys(c)) {
         if (![...durationKeys, 'durationType', 'defaultValue', 'requiredValue', 'recommendedValue', 'multipleChoice'].includes(key))
           bad(key, 'Unsupported duration rule.');

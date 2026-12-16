@@ -47,6 +47,7 @@ export class YamlKeys {
   static value: string = 'value';
 
   static granularity: string = 'granularity';
+  static temporalRules: string = 'temporalRules';
   static inputTimeZone: string = 'inputTimeZone';
   static inputTimeFormat: string = 'inputTimeFormat';
 

@@ -24,8 +24,17 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
 
     const granularity = Object.hasOwn(fieldSourceObject, YamlKeys.granularity) ? fieldSourceObject[YamlKeys.granularity] : null;
     const bound = Object.hasOwn(fieldSourceObject, YamlKeys.constraint);
-    const migrated = Object.hasOwn(fieldSourceObject, 'timezoneEnabled');
-    if (bound && migrated) throw new Error('Cannot override timezoneEnabled on a reference.');
+    const hasZone = Object.hasOwn(fieldSourceObject, 'timezoneEnabled');
+    const marked = Object.hasOwn(fieldSourceObject, YamlKeys.temporalRules);
+    // Both profiles use granularity. A date has no timezone key to identify the inline rule profile.
+    if (
+      marked &&
+      (fieldSourceObject[YamlKeys.temporalRules] !== true || bound || hasZone || Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeZone))
+    ) {
+      throw new Error('Expected temporalRules: true only on inline fields without a timezone setting.');
+    }
+    const migrated = hasZone || marked;
+    if (bound && hasZone) throw new Error('Cannot override timezoneEnabled on a reference.');
     if (!bound || Object.hasOwn(fieldSourceObject, 'granularity')) {
       const precision = TemporalGranularity.forGranularity(granularity);
       if (migrated) mutable(field.valueConstraints).temporalGranularity = precision;
@@ -38,12 +47,12 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     // The writer writes the key whenever the field states it, false included, so an absent key states
     // nothing, as an absent `timezoneEnabled` states nothing in the JSON.
     const legacy = ReaderUtil.getBooleanOrNull(fieldSourceObject, YamlKeys.inputTimeZone);
-    if (migrated) {
+    if (hasZone) {
       const zone = fieldSourceObject.timezoneEnabled;
       if (typeof zone !== 'boolean' || (Object.hasOwn(fieldSourceObject, 'inputTimeZone') && legacy !== zone))
         throw new Error('Invalid or conflicting timezoneEnabled and inputTimeZone.');
       mutable(field.valueConstraints).timezoneEnabled = zone;
-    } else {
+    } else if (!marked) {
       if (bound && legacy !== null && granularity === null) throw new Error('inputTimeZone requires legacy granularity.');
       field.timezoneEnabled = legacy;
     }

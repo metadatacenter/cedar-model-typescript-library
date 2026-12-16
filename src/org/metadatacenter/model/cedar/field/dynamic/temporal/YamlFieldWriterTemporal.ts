@@ -30,7 +30,11 @@ export class YamlFieldWriterTemporal extends YamlTemplateFieldWriterInternal {
     if (!field.hasValueConstraintRef()) {
       vcNode[YamlKeys.datatype] = this.atomicWriter.write(field.valueConstraints.temporalType);
     }
-    if (!shared) vcNode[YamlKeys.granularity] = this.atomicWriter.write(field.temporalGranularity);
+    if (!shared) {
+      vcNode[YamlKeys.granularity] = this.atomicWriter.write(field.temporalGranularity);
+      // Without a timezone key a migrated date would read back as a legacy UI setting.
+      if (migrated && field.timezoneEnabled === null) vcNode[YamlKeys.temporalRules] = true;
+    }
     if (field.valueConstraints.defaultValue != null && field.valueConstraints.defaultValue !== '') {
       vcNode[YamlKeys.default] = field.valueConstraints.defaultValue;
     }

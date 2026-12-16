@@ -57,7 +57,13 @@ function isPlainMapping(value: unknown): value is Record<string, unknown> {
     return false;
   }
   const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  // A plain mapping from another window or a structured clone can inherit a
+  // different realm's Object.prototype. Its prototype chain still ends there.
+  return (
+    prototype === null ||
+    prototype === Object.prototype ||
+    (Object.getPrototypeOf(prototype) === null && Object.prototype.toString.call(value) === '[object Object]')
+  );
 }
 
 function copy(value: unknown): unknown {

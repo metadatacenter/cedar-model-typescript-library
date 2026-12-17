@@ -459,3 +459,4 @@ import { BooleanFieldBuilder } from './org/metadatacenter/model/cedar/field/dyna
 export { BooleanField, BooleanFieldBuilder };
 export { ValueConstraintsBooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/ValueConstraintsBooleanField';
 export { BooleanPolicy } from './org/metadatacenter/policy/BooleanPolicy';
+export { resolveYamlSchema } from './org/metadatacenter/io/reader/resolveYamlSchema';

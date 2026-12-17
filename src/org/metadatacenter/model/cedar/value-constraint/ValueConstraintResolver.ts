@@ -83,7 +83,7 @@ export interface ValueConstraintResolutionOptions {
   maxDepth?: number;
 }
 
-const DEFAULT_MAX_DEPENDENCIES = 256;
+export const DEFAULT_MAX_DEPENDENCIES = 256;
 const DEFAULT_MAX_DEPTH = 32;
 
 /**

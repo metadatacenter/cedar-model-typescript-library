@@ -31,6 +31,8 @@ const SHAPES: Record<string, { json: Record<string, string>; yaml: string }> = {
   notation: { json: { 'skos:notation': 'n' }, yaml: '    notation: "n"\n' },
 };
 
+const shapeFor = (shape: string) => (shape === 'nativeBoolean' ? { json: { '@value': false }, yaml: '    value: false\n' } : SHAPES[shape]);
+
 /** A field is a child of the instance; an attribute value is a member of the group A. */
 const POSITIONS = ['field', 'attribute'] as const;
 type Position = (typeof POSITIONS)[number];
@@ -42,7 +44,7 @@ const fromJson = (type: string, shape: string, position: Position): TemplateInst
       'schema:name': 'Typed',
       'schema:isBasedOn': 'https://repo.metadatacenter.org/templates/t1',
       ...(position === 'attribute' ? { A: ['F'] } : {}),
-      F: { ...SHAPES[shape].json, '@type': type },
+      F: { ...shapeFor(shape).json, '@type': type },
     }).instance;
 
 const fromYaml = (type: string, shape: string, position: Position): TemplateInstance =>
@@ -51,7 +53,7 @@ const fromYaml = (type: string, shape: string, position: Position): TemplateInst
     .readFromString(
       'type: instance\nname: Typed\nisBasedOn: "https://repo.metadatacenter.org/templates/t1"\n' +
         `${position === 'field' ? 'children' : 'A'}:\n  F:\n    datatype: ${JSON.stringify(type)}\n` +
-        SHAPES[shape].yaml,
+        shapeFor(shape).yaml,
     ).instance;
 
 const READ = { JSON: fromJson, YAML: fromYaml };
@@ -93,10 +95,24 @@ describe('XSD datatype spelling in the instance writers', () => {
     [XSD + 'anyURI', 'xsd:anyURI', 'datatype: xsd:anyURI'],
     [XSD + 'int', 'xsd:int', 'datatype: xsd:int'],
     [XSD + 'integer', 'xsd:integer', 'datatype: "xsd:integer"'],
-    [XSD + 'boolean', 'xsd:boolean', 'datatype: xsd:boolean'],
     [XSD + 'nonNegativeInteger', 'xsd:nonNegativeInteger', 'datatype: "xsd:nonNegativeInteger"'],
     [XSD + 'DateTime', 'xsd:DateTime', 'datatype: "xsd:DateTime"'],
   ];
+
+  // The generic shapes include the text "42" and nonliteral nodes. None is a valid Boolean.
+  const booleanTypes: [string][] = [[XSD + 'boolean'], ['xsd:boolean']];
+  test.each(combinations(booleanTypes))('rejects %s on a %s %s read from %s', (type, shape, position, format) => {
+    expect(() => READ[format](type, shape, position)).toThrow(/xsd:boolean/);
+  });
+  test.each(booleanTypes.flatMap(([type]) => POSITIONS.map((position) => [type, position] as const)))(
+    'writes %s as xsd:boolean on a native Boolean %s',
+    (type, position) => {
+      for (const read of Object.values(READ)) {
+        const instance = read(type, 'nativeBoolean', position);
+        expect(written(instance)).toEqual({ json: 'xsd:boolean', yaml: 'datatype: xsd:boolean', compact: 'datatype: xsd:boolean' });
+      }
+    },
+  );
 
   test.each(combinations(PREFIXED))(
     'writes %s as %s (YAML %s) on a %s %s read from %s',

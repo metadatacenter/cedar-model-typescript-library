@@ -482,6 +482,14 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       return ModelDrafts.create(() => new InstanceDataAttributeValueFieldName(sourceObject));
     }
     if (typeof sourceObject === 'object') {
+      if (!this.behavior.useWarningForKnownIssues()) {
+        BooleanPolicy.assertLiteral(
+          sourceObject,
+          sourceObject[JsonSchema.atType],
+          sourceObject[JsonSchema.atValue],
+          path.add(JsonSchema.atValue).toPointer(),
+        );
+      }
       JsonTemplateInstanceReader.refuseChildWithoutContext(sourceObject, path);
     }
     if (JsonTemplateInstanceReader.isValueNode(sourceObject)) {
@@ -568,8 +576,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         throw new Error(`Value at "${JsonSchema.atValue}" must be a string or null.`);
       }
       const type = JsonTemplateInstanceReader.firstType(content);
-      // A typed native Boolean, or an xsd:boolean blank, is a Boolean answer. Text such as "false" is
-      // not: it stays a typed string atom, so validation can refuse it rather than read it as an answer.
+      // Compatibility reads preserve malformed text for validation. Strict reads reject it in parseNode.
       if (type !== null && (typeof rawValue === 'boolean' || (rawValue === null && BooleanPolicy.isDatatype(type)))) {
         return ModelDrafts.create(
           () => new InstanceDataBooleanAtom(rawValue as boolean | null, type, ReaderUtil.getString(content, JsonSchema.rdfsLabel)),

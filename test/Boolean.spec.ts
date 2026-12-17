@@ -4,6 +4,7 @@ import {
   BiboStatus,
   BooleanField,
   BooleanPolicy,
+  resolveYamlSchema,
   CedarBuilders as B,
   CedarFieldType,
   CedarReaders,
@@ -632,6 +633,12 @@ describe('instance round trips', () => {
     expect(verdict(answer(null))).toEqual({ canSave: true, codes: ['required'] });
   });
 
+  test.each(['xsd:boolean', 'http://www.w3.org/2001/XMLSchema#boolean'])('strict JSON checks %s before coercion', (type) => {
+    const read = (value: unknown) => jr.getTemplateInstanceReader().readFromObject(document({ '@type': type, '@value': value }, [], []));
+    for (const value of ['false', 'true', 0, 1, '']) expect(() => read(value)).toThrow(/xsd:boolean.*@value/);
+    for (const value of [false, true, null]) expect(writeJson(read(value).instance)[QUESTION]).toMatchObject({ '@value': value });
+  });
+
   test('a string answer stays a typed string atom, not a Boolean', () => {
     const instance = readJson(document(answer('false'), [], []));
     const atom = instance.dataContainer.values[QUESTION];
@@ -651,13 +658,11 @@ describe('YAML scalar resolution under xsd:boolean', () => {
   const doc = (scalar: string) =>
     `type: instance\nname: "Specimen"\nisBasedOn: "${templateId}"\nchildren:\n  ${JSON.stringify(QUESTION)}:\n    datatype: xsd:boolean\n    value: ${scalar}\n`;
   test.each(fixture.yamlScalars)('value: $text', ({ text, answer: expected }) => {
-    const instance = yr.getTemplateInstanceReader().readFromString(doc(text)).instance;
-    const atom = instance.dataContainer.values[QUESTION];
     if (expected === 'text') {
-      expect(atom).toBeInstanceOf(InstanceDataTypedAtom);
-      expect(typeof (writeJson(instance)[QUESTION] as JsonNode)['@value']).toBe('string');
-      expect(InstanceValidator.validateReport(instance, study(null)).canSave).toBe(false);
+      expect(() => yr.getTemplateInstanceReader().readFromString(doc(text))).toThrow(/xsd:boolean/);
     } else {
+      const instance = yr.getTemplateInstanceReader().readFromString(doc(text)).instance;
+      const atom = instance.dataContainer.values[QUESTION];
       expect((atom as InstanceDataBooleanAtom).value).toBe(expected);
       expect(yw.getTemplateInstanceWriter().getAsYamlString(instance)).toContain(`    value: ${String(expected)}\n`);
     }
@@ -674,5 +679,55 @@ describe('YAML scalar resolution under xsd:boolean', () => {
     const text = doc('false').replace('xsd:boolean', 'xsd:string');
     const node = writeJson(yr.getTemplateInstanceReader().readFromString(text).instance);
     expect(node[QUESTION]).toEqual({ '@type': 'xsd:string', '@value': 'false' });
+  });
+});
+
+describe('full YAML import for Designer', () => {
+  const field = question().withDefaultValue(false).withBoundValueConstraint(binary).build();
+  const source = yamlForms(field)[0];
+  const definitionJson = jw.getValueConstraintWriter().getAsJsonNode(binary);
+  test('rejects compact imports before lookup and keeps inline rules local', async () => {
+    const lookup = jest.fn(async () => undefined);
+    await expect(resolveYamlSchema(yamlForms(field)[1], lookup)).rejects.toThrow(/modelVersion/);
+    const inline = question().withDefaultValue(false).build();
+    expect(contract(await resolveYamlSchema(yamlForms(inline)[0], lookup))).toEqual(contract(json(inline)));
+    expect(lookup).not.toHaveBeenCalled();
+  });
+  test('resolves only the requested revision and keeps the local false default', async () => {
+    const lookup = jest.fn(async () => JSON.stringify(definitionJson));
+    const node = await resolveYamlSchema(source, lookup);
+    expect(lookup).toHaveBeenCalledWith(vcId, '1.2.2');
+    expect(contract(node)).toEqual(contract(json(field)));
+    await expect(resolveYamlSchema(source, async () => undefined)).rejects.toThrow(/unavailable/);
+    await expect(
+      resolveYamlSchema(source, async () => {
+        throw new Error('denied');
+      }),
+    ).rejects.toThrow('denied');
+  });
+  test.each([
+    ['pav:version', '1.2.3'],
+    ['@id', vcId.replace('042', '099')],
+    ['bibo:status', 'bibo:draft'],
+  ])('refuses a different %s', async (key, value) => {
+    await expect(resolveYamlSchema(source, async () => ({ ...definitionJson, [key]: value }))).rejects.toThrow();
+  });
+  test('resolves repeat occurrences once per import and never shares access between imports', async () => {
+    const element = B.templateElementBuilder()
+      .withSchemaName('Sample')
+      .addChild(field, field.createDeploymentBuilder('Frozen').build())
+      .build();
+    const template = B.templateBuilder()
+      .withSchemaName('Study')
+      .addChild(element, element.createDeploymentBuilder('Specimen').build())
+      .addChild(field, field.createDeploymentBuilder('Control').build())
+      .build();
+    const lookup = jest.fn(async () => definitionJson);
+    const node = await resolveYamlSchema(yw.getTemplateWriter().getAsYamlString(template), lookup);
+    expect(lookup).toHaveBeenCalledTimes(1);
+    V.verifyArtifactProjections(jr.getTemplateReader().readFromObject(node).template, V.registryFrom([binary]));
+    const nested = await resolveYamlSchema(yw.getTemplateElementWriter().getAsYamlString(element), lookup);
+    expect(lookup).toHaveBeenCalledTimes(2);
+    V.verifyArtifactProjections(jr.getTemplateElementReader().readFromObject(nested).element, V.registryFrom([binary]));
   });
 });

@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "javaArtifactLibrary": {
     "repository": "https://github.com/metadatacenter/cedar-artifact-library.git",
-    "gitCommit": "aeab13b64dc7fecc9e393bac1367cccbb68235e0",
+    "gitCommit": "0931ed03ce84852aaaae283eeb690970b0b6e256",
     "mavenCoordinate": "org.metadatacenter:cedar-artifact-library:3.0.10-SNAPSHOT"
   },
   "sharedCorpus": {
     "repository": "https://github.com/metadatacenter/cedar-test-artifacts.git",
-    "gitCommit": "de6e73257e67c2b05feec0e034898ad00bf84bba"
+    "gitCommit": "bf6d4f16be5f5c3feb6bc4a90c427a50255fc5d4"
   },
   "collections": {
     "javaReferenceTemplates": {

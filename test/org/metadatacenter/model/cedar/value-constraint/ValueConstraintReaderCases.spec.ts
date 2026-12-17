@@ -172,11 +172,10 @@ describe('ValueConstraintDatatype', () => {
 
   it.each([
     ['xsd:string', ValueConstraintDatatype.STRING],
-    ['XSD:STRING', ValueConstraintDatatype.STRING],
-    ['Xsd:Decimal', ValueConstraintDatatype.DECIMAL],
-    ['xsd:LONG', ValueConstraintDatatype.LONG],
-    ['IRI', ValueConstraintDatatype.IRI],
-  ])('resolves %p case-insensitively', (raw, expected) => {
+    ['xsd:decimal', ValueConstraintDatatype.DECIMAL],
+    ['xsd:long', ValueConstraintDatatype.LONG],
+    ['iri', ValueConstraintDatatype.IRI],
+  ])('resolves %p by exact spelling', (raw, expected) => {
     expect(ValueConstraintDatatype.forValue(raw)).toBe(expected);
   });
 
@@ -626,13 +625,14 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
     expect(back.bibo_status).toBe(BiboStatus.DRAFT);
   });
 
-  it('reads the datatype case-insensitively and accepts an empty regex', () => {
+  it('accepts an empty regex and refuses non-canonical datatype case', () => {
     const node = textJson();
-    vcOf(node).datatype = 'XSD:STRING';
     vcOf(node).regex = '';
     const rules = jsonReader.readFromObject(node).valueConstraint.rules;
     expect(rules.datatype).toBe(ValueConstraintDatatype.STRING);
     expect(rules.regex).toBe('');
+    vcOf(node).datatype = 'XSD:STRING';
+    expect(() => jsonReader.readFromObject(node)).toThrow('Unsupported value constraint datatype "XSD:STRING" at "/_valueConstraints/datatype".');
   });
 
   it.each([[[]], [null], ['text'], [5]])('refuses a non-object document %p', (input) => {
@@ -791,10 +791,13 @@ describe('YamlValueConstraintReader', () => {
     expect(def.schema_description).toBe('');
   });
 
-  it('reads an empty status as draft and the datatype case-insensitively', () => {
-    const def = yamlReader.readFromString(yamlDoc({ status: '""', datatype: 'XSD:String' })).valueConstraint;
+  it('reads an empty status as draft and refuses non-canonical datatype case', () => {
+    const def = yamlReader.readFromString(yamlDoc({ status: '""', datatype: 'xsd:string' })).valueConstraint;
     expect(def.bibo_status).toBe(BiboStatus.DRAFT);
     expect(def.rules.datatype).toBe(ValueConstraintDatatype.STRING);
+    expect(() => yamlReader.readFromString(yamlDoc({ status: '""', datatype: 'XSD:String' }))).toThrow(
+      'Unsupported value constraint datatype "XSD:String" at "/datatype".',
+    );
   });
 
   it('reads labels, identifier, language, and lineage', () => {
@@ -932,5 +935,35 @@ describe('Cross-format consistency for standalone constraints', () => {
       expect(fromJson.equals(def)).toBe(true);
       expect(YamlSourcePolicy.parse(yamlWriter.getAsYamlString(fromJson))).toEqual(YamlSourcePolicy.parse(yamlWriter.getAsYamlString(def)));
     }
+  });
+
+  it('matches Java reader strictness for datatype case, null rules, blank names, and YAML inputTimeZone', () => {
+    for (const badDatatype of ['XSD:STRING', 'IRI', 'XSD:INT']) {
+      expect(() => ValueConstraintDatatype.forValue(badDatatype)).toThrow(/Unsupported value constraint datatype/);
+    }
+    const baseJson = JSON.parse(jsonWriter.getAsJsonString(textBuilder().build(), 0)) as Record<string, unknown>;
+    expect(() => jsonReader.readFromObject({ ...baseJson, 'schema:name': '   ' })).toThrow(/non-empty schema:name/);
+    const withNullRule = {
+      ...baseJson,
+      _valueConstraints: { ...(baseJson._valueConstraints as Record<string, unknown>), minLength: null },
+    };
+    expect(() => jsonReader.readFromObject(withNullRule)).toThrow(/must not be null/);
+    const dateWithAlias = [
+      'type: value-constraint',
+      'name: Date alias',
+      'modelVersion: 1.7.0',
+      'datatype: xsd:date',
+      'granularity: day',
+      'inputTimeZone: false',
+    ].join('\n');
+    expect(() => yamlReader.readFromString(dateWithAlias)).toThrow(/inputTimeZone/);
+    const timeWithoutGranularity = [
+      'type: value-constraint',
+      'name: Time alias without granularity',
+      'modelVersion: 1.7.0',
+      'datatype: xsd:time',
+      'inputTimeZone: true',
+    ].join('\n');
+    expect(() => yamlReader.readFromString(timeWithoutGranularity)).toThrow(/inputTimeZone/);
   });
 });

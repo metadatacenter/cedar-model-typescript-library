@@ -1,5 +1,4 @@
 import { immutableValue } from '../ModelCopies';
-import { TextPolicy } from '../../../policy/TextPolicy';
 import { NumberType, NumberTypeValues } from '../types/wrapped-types/NumberType';
 import { TemporalType, TemporalTypeValues } from '../types/wrapped-types/TemporalType';
 import { YamlValues } from '../constants/YamlValues';
@@ -164,12 +163,7 @@ export class ValueConstraintDatatype {
     }
     if (raw === 'xsd:duration' || raw === 'http://www.w3.org/2001/XMLSchema#duration') return this.DURATION;
     if (raw === 'xsd:boolean' || raw === 'http://www.w3.org/2001/XMLSchema#boolean') return this.BOOLEAN;
-    const exact = ValueConstraintDatatype.values().find((dt) => dt.isTemporal() && dt.value === raw);
-    const match =
-      exact ??
-      ValueConstraintDatatype.values().find(
-        (dt) => !dt.isTemporal() && !dt.isDuration() && !dt.isBoolean() && TextPolicy.equalsIgnoreCase(dt.value, raw),
-      );
+    const match = ValueConstraintDatatype.values().find((dt) => dt.value === raw);
     if (match === undefined) {
       throw new Error(`Unsupported value constraint datatype "${raw}" at "${location}".`);
     }

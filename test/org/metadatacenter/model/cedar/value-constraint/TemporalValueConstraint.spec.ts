@@ -196,10 +196,8 @@ describe('Temporal value constraints', () => {
       },
     );
 
-    it('keeps the case-insensitive spelling of the existing datatypes', () => {
-      expect(ValueConstraintDatatype.forValue('XSD:STRING')).toBe(ValueConstraintDatatype.STRING);
-      expect(ValueConstraintDatatype.forValue('Xsd:Decimal')).toBe(ValueConstraintDatatype.DECIMAL);
-      expect(ValueConstraintDatatype.forValue('IRI')).toBe(ValueConstraintDatatype.IRI);
+    it.each([['XSD:STRING'], ['Xsd:Decimal'], ['IRI']])('refuses %p, matching Java exact-case datatypes', (raw) => {
+      expect(() => ValueConstraintDatatype.forValue(raw)).toThrow(`Unsupported value constraint datatype "${raw}" at "datatype".`);
     });
   });
 

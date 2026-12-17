@@ -199,7 +199,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
   private assertNameAndDescription(node: JsonNode, path: JsonPath): void {
     const where = path.toPointer() === '' ? '/' : path.toPointer();
     const name: unknown = Object.hasOwn(node, JsonSchema.schemaName) ? node[JsonSchema.schemaName] : undefined;
-    if (typeof name !== 'string' || name === '') {
+    if (typeof name !== 'string' || name.trim() === '') {
       throw new Error(`A value constraint must have a non-empty ${JsonSchema.schemaName} at ${where}.`);
     }
     const description: unknown = Object.hasOwn(node, JsonSchema.schemaDescription) ? node[JsonSchema.schemaDescription] : undefined;
@@ -239,6 +239,9 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     for (const key of Object.keys(vc)) {
       if (!allowedKeys.has(key)) {
         throw new Error(`Unexpected key "${key}" in value constraint rules at ${vcPath.add(key).toPointer()}.`);
+      }
+      if (key !== CedarModel.datatype && vc[key] === null) {
+        throw new Error(`Value constraint rule "${key}" must not be null at ${vcPath.add(key).toPointer()}.`);
       }
     }
 

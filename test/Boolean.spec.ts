@@ -63,7 +63,8 @@ const CONTRACT_KEYS = [
   'schema:name',
   'schema:description',
 ];
-const contract = (node: JsonNode) => Object.fromEntries(CONTRACT_KEYS.filter((key) => Object.hasOwn(node, key)).map((key) => [key, node[key]]));
+const contract = (node: JsonNode) =>
+  Object.fromEntries(CONTRACT_KEYS.filter((key) => Object.hasOwn(node, key)).map((key) => [key, node[key]]));
 const yamlForms = (field: TemplateField): string[] => {
   const writer = yw.getFieldWriterForField(field);
   return [writer.getAsYamlString(field), writer.getAsYamlString(field, true), writer.getAsMinimalYamlString(field)];
@@ -83,6 +84,30 @@ const fixture: {
   yamlScalars: Array<{ text: string; answer: boolean | 'text' }>;
   xsdLexical: { accepted: Record<string, boolean>; refused: string[] };
 } = JSON.parse(readFileSync(join(__dirname, 'fixtures/boolean-cases.json'), 'utf8'));
+
+describe('Boolean policy boundaries', () => {
+  test('only Boolean IRIs compact and only field-specific rules are admitted', () => {
+    const expanded = 'http://www.w3.org/2001/XMLSchema#boolean';
+    expect(BooleanPolicy.DATATYPE).toBe('xsd:boolean');
+    expect(BooleanPolicy.isDatatype(expanded)).toBe(true);
+    expect(BooleanPolicy.compact(expanded)).toBe('xsd:boolean');
+    expect(BooleanPolicy.compact('xsd:string')).toBe('xsd:string');
+    expect([...BooleanPolicy.fieldKeys].sort()).toEqual(['booleanType', 'defaultValue', 'recommendedValue', 'requiredValue']);
+  });
+
+  test('absence is allowed for defaults and a null answer leaves requiredness to the field', () => {
+    for (const value of [true, false, null, undefined]) expect(() => BooleanPolicy.assertDefault(value)).not.toThrow();
+    for (const value of [true, false, null]) expect(BooleanPolicy.validate(value)).toEqual([]);
+    for (const value of [0, 1, 'false', 'true', '', {}]) {
+      expect(() => BooleanPolicy.assertDefault(value)).toThrow('A Boolean default must be true or false.');
+      expect(BooleanPolicy.validate(value)).toEqual([
+        expect.objectContaining({ code: 'valueShape', path: '', message: 'A Boolean answer must be true or false.' }),
+      ]);
+    }
+    expect(BooleanPolicy.validate(0, '/Frozen')[0].path).toBe('/Frozen');
+    expect(() => BooleanPolicy.fromXsdLexical('No')).toThrow('Not an xsd:boolean lexical form: "No".');
+  });
+});
 
 describe('field identity', () => {
   test('the three type registries name the Boolean field', () => {
@@ -139,7 +164,11 @@ describe('inline field', () => {
   });
 
   test.each(['false', 'true', 0, 1, '', 'no'])('builder refuses the non-Boolean default %p', (value) => {
-    expect(() => question().withDefaultValue(value as unknown as boolean).build()).toThrow(/true or false/);
+    expect(() =>
+      question()
+        .withDefaultValue(value as unknown as boolean)
+        .build(),
+    ).toThrow(/true or false/);
   });
 
   test.each(['"false"', 'no', 'yes', '0', 'off'])('YAML reader refuses default: %s', (scalar) => {

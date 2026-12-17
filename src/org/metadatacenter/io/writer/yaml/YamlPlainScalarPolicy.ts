@@ -62,6 +62,7 @@ const typeValues = new Set<string>([
 
 const datatypeValues = new Set<string>([
   'xsd:duration',
+  'xsd:boolean',
   'xsd:string',
   'xsd:anyURI',
   ...Object.values(TemporalTypeValues),

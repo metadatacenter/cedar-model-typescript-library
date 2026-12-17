@@ -73,6 +73,13 @@ for (const [name, file] of Object.entries(files)) {
   }
   definitions['artifact_' + name] = schema;
 }
+// A failed anyOf includes errors from both Boolean and ordinary literal shapes.
+// Compile each shape for diagnostics only. Validation still uses the entire canonical schema.
+const { anyOf: literalShapes, ...commonLiteral } = definitions.artifact_literal;
+const booleanShape = literalShapes.filter((shape) => shape.properties._ui.properties.inputType.enum?.includes('boolean'));
+if (literalShapes.length !== 2 || booleanShape.length !== 1) throw new Error('Unexpected literal field alternatives.');
+definitions.booleanDiagnostic = { ...commonLiteral, allOf: booleanShape };
+definitions.otherLiteralDiagnostic = { ...commonLiteral, allOf: literalShapes.filter((shape) => shape !== booleanShape[0]) };
 // Annotations do not affect a verdict. Remove them only at schema positions (never from enum
 // values or the names under `properties`), then share identical standalone/nested definitions.
 function assertions(schema) {
@@ -136,6 +143,8 @@ const code =
     ...Object.fromEntries(Object.keys(files).map((name) => [name, 'cedar#/definitions/artifact_' + name])),
     attributeField: 'cedar#/definitions/attributeValueTemplateField',
     multipleChild: 'cedar#/definitions/multiInstanceTemplateFieldOrElement',
+    booleanDiagnostic: 'cedar#/definitions/booleanDiagnostic',
+    otherLiteralDiagnostic: 'cedar#/definitions/otherLiteralDiagnostic',
     literalRules: 'cedar#/definitions/literalFieldValueConstraintsContent',
     durationRules: 'cedar#/definitions/durationFieldValueConstraintsContent',
   }) +

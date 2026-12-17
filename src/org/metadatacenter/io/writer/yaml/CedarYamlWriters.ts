@@ -13,6 +13,7 @@ import { YamlAtomicWriter } from './YamlAtomicWriter';
 import { YamlAnnotationsWriter } from './YamlAnnotationsWriter';
 import { YamlFieldWriterTextArea } from '../../../model/cedar/field/dynamic/textarea/YamlFieldWriterTextArea';
 import { YamlFieldWriterDuration } from '../../../model/cedar/field/dynamic/duration/YamlFieldWriterDuration';
+import { YamlFieldWriterBoolean } from '../../../model/cedar/field/dynamic/boolean/YamlFieldWriterBoolean';
 import { YamlFieldWriterTemporal } from '../../../model/cedar/field/dynamic/temporal/YamlFieldWriterTemporal';
 import { YamlFieldWriterStaticPageBreak } from '../../../model/cedar/field/static/page-break/YamlFieldWriterStaticPageBreak';
 import { YamlFieldWriterLink } from '../../../model/cedar/field/dynamic/link/YamlFieldWriterLink';
@@ -87,6 +88,7 @@ export class CedarYamlWriters {
       [CedarFieldType.EXT_DOI, new YamlFieldWriterExtDoi(behavior, this)],
       [CedarFieldType.NUMERIC, new YamlFieldWriterNumeric(behavior, this)],
       [CedarFieldType.DURATION, new YamlFieldWriterDuration(behavior, this)],
+      [CedarFieldType.BOOLEAN, new YamlFieldWriterBoolean(behavior, this)],
       [CedarFieldType.TEMPORAL, new YamlFieldWriterTemporal(behavior, this)],
       [CedarFieldType.RADIO, new YamlFieldWriterRadio(behavior, this)],
       [CedarFieldType.CHECKBOX, new YamlFieldWriterCheckbox(behavior, this)],

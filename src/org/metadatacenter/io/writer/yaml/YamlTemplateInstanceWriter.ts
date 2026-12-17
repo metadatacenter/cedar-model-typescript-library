@@ -14,6 +14,7 @@ import { InstanceDataAttributeValueField } from '../../../model/cedar/template-i
 import { InstanceDataStringAtom } from '../../../model/cedar/template-instance/InstanceDataStringAtom';
 import { InstanceDataLinkAtom } from '../../../model/cedar/template-instance/InstanceDataLinkAtom';
 import { InstanceDataTypedAtom } from '../../../model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from '../../../model/cedar/template-instance/InstanceDataBooleanAtom';
 import { InstanceDataControlledAtom } from '../../../model/cedar/template-instance/InstanceDataControlledAtom';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance/AttributeValueNamePolicy';
@@ -291,6 +292,15 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     }
     if (atom instanceof InstanceDataStringAtom) {
       return this.serializeAtomString(atom);
+    }
+    // A Boolean answer is written as a plain true or false. An unanswered one keeps `value: null`
+    // beside its datatype, so the blank stays distinct from a child the instance does not hold.
+    if (atom instanceof InstanceDataBooleanAtom) {
+      return {
+        ...YamlTemplateInstanceWriter.writtenTypes(atom),
+        [YamlKeys.value]: atom.value,
+        ...(atom.label === null ? {} : { [YamlKeys.label]: atom.label }),
+      };
     }
     if (atom instanceof InstanceDataTypedAtom) {
       return atom.value === null && atom.label === null && atom.notation === null && atom.preferredLabel === null

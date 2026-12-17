@@ -11,6 +11,7 @@ export const UiInputTypeValues = {
   EXT_NIH_GRANT_ID: 'ext-nih-grant-id',
   EXT_DOI: 'ext-doi',
   DURATION: 'duration',
+  BOOLEAN: 'boolean',
   TEMPORAL: 'temporal',
   EMAIL: 'email',
   NUMERIC: 'numeric',
@@ -53,6 +54,7 @@ export class UiInputType {
   public static EXT_NIH_GRANT_ID = new UiInputType(UiInputTypeValues.EXT_NIH_GRANT_ID);
   public static EXT_DOI = new UiInputType(UiInputTypeValues.EXT_DOI);
   public static DURATION = new UiInputType(UiInputTypeValues.DURATION);
+  public static BOOLEAN = new UiInputType(UiInputTypeValues.BOOLEAN);
   public static TEMPORAL = new UiInputType(UiInputTypeValues.TEMPORAL);
   public static EMAIL = new UiInputType(UiInputTypeValues.EMAIL);
   public static NUMERIC = new UiInputType(UiInputTypeValues.NUMERIC);
@@ -83,6 +85,7 @@ export class UiInputType {
       UiInputType.EXT_NIH_GRANT_ID,
       UiInputType.EXT_DOI,
       UiInputType.DURATION,
+      UiInputType.BOOLEAN,
       UiInputType.TEMPORAL,
       UiInputType.EMAIL,
       UiInputType.NUMERIC,

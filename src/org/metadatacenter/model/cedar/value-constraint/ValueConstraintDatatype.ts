@@ -4,10 +4,11 @@ import { NumberType, NumberTypeValues } from '../types/wrapped-types/NumberType'
 import { TemporalType, TemporalTypeValues } from '../types/wrapped-types/TemporalType';
 import { YamlValues } from '../constants/YamlValues';
 
-export type ValueConstraintFamily = 'text' | 'numeric' | 'iri' | 'temporal' | 'duration';
+export type ValueConstraintFamily = 'text' | 'numeric' | 'iri' | 'temporal' | 'duration' | 'boolean';
 
 export const ValueConstraintDatatypeValues = {
   DURATION: 'xsd:duration',
+  BOOLEAN: 'xsd:boolean',
   STRING: 'xsd:string',
   DECIMAL: NumberTypeValues.DECIMAL,
   INT: NumberTypeValues.INT,
@@ -27,13 +28,15 @@ export type ValueConstraintDatatypeValue = (typeof ValueConstraintDatatypeValues
 /**
  * Supported datatypes for standalone value constraints:
  * - xsd:duration (duration family)
+ * - `xsd:boolean` (Boolean family, datatype only)
  * - `xsd:string` (text family)
  * - `xsd:decimal`, `xsd:int`, `xsd:long`, `xsd:byte`, `xsd:short`, `xsd:float`, `xsd:double` (numeric family)
  * - `iri` (controlled-term family)
  * - `xsd:date`, `xsd:time`, `xsd:dateTime` (temporal family)
  *
- * A temporal datatype is recognized only by its exact spelling. The other datatypes keep their
- * case-insensitive spelling.
+ * A temporal datatype is recognized only by its exact spelling. Duration and Boolean datatypes are
+ * recognized by their exact compact spelling or their expanded XSD IRI. The other datatypes keep
+ * their case-insensitive spelling.
  */
 export class ValueConstraintDatatype {
   private readonly value: ValueConstraintDatatypeValue;
@@ -77,6 +80,10 @@ export class ValueConstraintDatatype {
   public static readonly DURATION = new ValueConstraintDatatype(ValueConstraintDatatypeValues.DURATION, 'duration');
   public isDuration(): boolean {
     return this._family === 'duration';
+  }
+  public static readonly BOOLEAN = new ValueConstraintDatatype(ValueConstraintDatatypeValues.BOOLEAN, 'boolean');
+  public isBoolean(): boolean {
+    return this._family === 'boolean';
   }
   public isTemporal(): boolean {
     return this._family === 'temporal';
@@ -131,6 +138,7 @@ export class ValueConstraintDatatype {
       ValueConstraintDatatype.TIME,
       ValueConstraintDatatype.DATETIME,
       ValueConstraintDatatype.DURATION,
+      ValueConstraintDatatype.BOOLEAN,
     ];
   }
 
@@ -155,10 +163,13 @@ export class ValueConstraintDatatype {
       throw new Error(`Missing or invalid value constraint datatype at "${location}".`);
     }
     if (raw === 'xsd:duration' || raw === 'http://www.w3.org/2001/XMLSchema#duration') return this.DURATION;
+    if (raw === 'xsd:boolean' || raw === 'http://www.w3.org/2001/XMLSchema#boolean') return this.BOOLEAN;
     const exact = ValueConstraintDatatype.values().find((dt) => dt.isTemporal() && dt.value === raw);
     const match =
       exact ??
-      ValueConstraintDatatype.values().find((dt) => !dt.isTemporal() && !dt.isDuration() && TextPolicy.equalsIgnoreCase(dt.value, raw));
+      ValueConstraintDatatype.values().find(
+        (dt) => !dt.isTemporal() && !dt.isDuration() && !dt.isBoolean() && TextPolicy.equalsIgnoreCase(dt.value, raw),
+      );
     if (match === undefined) {
       throw new Error(`Unsupported value constraint datatype "${raw}" at "${location}".`);
     }

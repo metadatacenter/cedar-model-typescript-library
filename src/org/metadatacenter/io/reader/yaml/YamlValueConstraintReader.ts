@@ -159,6 +159,9 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       path.add(YamlKeys.datatype).toPointer(),
     );
 
+    // A Boolean definition reads no key beyond its datatype, so the key tracking refuses any other.
+    if (datatype.isBoolean()) return ModelDrafts.create(() => new ValueConstraintRules({ datatype }));
+
     if (datatype.isText()) {
       const minLength = ReaderUtil.getJavaIntOrNull(source, YamlKeys.minLength, path, yamlNumberSpelling(source, YamlKeys.minLength));
       const maxLength = ReaderUtil.getJavaIntOrNull(source, YamlKeys.maxLength, path, yamlNumberSpelling(source, YamlKeys.maxLength));

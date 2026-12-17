@@ -1,4 +1,5 @@
 import { DurationPolicy, durationKeys } from '../../../policy/DurationPolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
 import { SemVer } from '../types/wrapped-types/SemVer';
 import { SchemaVersionValues } from '../types/wrapped-types/SchemaVersion';
@@ -104,8 +105,17 @@ export class SchemaArtifactValidator {
   // child's own diagnostics. A valid child never hides a parent/wrapper defect.
   private static explain(view: unknown, errors: schemas.SchemaError[]): schemas.SchemaError[] {
     if (!object(view)) return errors;
-    // The literal field schema accepts two shapes. Showing errors from the other shape
-    // can make an unrelated constraint error appear to invalidate a field's default.
+    // A Boolean literal has its own property and constraint schema. Only diagnose the
+    // declared alternative, retaining unrelated failures from the common field schema.
+    if (
+      view['@type'] === core + 'TemplateField' &&
+      object(view._ui) &&
+      errors.some((error) => error.instancePath === '' && error.keyword === 'anyOf')
+    ) {
+      const diagnostic = view._ui.inputType === 'boolean' ? schemas.booleanDiagnostic : schemas.otherLiteralDiagnostic;
+      if (!diagnostic(view) && diagnostic.errors?.length) errors = [...diagnostic.errors];
+    }
+    // Within the non-Boolean branch, distinguish Duration rules from ordinary literal rules.
     if (
       view['@type'] === core + 'TemplateField' &&
       object(view._ui) &&
@@ -266,6 +276,13 @@ export class SchemaArtifactValidator {
         });
       return;
     }
+    // A Boolean definition states its datatype alone.
+    if (BooleanPolicy.isDatatype(rules.datatype)) {
+      for (const key of Object.keys(rules))
+        if (key !== 'datatype')
+          this.refuse(findings, ValidationPolicy.child('/_valueConstraints', key), 'A Boolean definition states its datatype alone.');
+      return;
+    }
     if (temporalTypes.has(text(rules.datatype)) || DurationPolicy.isDatatype(rules.datatype)) {
       try {
         if (DurationPolicy.isDatatype(rules.datatype)) DurationPolicy.assertRules(rules);
@@ -325,6 +342,10 @@ export class SchemaArtifactValidator {
           this.refuse(findings, path + '/_valueConstraints/numberType', 'A bound numeric field needs a datatype.');
       } else if (input === 'duration' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
         ['durationType', ...durationKeys].forEach((k) => allowed.add(k));
+      } else if (input === 'boolean' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
+        allowed.add('booleanType');
+        if (!BooleanPolicy.isDatatype(rules.booleanType))
+          this.refuse(findings, path + '/_valueConstraints/booleanType', 'A bound Boolean field needs its projected datatype.');
       } else if (input === 'temporal' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
         allowed.add('temporalType').add('temporalGranularity').add('timezoneEnabled');
         if (!temporalTypes.has(text(rules.temporalType)))

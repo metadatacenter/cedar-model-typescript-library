@@ -85,14 +85,15 @@ const combinations = <T extends unknown[]>(rows: T[]): [...T, string, Position, 
   );
 
 describe('XSD datatype spelling in the instance writers', () => {
-  // The plain-scalar policy lists the first three names and not the other four. The last differs from
-  // xsd:dateTime only in case, and XSD names are case-sensitive.
+  // The plain-scalar policy lists xsd:string, xsd:anyURI, xsd:int and xsd:boolean, as Java's XsdDatatype
+  // does, and not the other three. The last differs from xsd:dateTime only in case, and XSD names are
+  // case-sensitive.
   const PREFIXED: [string, string, string][] = [
     [XSD + 'string', 'xsd:string', 'datatype: xsd:string'],
     [XSD + 'anyURI', 'xsd:anyURI', 'datatype: xsd:anyURI'],
     [XSD + 'int', 'xsd:int', 'datatype: xsd:int'],
     [XSD + 'integer', 'xsd:integer', 'datatype: "xsd:integer"'],
-    [XSD + 'boolean', 'xsd:boolean', 'datatype: "xsd:boolean"'],
+    [XSD + 'boolean', 'xsd:boolean', 'datatype: xsd:boolean'],
     [XSD + 'nonNegativeInteger', 'xsd:nonNegativeInteger', 'datatype: "xsd:nonNegativeInteger"'],
     [XSD + 'DateTime', 'xsd:DateTime', 'datatype: "xsd:DateTime"'],
   ];

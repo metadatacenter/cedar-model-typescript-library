@@ -66,6 +66,9 @@ const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, C
 
 const ALLOWED_TEMPORAL_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, 'granularity', 'timezoneEnabled']);
 
+// A Boolean definition states its datatype alone.
+const ALLOWED_BOOLEAN_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype]);
+
 export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.VALUE_CONSTRAINT;
 
@@ -222,20 +225,24 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       vcPath.add(CedarModel.datatype).toPointer(),
     );
 
-    const allowedKeys = datatype.isDuration()
-      ? new Set(['datatype', ...durationKeys])
-      : datatype.isText()
-        ? ALLOWED_TEXT_VC_KEYS
-        : datatype.isNumeric()
-          ? ALLOWED_NUMERIC_VC_KEYS
-          : datatype.isTemporal()
-            ? ALLOWED_TEMPORAL_VC_KEYS
-            : ALLOWED_IRI_VC_KEYS;
+    const allowedKeys = datatype.isBoolean()
+      ? ALLOWED_BOOLEAN_VC_KEYS
+      : datatype.isDuration()
+        ? new Set(['datatype', ...durationKeys])
+        : datatype.isText()
+          ? ALLOWED_TEXT_VC_KEYS
+          : datatype.isNumeric()
+            ? ALLOWED_NUMERIC_VC_KEYS
+            : datatype.isTemporal()
+              ? ALLOWED_TEMPORAL_VC_KEYS
+              : ALLOWED_IRI_VC_KEYS;
     for (const key of Object.keys(vc)) {
       if (!allowedKeys.has(key)) {
         throw new Error(`Unexpected key "${key}" in value constraint rules at ${vcPath.add(key).toPointer()}.`);
       }
     }
+
+    if (datatype.isBoolean()) return ModelDrafts.create(() => new ValueConstraintRules({ datatype }));
 
     if (datatype.isText()) {
       const minLength = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.minLength, vcPath);

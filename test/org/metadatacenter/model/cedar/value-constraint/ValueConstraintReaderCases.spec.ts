@@ -134,7 +134,7 @@ function yamlDoc(overrides: Record<string, string | null> = {}, extraLines: stri
 }
 
 describe('ValueConstraintDatatype', () => {
-  it('lists thirteen datatypes in five families with matching number types', () => {
+  it('lists fourteen datatypes in six families with matching number types', () => {
     const all = ValueConstraintDatatype.values();
     expect(all.map((dt) => dt.getValue())).toEqual([
       'xsd:string',
@@ -150,9 +150,10 @@ describe('ValueConstraintDatatype', () => {
       'xsd:time',
       'xsd:dateTime',
       'xsd:duration',
+      'xsd:boolean',
     ]);
     for (const dt of all) {
-      const flags = [dt.isText(), dt.isNumeric(), dt.isIri(), dt.isTemporal(), dt.isDuration()];
+      const flags = [dt.isText(), dt.isNumeric(), dt.isIri(), dt.isTemporal(), dt.isDuration(), dt.isBoolean()];
       expect(flags.filter(Boolean)).toHaveLength(1);
       expect(dt.toString()).toBe(dt.getValue());
       expect(dt.equals(dt)).toBe(true);
@@ -184,9 +185,12 @@ describe('ValueConstraintDatatype', () => {
     expect(() => ValueConstraintDatatype.forValue(raw, '/x/datatype')).toThrow(/at "\/x\/datatype"/);
   });
 
-  it.each([['xsd:boolean'], ['string'], ['xsd:datetime'], ['iri ']])('refuses unsupported datatype %p', (raw) => {
-    expect(() => ValueConstraintDatatype.forValue(raw)).toThrow(`Unsupported value constraint datatype "${raw}" at "datatype".`);
-  });
+  it.each([['xsd:anyURI'], ['string'], ['xsd:datetime'], ['iri '], ['XSD:BOOLEAN'], ['xsd:Boolean']])(
+    'refuses unsupported datatype %p',
+    (raw) => {
+      expect(() => ValueConstraintDatatype.forValue(raw)).toThrow(`Unsupported value constraint datatype "${raw}" at "datatype".`);
+    },
+  );
 
   it('distinguishes datatypes by value and refuses foreign objects', () => {
     expect(ValueConstraintDatatype.INT.equals(ValueConstraintDatatype.LONG)).toBe(false);
@@ -417,7 +421,7 @@ describe('ValueConstraintBuilder', () => {
       expect(numericBuilder().withDecimalPlaces(null).withDatatype(dt.toNumberType()!).build().rules.datatype).toBe(dt);
       expect(numericBuilder().withDecimalPlaces(null).withDatatype(dt.getValue()).build().rules.datatype).toBe(dt);
     }
-    expect(() => textBuilder().withDatatype('xsd:boolean')).toThrow(/Unsupported value constraint datatype/);
+    expect(() => textBuilder().withDatatype('xsd:anyURI')).toThrow(/Unsupported value constraint datatype/);
     const version = PavVersion.forValue('3.1.4');
     expect(textBuilder().withVersion(version).build().pav_version).toBe(version);
   });
@@ -655,7 +659,7 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
     ['missing rules', (n) => delete n._valueConstraints, 'Missing or invalid _valueConstraints object at /_valueConstraints.'],
     ['null rules', (n) => (n._valueConstraints = null), /Missing or invalid _valueConstraints object/],
     ['array rules', (n) => (n._valueConstraints = []), /Missing or invalid _valueConstraints object/],
-    ['unsupported datatype', (n) => (vcOf(n).datatype = 'xsd:boolean'), 'Unsupported value constraint datatype "xsd:boolean" at "/_valueConstraints/datatype".'],
+    ['unsupported datatype', (n) => (vcOf(n).datatype = 'xsd:anyURI'), 'Unsupported value constraint datatype "xsd:anyURI" at "/_valueConstraints/datatype".'],
     ['numeric datatype value', (n) => (vcOf(n).datatype = 1), 'Missing or invalid value constraint datatype at "/_valueConstraints/datatype".'],
     ['numeric key on text', (n) => (vcOf(n).unit = '%'), 'Unexpected key "unit" in value constraint rules at /_valueConstraints/unit.'],
     ['coded key on text', (n) => (vcOf(n).values = []), /Unexpected key "values" in value constraint rules/],
@@ -837,7 +841,7 @@ describe('YamlValueConstraintReader', () => {
     ['empty previousVersion', { previousVersion: '""' }, [], /previousVersion/],
     ['empty createdBy', { createdBy: '""' }, [], /createdBy/],
     ['missing datatype', { datatype: null }, [], 'Missing or invalid value constraint datatype at "/datatype".'],
-    ['unsupported datatype', { datatype: 'xsd:boolean' }, [], 'Unsupported value constraint datatype "xsd:boolean" at "/datatype".'],
+    ['unsupported datatype', { datatype: 'xsd:anyURI' }, [], 'Unsupported value constraint datatype "xsd:anyURI" at "/datatype".'],
     ['negative minLength', { minLength: '-1' }, [], /minLength/],
     ['fractional minLength', { minLength: '1.5' }, [], /minLength/],
     ['inverted lengths', { minLength: '20' }, [], /Minimum length exceeds maximum length/],

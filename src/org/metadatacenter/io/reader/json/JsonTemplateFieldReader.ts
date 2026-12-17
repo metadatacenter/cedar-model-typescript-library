@@ -26,6 +26,7 @@ import { JsonFieldReaderYoutube } from '../../../model/cedar/field/static/youtub
 import { JsonFieldReaderLink } from '../../../model/cedar/field/dynamic/link/JsonFieldReaderLink';
 import { JsonTemplateFieldContentStatic } from '../../../model/cedar/util/serialization/JsonTemplateFieldContentStatic';
 import { JsonFieldReaderDuration } from '../../../model/cedar/field/dynamic/duration/JsonFieldReaderDuration';
+import { JsonFieldReaderBoolean } from '../../../model/cedar/field/dynamic/boolean/JsonFieldReaderBoolean';
 import { JsonFieldReaderTemporal } from '../../../model/cedar/field/dynamic/temporal/JsonFieldReaderTemporal';
 import { JsonFieldReaderEmail } from '../../../model/cedar/field/dynamic/email/JsonFieldReaderEmail';
 import { JsonFieldReaderNumeric } from '../../../model/cedar/field/dynamic/numeric/JsonFieldReaderNumeric';
@@ -67,6 +68,7 @@ const BINDABLE_FIELD_TYPES: ReadonlySet<CedarFieldType> = new Set([
   CedarFieldType.NUMERIC,
   CedarFieldType.CONTROLLED_TERM,
   CedarFieldType.DURATION,
+  CedarFieldType.BOOLEAN,
   CedarFieldType.TEMPORAL,
 ]);
 
@@ -107,6 +109,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       [CedarFieldType.EXT_NIH_GRANT_ID, new JsonFieldReaderExtNihGrantId()],
       [CedarFieldType.EXT_DOI, new JsonFieldReaderExtDoi()],
       [CedarFieldType.DURATION, new JsonFieldReaderDuration()],
+      [CedarFieldType.BOOLEAN, new JsonFieldReaderBoolean()],
       [CedarFieldType.TEMPORAL, new JsonFieldReaderTemporal()],
       [CedarFieldType.EMAIL, new JsonFieldReaderEmail()],
       [CedarFieldType.NUMERIC, new JsonFieldReaderNumeric()],

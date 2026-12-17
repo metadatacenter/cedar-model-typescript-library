@@ -1,5 +1,6 @@
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { refuseEmptyYamlUri } from './YamlEmptyUri';
 import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
@@ -184,6 +185,10 @@ export abstract class YamlAbstractArtifactReader {
         artifactType.isTemplate() || artifactType.isElement() || artifactType.isField() || artifactType.isValueConstraint();
       for (const [key, value] of Object.entries(node)) {
         if (isInstance && key === YamlKeys.value && value === null && LABEL_KEYS.some((label) => typeof node[label] === 'string')) {
+          continue;
+        }
+        // A Boolean question left unanswered is written `value: null` beside its datatype, a completed blank.
+        if (isInstance && key === YamlKeys.value && value === null && BooleanPolicy.isDatatype(node[YamlKeys.datatype])) {
           continue;
         }
         if (!isInstance && key === EXTENSIONS && isSchemaArtifact) {

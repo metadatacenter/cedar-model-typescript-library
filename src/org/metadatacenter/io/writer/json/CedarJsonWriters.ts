@@ -7,6 +7,7 @@ import { JsonFieldWriterTextField } from '../../../model/cedar/field/dynamic/tex
 import { JsonFieldWriterLink } from '../../../model/cedar/field/dynamic/link/JsonFieldWriterLink';
 import { JsonFieldWriterNumeric } from '../../../model/cedar/field/dynamic/numeric/JsonFieldWriterNumeric';
 import { JsonFieldWriterDuration } from '../../../model/cedar/field/dynamic/duration/JsonFieldWriterDuration';
+import { JsonFieldWriterBoolean } from '../../../model/cedar/field/dynamic/boolean/JsonFieldWriterBoolean';
 import { JsonFieldWriterTemporal } from '../../../model/cedar/field/dynamic/temporal/JsonFieldWriterTemporal';
 import { JsonFieldWriterStaticImage } from '../../../model/cedar/field/static/image/JsonFieldWriterStaticImage';
 import { JsonFieldWriterStaticPageBreak } from '../../../model/cedar/field/static/page-break/JsonFieldWriterStaticPageBreak';
@@ -92,6 +93,7 @@ export class CedarJsonWriters {
       [CedarFieldType.EXT_DOI, new JsonFieldWriterExtDoi(behavior, this)],
       [CedarFieldType.NUMERIC, new JsonFieldWriterNumeric(behavior, this)],
       [CedarFieldType.DURATION, new JsonFieldWriterDuration(behavior, this)],
+      [CedarFieldType.BOOLEAN, new JsonFieldWriterBoolean(behavior, this)],
       [CedarFieldType.TEMPORAL, new JsonFieldWriterTemporal(behavior, this)],
       [CedarFieldType.RADIO, new JsonFieldWriterRadio(behavior, this)],
       [CedarFieldType.CHECKBOX, new JsonFieldWriterCheckbox(behavior, this)],

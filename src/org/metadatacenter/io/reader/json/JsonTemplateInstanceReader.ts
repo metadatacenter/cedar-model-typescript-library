@@ -25,6 +25,8 @@ import { InstanceDataEmptyAtom } from '../../../model/cedar/template-instance/In
 import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
 import { InstanceDataControlledAtom } from '../../../model/cedar/template-instance/InstanceDataControlledAtom';
 import { InstanceDataTypedAtom } from '../../../model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from '../../../model/cedar/template-instance/InstanceDataBooleanAtom';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { InstanceDataEmptyNode } from '../../../model/cedar/template-instance/InstanceDataEmptyNode';
 import { InstanceDataAttributeValueFieldName } from '../../../model/cedar/template-instance/InstanceDataAttributeValueFieldName';
 import { InstanceDataAttributeValueField } from '../../../model/cedar/template-instance/InstanceDataAttributeValueField';
@@ -565,8 +567,15 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       if (rawValue !== null && typeof rawValue === 'object') {
         throw new Error(`Value at "${JsonSchema.atValue}" must be a string or null.`);
       }
-      const value = rawValue as string | null;
       const type = JsonTemplateInstanceReader.firstType(content);
+      // A typed native Boolean, or an xsd:boolean blank, is a Boolean answer. Text such as "false" is
+      // not: it stays a typed string atom, so validation can refuse it rather than read it as an answer.
+      if (type !== null && (typeof rawValue === 'boolean' || (rawValue === null && BooleanPolicy.isDatatype(type)))) {
+        return ModelDrafts.create(
+          () => new InstanceDataBooleanAtom(rawValue as boolean | null, type, ReaderUtil.getString(content, JsonSchema.rdfsLabel)),
+        );
+      }
+      const value = rawValue as string | null;
       if (type === null) {
         return ModelDrafts.create(() => new InstanceDataStringAtom(value, ReaderUtil.getString(content, JsonSchema.rdfsLabel)));
       } else {

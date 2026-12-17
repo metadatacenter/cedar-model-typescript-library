@@ -111,6 +111,16 @@ test('a duplicate ontology does not implicate the controlled default or require 
   ]);
 });
 
+test('a Boolean default reports its own type error without errors from other field types', () => {
+  const field = CedarBuilders.booleanFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+  const artifact: any = writers.getFieldWriterForField(field).getAsJsonNode(field);
+  expect(SchemaArtifactValidator.structure(artifact).canSave).toBe(true);
+  artifact._valueConstraints.defaultValue = 'false';
+  const result = SchemaArtifactValidator.structure(artifact);
+  expect(result.canSave).toBe(false);
+  expect(result.findings).toEqual([expect.objectContaining({ path: '/_valueConstraints/defaultValue', code: 'schema.type' })]);
+});
+
 test('a malformed duration bound reports only the duration rule and still blocks saving', () => {
   const field = CedarBuilders.durationFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
   const artifact: any = writers.getFieldWriterForField(field).getAsJsonNode(field);

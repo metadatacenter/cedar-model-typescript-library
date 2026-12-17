@@ -126,6 +126,7 @@ import { InstanceDataEmptyAtom } from './org/metadatacenter/model/cedar/template
 import { InstanceDataLabelAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataLabelAtom';
 import { InstanceDataStringAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataBooleanAtom';
 import { InstanceDataLinkAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataLinkAtom';
 import { InstanceDataControlledAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataControlledAtom';
 import { JsonTemplateInstanceReader } from './org/metadatacenter/io/reader/json/JsonTemplateInstanceReader';
@@ -268,6 +269,7 @@ export {
   InstanceDataLabelAtom,
   InstanceDataNotationAtom,
   InstanceDataTypedAtom,
+  InstanceDataBooleanAtom,
   InstanceDataLinkAtom,
   InstanceDataControlledAtom,
 };
@@ -452,3 +454,8 @@ import { DurationField } from './org/metadatacenter/model/cedar/field/dynamic/du
 import { DurationFieldBuilder } from './org/metadatacenter/model/cedar/field/dynamic/duration/DurationFieldBuilder';
 export { DurationField, DurationFieldBuilder };
 export { DurationPolicy, DurationRules, DurationComponents } from './org/metadatacenter/policy/DurationPolicy';
+import { BooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/BooleanField';
+import { BooleanFieldBuilder } from './org/metadatacenter/model/cedar/field/dynamic/boolean/BooleanFieldBuilder';
+export { BooleanField, BooleanFieldBuilder };
+export { ValueConstraintsBooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/ValueConstraintsBooleanField';
+export { BooleanPolicy } from './org/metadatacenter/policy/BooleanPolicy';

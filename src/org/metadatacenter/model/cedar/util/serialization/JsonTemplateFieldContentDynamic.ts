@@ -127,6 +127,17 @@ export class JsonTemplateFieldContentDynamic {
     return properties;
   }
 
+  /**
+   * The value schema of a Boolean field: a typed literal whose value is true, false or null. It declares
+   * no label or language, so a closed schema refuses either on a Boolean answer.
+   */
+  public static createPropertiesBoolean(): JsonNode {
+    return {
+      '@type': { type: 'string', format: 'uri' },
+      '@value': { type: ['boolean', 'null'] },
+    };
+  }
+
   public static createPropertiesIri(includeSkosNotation: boolean = true): JsonNode {
     const properties: JsonNode = {
       '@type': { type: 'string', format: 'uri' },

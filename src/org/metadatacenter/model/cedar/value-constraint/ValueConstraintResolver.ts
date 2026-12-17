@@ -1,4 +1,5 @@
 import { DurationFieldImpl } from '../field/dynamic/duration/DurationFieldImpl';
+import { BooleanFieldImpl } from '../field/dynamic/boolean/BooleanFieldImpl';
 import { durationKeys } from '../../../policy/DurationPolicy';
 import { TemporalGranularity } from '../types/wrapped-types/TemporalGranularity';
 import { ModelCopies, ModelDrafts, mutable } from '../ModelCopies';
@@ -359,6 +360,25 @@ export class ValueConstraintResolver {
       } as never);
     }
 
+    if (field instanceof BooleanFieldImpl) {
+      if (!definition.rules.datatype.isBoolean())
+        throw new ValueConstraintResolutionError(
+          'INCOMPATIBLE_DATATYPE',
+          refPath,
+          `Boolean field cannot bind a ${definition.rules.datatype.getValue()} value constraint.`,
+        );
+      // The definition supplies only the datatype. The field keeps its default, which is rechecked.
+      try {
+        FieldValuePolicy.assertConsistent({ _ui: { inputType: 'boolean' }, _valueConstraints: { ...field.valueConstraints } });
+      } catch (e) {
+        throw new ValueConstraintResolutionError('INVALID_DEFAULT', path + '/_valueConstraints/defaultValue', String(e));
+      }
+      return ModelCopies.withChanges(field, {
+        valueConstraintRef: expectedRef,
+        valueConstraintResolved: true,
+        schema_schemaVersion: SchemaVersion.EXTENDED,
+      } as never);
+    }
     if (field instanceof DurationFieldImpl) {
       if (!definition.rules.datatype.isDuration())
         throw new ValueConstraintResolutionError('INCOMPATIBLE_DATATYPE', refPath, 'Expected duration definition.');
@@ -549,6 +569,12 @@ export class ValueConstraintResolver {
       return;
     }
 
+    // A Boolean projection carries only its datatype, which the field type fixes as xsd:boolean.
+    if (field instanceof BooleanFieldImpl && expected instanceof BooleanFieldImpl) {
+      if (field.valueConstraints.booleanType !== expected.valueConstraints.booleanType)
+        throw new ValueConstraintVerificationError(path + '/_valueConstraints/booleanType', 'Mismatched Boolean datatype.');
+      return;
+    }
     if (field instanceof DurationFieldImpl && expected instanceof DurationFieldImpl) {
       for (const k of durationKeys)
         if (field.valueConstraints[k] !== expected.valueConstraints[k])

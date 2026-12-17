@@ -1,4 +1,6 @@
 import { ValueConstraintsDurationField } from '../field/dynamic/duration/ValueConstraintsDurationField';
+import { ValueConstraintsBooleanField } from '../field/dynamic/boolean/ValueConstraintsBooleanField';
+import { InstanceDataBooleanAtom } from './InstanceDataBooleanAtom';
 import { ModelCopies, mutable, ModelDrafts } from '../ModelCopies';
 import { TemplateField } from '../field/TemplateField';
 import { CedarFieldType } from '../types/cedar-types/CedarFieldType';
@@ -155,6 +157,8 @@ export class InstanceInflater {
       return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.numberType.getValue() ?? 'xsd:decimal'));
     }
     if (constraints instanceof ValueConstraintsDurationField) return ModelDrafts.create(() => InstanceDataTypedAtom.duration(null));
+    // Completion never applies a default: a missing Boolean child becomes a blank, never false.
+    if (constraints instanceof ValueConstraintsBooleanField) return ModelDrafts.create(() => InstanceDataBooleanAtom.of(null));
     if (constraints instanceof ValueConstraintsTemporalField) {
       return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.temporalType.getValue() ?? 'xsd:dateTime'));
     }

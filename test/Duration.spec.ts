@@ -40,6 +40,19 @@ const definition = (type = 'xsd:duration') =>
 const duration = () =>
   B.durationFieldBuilder().withSchemaName('Duration').withDescription('Elapsed time').withSchemaDescription('Elapsed time').withAtId(fid);
 const json = (field: TemplateField) => jw.getFieldWriterForField(field).getAsJsonNode(field);
+test('duration rejects choice settings and empty defaults but preserves an untouched decimal', () => {
+  const wire = json(duration().withDefaultValue('PT01.500S').build());
+  const read = () => jr.getTemplateFieldReader().readFromObject(wire).field;
+  expect(json(read())._valueConstraints).toMatchObject({ defaultValue: 'PT01.500S' });
+  const rules = wire._valueConstraints as JsonNode;
+  for (const flag of [false, true]) {
+    rules.multipleChoice = flag;
+    expect(read).toThrow();
+  }
+  delete rules.multipleChoice;
+  rules.defaultValue = '';
+  expect(read).toThrow();
+});
 const minutes = definition().withCoarsestGranularity('minute').withFinestGranularity('minute').build();
 const time = definition('xsd:time').withGranularity('minute').withTimezoneEnabled(true).build();
 const profiles: Record<string, DurationRules> = {
@@ -393,7 +406,7 @@ test('component entry distinguishes blank, zero, whole weeks and fractional seco
   expect(DurationPolicy.fromComponents({ negative: true, hours: '0' })).toBe('PT0S');
   expect(DurationPolicy.fromComponents({ weeks: '6' })).toBe('P42D');
   expect(DurationPolicy.fromComponents({ days: '1', hours: '2' })).toBe('P1DT2H');
-  expect(DurationPolicy.fromComponents({ negative: true, minutes: '1', seconds: '0.250' })).toBe('-PT1M0.250S');
+  expect(DurationPolicy.fromComponents({ negative: true, minutes: '1', seconds: '0.250' })).toBe('-PT1M0.25S');
   for (const unit of ['years', 'months', 'weeks', 'days', 'hours', 'minutes']) {
     expect(() => DurationPolicy.fromComponents({ [unit]: '1.5' })).toThrow();
   }

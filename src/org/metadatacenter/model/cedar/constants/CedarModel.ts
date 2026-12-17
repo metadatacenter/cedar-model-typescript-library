@@ -20,6 +20,7 @@ export class CedarModel {
   static maxLength = 'maxLength';
   static numberType = 'numberType';
   static durationType = 'durationType';
+  static booleanType = 'booleanType';
   static temporalType = 'temporalType';
   static temporalGranularity = 'temporalGranularity';
   static timezoneEnabled = 'timezoneEnabled';

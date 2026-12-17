@@ -38,7 +38,11 @@ describe('Duration component arithmetic', () => {
     expect(policy.fromComponents({ negative: true })).toBeNull();
     expect(policy.fromComponents({ years: '0', months: '0', weeks: '', seconds: '0.000' })).toBe('PT0S');
     expect(policy.fromComponents({ years: '9', days: '', minutes: '0', seconds: '0.000' })).toBe('P9Y');
-    expect(policy.fromComponents({ minutes: '008', seconds: '.010' })).toBe('PT8M.010S');
+    expect(policy.fromComponents({ minutes: '008', seconds: '.010' })).toBe('PT8M0.01S');
+    expect(policy.fromComponents({ seconds: '01.500' })).toBe('PT1.5S');
+    expect(policy.fromComponents({ seconds: '3.' })).toBe('PT3S');
+    expect(policy.fromComponents({ minutes: '090', seconds: '00.00' })).toBe('PT90M');
+    expect(policy.fromComponents({ negative: true, seconds: '.0000000000000000010' })).toBe('-PT0.000000000000000001S');
     expect(policy.fromComponents({ weeks: '9007199254740993', days: '3' })).toBe('P63050394783186954D');
   });
 

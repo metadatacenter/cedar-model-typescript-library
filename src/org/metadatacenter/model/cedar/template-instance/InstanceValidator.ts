@@ -6,6 +6,7 @@ import { InstanceDataEmptyAtom } from './InstanceDataEmptyAtom';
 import { InstanceDataEmptyNode } from './InstanceDataEmptyNode';
 import { InstanceDataStringAtom } from './InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from './InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from './InstanceDataBooleanAtom';
 import { AbstractContainerArtifact } from '../AbstractContainerArtifact';
 import { AbstractChildDeploymentInfo } from '../deployment/AbstractChildDeploymentInfo';
 import { AbstractDynamicChildDeploymentInfo } from '../deployment/AbstractDynamicChildDeploymentInfo';
@@ -741,7 +742,10 @@ export class InstanceValidator {
         let diagnostic: ComparisonError | undefined;
         if ((finding.code === 'valueType' || (finding.code === 'missingProperty' && finding.path.endsWith('/@type'))) && node) {
           const expected =
-            field._valueConstraints?.numberType ?? field._valueConstraints?.temporalType ?? field._valueConstraints?.durationType;
+            field._valueConstraints?.numberType ??
+            field._valueConstraints?.temporalType ??
+            field._valueConstraints?.durationType ??
+            field._valueConstraints?.booleanType;
           diagnostic = new ComparisonError(
             'ValidationPolicy',
             Object.hasOwn(node, '@type') ? ComparisonErrorType.VALUE_MISMATCH : ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT,
@@ -798,7 +802,7 @@ export class InstanceValidator {
     if (value instanceof InstanceDataEmptyAtom || value instanceof InstanceDataEmptyNode) {
       return true;
     }
-    if (value instanceof InstanceDataStringAtom || value instanceof InstanceDataTypedAtom) {
+    if (value instanceof InstanceDataStringAtom || value instanceof InstanceDataTypedAtom || value instanceof InstanceDataBooleanAtom) {
       return value.value === null;
     }
     return false;

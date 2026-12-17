@@ -1,3 +1,4 @@
+import { BooleanPolicy } from './BooleanPolicy';
 import { DurationPolicy, durationKeys } from './DurationPolicy';
 import { TemporalDefaultPolicy } from './TemporalDefaultPolicy';
 import { IdentifierPolicy } from './IdentifierPolicy';
@@ -95,9 +96,9 @@ export class FieldValuePolicy {
             ),
           );
       for (const key of Object.keys(c)) {
-        if (![...durationKeys, 'durationType', 'defaultValue', 'requiredValue', 'recommendedValue', 'multipleChoice'].includes(key))
+        if (![...durationKeys, 'durationType', 'defaultValue', 'requiredValue', 'recommendedValue'].includes(key))
           bad(key, 'Unsupported duration rule.');
-        else if (!['requiredValue', 'recommendedValue', 'multipleChoice'].includes(key) && typeof c[key] !== 'string')
+        else if (!['requiredValue', 'recommendedValue'].includes(key) && typeof c[key] !== 'string')
           bad(key, 'Expected a duration string.');
       }
       try {
@@ -107,6 +108,23 @@ export class FieldValuePolicy {
       }
       return out;
     }
+    if (ui.inputType === 'boolean') {
+      if (!BooleanPolicy.isDatatype(c.booleanType)) bad('booleanType', 'Expected xsd:boolean.');
+      // validateDefault judges the default itself. Numeric bounds, patterns, lengths, units, codes and
+      // temporal or duration rules have no meaning for a Boolean answer.
+      for (const key of Object.keys(c)) if (!BooleanPolicy.fieldKeys.includes(key)) bad(key, 'Unsupported Boolean rule.');
+      for (const k of ['inputTimeFormat', 'temporalGranularity', 'timezoneEnabled', 'inputTimeZone', 'granularity', 'dateType'])
+        if (Object.hasOwn(ui, k))
+          out.push(
+            ValidationPolicy.finding(
+              'templateConstraint',
+              ValidationPolicy.child(path + '/_ui', k),
+              'A Boolean field has no clock settings.',
+            ),
+          );
+      return out;
+    }
+    if (Object.hasOwn(c, 'booleanType')) bad('booleanType', 'A Boolean datatype requires a Boolean field.');
     for (const k of ['durationType', 'coarsestGranularity', 'finestGranularity'])
       if (Object.hasOwn(c, k)) bad(k, 'Duration rules require a duration field.');
     if (Object.hasOwn(c, 'temporalGranularity') || Object.hasOwn(c, 'timezoneEnabled')) {
@@ -168,6 +186,9 @@ export class FieldValuePolicy {
 
   static validate(field: ValidationField, value: unknown, path = '', context: ValidationContext = 'instance'): ValidationFinding[] {
     if (field._ui?.inputType === 'duration' && value != null) return DurationPolicy.validate(value, field._valueConstraints, path);
+    // Checked before the empty test below, which would read "" as unanswered: a Boolean field has no
+    // empty answer, so the empty string is refused like any other string.
+    if (field._ui?.inputType === 'boolean') return value === undefined ? [] : BooleanPolicy.validate(value, path);
     if (value === null || value === undefined || value === '') return [];
     const c = field._valueConstraints ?? {};
     const type = field._ui?.inputType;
@@ -284,6 +305,17 @@ export class FieldValuePolicy {
       return out;
     }
     const value = atom['@value'];
+    if (field._ui?.inputType === 'boolean') {
+      // A typed blank carries its datatype too, so a stated type is always checked.
+      if ((value !== null || Object.hasOwn(atom, '@type')) && !BooleanPolicy.isDatatype(atom['@type']))
+        add('valueType', '@type', 'The value must declare xsd:boolean.');
+      if (Object.hasOwn(atom, '@language') && atom['@language'] !== null && declares('@language'))
+        add('valueShape', '@language', 'A Boolean answer cannot carry a language tag.');
+      if (value === null) {
+        if (c.requiredValue === true) add('required', '@value', 'A value is required.');
+      } else out.push(...BooleanPolicy.validate(value, path + '/@value'));
+      return out;
+    }
     if (field._ui?.inputType === 'duration') {
       if ((value !== null || Object.hasOwn(atom, '@type')) && !DurationPolicy.isDatatype(atom['@type']))
         add('valueType', '@type', 'Expected xsd:duration.');

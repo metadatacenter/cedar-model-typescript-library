@@ -15,6 +15,7 @@ import { InstanceDataContainer } from '../../../model/cedar/template-instance/In
 import { InstanceDataAtomType } from '../../../model/cedar/template-instance/InstanceDataAtomType';
 import { InstanceDataStringAtom } from '../../../model/cedar/template-instance/InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from '../../../model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from '../../../model/cedar/template-instance/InstanceDataBooleanAtom';
 import { InstanceDataAttributeValueField } from '../../../model/cedar/template-instance/InstanceDataAttributeValueField';
 import { InstanceDataAttributeValueFieldName } from '../../../model/cedar/template-instance/InstanceDataAttributeValueFieldName';
 import { InstanceDataControlledAtom } from '../../../model/cedar/template-instance/InstanceDataControlledAtom';
@@ -191,6 +192,14 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     }
     if (atom instanceof InstanceDataStringAtom) {
       return { [JsonSchema.atValue]: atom.value, ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }) };
+    }
+    // Written as the native Boolean it holds, and a blank as null, never as text.
+    if (atom instanceof InstanceDataBooleanAtom) {
+      return {
+        [JsonSchema.atValue]: atom.value,
+        ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }),
+        [JsonSchema.atType]: WriterUtil.writtenTypes(atom.type, atom.typeList),
+      };
     }
     if (atom instanceof InstanceDataTypedAtom) {
       return {

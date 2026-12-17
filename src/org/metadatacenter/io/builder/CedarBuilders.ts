@@ -21,6 +21,8 @@ import { TextFieldBuilderImpl } from '../../model/cedar/field/dynamic/textfield/
 import { TextAreaBuilderImpl } from '../../model/cedar/field/dynamic/textarea/TextAreaBuilderImpl';
 import { TextAreaBuilder } from '../../model/cedar/field/dynamic/textarea/TextAreaBuilder';
 import { DurationFieldBuilderImpl } from '../../model/cedar/field/dynamic/duration/DurationFieldBuilderImpl';
+import { BooleanFieldBuilder } from '../../model/cedar/field/dynamic/boolean/BooleanFieldBuilder';
+import { BooleanFieldBuilderImpl } from '../../model/cedar/field/dynamic/boolean/BooleanFieldBuilderImpl';
 import { TemporalFieldBuilderImpl } from '../../model/cedar/field/dynamic/temporal/TemporalFieldBuilderImpl';
 import { RadioFieldBuilderImpl } from '../../model/cedar/field/dynamic/radio/RadioFieldBuilderImpl';
 import { PhoneNumberFieldBuilderImpl } from '../../model/cedar/field/dynamic/phone-number/PhoneNumberFieldBuilderImpl';
@@ -75,6 +77,9 @@ export abstract class CedarBuilders {
 
   static durationFieldBuilder(): DurationFieldBuilder {
     return DurationFieldBuilderImpl.create();
+  }
+  static booleanFieldBuilder(): BooleanFieldBuilder {
+    return BooleanFieldBuilderImpl.create();
   }
   static temporalFieldBuilder(): TemporalFieldBuilder {
     return TemporalFieldBuilderImpl.create();

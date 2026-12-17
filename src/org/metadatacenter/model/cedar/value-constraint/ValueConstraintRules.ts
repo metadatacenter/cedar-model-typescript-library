@@ -250,6 +250,22 @@ export class ValueConstraintRules {
       return;
     }
     if (rules.coarsestGranularity != null || rules.finestGranularity != null) throw new Error('Duration endpoints require xsd:duration.');
+    // A Boolean definition states its datatype alone. Default, labels and requiredness belong to each field.
+    if (dt.isBoolean()) {
+      if (
+        rules.minLength !== null ||
+        rules.maxLength !== null ||
+        rules.regex !== null ||
+        rules.minValue !== null ||
+        rules.maxValue !== null ||
+        rules.decimalPlaces !== null ||
+        rules.unit !== null ||
+        rules.values.length > 0
+      ) {
+        throw new Error(`A Boolean value constraint states its datatype alone at ${prefix}_valueConstraints.`);
+      }
+      return;
+    }
     if (dt.isText()) {
       if (rules.minValue !== null || rules.maxValue !== null || rules.decimalPlaces !== null || rules.unit !== null) {
         throw new Error(`Numeric rule keys are not permitted on a string value constraint at ${prefix}_valueConstraints.`);

@@ -34,7 +34,12 @@ export class DurationPolicy {
     const days = BigInt(parts.days || 0) + 7n * BigInt(parts.weeks || 0);
     const date = component(parts.years, 'Y') + component(parts.months, 'M') + component(String(days), 'D');
     let clock = component(parts.hours, 'H') + component(parts.minutes, 'M');
-    if (parts.seconds && /[1-9]/.test(parts.seconds)) clock += parts.seconds + 'S';
+    if (parts.seconds && /[1-9]/.test(parts.seconds)) {
+      // Keep the entered unit and precision without a floating-point conversion.
+      const [whole, fraction = ''] = parts.seconds.split('.');
+      const digits = fraction.replace(/0+$/, '');
+      clock += BigInt(whole || '0') + (digits ? '.' + digits : '') + 'S';
+    }
     if (!date && !clock) return 'PT0S';
     return (parts.negative ? '-P' : 'P') + date + (clock ? 'T' + clock : '');
   }

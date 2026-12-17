@@ -8,6 +8,7 @@ import { InstanceDataEmptyAtom } from './InstanceDataEmptyAtom';
 import { InstanceDataEmptyNode } from './InstanceDataEmptyNode';
 import { InstanceDataControlledAtom } from './InstanceDataControlledAtom';
 import { InstanceDataTypedAtom } from './InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from './InstanceDataBooleanAtom';
 import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
 import { InstanceDataAttributeValueFieldName } from './InstanceDataAttributeValueFieldName';
 
@@ -36,5 +37,6 @@ export type InstanceDataAtomType =
   | InstanceDataEmptyNode
   | InstanceDataControlledAtom
   | InstanceDataTypedAtom
+  | InstanceDataBooleanAtom
   | InstanceDataAttributeValueField
   | InstanceDataAttributeValueFieldName;

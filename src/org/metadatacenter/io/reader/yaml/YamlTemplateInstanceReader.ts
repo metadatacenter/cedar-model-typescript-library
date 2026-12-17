@@ -22,6 +22,8 @@ import { InstanceDataAtomType } from '../../../model/cedar/template-instance/Ins
 import { InstanceDataAtomList } from '../../../model/cedar/template-instance/InstanceDataAtomList';
 import { InstanceDataStringAtom } from '../../../model/cedar/template-instance/InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from '../../../model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from '../../../model/cedar/template-instance/InstanceDataBooleanAtom';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { InstanceDataLinkAtom } from '../../../model/cedar/template-instance/InstanceDataLinkAtom';
 import { InstanceDataControlledAtom } from '../../../model/cedar/template-instance/InstanceDataControlledAtom';
 import { InstanceDataEmptyAtom } from '../../../model/cedar/template-instance/InstanceDataEmptyAtom';
@@ -367,9 +369,16 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   private static parseFieldValueWithoutNotation(node: JsonNode, path: string): InstanceDataAtomType {
     YamlTemplateInstanceReader.assertFieldValue(node, path);
     if (Object.hasOwn(node, YamlKeys.value)) {
-      const value = YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
       const datatype = YamlTemplateInstanceReader.firstType(node);
       const label = ReaderUtil.getString(node, YamlKeys.label);
+      // Under xsd:boolean, a YAML 1.2 Boolean scalar is the answer and null is a completed blank. A
+      // quoted "false", or "yes" and "no", which YAML 1.2 reads as text, stays text for validation to
+      // refuse. Under any other datatype a Boolean scalar keeps the text it was written as, as before.
+      const raw: unknown = node[YamlKeys.value];
+      if (datatype !== null && BooleanPolicy.isDatatype(datatype) && (raw === null || typeof raw === 'boolean')) {
+        return ModelDrafts.create(() => new InstanceDataBooleanAtom(raw, datatype, label));
+      }
+      const value = YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
       return datatype === null
         ? ModelDrafts.create(() => new InstanceDataStringAtom(value, label))
         : ModelDrafts.create(() => new InstanceDataTypedAtom(value, datatype, label));

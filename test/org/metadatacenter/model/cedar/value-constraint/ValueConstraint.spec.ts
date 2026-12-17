@@ -251,7 +251,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       }
     });
 
-    it('preserves mixed coded source kinds (ontology, class, branch, valueSet), finite depths, pins, and quoted dates', () => {
+    it('preserves mixed coded source kinds (ontology, class, branch), finite depths, pins, and quoted dates', () => {
       const ontology = new ControlledTermOntologyBuilder()
         .withAcronym('OBI')
         .withName('Ontology for Biomedical Investigations')
@@ -278,25 +278,17 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .withSourceSystem('bioportal')
         .withVersion(new ControlledTermVersion(PIN_HASH, '2026-07-01', '2026-07-01'))
         .build();
-      const valueSet = new ControlledTermValueSetBuilder()
-        .withVsCollection('CADSR')
-        .withName('Specimen types')
-        .withUri(new Iri('https://example.org/vs/specimen-types'))
-        .withNumTerms(12)
-        .withSourceSystem('bioportal')
-        .build();
 
       const mixed = CedarBuilders.valueConstraintBuilder()
         .withAtId(BRANCH_VC_ID)
         .withSchemaName('Mixed coded sources')
-        .withSchemaDescription('All four flat coded source kinds.')
+        .withSchemaDescription('All three flat coded source kinds.')
         .withStatus(BiboStatus.PUBLISHED)
         .withVersion('2.0.0')
         .withDatatype(ValueConstraintDatatype.IRI)
         .addOntology(ontology)
         .addClass(cls)
         .addBranch(branch)
-        .addValueSet(valueSet)
         .build();
 
       const jsonStr = jsonWriters.getValueConstraintWriter().getAsJsonString(mixed);
@@ -306,7 +298,6 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(fromJson.rules.classes).toHaveLength(1);
       expect(fromJson.rules.classes[0].label).toBe('Neuron (display)');
       expect(fromJson.rules.branches[0].maxDepth).toBe(2);
-      expect(fromJson.rules.valueSets).toHaveLength(1);
 
       const yamlStr = yamlWriters.getValueConstraintWriter().getAsYamlString(mixed);
       expect(yamlStr).toContain('effectiveDate: "2026-07-01"');
@@ -1011,18 +1002,17 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .withVersion(new ControlledTermVersion(HASH_A, '2026-07-01', '2026-07-01'))
         .build();
 
-    it('preserves exact standalone keys and bound projections for class, ontology, external valueSet, depth1, depth2, and mixed operands', () => {
+    it('preserves exact standalone keys and bound projections for class, ontology, depth1, depth2, and mixed operands', () => {
       const mixedDef = CedarBuilders.valueConstraintBuilder()
         .withAtId(BRANCH_VC_ID)
         .withSchemaName('Mixed synthetic operands')
-        .withSchemaDescription('Covers class, depth1, depth2, external valueSet, ontology, and second same-acronym class.')
+        .withSchemaDescription('Covers class, depth1, depth2, ontology, and second same-acronym class.')
         .withStatus(BiboStatus.PUBLISHED)
         .withVersion('1.0.0')
         .withDatatype(ValueConstraintDatatype.IRI)
         .addClass(buildCell())
         .addBranch(buildBranchDepth(1))
         .addBranch(buildBranchDepth(2))
-        .addValueSet(buildExternal())
         .addOntology(buildOntology())
         .addClass(buildOther())
         .build();
@@ -1041,14 +1031,6 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         termDisplayLabel: 'Cell of interest',
       });
       expect(standaloneValues[3]).toMatchObject({
-        type: 'valueSet',
-        sourceAcronym: 'VS',
-        termBaseIri: 'https://example.org/sets/colours',
-        termBaseLabel: 'Colours',
-        termCount: 3,
-        sourceSystem: 'bioportal',
-      });
-      expect(standaloneValues[4]).toMatchObject({
         type: 'ontology',
         sourceAcronym: 'SYN',
         sourceName: 'Synthetic Cell Ontology',
@@ -1113,16 +1095,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       ]);
 
       const valueSets = asObjectArray(vc.valueSets, 'valueSets');
-      expect(valueSets).toEqual([
-        {
-          uri: 'https://example.org/sets/colours',
-          vsCollection: 'VS',
-          name: 'Colours',
-          numTerms: 3,
-          sourceSystem: 'bioportal',
-          version: { id: HASH_C, effectiveDate: '2026-09-29', declaredVersion: '2026-09-29' },
-        },
-      ]);
+      expect(valueSets).toEqual([]);
 
       const branches = asObjectArray(vc.branches, 'branches');
       expect(branches).toEqual([
@@ -1218,18 +1191,17 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       const standaloneDef = CedarBuilders.valueConstraintBuilder()
         .withAtId(BRANCH_VC_ID)
         .withSchemaName('Scoped exclusions standalone')
-        .withSchemaDescription('Ontology and valueSet with per-source exclusions')
+        .withSchemaDescription('Ontology with per-source exclusions')
         .withStatus(BiboStatus.PUBLISHED)
         .withVersion('1.0.0')
         .withDatatype(ValueConstraintDatatype.IRI)
         .addOntology(buildOntology(ontologyExclusions))
-        .addValueSet(buildExternal(valueSetExclusions))
+        .addClass(buildCell())
         .build();
 
       const vcJson = jsonWriters.getValueConstraintWriter().getAsJsonNode(standaloneDef);
       const vcValues = asObjectArray(fieldValueConstraints(vcJson).values, 'values');
       expect(vcValues[0].exclusions).toEqual(ontologyExclusions);
-      expect(vcValues[1].exclusions).toEqual(valueSetExclusions);
 
       const vcFromJson = jsonReaders.getValueConstraintReader().readFromObject(vcJson).valueConstraint;
       expect(vcFromJson.equals(standaloneDef)).toBe(true);
@@ -1258,7 +1230,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
 
       const boundJson = jsonWriters.getFieldWriterForField(resolved).getAsJsonNode(resolved);
       expect(asObjectArray(fieldValueConstraints(boundJson).ontologies, 'ontologies')[0].exclusions).toEqual(ontologyExclusions);
-      expect(asObjectArray(fieldValueConstraints(boundJson).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
+      expect(asObjectArray(fieldValueConstraints(boundJson).valueSets, 'valueSets')).toEqual([]);
 
       // Dropping or reordering per-source exclusions on bound projection is caught by verifyFieldProjection
       const droppedExclusionJson = structuredClone(boundJson);

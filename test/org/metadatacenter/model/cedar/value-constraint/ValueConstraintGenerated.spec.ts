@@ -12,7 +12,6 @@ import {
   ControlledTermClassBuilder,
   ControlledTermField,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   ExactDecimal,
   Iri,
@@ -123,14 +122,13 @@ const LANGUAGES = ['en', 'fr', 'de', 'es'];
 // Independent expected data, generated without the library and only then built into model objects.
 const FAMILIES = ['text', 'numeric', 'iri', 'temporal'] as const;
 type Family = (typeof FAMILIES)[number];
-const KINDS = ['ontology', 'class', 'branch', 'valueSet'] as const;
+const KINDS = ['ontology', 'class', 'branch'] as const;
 type Kind = (typeof KINDS)[number];
-const ARRAY_KEY: Record<Kind, string> = { ontology: 'ontologies', class: 'classes', branch: 'branches', valueSet: 'valueSets' };
+const ARRAY_KEY: Record<Kind, string> = { ontology: 'ontologies', class: 'classes', branch: 'branches' };
 const KIND_FIELDS: Record<Kind, string[]> = {
   ontology: ['acronym', 'name', 'numTerms', 'exclusions'],
   class: ['source', 'prefLabel', 'label'],
   branch: ['source', 'acronym', 'name', 'maxDepth'],
-  valueSet: ['vsCollection', 'name', 'numTerms', 'exclusions'],
 };
 
 type PinSpec = { id: string; effectiveDate: string | null; declaredVersion: string | null };
@@ -144,7 +142,6 @@ type EntrySpec = {
   | { kind: 'ontology'; acronym: string; name: string; numTerms: number | null; exclusions: string[] }
   | { kind: 'class'; source: string; termType: BioportalTermType; prefLabel: string; label: string }
   | { kind: 'branch'; source: string; acronym: string; name: string; maxDepth: number }
-  | { kind: 'valueSet'; vsCollection: string; name: string; numTerms: number | null; exclusions: string[] }
 );
 type EntryOf<K extends Kind> = Extract<EntrySpec, { kind: K }>;
 interface DefSpec {
@@ -208,13 +205,9 @@ function entrySpec<K extends Kind>(rng: Rng, kind: K, options: EntryOptions = {}
     const termType = rng.bool(0.7) ? BioportalTermType.ONTOLOGY_CLASS : BioportalTermType.VALUE;
     const label = rng.bool() ? `${name} [display:${rng.int(1, 99)}]` : name;
     entry = { ...common, kind: 'class', source: acronym, uri, termType, prefLabel: name, label };
-  } else if (kind === 'branch') {
+  } else {
     const uri = `https://example.org/branches/${rng.hex(6)}#B_${rng.int(1, 999)}`;
     entry = { ...common, kind: 'branch', source: rng.pick(HARD_STRINGS), acronym, name, uri, maxDepth: rng.pick([0, 1, 2, 3, 7]) };
-  } else {
-    const uri = `https://example.org/sets/${rng.hex(6)}`;
-    const numTerms = rng.bool(0.7) ? rng.int(0, 2500) : null;
-    entry = { ...common, kind: 'valueSet', vsCollection: acronym, name, uri, numTerms, exclusions: exclusions('vs') };
   }
   return entry as unknown as EntryOf<K>;
 }
@@ -298,17 +291,11 @@ function buildEntry(spec: EntrySpec): ValueConstraintCodedEntry {
             .withType(spec.termType)
             .withPrefLabel(spec.prefLabel)
             .withLabel(spec.label)
-        : spec.kind === 'branch'
-          ? new ControlledTermBranchBuilder()
-              .withSource(spec.source)
-              .withAcronym(spec.acronym)
-              .withName(spec.name)
-              .withMaxDepth(spec.maxDepth)
-          : new ControlledTermValueSetBuilder()
-              .withVsCollection(spec.vsCollection)
-              .withName(spec.name)
-              .withNumTerms(spec.numTerms)
-              .withExclusions(spec.exclusions);
+        : new ControlledTermBranchBuilder()
+            .withSource(spec.source)
+            .withAcronym(spec.acronym)
+            .withName(spec.name)
+            .withMaxDepth(spec.maxDepth);
   const pin = spec.version;
   builder.withUri(new Iri(spec.uri));
   builder.withIri(spec.iri === null ? null : new Iri(spec.iri));
@@ -520,7 +507,6 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const acronym = rng.pick(HARD_ACRONYMS);
         const entries: EntrySpec[] = rng.shuffle([
           entrySpec(rng, 'ontology', { minExclusions: 1, acronym, sourceSystem: 'bioportal' }),
-          entrySpec(rng, 'valueSet', { minExclusions: 1, sourceSystem: 'ols' }),
           entrySpec(rng, 'class', { acronym, sourceSystem: 'ols' }),
           entrySpec(rng, 'class', { acronym, sourceSystem: 'bioportal' }),
           entrySpec(rng, 'branch', { acronym }),
@@ -541,7 +527,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const bound = fieldJson(resolved);
         expect(ownKeys(vcOf(bound), ['exclude', 'actions'])).toEqual([]);
         const projected = (node: JsonNode, kind: Kind): JsonNode[] => objs(vcOf(node)[ARRAY_KEY[kind]]);
-        for (const kind of ['ontology', 'valueSet'] as const) {
+        for (const kind of ['ontology'] as const) {
           expect(projected(bound, kind).map(exclusionsOf)).toEqual(ofKind(entries, kind).map(expectedExclusions));
         }
         const branches = ofKind(entries, 'branch');
@@ -573,7 +559,6 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           entrySpec(rng, 'class'),
           entrySpec(rng, 'branch'),
         ];
-        codedEntries.push(entrySpec(rng, 'valueSet', { minExclusions: 1 }));
         const def = buildDef(defSpec(rng, 'iri', { codedEntries }));
         const json = vcJsonWriter.getAsJsonNode(def);
         const yaml = vcYamlWriter.getYamlAsJsonNode(def);
@@ -590,13 +575,13 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           expect(() => vcYamlReader.readFromObject(badYaml)).toThrow(/exclusions/i);
           expect(() => vcYamlReader.readFromString(JSON.stringify(badYaml))).toThrow(/exclusions/i);
         }
-        // Malformed exclusions on an ontology or value set: not a list, an empty string, or not a string.
-        const target = rng.pick([0, 3]);
+        // Malformed exclusions on an ontology: not a list, an empty string, or not a string.
+        const target = 0;
         for (const payload of ['https://example.org/not-a-list', [''], [123], [true], { a: 'b' }]) {
           expect(() => readJson(edited(json, (n) => (jsonValues(n)[target].exclusions = payload)))).toThrow();
         }
-        // Unsupported composition operators, an empty values list, and a negative or non-integer branch depth.
-        for (const operator of ['intersection', 'reference', 'union', 'future-op']) {
+        // Unsupported operators (including valueSet), an empty values list, and a negative or non-integer branch depth.
+        for (const operator of ['intersection', 'reference', 'union', 'valueSet', 'future-op']) {
           expect(() => readJson(edited(json, (n) => (vcOf(n).values = [{ type: operator }])))).toThrow();
         }
         expect(() => readJson(edited(json, (n) => (vcOf(n).values = [])))).toThrow(/nonempty/i);
@@ -744,7 +729,8 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         } else {
           const vc = (resolved as ControlledTermField).valueConstraints;
           expect(vc.actions).toHaveLength(0);
-          const counts = [vc.ontologies, vc.classes, vc.branches, vc.valueSets].map((list) => list.length);
+          expect(vc.valueSets).toHaveLength(0);
+          const counts = [vc.ontologies, vc.classes, vc.branches].map((list) => list.length);
           expect(counts).toEqual(KINDS.map((kind) => ofKind(spec.codedEntries, kind).length));
         }
         // JSON text, then YAML that carries only the constraint pair and no inline rule keys.

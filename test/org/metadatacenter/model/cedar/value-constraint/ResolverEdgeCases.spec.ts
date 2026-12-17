@@ -568,7 +568,7 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(() => ValueConstraintResolver.verifyFieldProjection(projected, ValueConstraintResolver.registryFrom([def]))).not.toThrow();
     });
 
-    it('projects all four coded arrays and clears legacy actions on a controlled-term field', () => {
+    it('projects coded arrays and clears valueSets and legacy actions on a controlled-term field', () => {
       const mixed = CedarBuilders.valueConstraintBuilder()
         .withAtId(BRANCH_VC_ID)
         .withSchemaName('Mixed')
@@ -579,11 +579,10 @@ describe('ValueConstraintResolver edge cases', () => {
         .addOntology(ontology())
         .addClass(ontologyClass())
         .addBranch(branch())
-        .addValueSet(valueSet())
         .build();
       const projected = ValueConstraintResolver.projectToField(inlineControlled(), mixed);
       const vc = projected.valueConstraints as unknown as Record<string, unknown[]>;
-      expect([vc.ontologies.length, vc.classes.length, vc.branches.length, vc.valueSets.length, vc.actions.length]).toEqual([1, 1, 1, 1, 0]);
+      expect([vc.ontologies.length, vc.classes.length, vc.branches.length, vc.valueSets.length, vc.actions.length]).toEqual([1, 1, 1, 0, 0]);
       expect(() => ValueConstraintResolver.verifyFieldProjection(projected, ValueConstraintResolver.registryFrom([mixed]))).not.toThrow();
     });
   });

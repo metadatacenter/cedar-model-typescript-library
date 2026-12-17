@@ -7,13 +7,12 @@ import { ValidationPolicy } from '../../../policy/ValidationPolicy';
 import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
-import { ControlledTermValueSet } from '../field/dynamic/controlled-term/value-constraint/value-set/ControlledTermValueSet';
 import { ControlledTermAbstractValueConstraint } from '../field/dynamic/controlled-term/value-constraint/ControlledTermAbstractValueConstraint';
 import { ControlledTermVersion } from '../field/dynamic/controlled-term/value-constraint/ControlledTermVersion';
 import { ConstraintLinks } from '../field/dynamic/controlled-term/value-constraint/ConstraintLinks';
 import { ValueConstraintDatatype } from './ValueConstraintDatatype';
 
-export type ValueConstraintCodedEntry = ControlledTermOntology | ControlledTermClass | ControlledTermBranch | ControlledTermValueSet;
+export type ValueConstraintCodedEntry = ControlledTermOntology | ControlledTermClass | ControlledTermBranch;
 
 export interface ValueConstraintRulesInit {
   datatype: ValueConstraintDatatype;
@@ -92,15 +91,6 @@ export function codedEntryEquals(left: ValueConstraintCodedEntry, right: ValueCo
       left.uri.getValue() === right.uri.getValue()
     );
   }
-  if (left instanceof ControlledTermValueSet && right instanceof ControlledTermValueSet) {
-    return (
-      left.vsCollection === right.vsCollection &&
-      left.name === right.name &&
-      left.numTerms === right.numTerms &&
-      left.uri.getValue() === right.uri.getValue() &&
-      stringListEquals(left.exclusions, right.exclusions)
-    );
-  }
   return false;
 }
 
@@ -167,10 +157,6 @@ export class ValueConstraintRules {
 
   public get branches(): ReadonlyArray<ControlledTermBranch> {
     return this.values.filter((entry): entry is ControlledTermBranch => entry instanceof ControlledTermBranch);
-  }
-
-  public get valueSets(): ReadonlyArray<ControlledTermValueSet> {
-    return this.values.filter((entry): entry is ControlledTermValueSet => entry instanceof ControlledTermValueSet);
   }
 
   durationRules(): DurationRules {

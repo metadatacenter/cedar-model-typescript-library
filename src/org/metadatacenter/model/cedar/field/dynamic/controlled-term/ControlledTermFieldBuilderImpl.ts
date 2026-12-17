@@ -95,7 +95,7 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       mutable(projected).ontologies = [...this.boundDefinition.rules.ontologies];
       mutable(projected).classes = [...this.boundDefinition.rules.classes];
       mutable(projected).branches = [...this.boundDefinition.rules.branches];
-      mutable(projected).valueSets = [...this.boundDefinition.rules.valueSets];
+      mutable(projected).valueSets = [];
       mutable(projected).actions = [];
       controlledTermField.valueConstraints = projected;
     } else {

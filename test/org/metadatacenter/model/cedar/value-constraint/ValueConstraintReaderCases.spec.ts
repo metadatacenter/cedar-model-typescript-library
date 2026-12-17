@@ -310,7 +310,6 @@ describe('ValueConstraintRules: construction, validation, cloning, and equality'
     expect(rules.classes).toHaveLength(1);
     expect(rules.branches).toHaveLength(1);
     expect(rules.ontologies).toHaveLength(0);
-    expect(rules.valueSets).toHaveLength(0);
     const copy = rules.clone();
     expect(copy).not.toBe(rules);
     expect(copy.equals(rules)).toBe(true);

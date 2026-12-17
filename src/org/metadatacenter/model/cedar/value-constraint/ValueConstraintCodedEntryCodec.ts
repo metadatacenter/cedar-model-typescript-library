@@ -15,7 +15,6 @@ import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-c
 import { ControlledTermOntologyBuilder } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntologyBuilder';
 import { ControlledTermClassBuilder } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermBranchBuilder } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranchBuilder';
-import { ControlledTermValueSetBuilder } from '../field/dynamic/controlled-term/value-constraint/value-set/ControlledTermValueSetBuilder';
 import { CedarYamlWriters } from '../../../io/writer/yaml/CedarYamlWriters';
 import { ValueConstraintCodedEntry } from './ValueConstraintRules';
 
@@ -23,7 +22,6 @@ const SUPPORTED_CODED_TYPES: ReadonlySet<string> = new Set([
   YamlValues.Controlled.ontology,
   YamlValues.Controlled.class,
   YamlValues.Controlled.branch,
-  YamlValues.Controlled.valueSet,
 ]);
 
 const UNSUPPORTED_COMPOSITION_TYPES: ReadonlySet<string> = new Set(['intersection', 'reference']);
@@ -60,14 +58,6 @@ const ALLOWED_KEYS_BY_TYPE: Record<string, ReadonlySet<string>> = {
     YamlKeys.Controlled.termBaseIri,
     YamlKeys.Controlled.termBaseLabel,
     YamlKeys.Controlled.termMaxDepth,
-  ]),
-  [YamlValues.Controlled.valueSet]: new Set([
-    ...SHARED_ENTRY_KEYS,
-    YamlKeys.Controlled.sourceAcronym,
-    YamlKeys.Controlled.termBaseIri,
-    YamlKeys.Controlled.termBaseLabel,
-    YamlKeys.Controlled.termCount,
-    YamlKeys.Controlled.exclusions,
   ]),
 };
 
@@ -107,7 +97,7 @@ export class ValueConstraintCodedEntryCodec {
     }
     if (!SUPPORTED_CODED_TYPES.has(rawType)) {
       throw new Error(
-        `Invalid value constraint type "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, class, branch or valueSet.`,
+        `Invalid value constraint type "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, class or branch.`,
       );
     }
 
@@ -154,38 +144,23 @@ export class ValueConstraintCodedEntryCodec {
       return classBuilder.build();
     }
 
-    if (rawType === YamlValues.Controlled.branch) {
-      if (format === 'yaml') {
-        refuseEmptyYamlUri(entry, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
-      }
-      const maxDepth = this.readInteger(entry, YamlKeys.Controlled.termMaxDepth, entryPath, format);
-      if (maxDepth !== null && maxDepth < 0) {
-        throw new Error(
-          `Branch termMaxDepth must be a nonnegative integer at ${entryPath.add(YamlKeys.Controlled.termMaxDepth).toPointer()}.`,
-        );
-      }
-      const branchBuilder = new ControlledTermBranchBuilder()
-        .withUri(ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.termBaseIri))
-        .withSource(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceName))
-        .withName(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termBaseLabel))
-        .withAcronym(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym))
-        .withMaxDepth(maxDepth ?? 0);
-      this.readSourceAndVersion(entry, branchBuilder, entryPath, format);
-      return branchBuilder.build();
-    }
-
-    // valueSet
     if (format === 'yaml') {
       refuseEmptyYamlUri(entry, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
     }
-    const valueSetBuilder = new ControlledTermValueSetBuilder()
+    const maxDepth = this.readInteger(entry, YamlKeys.Controlled.termMaxDepth, entryPath, format);
+    if (maxDepth !== null && maxDepth < 0) {
+      throw new Error(
+        `Branch termMaxDepth must be a nonnegative integer at ${entryPath.add(YamlKeys.Controlled.termMaxDepth).toPointer()}.`,
+      );
+    }
+    const branchBuilder = new ControlledTermBranchBuilder()
       .withUri(ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.termBaseIri))
-      .withNumTerms(this.readInteger(entry, YamlKeys.Controlled.termCount, entryPath, format))
-      .withVsCollection(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym))
+      .withSource(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceName))
       .withName(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termBaseLabel))
-      .withExclusions(this.readExclusions(entry, entryPath));
-    this.readSourceAndVersion(entry, valueSetBuilder, entryPath, format);
-    return valueSetBuilder.build();
+      .withAcronym(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym))
+      .withMaxDepth(maxDepth ?? 0);
+    this.readSourceAndVersion(entry, branchBuilder, entryPath, format);
+    return branchBuilder.build();
   }
 
   public static writeEntries(

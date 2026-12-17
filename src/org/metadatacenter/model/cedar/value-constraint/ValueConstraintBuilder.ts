@@ -16,7 +16,6 @@ import { JavaStrings } from '../util/JavaStrings';
 import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
-import { ControlledTermValueSet } from '../field/dynamic/controlled-term/value-constraint/value-set/ControlledTermValueSet';
 import { ValueConstraintDatatype } from './ValueConstraintDatatype';
 import { ValueConstraintCodedEntry, ValueConstraintRules } from './ValueConstraintRules';
 import { ValueConstraint } from './ValueConstraint';
@@ -271,11 +270,6 @@ export class ValueConstraintBuilder {
 
   public addBranch(branch: ControlledTermBranch): this {
     this.values.push(ModelCopies.snapshot(branch));
-    return this;
-  }
-
-  public addValueSet(valueSet: ControlledTermValueSet): this {
-    this.values.push(ModelCopies.snapshot(valueSet));
     return this;
   }
 

@@ -349,7 +349,7 @@ export class ValueConstraintResolver {
       mutable(nextVc).ontologies = [...definition.rules.ontologies];
       mutable(nextVc).classes = [...definition.rules.classes];
       mutable(nextVc).branches = [...definition.rules.branches];
-      mutable(nextVc).valueSets = [...definition.rules.valueSets];
+      mutable(nextVc).valueSets = [];
       mutable(nextVc).actions = [];
 
       return ModelCopies.withChanges(field, {
@@ -554,7 +554,7 @@ export class ValueConstraintResolver {
           'Projected branches do not match the bound value constraint definition.',
         );
       }
-      if (!codedArrayEquals(actual.valueSets, exp.valueSets)) {
+      if (actual.valueSets.length > 0) {
         throw new ValueConstraintVerificationError(
           `${path}/_valueConstraints/valueSets`,
           'Projected valueSets do not match the bound value constraint definition.',

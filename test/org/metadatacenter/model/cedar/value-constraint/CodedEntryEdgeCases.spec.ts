@@ -4,7 +4,6 @@ import {
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   ValueConstraintDatatype,
@@ -22,7 +21,6 @@ import { YamlSourcePolicy } from '../../../../../../src/org/metadatacenter/io/re
 import { ControlledTermOntology } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
-import { ControlledTermValueSet } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/value-set/ControlledTermValueSet';
 
 type Format = 'json' | 'yaml';
 type Entry = Record<string, unknown>;
@@ -35,7 +33,6 @@ const INT_RANGE = 'Expected an integer from -2147483648 to 2147483647.';
 
 const CL_NEURON = 'http://purl.obolibrary.org/obo/CL_0000540';
 const CL_EPITHELIAL = 'http://purl.obolibrary.org/obo/CL_0000066';
-const VS_SPECIMEN = 'https://example.org/vs/specimen-types';
 
 function classEntry(overrides: Entry = {}): Entry {
   return { type: 'class', sourceAcronym: 'CL', termIri: CL_NEURON, termType: 'class', termLabel: 'neuron', ...overrides };
@@ -56,15 +53,10 @@ function ontologyEntry(overrides: Entry = {}): Entry {
   return { type: 'ontology', sourceAcronym: 'OBI', sourceName: 'Ontology for Biomedical Investigations', ...overrides };
 }
 
-function valueSetEntry(overrides: Entry = {}): Entry {
-  return { type: 'valueSet', sourceAcronym: 'CADSR', termBaseIri: VS_SPECIMEN, termBaseLabel: 'Specimen types', ...overrides };
-}
-
 const FACTORIES: Record<string, (overrides?: Entry) => Entry> = {
   class: classEntry,
   branch: branchEntry,
   ontology: ontologyEntry,
-  valueSet: valueSetEntry,
 };
 
 function read(entry: unknown, format: Format): ValueConstraintCodedEntry {
@@ -104,10 +96,6 @@ function buildOntology(): ControlledTermOntology {
     .build();
 }
 
-function buildValueSet(): ControlledTermValueSet {
-  return new ControlledTermValueSetBuilder().withVsCollection('CADSR').withName('Specimen types').withUri(new Iri(VS_SPECIMEN)).build();
-}
-
 describe('ValueConstraintCodedEntryCodec edge cases', () => {
   describe('readEntries list guard', () => {
     it.each([
@@ -128,8 +116,8 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
 
     it('reads each entry in order and reports the failing index', () => {
-      const entries = ValueConstraintCodedEntryCodec.readEntries([classEntry(), branchEntry(), valueSetEntry()], VALUES_PATH, 'json');
-      expect(entries.map((entry) => entry.className)).toEqual(['ControlledTermClass', 'ControlledTermBranch', 'ControlledTermValueSet']);
+      const entries = ValueConstraintCodedEntryCodec.readEntries([classEntry(), branchEntry(), ontologyEntry()], VALUES_PATH, 'json');
+      expect(entries.map((entry) => entry.className)).toEqual(['ControlledTermClass', 'ControlledTermBranch', 'ControlledTermOntology']);
       expect(() => ValueConstraintCodedEntryCodec.readEntries([classEntry(), 'bad'], VALUES_PATH, 'json')).toThrow(
         'Value constraint entry must be an object at /values/1.',
       );
@@ -166,9 +154,9 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       }
     });
 
-    it.each(['Class', 'ValueSet', 'union', 'value-set'])('refuses the unknown type spelling %s', (type) => {
+    it.each(['Class', 'ValueSet', 'valueSet', 'union', 'value-set'])('refuses the unknown type spelling %s', (type) => {
       expect(() => read({ type }, 'yaml')).toThrow(
-        `Invalid value constraint type "${type}" at /values/0/type. Expected one of ontology, class, branch or valueSet.`,
+        `Invalid value constraint type "${type}" at /values/0/type. Expected one of ontology, class or branch.`,
       );
     });
   });
@@ -183,16 +171,13 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['branch', 'termDisplayLabel', 'Epithelium'],
       ['ontology', 'termIri', CL_NEURON],
       ['ontology', 'termBaseLabel', 'x'],
-      ['valueSet', 'sourceUri', 'https://example.org/sets'],
-      ['valueSet', 'termMaxDepth', 1],
-      ['valueSet', 'sourceName', 'caDSR'],
     ])('a %s entry refuses %s in JSON but YAML reads the entry', (type, key, value) => {
       const entry = FACTORIES[type]({ [key]: value });
       expect(() => read(entry, 'json')).toThrow(`Unexpected key "${key}" in ${type} entry at /values/0/${key}.`);
       expect(read(entry, 'yaml').className).toMatch(/^ControlledTerm/);
     });
 
-    it.each(['class', 'branch', 'ontology', 'valueSet'])('a %s entry accepts every shared key in JSON', (type) => {
+    it.each(['class', 'branch', 'ontology'])('a %s entry accepts every shared key in JSON', (type) => {
       const entry = FACTORIES[type]({
         sourceSystem: 'ols',
         sourceIri: 'https://example.org/ontology/source',
@@ -424,59 +409,11 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
   });
 
-  describe('valueSet entries', () => {
-    it('reads the collection, label, count and exclusions', () => {
-      const valueSet = read(
-        valueSetEntry({ termCount: 12, exclusions: ['https://example.org/vs/specimen-types#blood'] }),
-        'json',
-      ) as ControlledTermValueSet;
-      expect(valueSet).toBeInstanceOf(ControlledTermValueSet);
-      expect(valueSet.vsCollection).toBe('CADSR');
-      expect(valueSet.name).toBe('Specimen types');
-      expect(valueSet.numTerms).toBe(12);
-      expect(valueSet.uri.getValue()).toBe(VS_SPECIMEN);
-      expect(valueSet.exclusions).toEqual(['https://example.org/vs/specimen-types#blood']);
-    });
-
-    it('leaves termCount null when absent', () => {
-      expect((read(valueSetEntry(), 'yaml') as ControlledTermValueSet).numTerms).toBeNull();
-    });
-
-    it('YAML refuses a termCount written as a float', () => {
-      const entry = yamlEntry(`type: valueSet\nsourceAcronym: CADSR\ntermBaseIri: ${VS_SPECIMEN}\ntermBaseLabel: Specimen types\ntermCount: 3.0\n`);
-      expect(() => read(entry, 'yaml')).toThrow(`Invalid termCount 3.0 at /values/0/termCount. ${INT_RANGE}`);
-    });
-
-    it('YAML reads a termCount written as an integer', () => {
-      const entry = yamlEntry(`type: valueSet\nsourceAcronym: CADSR\ntermBaseIri: ${VS_SPECIMEN}\ntermBaseLabel: Specimen types\ntermCount: 3\n`);
-      expect((read(entry, 'yaml') as ControlledTermValueSet).numTerms).toBe(3);
-    });
-
-    it('JSON refuses a termCount stated as a string', () => {
-      expect(() => read(valueSetEntry({ termCount: '12' }), 'json')).toThrow(/^Invalid termCount .+ at \/values\/0\/termCount\./);
-    });
-
-    it.each([
-      ['sourceAcronym', 'A value-set constraint requires a value-set collection.'],
-      ['termBaseLabel', 'A value-set constraint requires a name.'],
-    ])('requires %s through the value-set builder', (key, message) => {
-      const entry = valueSetEntry();
-      delete entry[key];
-      expect(() => read(entry, 'json')).toThrow(message);
-    });
-
-    it('YAML refuses a blank termBaseIri as a required key', () => {
-      expect(() => read(valueSetEntry({ termBaseIri: '   ' }), 'yaml')).toThrow(
-        'An empty string is not a URI at "termBaseIri"; the key requires one.',
-      );
-    });
-  });
-
   describe('per-source exclusions', () => {
-    it.each(['ontology', 'valueSet'])('a %s entry reads absent and null exclusions as none', (type) => {
+    it.each(['ontology'])('a %s entry reads absent and null exclusions as none', (type) => {
       for (const format of FORMATS) {
-        const absent = read(FACTORIES[type](), format) as ControlledTermOntology | ControlledTermValueSet;
-        const stated = read(FACTORIES[type]({ exclusions: null }), format) as ControlledTermOntology | ControlledTermValueSet;
+        const absent = read(FACTORIES[type](), format) as ControlledTermOntology;
+        const stated = read(FACTORIES[type]({ exclusions: null }), format) as ControlledTermOntology;
         expect(absent.exclusions).toEqual([]);
         expect(stated.exclusions).toEqual([]);
       }
@@ -495,7 +432,7 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['a number', 3],
       ['null', null],
     ])('refuses an exclusion that is %s and reports its index', (_label, item) => {
-      expect(() => read(valueSetEntry({ exclusions: ['https://example.org/vs/a', item] }), 'yaml')).toThrow(
+      expect(() => read(ontologyEntry({ exclusions: ['https://example.org/vs/a', item] }), 'yaml')).toThrow(
         'Expected a non-empty string at /values/0/exclusions/1.',
       );
     });
@@ -529,8 +466,8 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
 
     it('reads a sourceSystem that is not a string as none', () => {
-      expect(read(valueSetEntry({ sourceSystem: 7 }), 'json').sourceSystem).toBeNull();
-      expect(read(valueSetEntry({ sourceSystem: 'bioportal' }), 'json').sourceSystem).toBe('bioportal');
+      expect(read(ontologyEntry({ sourceSystem: 7 }), 'json').sourceSystem).toBeNull();
+      expect(read(ontologyEntry({ sourceSystem: 'bioportal' }), 'json').sourceSystem).toBe('bioportal');
     });
 
     it('reads links into a frozen copy holding only the stated URLs', () => {
@@ -593,7 +530,7 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
 
     it.each([' ', '\t\n'])('refuses the blank version id %p', (id) => {
-      expect(() => read(valueSetEntry({ version: { id } }), 'json')).toThrow(
+      expect(() => read(ontologyEntry({ version: { id } }), 'json')).toThrow(
         'A pinned version\'s id at "/values/0/version/id" must not be blank.',
       );
     });
@@ -613,7 +550,7 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       expect(ValueConstraintCodedEntryCodec.writeEntries([], yamlWriters)).toEqual([]);
     });
 
-    it('writes all four kinds so that both readers restore equal entries', () => {
+    it('writes all three kinds so that both readers restore equal entries', () => {
       const pinned = new ControlledTermVersion(PIN, '2026-07-01', null);
       const entries: ValueConstraintCodedEntry[] = [
         new ControlledTermOntologyBuilder()
@@ -640,17 +577,10 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
           .withIri(new Iri('http://purl.obolibrary.org/obo/cl.owl'))
           .withVersion(pinned)
           .build(),
-        new ControlledTermValueSetBuilder()
-          .withVsCollection('CADSR')
-          .withName('Specimen types')
-          .withUri(new Iri(VS_SPECIMEN))
-          .withNumTerms(25)
-          .withLinks({ landingPage: 'https://example.org/vs' })
-          .build(),
       ];
 
       const nodes = ValueConstraintCodedEntryCodec.writeEntries(entries, yamlWriters);
-      expect(nodes.map((node) => node.type)).toEqual(['ontology', 'class', 'branch', 'valueSet']);
+      expect(nodes.map((node) => node.type)).toEqual(['ontology', 'class', 'branch']);
       expect(nodes[0].sourceUri).toBe('https://ols.example.org/obi');
 
       for (const format of FORMATS) {
@@ -678,12 +608,11 @@ describe('codedEntryEquals', () => {
     expect(codedEntryEquals(buildClass(), buildClass())).toBe(true);
     expect(codedEntryEquals(buildBranch(2), buildBranch(2))).toBe(true);
     expect(codedEntryEquals(buildOntology(), buildOntology())).toBe(true);
-    expect(codedEntryEquals(buildValueSet(), buildValueSet())).toBe(true);
   });
 
   it('distinguishes entries of different kinds', () => {
     expect(codedEntryEquals(buildClass(), buildBranch())).toBe(false);
-    expect(codedEntryEquals(buildOntology(), buildValueSet())).toBe(false);
+    expect(codedEntryEquals(buildOntology(), buildClass())).toBe(false);
   });
 
   it('treats a null source identity and an empty one as the same', () => {
@@ -773,24 +702,6 @@ describe('codedEntryEquals', () => {
     expect(codedEntryEquals(excluding(['https://e.org/a', 'https://e.org/b']), excluding(['https://e.org/a', 'https://e.org/b']))).toBe(true);
     expect(codedEntryEquals(excluding(['https://e.org/a', 'https://e.org/b']), excluding(['https://e.org/b', 'https://e.org/a']))).toBe(false);
   });
-
-  const valueSetBase = () => new ControlledTermValueSetBuilder().withVsCollection('CADSR').withName('Specimen types').withUri(new Iri(VS_SPECIMEN));
-
-  it.each<[string, () => ControlledTermValueSet]>([
-    ['collection', () => valueSetBase().withVsCollection('NCIT').build()],
-    ['name', () => valueSetBase().withName('Specimens').build()],
-    ['term count', () => valueSetBase().withNumTerms(0).build()],
-    ['URI', () => valueSetBase().withUri(new Iri('https://example.org/vs/other')).build()],
-    ['exclusions', () => valueSetBase().withExclusions(['https://e.org/x']).build()],
-  ])('a value set differing only in %s is unequal', (_label, variant) => {
-    expect(codedEntryEquals(buildValueSet(), variant())).toBe(false);
-  });
-
-  it('compares value-set exclusions of equal length by content', () => {
-    const excluding = (exclusion: string) => valueSetBase().withExclusions([exclusion]).build();
-    expect(codedEntryEquals(excluding('https://e.org/a'), excluding('https://e.org/a'))).toBe(true);
-    expect(codedEntryEquals(excluding('https://e.org/a'), excluding('https://e.org/b'))).toBe(false);
-  });
 });
 
 describe('numericValueEquals', () => {
@@ -810,14 +721,13 @@ describe('ValueConstraintRules coded family', () => {
   const coded = (values: ValueConstraintCodedEntry[]) => new ValueConstraintRules({ datatype: ValueConstraintDatatype.IRI, values });
 
   it('filters the coded values by kind in stated order and copies the input list', () => {
-    const input: ValueConstraintCodedEntry[] = [buildBranch(1), buildClass(), buildValueSet(), buildBranch(2), buildOntology()];
+    const input: ValueConstraintCodedEntry[] = [buildBranch(1), buildClass(), buildBranch(2), buildOntology()];
     const rules = coded(input);
     input.pop();
-    expect(rules.values).toHaveLength(5);
+    expect(rules.values).toHaveLength(4);
     expect(Object.isFrozen(rules)).toBe(true);
     expect(rules.branches.map((branch) => branch.maxDepth)).toEqual([1, 2]);
     expect(rules.classes).toHaveLength(1);
-    expect(rules.valueSets).toHaveLength(1);
     expect(rules.ontologies).toHaveLength(1);
     expect([rules.minLength, rules.maxLength, rules.regex, rules.minValue, rules.maxValue, rules.decimalPlaces, rules.unit]).toEqual([
       null,
@@ -833,7 +743,7 @@ describe('ValueConstraintRules coded family', () => {
   it('reports no coded values of any kind for text rules', () => {
     const rules = new ValueConstraintRules({ datatype: ValueConstraintDatatype.STRING });
     expect(rules.values).toEqual([]);
-    expect([rules.ontologies, rules.classes, rules.branches, rules.valueSets]).toEqual([[], [], [], []]);
+    expect([rules.ontologies, rules.classes, rules.branches]).toEqual([[], [], []]);
   });
 
   it.each<[string, Partial<ValueConstraintRulesInit>]>([

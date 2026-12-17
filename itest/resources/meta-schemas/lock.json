@@ -1,6 +1,6 @@
 {
   "repository": "cedar-model-validation-library",
-  "revision": "cb16ce8e6af72bd004c28204b8859513b160224d",
+  "revision": "bd7358db63bf53318a6bcd9d799cee8c1d91ab92",
   "modified": false,
   "hashes": {
     "template-meta-schema.json": "6ca98960ded95aae1f18bc4c5d8f412295a9407ad97e3c1b34bbc277cfb06998",
@@ -9,6 +9,6 @@
     "iri-field-meta-schema.json": "ad02a5ffedd42449d7807fc7c00f923979f55044c716ecbe0cc4dcc042d28b92",
     "static-field-meta-schema.json": "48441a4d2c4c3f028f6630b5b0b5297dedbbb2826aa58a502fea6969f910796b",
     "multi-instance-field-meta-schema.json": "214769df739291e8dd39a36f14ab48ebe290ff1bb434a96df133fbad0307d6ff",
-    "value-constraint-meta-schema.json": "81e5796c7b734392ff1441c82cdb357457877481e38ae7de90e4472e5bb0257e"
+    "value-constraint-meta-schema.json": "aabe5f6ab8c7d05ce46fcaaa365aac3fbd861428afe4e1a381657bae875ac898"
   }
 }

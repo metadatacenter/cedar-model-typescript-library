@@ -77,7 +77,6 @@ describe('standalone definition parity', () => {
     const entries = [
       { ...base, type: 'class', termIri: 'urn:code:sample', termType: 'class', termLabel: 'Sample' },
       { ...terms, type: 'branch', sourceName: 'Example', termMaxDepth: 3 },
-      { ...terms, type: 'valueSet', exclusions: ['urn:code:hidden'] },
       {
         ...base,
         type: 'ontology',
@@ -89,10 +88,12 @@ describe('standalone definition parity', () => {
     ];
     const source = { ...definition(), _valueConstraints: { datatype: 'iri', values: entries } };
     expect(SchemaArtifactValidator.validate(source).canSave).toBe(true);
+    const withValueSet = { ...definition(), _valueConstraints: { datatype: 'iri', values: [{ ...terms, type: 'valueSet' }] } };
+    expect(SchemaArtifactValidator.validate(withValueSet).canSave).toBe(false);
+    expect(() => jsonReader.readFromObject(withValueSet)).toThrow();
     const paths = [
       ['termIri', 'sourceIri'],
       ['termBaseIri', 'sourceIri'],
-      ['termBaseIri', 'sourceIri', 'exclusions/0'],
       ['sourceUri', 'sourceIri', 'exclusions/0', 'links/landingPage', 'links/icon'],
     ];
     paths.forEach((keys, index) => {

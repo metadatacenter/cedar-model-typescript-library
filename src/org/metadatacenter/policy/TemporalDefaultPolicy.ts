@@ -1,9 +1,29 @@
+export type TemporalGranularityUnit = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'decimalSecond';
+
+const DATE_GRANULARITIES: readonly TemporalGranularityUnit[] = Object.freeze(['year', 'month', 'day']);
+const TIME_GRANULARITIES: readonly TemporalGranularityUnit[] = Object.freeze(['hour', 'minute', 'second', 'decimalSecond']);
+const DATETIME_GRANULARITIES: readonly TemporalGranularityUnit[] = Object.freeze(['day', 'hour', 'minute', 'second', 'decimalSecond']);
+
 /** Shared partial temporal default grammar; instance atoms retain complete XSD spellings. */
 export class TemporalDefaultPolicy {
   private static readonly zone = '(?:Z|[+-](?:(?:0\\d|1[0-3]):[0-5]\\d|14:00))?';
   private static readonly hour = '(?:[01]\\d|2[0-3])';
   private static readonly minute = '[0-5]\\d';
   private static readonly second = '[0-5]\\d';
+
+  /** Granularities supported by a temporal datatype, from coarsest to finest. */
+  static granularitiesFor(temporalType: string | null): readonly TemporalGranularityUnit[] {
+    if (temporalType === 'xsd:date') return DATE_GRANULARITIES;
+    if (temporalType === 'xsd:time') return TIME_GRANULARITIES;
+    return DATETIME_GRANULARITIES;
+  }
+
+  /** Default authoring granularity for a temporal datatype. */
+  static defaultGranularityFor(temporalType: string | null): TemporalGranularityUnit {
+    if (temporalType === 'xsd:time') return 'second';
+    if (temporalType === 'xsd:dateTime') return 'minute';
+    return 'day';
+  }
 
   static assertRules(type: string, precision: string | null, zone: unknown): void {
     if (!['xsd:date', 'xsd:time', 'xsd:dateTime'].includes(type) || !precision || !this.isCompatibleGranularity(type, precision))

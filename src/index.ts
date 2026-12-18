@@ -453,7 +453,18 @@ export { YamlValueConstraintWriter } from './org/metadatacenter/io/writer/yaml/Y
 import { DurationField } from './org/metadatacenter/model/cedar/field/dynamic/duration/DurationField';
 import { DurationFieldBuilder } from './org/metadatacenter/model/cedar/field/dynamic/duration/DurationFieldBuilder';
 export { DurationField, DurationFieldBuilder };
-export { DurationPolicy, DurationRules, DurationComponents } from './org/metadatacenter/policy/DurationPolicy';
+export {
+  DurationPolicy,
+  DurationRules,
+  DurationComponents,
+  DecomposedDuration,
+  durationUnits,
+  DurationUnit,
+  durationComponentUnits,
+  DurationComponentUnit,
+} from './org/metadatacenter/policy/DurationPolicy';
+export { TemporalDefaultPolicy } from './org/metadatacenter/policy/TemporalDefaultPolicy';
+export type { TemporalGranularityUnit } from './org/metadatacenter/policy/TemporalDefaultPolicy';
 import { BooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/BooleanField';
 import { BooleanFieldBuilder } from './org/metadatacenter/model/cedar/field/dynamic/boolean/BooleanFieldBuilder';
 export { BooleanField, BooleanFieldBuilder };

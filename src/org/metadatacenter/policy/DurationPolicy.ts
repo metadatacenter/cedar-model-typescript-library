@@ -3,8 +3,25 @@ import { TemporalGranularityValues } from '../model/cedar/types/wrapped-types/Te
 
 const units: readonly string[] = Object.values(TemporalGranularityValues);
 const literal = /^(-?)P(?=.)(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)D)?(?:T(?=.)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d*)?|\.\d+)S)?)?$/;
+export const durationUnits = ['year', 'month', 'day', 'hour', 'minute', 'second', 'decimalSecond'] as const;
+export type DurationUnit = (typeof durationUnits)[number];
+export const durationComponentUnits = ['year', 'month', 'day', 'hour', 'minute', 'second'] as const;
+export type DurationComponentUnit = (typeof durationComponentUnits)[number];
+const componentFactors: Readonly<Record<DurationComponentUnit, bigint>> = {
+  year: 12n,
+  month: 1n,
+  day: 86400n,
+  hour: 3600n,
+  minute: 60n,
+  second: 1n,
+};
 export const durationKeys = ['minValue', 'maxValue', 'coarsestGranularity', 'finestGranularity'] as const;
 export type DurationRules = Partial<Record<(typeof durationKeys)[number], string | null>>;
+
+export interface DecomposedDuration {
+  readonly negative: boolean;
+  readonly parts: Partial<Record<DurationComponentUnit, string>>;
+}
 
 export interface DurationComponents {
   negative?: boolean;
@@ -42,6 +59,51 @@ export class DurationPolicy {
     }
     if (!date && !clock) return 'PT0S';
     return (parts.negative ? '-P' : 'P') + date + (clock ? 'T' + clock : '');
+  }
+
+  /** Component input units permitted by coarsest/finest granularity endpoints. */
+  static allowedComponentUnits(rules?: Pick<DurationRules, 'coarsestGranularity' | 'finestGranularity'>): readonly DurationComponentUnit[] {
+    const index = (unit: string) => durationComponentUnits.findIndex((u) => u === (unit === 'decimalSecond' ? 'second' : unit));
+    const start = index(rules?.coarsestGranularity ?? 'year');
+    const end = index(rules?.finestGranularity ?? 'decimalSecond');
+    if (start < 0 || end < start) return [];
+    return durationComponentUnits.slice(start, end + 1);
+  }
+
+  /**
+   * Decompose an exact xsd:duration literal into editable component buckets permitted by `rules`.
+   * Returns `null` when the literal is invalid or cannot be represented exactly within `rules`.
+   */
+  static toComponents(value: string, rules?: Pick<DurationRules, 'coarsestGranularity' | 'finestGranularity'>): DecomposedDuration | null {
+    const endpointRules = {
+      coarsestGranularity: rules?.coarsestGranularity,
+      finestGranularity: rules?.finestGranularity,
+    };
+    if (this.validate(value, endpointRules).length > 0) {
+      return null;
+    }
+    const allowed = this.allowedComponentUnits(endpointRules);
+    const amount = this.parse(value);
+    const abs = (n: bigint) => (n < 0n ? -n : n);
+    let months = abs(amount.months);
+    let seconds = abs(amount.seconds);
+    const parts: Partial<Record<DurationComponentUnit, string>> = {};
+    for (const unit of allowed) {
+      const calendar = unit === 'year' || unit === 'month';
+      const factor = componentFactors[unit] * (calendar ? 1n : amount.scale);
+      const count = (calendar ? months : seconds) / factor;
+      if (calendar) months %= factor;
+      else seconds %= factor;
+      if (unit === 'second' && seconds) {
+        parts[unit] = count + '.' + seconds.toString().padStart(String(amount.scale).length - 1, '0');
+      } else if (count) {
+        parts[unit] = String(count);
+      }
+    }
+    if (!Object.keys(parts).length && allowed.length) {
+      parts[allowed[allowed.length - 1]] = '0';
+    }
+    return { negative: value.startsWith('-'), parts };
   }
 
   static isDatatype(type: unknown): boolean {

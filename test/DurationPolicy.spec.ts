@@ -117,3 +117,37 @@ describe('Duration limits', () => {
     ]);
   });
 });
+
+describe('Duration component decomposition', () => {
+  test('returns permitted component units for granularity endpoints', () => {
+    expect(policy.allowedComponentUnits()).toEqual(['year', 'month', 'day', 'hour', 'minute', 'second']);
+    expect(policy.allowedComponentUnits({ coarsestGranularity: 'day', finestGranularity: 'minute' })).toEqual(['day', 'hour', 'minute']);
+    expect(policy.allowedComponentUnits({ coarsestGranularity: 'second', finestGranularity: 'decimalSecond' })).toEqual(['second']);
+    expect(policy.allowedComponentUnits({ coarsestGranularity: 'hour', finestGranularity: 'day' })).toEqual([]);
+  });
+
+  test('decomposes exact literals into permitted buckets and preserves fractional seconds', () => {
+    expect(policy.toComponents('P2Y3M4DT5H6M7.05S')).toEqual({
+      negative: false,
+      parts: { year: '2', month: '3', day: '4', hour: '5', minute: '6', second: '7.05' },
+    });
+    expect(policy.toComponents('-PT90M', { coarsestGranularity: 'hour', finestGranularity: 'minute' })).toEqual({
+      negative: true,
+      parts: { hour: '1', minute: '30' },
+    });
+    expect(policy.toComponents('PT0S', { coarsestGranularity: 'day', finestGranularity: 'hour' })).toEqual({
+      negative: false,
+      parts: { hour: '0' },
+    });
+    expect(policy.toComponents('P24M', { coarsestGranularity: 'year', finestGranularity: 'year' })).toEqual({
+      negative: false,
+      parts: { year: '2' },
+    });
+  });
+
+  test('returns null when literal is invalid or inexact for endpoints', () => {
+    expect(policy.toComponents('not-a-duration')).toBeNull();
+    expect(policy.toComponents('PT0.5S', { coarsestGranularity: 'hour', finestGranularity: 'second' })).toBeNull();
+    expect(policy.toComponents('P13M', { coarsestGranularity: 'year', finestGranularity: 'year' })).toBeNull();
+  });
+});

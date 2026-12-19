@@ -110,6 +110,10 @@ export class YamlValueConstraintWriter extends YamlAbstractArtifactWriter {
       }
     } else if (constraint.rules.datatype.isIri()) {
       node[YamlKeys.values] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.values, this.writers);
+      // False is the default and is written as an absent key, as every definition before the key was.
+      if (constraint.rules.includeInactive) {
+        node[YamlKeys.Controlled.includeInactive] = true;
+      }
     }
 
     if (!isCompact && constraint.pav_previousVersion !== CedarArtifactId.NULL) {

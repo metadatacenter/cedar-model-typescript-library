@@ -22,6 +22,8 @@ import { Iri } from '../../../types/wrapped-types/Iri';
 import { JavaStrings } from '../../../util/JavaStrings';
 import { JsonTermConstraintChecks } from '../../../../../io/reader/json/JsonTermConstraintChecks';
 import { ExactDecimal } from '../../../../../policy/NumericPolicy';
+import { readBranchOperator } from './value-constraint/branch/BranchOperator';
+import { readIncludeInactive } from './value-constraint/IncludeInactive';
 
 export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -56,6 +58,10 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
       JsonTermConstraintChecks.assertReadable(fieldSourceObject, path);
       mutable(field.valueConstraints).defaultValue = this.getDefaultValue(
         ReaderUtil.getNodeOrNull(valueConstraints, CedarModel.defaultValue),
+      );
+      mutable(field.valueConstraints).includeInactive = readIncludeInactive(
+        JsonFieldReaderControlledTerm.own(valueConstraints, CedarModel.ValueConstraints.includeInactive),
+        at.add(CedarModel.ValueConstraints.includeInactive).toPointer(),
       );
       mutable(field.valueConstraints).actions = this.getActions(
         ReaderUtil.getNodeList(valueConstraints, CedarModel.actions),
@@ -116,6 +122,10 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
             ReaderUtil.getRequiredJsonJavaInt(b, CedarModel.ValueConstraints.maxDepth, path.add(index)),
             ReaderUtil.getIdentifierURI(b, CedarModel.ValueConstraints.uri),
             ...JsonFieldReaderControlledTerm.readSourceAndVersion(b),
+            readBranchOperator(
+              JsonFieldReaderControlledTerm.own(b, CedarModel.ValueConstraints.operator),
+              path.add(index, CedarModel.ValueConstraints.operator).toPointer(),
+            ),
           ),
       );
       ret.push(branch);

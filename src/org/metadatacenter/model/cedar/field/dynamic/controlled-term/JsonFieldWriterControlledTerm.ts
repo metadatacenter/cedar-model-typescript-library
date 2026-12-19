@@ -56,6 +56,11 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
       vcNode[CedarModel.actions] = actionsList;
     }
 
+    // False is the default and is written as an absent key, as every field before the key was.
+    if (field.valueConstraints.includeInactive) {
+      vcNode[CedarModel.ValueConstraints.includeInactive] = true;
+    }
+
     if (field.valueConstraints.defaultValue != null) {
       const defaultValue = JsonNode.getEmpty();
       defaultValue[JsonSchema.termUri] = this.atomicWriter.write(field.valueConstraints.defaultValue.termUri);

@@ -351,6 +351,7 @@ export class ValueConstraintResolver {
       mutable(nextVc).branches = [...definition.rules.branches];
       mutable(nextVc).valueSets = [];
       mutable(nextVc).actions = [];
+      mutable(nextVc).includeInactive = definition.rules.includeInactive;
 
       return ModelCopies.withChanges(field, {
         valueConstraints: ModelCopies.snapshot(nextVc),
@@ -552,6 +553,12 @@ export class ValueConstraintResolver {
         throw new ValueConstraintVerificationError(
           `${path}/_valueConstraints/branches`,
           'Projected branches do not match the bound value constraint definition.',
+        );
+      }
+      if (actual.includeInactive !== exp.includeInactive) {
+        throw new ValueConstraintVerificationError(
+          `${path}/_valueConstraints/includeInactive`,
+          `Projected includeInactive (${String(actual.includeInactive)}) does not match definition (${String(exp.includeInactive)}).`,
         );
       }
       if (actual.valueSets.length > 0) {

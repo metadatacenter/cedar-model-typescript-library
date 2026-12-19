@@ -28,6 +28,7 @@ export interface ValueConstraintRulesInit {
   decimalPlaces?: number | null;
   unit?: string | null;
   values?: ReadonlyArray<ValueConstraintCodedEntry>;
+  includeInactive?: boolean | null;
 }
 
 const MAX_JAVA_INT = 2147483647;
@@ -88,6 +89,7 @@ export function codedEntryEquals(left: ValueConstraintCodedEntry, right: ValueCo
       left.acronym === right.acronym &&
       left.name === right.name &&
       left.maxDepth === right.maxDepth &&
+      left.operator === right.operator &&
       left.uri.getValue() === right.uri.getValue()
     );
   }
@@ -121,6 +123,8 @@ export class ValueConstraintRules {
   public readonly decimalPlaces: number | null;
   public readonly unit: string | null;
   public readonly values: ReadonlyArray<ValueConstraintCodedEntry>;
+  /** Whether an IRI constraint admits inactive (obsolete or retired) terms. False for every other datatype. */
+  public readonly includeInactive: boolean;
 
   public constructor(init: ValueConstraintRulesInit) {
     this.datatype = init.datatype;
@@ -142,6 +146,8 @@ export class ValueConstraintRules {
     this.decimalPlaces = init.decimalPlaces ?? null;
     this.unit = init.unit ?? null;
     this.values = init.values ? [...init.values] : [];
+    if (init.includeInactive != null && typeof init.includeInactive !== 'boolean') throw new Error('includeInactive must be a boolean.');
+    this.includeInactive = init.includeInactive ?? false;
 
     ValueConstraintRules.assertValid(this);
     if (new.target === ValueConstraintRules) return finishModel(this);
@@ -184,6 +190,7 @@ export class ValueConstraintRules {
         decimalPlaces: this.decimalPlaces,
         unit: this.unit,
         values: this.values,
+        includeInactive: this.includeInactive,
       }),
     );
   }
@@ -209,6 +216,7 @@ export class ValueConstraintRules {
     ) {
       return false;
     }
+    if (this.includeInactive !== other.includeInactive) return false;
     if (this.values.length !== other.values.length) return false;
     return this.values.every((entry, idx) => codedEntryEquals(entry, other.values[idx]));
   }
@@ -217,6 +225,11 @@ export class ValueConstraintRules {
   public static assertValid(rules: ValueConstraintRules, path: string = ''): void {
     const dt = rules.datatype;
     const prefix = path ? `${path}/` : '';
+
+    // Only a coded constraint selects terms, so only a coded constraint can admit inactive ones.
+    if (rules.includeInactive && !dt.isIri()) {
+      throw new Error(`includeInactive is permitted only on an IRI value constraint at ${prefix}_valueConstraints/includeInactive.`);
+    }
 
     if (rules.granularity != null || rules.timezoneEnabled != null) {
       if (!dt.isTemporal()) throw new Error('Temporal rules require a temporal datatype.');

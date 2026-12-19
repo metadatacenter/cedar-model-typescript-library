@@ -79,6 +79,10 @@ export class CedarModel {
     static prefLabel: string = 'prefLabel';
 
     static maxDepth: string = 'maxDepth';
+    // How a branch selects beneath its root. Absent means `is-a`.
+    static operator: string = 'operator';
+    // Whether a controlled-term constraint admits inactive (obsolete or retired) terms. Absent means false.
+    static includeInactive: string = 'includeInactive';
 
     static vsCollection: string = 'vsCollection';
 

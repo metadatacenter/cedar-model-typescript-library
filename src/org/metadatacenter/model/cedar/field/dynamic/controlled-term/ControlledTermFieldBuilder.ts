@@ -22,6 +22,8 @@ export interface ControlledTermFieldBuilder extends TemplateFieldBuilder {
 
   addAction(action: ControlledTermAction): ControlledTermFieldBuilder;
 
+  withIncludeInactive(includeInactive: boolean): ControlledTermFieldBuilder;
+
   withValueConstraintRef(ref: ValueConstraintReference | null): ControlledTermFieldBuilder;
 
   withBoundValueConstraint(definition: ValueConstraint): ControlledTermFieldBuilder;

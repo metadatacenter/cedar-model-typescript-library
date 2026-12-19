@@ -4,6 +4,7 @@ import { ControlledTermBranch } from './ControlledTermBranch';
 import { ValueConstraintRequirements } from '../ValueConstraintRequirements';
 import { ControlledTermVersion } from '../ControlledTermVersion';
 import { ConstraintLinks } from '../ConstraintLinks';
+import { BRANCH_OPERATORS, BranchOperator, isBranchOperator } from './BranchOperator';
 
 export class ControlledTermBranchBuilder {
   private _source: string = '';
@@ -15,6 +16,7 @@ export class ControlledTermBranchBuilder {
   private _sourceSystem: string | null = null;
   private _version: ControlledTermVersion | null = null;
   private _links: ConstraintLinks | null = null;
+  private _operator: BranchOperator | null = null;
 
   public withSource(source: string): ControlledTermBranchBuilder {
     this._source = source;
@@ -64,6 +66,15 @@ export class ControlledTermBranchBuilder {
     return this;
   }
 
+  /** How the branch selects terms beneath its root; null states none, which selects as `is-a` does. */
+  public withOperator(operator: BranchOperator | null): ControlledTermBranchBuilder {
+    if (operator !== null && !isBranchOperator(operator)) {
+      throw new Error(`Invalid branch operator ${JSON.stringify(operator)}. Expected one of ${BRANCH_OPERATORS.join(', ')}.`);
+    }
+    this._operator = operator;
+    return this;
+  }
+
   public build(): ControlledTermBranch {
     ValueConstraintRequirements.requireIri(this._uri, 'a URI', 'A branch constraint');
     ValueConstraintRequirements.requireText(this._source, 'a source', 'A branch constraint');
@@ -82,6 +93,7 @@ export class ControlledTermBranchBuilder {
             this._sourceSystem,
             this._version,
             this._links,
+            this._operator,
           ),
       ),
     );

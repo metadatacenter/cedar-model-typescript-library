@@ -103,6 +103,10 @@ export class YamlKeys {
     static termBaseIri: string = 'termBaseIri';
     static termBaseLabel: string = 'termBaseLabel';
     static termMaxDepth: string = 'termMaxDepth';
+    // How a branch selects beneath its root. Absent means `is-a`.
+    static operator: string = 'operator';
+    // Whether a controlled-term constraint admits inactive (obsolete or retired) terms. Absent means false.
+    static includeInactive: string = 'includeInactive';
     static termCount: string = 'termCount';
 
     // The version triple, nested under `version`. Absent means the entry resolves against the latest

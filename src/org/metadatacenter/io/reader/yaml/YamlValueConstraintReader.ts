@@ -22,6 +22,7 @@ import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueCons
 import { ValueConstraintDatatype } from '../../../model/cedar/value-constraint/ValueConstraintDatatype';
 import { ValueConstraintRules } from '../../../model/cedar/value-constraint/ValueConstraintRules';
 import { ValueConstraintCodedEntryCodec } from '../../../model/cedar/value-constraint/ValueConstraintCodedEntryCodec';
+import { readIncludeInactive } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/IncludeInactive';
 import { ReaderUtil } from '../ReaderUtil';
 import { YamlAbstractArtifactReader } from './YamlAbstractArtifactReader';
 import { YamlValueConstraintReaderResult } from './YamlValueConstraintReaderResult';
@@ -208,6 +209,10 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
 
     const rawValues: unknown = Object.hasOwn(source, YamlKeys.values) ? source[YamlKeys.values] : undefined;
     const values = ValueConstraintCodedEntryCodec.readEntries(rawValues, path.add(YamlKeys.values), 'yaml');
-    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values }));
+    // Read only on an IRI definition, so key tracking refuses the key on every other datatype.
+    const includeInactive = YamlKeyTracking.hasExtension(source, YamlKeys.Controlled.includeInactive)
+      ? readIncludeInactive(source[YamlKeys.Controlled.includeInactive], path.add(YamlKeys.Controlled.includeInactive).toPointer())
+      : false;
+    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values, includeInactive }));
   }
 }

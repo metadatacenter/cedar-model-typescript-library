@@ -252,6 +252,7 @@ export class SchemaArtifactValidator {
     }
     this.derivedFrom(node, [], findings);
     this.iriDefaults(node, '', findings);
+    this.inactiveTerms(node, '', findings);
     this.identifiers(node, '', true, findings);
     this.versions(node, '', findings);
     if (kind === 'value-constraint') {
@@ -330,6 +331,7 @@ export class SchemaArtifactValidator {
       if (input === 'textfield' && Object.hasOwn(props, '@id') && !Object.hasOwn(props, '@value')) {
         const groups = ['classes', 'ontologies', 'branches', 'valueSets'];
         groups.forEach((key) => allowed.add(key));
+        allowed.add('includeInactive');
         if (!groups.some((key) => Array.isArray(rules[key]) && rules[key].length))
           this.refuse(findings, path + '/_valueConstraints', 'A bound controlled-term field needs a coded rule.');
       } else if ((input === 'numeric' || input === 'textfield') && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
@@ -450,6 +452,27 @@ export class SchemaArtifactValidator {
       if (!IdentifierPolicy.isValid(value))
         this.refuse(findings, path + '/_valueConstraints/defaultValue', 'This default value must be an IRI.');
     for (const [key, child] of this.children(node)) this.iriDefaults(child, ValidationPolicy.child(path + '/properties', key), findings);
+  }
+
+  /**
+   * Only a field whose value is a term selects terms, so only such a field can admit inactive ones.
+   * The literal-field meta-schema describes controlled-term and text fields alike, so it cannot refuse
+   * `includeInactive` on a text field by itself.
+   */
+  private static inactiveTerms(declared: unknown, path: string, findings: ValidationFinding[]): void {
+    const node = definition(declared);
+    if (node === null) return;
+    const rules = object(node._valueConstraints) ? node._valueConstraints : {};
+    if (node['@type'] === core + 'TemplateField' && Object.hasOwn(rules, 'includeInactive')) {
+      const props = object(node.properties) ? node.properties : {};
+      if (!Object.hasOwn(props, '@id') || Object.hasOwn(props, '@value'))
+        this.refuse(
+          findings,
+          path + '/_valueConstraints/includeInactive',
+          'includeInactive applies only to a field whose value is a term.',
+        );
+    }
+    for (const [key, child] of this.children(node)) this.inactiveTerms(child, ValidationPolicy.child(path + '/properties', key), findings);
   }
 
   /**

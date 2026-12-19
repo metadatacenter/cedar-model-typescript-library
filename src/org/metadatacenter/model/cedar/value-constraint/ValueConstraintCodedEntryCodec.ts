@@ -15,6 +15,8 @@ import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-c
 import { ControlledTermOntologyBuilder } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntologyBuilder';
 import { ControlledTermClassBuilder } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermBranchBuilder } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranchBuilder';
+import { BranchOperator, readBranchOperator } from '../field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
+import { YamlKeyTracking } from '../../../io/reader/yaml/YamlKeyTracking';
 import { CedarYamlWriters } from '../../../io/writer/yaml/CedarYamlWriters';
 import { ValueConstraintCodedEntry } from './ValueConstraintRules';
 
@@ -58,6 +60,7 @@ const ALLOWED_KEYS_BY_TYPE: Record<string, ReadonlySet<string>> = {
     YamlKeys.Controlled.termBaseIri,
     YamlKeys.Controlled.termBaseLabel,
     YamlKeys.Controlled.termMaxDepth,
+    YamlKeys.Controlled.operator,
   ]),
 };
 
@@ -158,7 +161,8 @@ export class ValueConstraintCodedEntryCodec {
       .withSource(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceName))
       .withName(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termBaseLabel))
       .withAcronym(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym))
-      .withMaxDepth(maxDepth ?? 0);
+      .withMaxDepth(maxDepth ?? 0)
+      .withOperator(this.readOperator(entry, entryPath));
     this.readSourceAndVersion(entry, branchBuilder, entryPath, format);
     return branchBuilder.build();
   }
@@ -179,6 +183,14 @@ export class ValueConstraintCodedEntryCodec {
       }
       return node;
     });
+  }
+
+  /** The operator a branch entry states, or null where it states none. An absent key leaves the read vocabulary unchanged. */
+  private static readOperator(entry: JsonNode, entryPath: JsonPath): BranchOperator | null {
+    if (!YamlKeyTracking.hasExtension(entry, YamlKeys.Controlled.operator)) {
+      return null;
+    }
+    return readBranchOperator(entry[YamlKeys.Controlled.operator], entryPath.add(YamlKeys.Controlled.operator).toPointer());
   }
 
   private static readInteger(entry: JsonNode, key: string, entryPath: JsonPath, format: 'json' | 'yaml'): number | null {

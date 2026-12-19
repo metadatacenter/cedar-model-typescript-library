@@ -14,6 +14,8 @@ export class ValueConstraintsControlledTermField extends ValueConstraints {
   public readonly classes: ReadonlyArray<ControlledTermClass> = [];
   public readonly branches: ReadonlyArray<ControlledTermBranch> = [];
   public readonly actions: ReadonlyArray<ControlledTermAction> = [];
+  /** Whether the field admits inactive (obsolete or retired) terms from its vocabularies. */
+  public readonly includeInactive: boolean = false;
 
   public constructor() {
     super();

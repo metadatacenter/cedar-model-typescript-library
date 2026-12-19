@@ -57,6 +57,15 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
     return this;
   }
 
+  /** Whether the field admits inactive (obsolete or retired) terms. Defaults to false. */
+  public withIncludeInactive(includeInactive: boolean): ControlledTermFieldBuilder {
+    if (typeof includeInactive !== 'boolean') {
+      throw new Error('includeInactive must be a boolean.');
+    }
+    mutable(this.valueConstraints).includeInactive = includeInactive;
+    return this;
+  }
+
   public withValueConstraintRef(ref: ValueConstraintReference | null): ControlledTermFieldBuilder {
     this.valueConstraintRef = ref;
     this.boundDefinition = null;
@@ -81,7 +90,8 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       this.valueConstraints.classes.length > 0 ||
       this.valueConstraints.branches.length > 0 ||
       this.valueConstraints.valueSets.length > 0 ||
-      this.valueConstraints.actions.length > 0;
+      this.valueConstraints.actions.length > 0 ||
+      this.valueConstraints.includeInactive;
     if (this.valueConstraintRef !== null && hasInlineRules) {
       throw new Error('Cannot combine inline controlled-term rules with a value constraint reference.');
     }
@@ -97,6 +107,7 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       mutable(projected).branches = [...this.boundDefinition.rules.branches];
       mutable(projected).valueSets = [];
       mutable(projected).actions = [];
+      mutable(projected).includeInactive = this.boundDefinition.rules.includeInactive;
       controlledTermField.valueConstraints = projected;
     } else {
       controlledTermField.valueConstraints = this.valueConstraints;

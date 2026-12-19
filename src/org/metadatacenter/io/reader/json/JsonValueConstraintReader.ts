@@ -21,6 +21,7 @@ import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueCons
 import { ValueConstraintDatatype } from '../../../model/cedar/value-constraint/ValueConstraintDatatype';
 import { ValueConstraintRules } from '../../../model/cedar/value-constraint/ValueConstraintRules';
 import { ValueConstraintCodedEntryCodec } from '../../../model/cedar/value-constraint/ValueConstraintCodedEntryCodec';
+import { readIncludeInactive } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/IncludeInactive';
 import { ReaderUtil } from '../ReaderUtil';
 import { JsonAbstractArtifactReader } from './JsonAbstractArtifactReader';
 import { JsonValueConstraintReaderResult } from './JsonValueConstraintReaderResult';
@@ -62,7 +63,11 @@ const ALLOWED_NUMERIC_VC_KEYS: ReadonlySet<string> = new Set([
   CedarModel.decimalPlaces,
 ]);
 
-const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, CedarModel.values]);
+const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([
+  CedarModel.datatype,
+  CedarModel.values,
+  CedarModel.ValueConstraints.includeInactive,
+]);
 
 const ALLOWED_TEMPORAL_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, 'granularity', 'timezoneEnabled']);
 
@@ -280,6 +285,10 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     // iri
     const rawValues: unknown = Object.hasOwn(vc, CedarModel.values) ? vc[CedarModel.values] : undefined;
     const values = ValueConstraintCodedEntryCodec.readEntries(rawValues, vcPath.add(CedarModel.values), 'json');
-    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values }));
+    const includeInactive = readIncludeInactive(
+      Object.hasOwn(vc, CedarModel.ValueConstraints.includeInactive) ? vc[CedarModel.ValueConstraints.includeInactive] : undefined,
+      vcPath.add(CedarModel.ValueConstraints.includeInactive).toPointer(),
+    );
+    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values, includeInactive }));
   }
 }

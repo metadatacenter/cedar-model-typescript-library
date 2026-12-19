@@ -52,6 +52,11 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
       vcNode[YamlKeys.values] = valuesList;
     }
 
+    // False is the default and is written as an absent key, as every field before the key was.
+    if (field.valueConstraints.includeInactive) {
+      vcNode[YamlKeys.Controlled.includeInactive] = true;
+    }
+
     const actionsList: Array<JsonNode> = JsonNode.getEmptyList();
     field.valueConstraints.actions.forEach((clazz) => {
       actionsList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));

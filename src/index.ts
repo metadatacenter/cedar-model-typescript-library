@@ -279,6 +279,13 @@ export { ControlledTermDefaultValueBuilder };
 export { ControlledTermDefaultValue };
 export { IriSyntax };
 export { ControlledTermBranchBuilder };
+export {
+  BRANCH_OPERATORS,
+  BranchOperators,
+  DEFAULT_BRANCH_OPERATOR,
+  isBranchOperator,
+} from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
+export type { BranchOperator } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 export { ControlledTermClassBuilder };
 export { ControlledTermOntologyBuilder };
 export { ControlledTermValueSetBuilder };

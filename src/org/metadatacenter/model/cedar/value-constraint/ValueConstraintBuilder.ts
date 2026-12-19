@@ -72,6 +72,7 @@ export class ValueConstraintBuilder {
   private decimalPlaces: number | null = null;
   private unit: string | null = null;
   private values: Array<ValueConstraintCodedEntry> = [];
+  private includeInactive: boolean = false;
 
   private constructor() {}
 
@@ -258,6 +259,12 @@ export class ValueConstraintBuilder {
     return this;
   }
 
+  /** Whether an IRI constraint admits inactive (obsolete or retired) terms. Defaults to false. */
+  public withIncludeInactive(includeInactive: boolean): this {
+    this.includeInactive = includeInactive;
+    return this;
+  }
+
   public addOntology(ontology: ControlledTermOntology): this {
     this.values.push(ModelCopies.snapshot(ontology));
     return this;
@@ -310,6 +317,7 @@ export class ValueConstraintBuilder {
           decimalPlaces: this.decimalPlaces,
           unit: this.unit,
           values: this.values,
+          includeInactive: this.includeInactive,
         }),
     );
 

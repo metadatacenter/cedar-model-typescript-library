@@ -7,6 +7,7 @@ import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { ReaderUtil } from '../ReaderUtil';
+import { readBranchOperator } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 
 /** A check of the value one key of a term constraint states. `at` is the path to the constraint. */
 type Check = (entry: JsonNode, key: string, at: JsonPath) => void;
@@ -75,6 +76,11 @@ const optionalInt: Check = (entry, key, at) => {
 
 const requiredInt: Check = (entry, key, at) => {
   ReaderUtil.getRequiredJsonJavaInt(entry, key, at);
+};
+
+/** A branch's operator, which is absent or one of the three operators, spelled exactly. */
+const branchOperator: Check = (entry, key, at) => {
+  readBranchOperator(own(entry, key), at.add(key).toPointer());
 };
 
 /** A class's term type, which Java matches ignoring case. */
@@ -154,6 +160,7 @@ const LISTS: ReadonlyArray<[string, ReadonlyArray<[string, Check]>]> = [
       [V.acronym, requiredString],
       [V.name, requiredString],
       [V.maxDepth, requiredInt],
+      [V.operator, branchOperator],
       ...SOURCE,
     ],
   ],

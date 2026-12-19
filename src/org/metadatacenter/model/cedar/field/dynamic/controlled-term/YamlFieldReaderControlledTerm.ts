@@ -24,6 +24,8 @@ import { ConstraintLinks, readConstraintLinks } from './value-constraint/Constra
 import { JavaStrings } from '../../../util/JavaStrings';
 import { yamlNumberSpelling } from '../../../../../io/reader/yaml/YamlSourcePolicy';
 import { refuseEmptyYamlUri } from '../../../../../io/reader/yaml/YamlEmptyUri';
+import { readBranchOperator } from './value-constraint/branch/BranchOperator';
+import { readIncludeInactive } from './value-constraint/IncludeInactive';
 
 /** The kinds a `values:` entry can state, spelled as the writer spells them. */
 const VALUE_CONSTRAINT_TYPES: readonly string[] = [
@@ -76,6 +78,15 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       YamlFieldReaderControlledTerm.assertValueConstraintType(valueNode, path.add(YamlKeys.values, index, YamlKeys.type));
       this.readValueConstraint(valueNode, field, path.add(YamlKeys.values, index));
     });
+
+    // An absent key leaves the read vocabulary unchanged, so a field written before the key existed
+    // reads exactly as it did.
+    if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.Controlled.includeInactive)) {
+      mutable(field.valueConstraints).includeInactive = readIncludeInactive(
+        fieldSourceObject[YamlKeys.Controlled.includeInactive],
+        path.add(YamlKeys.Controlled.includeInactive).toPointer(),
+      );
+    }
 
     const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
     if (defaultNode !== null) {
@@ -145,6 +156,11 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel))
         .withAcronym(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
         .withMaxDepth(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termMaxDepth, entryPath) ?? 0);
+      if (YamlKeyTracking.hasExtension(valueNode, YamlKeys.Controlled.operator)) {
+        branchBuilder.withOperator(
+          readBranchOperator(valueNode[YamlKeys.Controlled.operator], entryPath.add(YamlKeys.Controlled.operator).toPointer()),
+        );
+      }
       this.readSourceAndVersion(valueNode, branchBuilder);
       mutable(field.valueConstraints.branches).push(branchBuilder.build());
     } else if (type === YamlValues.Controlled.valueSet) {

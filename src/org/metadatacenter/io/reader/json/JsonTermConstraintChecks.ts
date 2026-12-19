@@ -62,6 +62,14 @@ const requiredIdentifier: Check = (entry, key, at) => {
   IdentifierPolicy.assertIdentifier(value, at.add(key).toPointer());
 };
 
+/** An absolute IRI the constraint may state, as Java's `readAbsoluteUri` reads one. Null is none; the empty string is refused. */
+const optionalIdentifier: Check = (entry, key, at) => {
+  const value = own(entry, key);
+  if (value === undefined || value === null) return;
+  if (typeof value !== 'string' || value === '') throw invalid(key, value, at, 'an absolute IRI');
+  IdentifierPolicy.assertIdentifier(value, at.add(key).toPointer());
+};
+
 /** An IRI the constraint may state, as Java's `readUri` reads one. Null and the empty string are none. */
 const optionalIri: Check = (entry, key, at) => {
   const value = own(entry, key);
@@ -122,7 +130,7 @@ const LISTS: ReadonlyArray<[string, ReadonlyArray<[string, Check]>]> = [
   [
     CedarModel.ontologies,
     [
-      [V.uri, requiredIdentifier],
+      [V.uri, optionalIdentifier],
       [V.acronym, requiredString],
       [V.name, requiredString],
       [V.numTerms, optionalInt],

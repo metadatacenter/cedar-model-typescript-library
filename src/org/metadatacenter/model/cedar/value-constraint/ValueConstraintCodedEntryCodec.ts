@@ -11,7 +11,6 @@ import { Iri } from '../types/wrapped-types/Iri';
 import { JavaStrings } from '../util/JavaStrings';
 import { ControlledTermVersion } from '../field/dynamic/controlled-term/value-constraint/ControlledTermVersion';
 import { ConstraintLinks, readConstraintLinks } from '../field/dynamic/controlled-term/value-constraint/ConstraintLinks';
-import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermOntologyBuilder } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntologyBuilder';
 import { ControlledTermClassBuilder } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermBranchBuilder } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranchBuilder';
@@ -351,15 +350,8 @@ export class ValueConstraintCodedEntryCodec {
       }
       return node;
     }
-    const node = yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry);
-    // Standalone JSON requires the service URI. YAML may omit it only if the acronym recovers it exactly.
-    if (entry instanceof ControlledTermOntology) {
-      const uri = entry.uri.getValue();
-      if (format === 'json' || uri !== YamlValues.Controlled.derivedOntologyAddressPrefix + entry.acronym) {
-        node[YamlKeys.Controlled.sourceUri] = uri;
-      }
-    }
-    return node;
+    // An ontology entry states its service address as the field writer states it: whenever it has one.
+    return yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry);
   }
 
   /** Write one referenced revision's rules. Its `includeInactive` is always stated; an empty `exclude` is not. */
@@ -393,16 +385,15 @@ export class ValueConstraintCodedEntryCodec {
     return ReaderUtil.getJavaIntOrNull(entry, key, entryPath, yamlNumberSpelling(entry, key));
   }
 
-  private static readOntologyUri(entry: JsonNode, format: 'json' | 'yaml'): Iri {
-    if (ReaderUtil.getString(entry, YamlKeys.Controlled.sourceUri) != null) {
-      if (format === 'yaml') {
-        refuseEmptyYamlUri(entry, YamlKeys.Controlled.sourceUri);
-      }
-      return ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.sourceUri);
+  /** The service address the entry states, or null where it states none. No address is derived from the acronym. */
+  private static readOntologyUri(entry: JsonNode, format: 'json' | 'yaml'): Iri | null {
+    if (ReaderUtil.getString(entry, YamlKeys.Controlled.sourceUri) == null) {
+      return null;
     }
-    return new Iri(
-      YamlValues.Controlled.derivedOntologyAddressPrefix + ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym),
-    );
+    if (format === 'yaml') {
+      refuseEmptyYamlUri(entry, YamlKeys.Controlled.sourceUri);
+    }
+    return ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.sourceUri);
   }
 
   private static readSourceAndVersion(entry: JsonNode, builder: SourceExplicitBuilder, entryPath: JsonPath, format: 'json' | 'yaml'): void {

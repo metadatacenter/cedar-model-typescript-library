@@ -222,10 +222,10 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['absent', {}],
       ['null', { sourceUri: null }],
       ['not a string', { sourceUri: 5 }],
-    ])('derives the BioPortal address from the acronym when sourceUri is %s', (_label, overrides) => {
+    ])('reads no address, and derives none from the acronym, when sourceUri is %s', (_label, overrides) => {
       const ontology = read(ontologyEntry(overrides), 'json') as ControlledTermOntology;
       expect(ontology).toBeInstanceOf(ControlledTermOntology);
-      expect(ontology.uri.getValue()).toBe('https://data.bioontology.org/ontologies/OBI');
+      expect(ontology.uri).toBeNull();
       expect(ontology.numTerms).toBeNull();
       expect(ontology.exclusions).toEqual([]);
       expect(ontology.iri).toBeNull();
@@ -236,8 +236,11 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
 
     it('keeps a stated sourceUri in both formats', () => {
       for (const format of FORMATS) {
-        const ontology = read(ontologyEntry({ sourceUri: 'https://ols.example.org/obi', termCount: 4200 }), format) as ControlledTermOntology;
-        expect(ontology.uri.getValue()).toBe('https://ols.example.org/obi');
+        const ontology = read(
+          ontologyEntry({ sourceUri: 'https://ols.example.org/obi', termCount: 4200 }),
+          format,
+        ) as ControlledTermOntology;
+        expect(ontology.uri?.getValue()).toBe('https://ols.example.org/obi');
         expect(ontology.numTerms).toBe(4200);
       }
     });
@@ -310,7 +313,9 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['empty', ''],
       ['blank', ' \t'],
     ])('YAML refuses an %s termIri as a required key', (_label, value) => {
-      expect(() => read(classEntry({ termIri: value }), 'yaml')).toThrow('An empty string is not a URI at "termIri"; the key requires one.');
+      expect(() => read(classEntry({ termIri: value }), 'yaml')).toThrow(
+        'An empty string is not a URI at "termIri"; the key requires one.',
+      );
     });
 
     it.each([
@@ -484,10 +489,8 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
 
     it('reads a full version triple and a version holding only an id', () => {
-      const full = read(
-        ontologyEntry({ version: { id: PIN, effectiveDate: '2026-07-01', declaredVersion: 'v2026' } }),
-        'json',
-      ).version as ControlledTermVersion;
+      const full = read(ontologyEntry({ version: { id: PIN, effectiveDate: '2026-07-01', declaredVersion: 'v2026' } }), 'json')
+        .version as ControlledTermVersion;
       expect(full).toBeInstanceOf(ControlledTermVersion);
       expect([full.id, full.effectiveDate, full.declaredVersion]).toEqual([PIN, '2026-07-01', 'v2026']);
 
@@ -588,13 +591,42 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       }
     });
 
-    it('omits the BioPortal address for the entry acronym, which the reader derives again', () => {
+    // An entry reads back to the same document from either form, so it states whatever address it has,
+    // verbatim, where the field writer puts it: after sourceIri.
+    it.each(FORMATS)('states a BioPortal address for the entry acronym, in %s', (format) => {
       const ontology = buildOntology();
-      const [node] = ValueConstraintCodedEntryCodec.writeEntries([ontology], yamlWriters);
-      expect(Object.hasOwn(node, 'sourceUri')).toBe(false);
-      const restored = read(node, 'json') as ControlledTermOntology;
-      expect(restored.uri.getValue()).toBe('https://data.bioontology.org/ontologies/OBI');
+      const [node] = ValueConstraintCodedEntryCodec.writeEntries([ontology], yamlWriters, format);
+      expect(Object.keys(node)).toEqual(['type', 'sourceAcronym', 'sourceName', 'sourceUri']);
+      expect(node.sourceUri).toBe('https://data.bioontology.org/ontologies/OBI');
+      const restored = read(node, format) as ControlledTermOntology;
+      expect(restored.uri?.getValue()).toBe('https://data.bioontology.org/ontologies/OBI');
       expect(codedEntryEquals(restored, ontology)).toBe(true);
+    });
+
+    it.each(FORMATS)('states an address outside BioPortal after sourceIri, in %s', (format) => {
+      const ontology = new ControlledTermOntologyBuilder()
+        .withAcronym('OBI')
+        .withName('Ontology for Biomedical Investigations')
+        .withUri(new Iri('http://purl.obolibrary.org/obo/obi.owl'))
+        .withIri(new Iri('http://purl.obolibrary.org/obo/obi'))
+        .withNumTerms(4200)
+        .build();
+      const [node] = ValueConstraintCodedEntryCodec.writeEntries([ontology], yamlWriters, format);
+      expect(Object.keys(node)).toEqual(['type', 'sourceAcronym', 'sourceName', 'sourceIri', 'sourceUri', 'termCount']);
+      const restored = read(node, format) as ControlledTermOntology;
+      expect(restored.uri?.getValue()).toBe('http://purl.obolibrary.org/obo/obi.owl');
+      expect(codedEntryEquals(restored, ontology)).toBe(true);
+    });
+
+    it('writes no address in either format for an entry that states none', () => {
+      const ontology = new ControlledTermOntologyBuilder().withAcronym('OBI').withName('Ontology for Biomedical Investigations').build();
+      for (const format of FORMATS) {
+        const [node] = ValueConstraintCodedEntryCodec.writeEntries([ontology], yamlWriters, format);
+        expect(Object.hasOwn(node, 'sourceUri')).toBe(false);
+        const restored = read(node, format) as ControlledTermOntology;
+        expect(restored.uri).toBeNull();
+        expect(codedEntryEquals(restored, ontology)).toBe(true);
+      }
     });
   });
 });
@@ -670,11 +702,47 @@ describe('codedEntryEquals', () => {
   });
 
   it.each<[string, () => ControlledTermBranch]>([
-    ['source', () => new ControlledTermBranchBuilder().withSource('CL ontology').withAcronym('CL').withName('epithelial cell').withUri(new Iri(CL_EPITHELIAL)).build()],
-    ['acronym', () => new ControlledTermBranchBuilder().withSource('Cell Ontology').withAcronym('CLO').withName('epithelial cell').withUri(new Iri(CL_EPITHELIAL)).build()],
-    ['name', () => new ControlledTermBranchBuilder().withSource('Cell Ontology').withAcronym('CL').withName('epithelium').withUri(new Iri(CL_EPITHELIAL)).build()],
+    [
+      'source',
+      () =>
+        new ControlledTermBranchBuilder()
+          .withSource('CL ontology')
+          .withAcronym('CL')
+          .withName('epithelial cell')
+          .withUri(new Iri(CL_EPITHELIAL))
+          .build(),
+    ],
+    [
+      'acronym',
+      () =>
+        new ControlledTermBranchBuilder()
+          .withSource('Cell Ontology')
+          .withAcronym('CLO')
+          .withName('epithelial cell')
+          .withUri(new Iri(CL_EPITHELIAL))
+          .build(),
+    ],
+    [
+      'name',
+      () =>
+        new ControlledTermBranchBuilder()
+          .withSource('Cell Ontology')
+          .withAcronym('CL')
+          .withName('epithelium')
+          .withUri(new Iri(CL_EPITHELIAL))
+          .build(),
+    ],
     ['depth', () => buildBranch(1)],
-    ['base URI', () => new ControlledTermBranchBuilder().withSource('Cell Ontology').withAcronym('CL').withName('epithelial cell').withUri(new Iri(CL_NEURON)).build()],
+    [
+      'base URI',
+      () =>
+        new ControlledTermBranchBuilder()
+          .withSource('Cell Ontology')
+          .withAcronym('CL')
+          .withName('epithelial cell')
+          .withUri(new Iri(CL_NEURON))
+          .build(),
+    ],
   ])('a branch differing only in %s is unequal', (_label, variant) => {
     expect(codedEntryEquals(buildBranch(0), variant())).toBe(false);
   });
@@ -697,8 +765,12 @@ describe('codedEntryEquals', () => {
 
   it('compares ontology exclusions by position', () => {
     const excluding = (exclusions: string[]) => ontologyBase().withExclusions(exclusions).build();
-    expect(codedEntryEquals(excluding(['https://e.org/a', 'https://e.org/b']), excluding(['https://e.org/a', 'https://e.org/b']))).toBe(true);
-    expect(codedEntryEquals(excluding(['https://e.org/a', 'https://e.org/b']), excluding(['https://e.org/b', 'https://e.org/a']))).toBe(false);
+    expect(codedEntryEquals(excluding(['https://e.org/a', 'https://e.org/b']), excluding(['https://e.org/a', 'https://e.org/b']))).toBe(
+      true,
+    );
+    expect(codedEntryEquals(excluding(['https://e.org/a', 'https://e.org/b']), excluding(['https://e.org/b', 'https://e.org/a']))).toBe(
+      false,
+    );
   });
 });
 
@@ -765,11 +837,14 @@ describe('ValueConstraintRules coded family', () => {
     expect(() => coded([])).toThrow('An IRI value constraint requires a nonempty "values" list at _valueConstraints/values.');
   });
 
-  it.each([-1, 1.5, 2147483648, Number.NaN, Number.POSITIVE_INFINITY])('refuses a branch built with depth %p and names its index', (depth) => {
-    expect(() => coded([buildClass(), buildBranch(depth)])).toThrow(
-      'Branch termMaxDepth must be a nonnegative integer at _valueConstraints/values/1/termMaxDepth.',
-    );
-  });
+  it.each([-1, 1.5, 2147483648, Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses a branch built with depth %p and names its index',
+    (depth) => {
+      expect(() => coded([buildClass(), buildBranch(depth)])).toThrow(
+        'Branch termMaxDepth must be a nonnegative integer at _valueConstraints/values/1/termMaxDepth.',
+      );
+    },
+  );
 
   it.each([0, 2147483647])('accepts a branch depth of %d', (depth) => {
     expect(coded([buildBranch(depth)]).branches[0].maxDepth).toBe(depth);

@@ -16,7 +16,10 @@ export class JsonValueConstraintsOntologyWriter extends AbstractJsonControlledTe
 
   override getAsJsonNode(ontology: ControlledTermOntology): JsonNode {
     const ret = JsonNode.getEmpty();
-    ret[CedarModel.ValueConstraints.uri] = this.atomicWriter.write(ontology.uri);
+    // The service address is written only where the constraint states one, and then as stated.
+    if (ontology.uri !== null) {
+      ret[CedarModel.ValueConstraints.uri] = this.atomicWriter.write(ontology.uri);
+    }
     ret[CedarModel.ValueConstraints.acronym] = ontology.acronym;
     ret[CedarModel.ValueConstraints.name] = ontology.name;
     if (ontology.numTerms !== null) {

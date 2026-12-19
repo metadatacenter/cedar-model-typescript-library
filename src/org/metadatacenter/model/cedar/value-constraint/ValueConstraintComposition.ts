@@ -255,7 +255,7 @@ export function codedEntryEquals(left: ValueConstraintCodedEntry, right: ValueCo
       left.acronym === right.acronym &&
       left.name === right.name &&
       left.numTerms === right.numTerms &&
-      left.uri.getValue() === right.uri.getValue() &&
+      (left.uri === null ? right.uri === null : right.uri !== null && left.uri.getValue() === right.uri.getValue()) &&
       stringListEquals(left.exclusions, right.exclusions)
     );
   }

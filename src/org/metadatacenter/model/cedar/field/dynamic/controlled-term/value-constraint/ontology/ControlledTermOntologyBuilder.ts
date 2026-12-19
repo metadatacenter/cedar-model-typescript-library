@@ -9,7 +9,7 @@ export class ControlledTermOntologyBuilder {
   private acronym: string = '';
   private name: string = '';
   private numTerms: number | null = null;
-  private uri: Iri = Iri.empty();
+  private uri: Iri | null = null;
   private iri: Iri | null = null;
   private sourceSystem: string | null = null;
   private version: ControlledTermVersion | null = null;
@@ -31,8 +31,12 @@ export class ControlledTermOntologyBuilder {
     return this;
   }
 
-  public withUri(uri: Iri): ControlledTermOntologyBuilder {
-    this.uri = uri;
+  /**
+   * The ontology's service address, which a constraint built now leaves out. A stored constraint may
+   * state one, and keeps it. Null, or an empty IRI, states none.
+   */
+  public withUri(uri: Iri | null): ControlledTermOntologyBuilder {
+    this.uri = uri === null || uri.isEmpty() ? null : uri;
     return this;
   }
 
@@ -70,7 +74,6 @@ export class ControlledTermOntologyBuilder {
   }
 
   public build(): ControlledTermOntology {
-    ValueConstraintRequirements.requireIri(this.uri, 'a URI', 'An ontology constraint');
     ValueConstraintRequirements.requireText(this.acronym, 'an acronym', 'An ontology constraint');
     ValueConstraintRequirements.requireText(this.name, 'a name', 'An ontology constraint');
     return ModelCopies.snapshot(

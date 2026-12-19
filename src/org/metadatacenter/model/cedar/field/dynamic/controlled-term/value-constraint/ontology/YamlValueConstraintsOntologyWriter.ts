@@ -18,10 +18,9 @@ export class YamlValueConstraintsOntologyWriter extends AbstractYamlControlledTe
     ret[YamlKeys.Controlled.sourceAcronym] = ontology.acronym;
     ret[YamlKeys.Controlled.sourceName] = ontology.name;
     this.writeSourceIri(ret, ontology);
-    // The reader derives a BioPortal address from the acronym, so the service address is written only
-    // when it is not a BioPortal address for this acronym.
-    const bioPortalAcronym = YamlValues.Controlled.bioPortalOntologyAddress.exec(ontology.uri.getValue())?.[1];
-    if (!ontology.uri.isEmpty() && bioPortalAcronym !== ontology.acronym) {
+    // The service address is written whenever the constraint states one, verbatim, so JSON survives a
+    // trip through YAML exactly. None is written for a constraint that states none.
+    if (ontology.uri !== null) {
       ret[YamlKeys.Controlled.sourceUri] = this.atomicWriter.write(ontology.uri);
     }
     if (ontology.numTerms !== null) {

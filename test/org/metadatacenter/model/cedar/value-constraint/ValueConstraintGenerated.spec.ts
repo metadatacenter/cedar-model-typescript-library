@@ -134,7 +134,8 @@ const KIND_FIELDS: Record<Kind, string[]> = {
 
 type PinSpec = { id: string; effectiveDate: string | null; declaredVersion: string | null };
 type EntrySpec = {
-  uri: string;
+  // Only an ontology may state no URI: its service address is retired.
+  uri: string | null;
   iri: string | null;
   sourceSystem: string | null;
   version: PinSpec | null;
@@ -197,9 +198,15 @@ function entrySpec<K extends Kind>(rng: Rng, kind: K, options: EntryOptions = {}
   const name = rng.pick(HARD_STRINGS);
   let entry: EntrySpec;
   if (kind === 'ontology') {
-    const uri = rng.bool()
-      ? `https://data.bioontology.org/ontologies/${acronym}`
-      : `https://example.org/ontologies/${acronym}/${rng.hex(4)}`;
+    // A newly built ontology states no service address. A stored one may state a BioPortal address or
+    // one outside BioPortal, and a standalone definition keeps either through every form.
+    const address = rng.int(0, 2);
+    const uri =
+      address === 0
+        ? null
+        : address === 1
+          ? `https://data.bioontology.org/ontologies/${acronym}`
+          : `https://example.org/ontologies/${acronym}/${rng.hex(4)}`;
     const numTerms = rng.bool(0.7) ? rng.int(0, 50000) : null;
     // Per-ontology exclusions are retired on standalone definitions. The field-wide exclude replaces them.
     entry = { ...common, kind: 'ontology', acronym, name, uri, numTerms, exclusions: [] };
@@ -274,7 +281,7 @@ function defSpec(rng: Rng, family: Family, overrides: Partial<DefSpec> = {}): De
 
 /** The setters every coded-entry builder shares. Each mutates its builder, so the calls need no chain. */
 interface EntryBuilder {
-  withUri(uri: Iri): unknown;
+  withUri(uri: Iri | null): unknown;
   withIri(iri: Iri | null): unknown;
   withSourceSystem(sourceSystem: string | null): unknown;
   withVersion(version: ControlledTermVersion | null): unknown;
@@ -301,7 +308,7 @@ function buildEntry(spec: EntrySpec): ValueConstraintCodedEntry {
             .withName(spec.name)
             .withMaxDepth(spec.maxDepth);
   const pin = spec.version;
-  builder.withUri(new Iri(spec.uri));
+  builder.withUri(spec.uri === null ? null : new Iri(spec.uri));
   builder.withIri(spec.iri === null ? null : new Iri(spec.iri));
   builder.withSourceSystem(spec.sourceSystem);
   builder.withVersion(pin && new ControlledTermVersion(pin.id, pin.effectiveDate, pin.declaredVersion));
@@ -377,7 +384,7 @@ function entryView(coded: ValueConstraintCodedEntry): Record<string, unknown> {
   const pin = entry.version;
   const view: Record<string, unknown> = {
     kind,
-    uri: (raw.uri as Iri).getValue(),
+    uri: (raw.uri as Iri | null)?.getValue() ?? null,
     iri: entry.iri === null || entry.iri.isEmpty() ? null : entry.iri.getValue(),
     sourceSystem: entry.sourceSystem,
     links: entry.links,
@@ -559,11 +566,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
 
     it('rejects per-ontology exclusions, a malformed field-wide exclude, unsupported operators, and invalid branch depth', () => {
       runSeeded('invalid-exclusion-and-operands', 20, (rng) => {
-        const codedEntries: EntrySpec[] = [
-          entrySpec(rng, 'ontology'),
-          entrySpec(rng, 'class'),
-          entrySpec(rng, 'branch'),
-        ];
+        const codedEntries: EntrySpec[] = [entrySpec(rng, 'ontology'), entrySpec(rng, 'class'), entrySpec(rng, 'branch')];
         const def = buildDef(defSpec(rng, 'iri', { codedEntries }));
         const json = vcJsonWriter.getAsJsonNode(def);
         const yaml = vcYamlWriter.getYamlAsJsonNode(def);

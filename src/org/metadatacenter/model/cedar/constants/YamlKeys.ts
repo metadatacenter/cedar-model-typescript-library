@@ -95,8 +95,9 @@ export class YamlKeys {
     static sourceAcronym: string = 'sourceAcronym';
     static sourceName: string = 'sourceName';
     static sourceIri: string = 'sourceIri';
-    // An ontology's service address, distinct from its canonical identity. Written only where it is
-    // not a BioPortal address for the entry's acronym, which the reader derives from the acronym.
+    // An ontology's service address, distinct from its canonical identity, which an entry may leave
+    // out. The writer states any address the entry has, verbatim. The reader reads an absent key as no
+    // address and derives none.
     static sourceUri: string = 'sourceUri';
     static termIri: string = 'termIri';
     static termType: string = 'termType';

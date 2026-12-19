@@ -287,10 +287,13 @@ command publishes `dist/`, not the repository root.
 The CEDAR Model TypeScript Library is released under the
 [BSD 2-Clause License](https://github.com/metadatacenter/cedar-model-typescript-library/blob/main/license.txt).
 
-Controlled-term ontology constraints preserve a nondefault service address in YAML
-as `sourceUri`, separately from the canonical `sourceIri`. When `sourceUri` is
-absent, the reader retains compatibility with existing YAML by deriving the usual
-BioPortal address from `sourceAcronym`.
+A controlled-term ontology constraint identifies its ontology by acronym and
+source system. Its service address, `uri` in JSON, is retired. A newly built
+constraint carries none, and a stored constraint that states one keeps it. YAML
+states any address the constraint has, verbatim, as `sourceUri`, separately
+from the canonical `sourceIri`, so JSON survives a trip through YAML exactly.
+The readers read an absent address as none and never derive one from the
+acronym.
 
 Regular-expression evaluation is asynchronous. `RegexPolicy` in the full package
 and `/policy` evaluates `^(?:pattern)$` with no flags in a worker, including

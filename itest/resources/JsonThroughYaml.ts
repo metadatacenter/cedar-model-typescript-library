@@ -1,5 +1,4 @@
 import { isDeepStrictEqual } from 'node:util';
-import { YamlValues } from '../../src/org/metadatacenter/model/cedar/constants/YamlValues';
 import { AbstractContainerArtifact, TemplateElement } from '../../src';
 
 /**
@@ -16,8 +15,6 @@ import { AbstractContainerArtifact, TemplateElement } from '../../src';
  *
  * - `schemaText`: YAML does not carry a schema artifact's JSON Schema `title` and `description`, so
  *   the trip regenerates them.
- * - `ontologyAddress`: YAML identifies a BioPortal ontology by its acronym, and the reader rebuilds
- *   the address as `https://data.bioontology.org/ontologies/<acronym>`.
  * - `uiEntryFilled`: YAML has no place for an absent `_ui.propertyLabels` or
  *   `_ui.propertyDescriptions` entry, so the trip fills it from the child's own label or description.
  * - `instanceCompletion`: a YAML instance states neither an empty value nor a property IRI, and the
@@ -34,7 +31,7 @@ import { AbstractContainerArtifact, TemplateElement } from '../../src';
  *   are equal as decimals. A JavaScript number keeps no spelling, so this library writes `5.0` as
  *   `5` on both paths and its own trip does not show the family. Java's does.
  */
-export type TripFamily = 'schemaText' | 'ontologyAddress' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling';
+export type TripFamily = 'schemaText' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling';
 
 export interface TripDifference {
   path: string;
@@ -117,10 +114,6 @@ function schemaFamily(parent: JsonObject, at: Segment[], direct: unknown, viaYam
   }
   if (endsWith(at, ['_ui', 'propertyLabels', '*']) || endsWith(at, ['_ui', 'propertyDescriptions', '*'])) {
     return direct === undefined && isString(viaYaml) ? 'uiEntryFilled' : null;
-  }
-  if (endsWith(at, ['_valueConstraints', 'ontologies', '*', 'uri']) && isString(direct) && isString(viaYaml)) {
-    const acronym = YamlValues.Controlled.bioPortalOntologyAddress.exec(direct)?.[1];
-    return acronym !== undefined && viaYaml === `https://data.bioontology.org/ontologies/${acronym}` ? 'ontologyAddress' : null;
   }
   return null;
 }

@@ -173,10 +173,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(Object.hasOwn(parsedYaml, 'constraint')).toBe(false);
       expect(parsedYaml.minLength).toBe(6);
 
-      const unconstrained = CedarBuilders.textFieldBuilder()
-        .withSchemaName('Notes')
-        .withSchemaDescription('Free notes.')
-        .build();
+      const unconstrained = CedarBuilders.textFieldBuilder().withSchemaName('Notes').withSchemaDescription('Free notes.').build();
       expect(unconstrained.hasValueConstraintRef()).toBe(false);
       expect(unconstrained.isUnresolvedValueConstraint()).toBe(false);
       expect(jsonWriters.getFieldWriterForField(unconstrained).getAsJsonNode(unconstrained)['schema:schemaVersion']).toBe('1.6.0');
@@ -255,7 +252,6 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       const ontology = new ControlledTermOntologyBuilder()
         .withAcronym('OBI')
         .withName('Ontology for Biomedical Investigations')
-        .withUri(new Iri('https://data.bioontology.org/ontologies/OBI'))
         .withIri(new Iri('http://purl.obolibrary.org/obo/obi.owl'))
         .withSourceSystem('ols')
         .withNumTerms(4200)
@@ -403,12 +399,15 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(outsidePending.isValid).toBe(false);
       expect(outsidePending.findings.map((f) => f.code)).toContain('regexPending');
 
-      const [validSummary, validFindings, shortFindings, lowerFindings] = await withRegexWorker(() => [
-        TemplateValueValidator.validate(textDef),
-        FieldValuePolicy.validate(collectionJson, 'SP-A12'),
-        FieldValuePolicy.validate(collectionJson, 'SP-A1'),
-        FieldValuePolicy.validate(collectionJson, 'SP-a12'),
-      ] as const);
+      const [validSummary, validFindings, shortFindings, lowerFindings] = await withRegexWorker(
+        () =>
+          [
+            TemplateValueValidator.validate(textDef),
+            FieldValuePolicy.validate(collectionJson, 'SP-A12'),
+            FieldValuePolicy.validate(collectionJson, 'SP-A1'),
+            FieldValuePolicy.validate(collectionJson, 'SP-a12'),
+          ] as const,
+      );
       expect(validSummary.canSave).toBe(true);
       expect(validSummary.isValid).toBe(true);
       expect(validFindings).toEqual([]);
@@ -636,38 +635,17 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
 
       // missing-id, missing-version, version-map, latest, wrong-id-kind, both-forms (YAML)
       const badYamls: Array<[string, string]> = [
-        [
-          'missing-id',
-          `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  version: 1.2.2\n`,
-        ],
-        [
-          'missing-version',
-          `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n`,
-        ],
-        [
-          'version-map',
-          `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version:\n    id: 1.2.2\n`,
-        ],
-        [
-          'latest',
-          `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: latest\n`,
-        ],
-        [
-          'wrong-id-kind',
-          `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${FIELD_ID_1}\n  version: 1.2.2\n`,
-        ],
+        ['missing-id', `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  version: 1.2.2\n`],
+        ['missing-version', `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n`],
+        ['version-map', `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version:\n    id: 1.2.2\n`],
+        ['latest', `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: latest\n`],
+        ['wrong-id-kind', `type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${FIELD_ID_1}\n  version: 1.2.2\n`],
         [
           'both-forms',
           `type: text-field\nname: X\nmodelVersion: 1.7.0\nminLength: 6\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: 1.2.2\n`,
         ],
-        [
-          'old-model-version',
-          `type: text-field\nname: X\nmodelVersion: 1.6.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: 1.2.2\n`,
-        ],
-        [
-          'unsupported-field-kind',
-          `type: email-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: 1.2.2\n`,
-        ],
+        ['old-model-version', `type: text-field\nname: X\nmodelVersion: 1.6.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: 1.2.2\n`],
+        ['unsupported-field-kind', `type: email-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: 1.2.2\n`],
       ];
 
       for (const [, yamlInput] of badYamls) {
@@ -918,7 +896,12 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
     it('validates CedarValueConstraintId and rejects conflicting registry entries', () => {
       expect(CedarValueConstraintId.isValidValueConstraintId(TEXT_VC_ID)).toBe(true);
       expect(CedarValueConstraintId.isValidValueConstraintId(FIELD_ID_1)).toBe(false);
-      for (const bad of [TEXT_VC_ID + '?revision=2', TEXT_VC_ID + '#copy', 'urn:x/value-constraints/y', 'https://host/?link=' + TEXT_VC_ID]) {
+      for (const bad of [
+        TEXT_VC_ID + '?revision=2',
+        TEXT_VC_ID + '#copy',
+        'urn:x/value-constraints/y',
+        'https://host/?link=' + TEXT_VC_ID,
+      ]) {
         expect(CedarValueConstraintId.isValidValueConstraintId(bad)).toBe(false);
         expect(() => CedarValueConstraintId.forValue(bad)).toThrow();
       }

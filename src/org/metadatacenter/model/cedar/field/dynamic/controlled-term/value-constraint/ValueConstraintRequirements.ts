@@ -19,7 +19,7 @@ import { BioportalTermType } from '../../../../types/bioportal-types/BioportalTe
  * |---|---|---|
  * | class | 109 | `uri`, `prefLabel`, `label`, `source`, `type` |
  * | branch | 219 | `uri`, `source`, `acronym`, `name` |
- * | ontology | 32 | `uri`, `acronym`, `name` |
+ * | ontology | 32 | `acronym`, `name` |
  * | value set | 10 | `uri`, `vsCollection`, `name` |
  * | action | 48 | `termUri`, `sourceUri`, `action`, `source`, `type` |
  * | default value | 30 | `termUri`, `rdfs:label` |
@@ -28,6 +28,12 @@ import { BioportalTermType } from '../../../../types/bioportal-types/BioportalTe
  * an ontology's `numTerms` (26 of 32) and an action's `to` (32 of 48), both
  * already nullable — and the two numeric fields, `maxDepth` and a value set's
  * `numTerms`, where zero is a value rather than an absence.
+ *
+ * An ontology's `uri`, its service address, is retired. Every ontology
+ * constraint in the corpus states one, and a stored constraint keeps it, but a
+ * constraint built now leaves it out.
+ * A lookup resolves an ontology by its acronym and source system, so the builder
+ * neither requires the address nor derives one.
  *
  * Only the deployment-info builders are used by the readers, so nothing here
  * can turn a malformed document into an exception on the way in. A constraint

@@ -114,7 +114,7 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
             ReaderUtil.getStringOrEmpty(o, CedarModel.ValueConstraints.acronym),
             ReaderUtil.getStringOrEmpty(o, CedarModel.ValueConstraints.name),
             ReaderUtil.getJsonJavaIntOrNull(o, CedarModel.ValueConstraints.numTerms, path.add(index)),
-            ReaderUtil.getIdentifierURI(o, CedarModel.ValueConstraints.uri),
+            JsonFieldReaderControlledTerm.readOntologyUri(o),
             ...JsonFieldReaderControlledTerm.readSourceAndVersion(o),
             JsonFieldReaderControlledTerm.readExclusions(o, path.add(index)),
           ),
@@ -230,6 +230,15 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
       }
       return item;
     });
+  }
+
+  /**
+   * An ontology's service address, or null where the constraint states none or states null, as Java's
+   * `readAbsoluteUri` reads it. A stated address must be an absolute IRI. None is derived from the acronym.
+   */
+  private static readOntologyUri(node: JsonNode): Iri | null {
+    const stated = JsonFieldReaderControlledTerm.own(node, CedarModel.ValueConstraints.uri);
+    return stated === null || stated === undefined ? null : ReaderUtil.getIdentifierURI(node, CedarModel.ValueConstraints.uri);
   }
 
   /**

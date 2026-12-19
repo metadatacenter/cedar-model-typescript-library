@@ -238,17 +238,15 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
   }
 
   /**
-   * The service address the entry states, held to the identifier rule as Java holds it, or the BioPortal
-   * address derived from the acronym where it states none, as it states none for a BioPortal ontology.
+   * The service address the entry states, held to the identifier rule as Java holds it, or null where it
+   * states none. No address is derived from the acronym.
    */
-  private ontologyUri(node: JsonNode): Iri {
-    if (ReaderUtil.getString(node, YamlKeys.Controlled.sourceUri) != null) {
-      refuseEmptyYamlUri(node, YamlKeys.Controlled.sourceUri);
-      return ReaderUtil.getIdentifierURI(node, YamlKeys.Controlled.sourceUri);
+  private ontologyUri(node: JsonNode): Iri | null {
+    if (ReaderUtil.getString(node, YamlKeys.Controlled.sourceUri) == null) {
+      return null;
     }
-    return new Iri(
-      YamlValues.Controlled.derivedOntologyAddressPrefix + ReaderUtil.getStringOrEmpty(node, YamlKeys.Controlled.sourceAcronym),
-    );
+    refuseEmptyYamlUri(node, YamlKeys.Controlled.sourceUri);
+    return ReaderUtil.getIdentifierURI(node, YamlKeys.Controlled.sourceUri);
   }
 
   /**

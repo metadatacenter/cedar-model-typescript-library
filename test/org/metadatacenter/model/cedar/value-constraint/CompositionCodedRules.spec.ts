@@ -876,6 +876,28 @@ describe('resolving a composed definition', () => {
     );
   });
 
+  it('still enforces maxDepth when a cached reference is reused deeper in a diamond graph', () => {
+    // Root references WITHDRAWN directly at depth 1 (which reaches APPROVED at depth 2 and caches WITHDRAWN),
+    // and also references an intermediate definition that reaches WITHDRAWN at depth 2 (pushing APPROVED to depth 3).
+    const bridgeId = 'https://repo.metadatacenter.org/value-constraints/00000000-0000-4000-8000-000000000099';
+    const bridge = define({ id: bridgeId, version: '1.0.0', values: [ref(WITHDRAWN_ID, '1.1.0')] });
+    const diamond = define({
+      id: COMPOSED_ID,
+      version: '1.0.0',
+      values: [ref(WITHDRAWN_ID, '1.1.0'), ref(bridgeId, '1.0.0')],
+    });
+    const base = registry();
+    const diamondRegistry: ValueConstraintRegistry = {
+      get: (id, version) => (id === bridgeId && version === '1.0.0' ? bridge : base.get(id, version)),
+    };
+    expect(() => project(diamond, diamondRegistry, { maxDepth: 3 })).not.toThrow();
+    expectResolutionError(
+      () => project(diamond, diamondRegistry, { maxDepth: 2 }),
+      'DEPTH_LIMIT_EXCEEDED',
+      '/_valueConstraints/values/1/resolved/values/0',
+    );
+  });
+
   it('limits the number of dependencies', () => {
     expect(() => project(composed(), registry(), { maxDependencies: 3 })).not.toThrow();
     expectResolutionError(() => project(composed(), registry(), { maxDependencies: 2 }), 'DEPENDENCY_LIMIT_EXCEEDED');

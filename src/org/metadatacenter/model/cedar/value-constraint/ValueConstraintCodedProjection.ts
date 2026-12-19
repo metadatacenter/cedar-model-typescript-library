@@ -65,6 +65,40 @@ export interface ResolutionContext {
 /** A registry holding nothing, for a projection given no dependencies. */
 const EMPTY_REGISTRY: ValueConstraintRegistry = { get: () => undefined };
 
+/** Maximum reference nesting depth contained inside a resolved snapshot (0 when leaf). */
+const SNAPSHOT_DEPTHS = new WeakMap<ValueConstraintCodedSnapshot, number>();
+
+function entryReferenceDepth(entry: ValueConstraintCodedEntry): number {
+  if (entry instanceof ValueConstraintCodedReference) {
+    return 1 + (entry.resolved ? snapshotReferenceDepth(entry.resolved) : 0);
+  }
+  if (entry instanceof ValueConstraintCodedIntersection) {
+    let deepest = 0;
+    for (const operand of entry.of) {
+      const depth = entryReferenceDepth(operand);
+      if (depth > deepest) deepest = depth;
+    }
+    return deepest;
+  }
+  return 0;
+}
+
+function snapshotReferenceDepth(snapshot: ValueConstraintCodedSnapshot): number {
+  const cached = SNAPSHOT_DEPTHS.get(snapshot);
+  if (cached !== undefined) return cached;
+  let deepest = 0;
+  for (const entry of snapshot.values) {
+    const depth = entryReferenceDepth(entry);
+    if (depth > deepest) deepest = depth;
+  }
+  for (const entry of snapshot.exclude) {
+    const depth = entryReferenceDepth(entry);
+    if (depth > deepest) deepest = depth;
+  }
+  SNAPSHOT_DEPTHS.set(snapshot, deepest);
+  return deepest;
+}
+
 /**
  * The coded rules a bound controlled-term field carries for one definition. A flat definition
  * projects onto the legacy grouped arrays, exactly as before composition existed. A composed
@@ -233,7 +267,18 @@ export class ValueConstraintCodedProjection {
         `A coded rule cannot reference the ${definition.rules.datatype.getValue()} value constraint ${key}.`,
       );
     }
-    const snapshot = ctx.snapshots.get(key) ?? this.buildSnapshot(definition, ctx, [...stack, key], `${path}/resolved`);
+    const cachedSnapshot = ctx.snapshots.get(key);
+    if (cachedSnapshot !== undefined) {
+      if (stack.length + snapshotReferenceDepth(cachedSnapshot) > ctx.maxDepth) {
+        throw new ValueConstraintResolutionError(
+          'DEPTH_LIMIT_EXCEEDED',
+          path,
+          `Value constraint reference depth exceeded limit ${ctx.maxDepth}.`,
+        );
+      }
+      return new ValueConstraintCodedReference(entry.id, entry.version, cachedSnapshot, path);
+    }
+    const snapshot = this.buildSnapshot(definition, ctx, [...stack, key], `${path}/resolved`);
     return new ValueConstraintCodedReference(entry.id, entry.version, snapshot, path);
   }
 

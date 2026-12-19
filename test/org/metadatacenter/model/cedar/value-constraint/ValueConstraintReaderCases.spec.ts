@@ -850,7 +850,7 @@ describe('YamlValueConstraintReader', () => {
     ['empty alternate label', {}, ['altLabels:', '  - Code', '  - ""'], 'Expected a non-empty string at /altLabels[1].'],
     ['empty alternate list', { altLabels: '[]' }, [], /An empty list \(\[\]\) is not a valid value at \/altLabels/],
     ['empty annotations', { annotations: '{}' }, [], /An empty mapping \(\{\}\) is not a valid value at \/annotations/],
-    ['composition exclude', {}, ['exclude:', '  - https://example.org/x'], 'Composition "exclude" is not supported in this release at /exclude.'],
+    ['exclude on a string definition', {}, ['exclude:', '  - https://example.org/x'], '"exclude" is permitted only on an IRI value constraint at /exclude.'],
   ])('refuses %s', (_label, overrides, extraLines, message) => {
     expect(() => yamlReader.readFromString(yamlDoc(overrides, extraLines))).toThrow(message);
   });

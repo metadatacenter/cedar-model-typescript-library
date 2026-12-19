@@ -182,23 +182,27 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       }
     }
     const rawVc = ReaderUtil.getNodeOrNull(fieldSourceObject, CedarModel.valueConstraints);
-    if (rawVc !== null && typeof rawVc === 'object' && !Array.isArray(rawVc)) {
-      if (Object.hasOwn(rawVc, CedarModel.exclude)) {
-        throw new Error(
-          `Composition "exclude" is not supported in this release at ${path.add(CedarModel.valueConstraints, CedarModel.exclude).toPointer()}.`,
-        );
-      }
-      if (Object.hasOwn(rawVc, CedarModel.values)) {
-        throw new Error(
-          `Composition "values" is not supported in field _valueConstraints in this release at ${path.add(CedarModel.valueConstraints, CedarModel.values).toPointer()}.`,
-        );
-      }
+    const bound = Object.hasOwn(fieldSourceObject, CedarModel.valueConstraintRef);
+    // A field states composed coded rules only as the projection of a bound definition. An inline
+    // field keeps the grouped arrays, and an exclusion it cannot state is never dropped silently.
+    const composedKey =
+      rawVc !== null && typeof rawVc === 'object' && !Array.isArray(rawVc)
+        ? [CedarModel.values, CedarModel.exclude].find((key) => Object.hasOwn(rawVc, key))
+        : undefined;
+    if (composedKey !== undefined && !bound) {
+      throw new Error(
+        `Composed coded rules ("${composedKey}") are permitted only on a field bound to a value constraint at ${path.add(CedarModel.valueConstraints, composedKey).toPointer()}.`,
+      );
     }
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
     const field: TemplateField = ModelDrafts.create(() =>
       JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
     );
-    const bound = Object.hasOwn(fieldSourceObject, CedarModel.valueConstraintRef);
+    if (composedKey !== undefined && !(field instanceof ControlledTermFieldImpl)) {
+      throw new Error(
+        `Composed coded rules ("${composedKey}") are permitted only on a bound controlled-term field at ${path.add(CedarModel.valueConstraints, composedKey).toPointer()}.`,
+      );
+    }
     JsonArtifactShape.assertBindingVersion(fieldSourceObject, path, bound, this.lenient);
     if (bound) {
       if (!BINDABLE_FIELD_TYPES.has(field.cedarFieldType)) {

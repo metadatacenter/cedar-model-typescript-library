@@ -76,6 +76,8 @@ export class YamlKeys {
   static values: string = 'values';
   static exclude: string = 'exclude';
   static of: string = 'of';
+  // The self-contained rules of a referenced definition, carried only on a bound field's projection.
+  static resolved: string = 'resolved';
   static constraint: string = 'constraint';
   static selected: string = 'selected';
 

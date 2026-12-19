@@ -38,6 +38,7 @@ import {
   ValueConstraintVerificationError,
 } from '../../../../../../src/index';
 import { YamlSourcePolicy } from '../../../../../../src/org/metadatacenter/io/reader/yaml/YamlSourcePolicy';
+import { ControlledTermAbstractValueConstraint } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ControlledTermAbstractValueConstraint';
 
 // Seeded generation. Every failure reports its seed; CEDAR_VC_FUZZ_SEED replays a different base seed.
 const SEED_ENV = process.env.CEDAR_VC_FUZZ_SEED?.trim();
@@ -160,6 +161,8 @@ interface DefSpec {
   decimalPlaces: number | null;
   unit: string | null;
   codedEntries: EntrySpec[];
+  /** The field-wide exclude list of an IRI definition. */
+  excludedEntries: EntrySpec[];
 }
 type Rules = Partial<DefSpec> & { datatype: Datatype };
 
@@ -179,7 +182,7 @@ function exclusionSpec(rng: Rng, namespace: string, minCount: number): string[] 
   );
 }
 
-type EntryOptions = { pinned?: boolean; minExclusions?: number; acronym?: string; sourceSystem?: string | null };
+type EntryOptions = { pinned?: boolean; acronym?: string; sourceSystem?: string | null };
 function entrySpec<K extends Kind>(rng: Rng, kind: K, options: EntryOptions = {}): EntryOf<K> {
   const pinned = options.pinned ?? rng.bool(0.65);
   const slug = rng.hex(8);
@@ -192,14 +195,14 @@ function entrySpec<K extends Kind>(rng: Rng, kind: K, options: EntryOptions = {}
   };
   const acronym = options.acronym ?? rng.pick(HARD_ACRONYMS);
   const name = rng.pick(HARD_STRINGS);
-  const exclusions = (namespace: string): string[] => exclusionSpec(rng, `${namespace}/${rng.hex(4)}`, options.minExclusions ?? 0);
   let entry: EntrySpec;
   if (kind === 'ontology') {
     const uri = rng.bool()
       ? `https://data.bioontology.org/ontologies/${acronym}`
       : `https://example.org/ontologies/${acronym}/${rng.hex(4)}`;
     const numTerms = rng.bool(0.7) ? rng.int(0, 50000) : null;
-    entry = { ...common, kind: 'ontology', acronym, name, uri, numTerms, exclusions: exclusions('ont') };
+    // Per-ontology exclusions are retired on standalone definitions. The field-wide exclude replaces them.
+    entry = { ...common, kind: 'ontology', acronym, name, uri, numTerms, exclusions: [] };
   } else if (kind === 'class') {
     const uri = `https://example.org/terms/${rng.hex(6)}#C_${rng.int(100, 999)}`;
     const termType = rng.bool(0.7) ? BioportalTermType.ONTOLOGY_CLASS : BioportalTermType.VALUE;
@@ -252,6 +255,7 @@ function defSpec(rng: Rng, family: Family, overrides: Partial<DefSpec> = {}): De
     decimalPlaces: null,
     unit: null,
     codedEntries: [],
+    excludedEntries: [],
   };
   let rules: Rules;
   if (family === 'text') {
@@ -319,6 +323,7 @@ function buildDef(spec: DefSpec): ValueConstraint {
     builder.withMinValue(spec.minValue).withMaxValue(spec.maxValue).withDecimalPlaces(spec.decimalPlaces).withUnit(spec.unit);
   }
   spec.codedEntries.forEach((entry) => builder.addValue(buildEntry(entry)));
+  spec.excludedEntries.forEach((entry) => builder.addExclude(buildEntry(entry)));
   return builder.build();
 }
 
@@ -363,7 +368,9 @@ function expectNumber(actual: NumericValue | null, expected: NumericValue | null
   if (ExactDecimal.isExact(expected)) expect(ExactDecimal.isExact(actual)).toBe(true);
 }
 /** A coded entry in the expected-spec shape, read from the model's own properties. */
-function entryView(entry: ValueConstraintCodedEntry): Record<string, unknown> {
+function entryView(coded: ValueConstraintCodedEntry): Record<string, unknown> {
+  // The generated definitions are flat, so every entry carries the shared source keys.
+  const entry = coded as ControlledTermAbstractValueConstraint;
   const raw = entry as unknown as Record<string, unknown>;
   // ControlledTermOntology -> ontology, ControlledTermValueSet -> valueSet, and so on.
   const kind = KINDS.find((k) => entry.className.toLowerCase() === `controlledterm${k.toLowerCase()}`)!;
@@ -388,8 +395,9 @@ function expectRules(actual: ValueConstraint, expected: DefSpec): void {
   expectNumber(rules.minValue, expected.minValue);
   expectNumber(rules.maxValue, expected.maxValue);
   expect([rules.decimalPlaces, rules.unit]).toEqual([expected.decimalPlaces, expected.unit]);
-  // Exact count, order, kind, fields, release pin, links and exclusions of every coded entry.
+  // Exact count, order, kind, fields, release pin and links of every coded and excluded entry.
   expect(rules.values.map(entryView)).toEqual(expected.codedEntries);
+  expect(rules.exclude.map(entryView)).toEqual(expected.excludedEntries);
 }
 function expectDefinition(actual: ValueConstraint, expected: DefSpec): void {
   const { id, version, status, name, description, language } = expected;
@@ -425,9 +433,6 @@ function edited(node: JsonNode, edit: (copy: JsonNode) => void): JsonNode {
 }
 const vcOf = (node: JsonNode): JsonNode => obj(node._valueConstraints);
 const ownKeys = (node: JsonNode, keys: string[]): string[] => keys.filter((key) => Object.hasOwn(node, key));
-const exclusionsOf = (node: JsonNode): unknown => (Object.hasOwn(node, 'exclusions') ? node.exclusions : 'omitted');
-const expectedExclusions = (entry: EntrySpec): unknown =>
-  'exclusions' in entry && entry.exclusions.length > 0 ? entry.exclusions : 'omitted';
 const ofKind = <K extends Kind>(entries: readonly EntrySpec[], kind: K): EntryOf<K>[] =>
   entries.filter((entry): entry is EntryOf<K> => entry.kind === kind);
 
@@ -502,60 +507,60 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
   });
 
   describe('Exclusion and coded operand semantics (valid & invalid)', () => {
-    it('preserves ordered per-source exclusions, same-acronym multi-system operands, and finite depths across JSON, YAML, and bound projections', () => {
+    it('preserves a field-wide exclude, same-acronym multi-system operands, and finite depths across JSON, YAML, and composed bound projections', () => {
       runSeeded('exclusion-and-operand-semantics', 28, (rng) => {
         const acronym = rng.pick(HARD_ACRONYMS);
         const entries: EntrySpec[] = rng.shuffle([
-          entrySpec(rng, 'ontology', { minExclusions: 1, acronym, sourceSystem: 'bioportal' }),
+          entrySpec(rng, 'ontology', { acronym, sourceSystem: 'bioportal' }),
           entrySpec(rng, 'class', { acronym, sourceSystem: 'ols' }),
           entrySpec(rng, 'class', { acronym, sourceSystem: 'bioportal' }),
           entrySpec(rng, 'branch', { acronym }),
-          // An ontology without exclusions checks that the empty key is omitted.
-          { ...entrySpec(rng, 'ontology'), exclusions: [] },
         ]);
-        const spec = defSpec(rng, 'iri', { codedEntries: entries });
+        const excludedEntries: EntrySpec[] = rng.shuffle([entrySpec(rng, 'class', { acronym }), entrySpec(rng, 'branch')]);
+        const spec = defSpec(rng, 'iri', { codedEntries: entries, excludedEntries });
         const def = buildDef(spec);
-        // Standalone JSON text, then YAML text, against the expected data.
-        expect(objs(vcOf(vcJsonWriter.getAsJsonNode(def)).values).map(exclusionsOf)).toEqual(entries.map(expectedExclusions));
+        expect(def.rules.isComposed).toBe(true);
+        // Standalone JSON text, then YAML text, against the expected data. No ontology states exclusions.
+        const definitionJson = vcJsonWriter.getAsJsonNode(def);
+        expect(objs(vcOf(definitionJson).values).filter((entry) => Object.hasOwn(entry, 'exclusions'))).toEqual([]);
+        expect(objs(vcOf(definitionJson).exclude)).toHaveLength(excludedEntries.length);
         const fromJson = vcJsonReader.readFromString(vcJsonWriter.getAsJsonString(def)).valueConstraint;
         expectRules(fromJson, spec);
         expectRules(vcYamlReader.readFromString(vcYamlWriter.getAsYamlString(fromJson)).valueConstraint, spec);
-        // A bound ControlledTermField keeps per-kind order and carries no field-wide exclude or actions.
+        // A bound ControlledTermField carries the composed projection: values and exclude exactly as the
+        // definition states them, empty grouped arrays, and no actions.
         const registry = Resolver.registryFrom([def]);
         const resolved = Resolver.resolveField(unresolvedField(rng, spec), registry) as ControlledTermField;
         Resolver.verifyFieldProjection(resolved, registry);
         const bound = fieldJson(resolved);
-        expect(ownKeys(vcOf(bound), ['exclude', 'actions'])).toEqual([]);
-        const projected = (node: JsonNode, kind: Kind): JsonNode[] => objs(vcOf(node)[ARRAY_KEY[kind]]);
-        for (const kind of ['ontology'] as const) {
-          expect(projected(bound, kind).map(exclusionsOf)).toEqual(ofKind(entries, kind).map(expectedExclusions));
-        }
-        const branches = ofKind(entries, 'branch');
-        expect(projected(bound, 'class').map((c) => c.sourceSystem ?? null)).toEqual(ofKind(entries, 'class').map((c) => c.sourceSystem));
-        expect(projected(bound, 'branch').map((b) => b.maxDepth)).toEqual(branches.map((b) => b.maxDepth));
-        // Tampering with an exclusion, the order of same-acronym classes, or a branch depth fails verification.
-        const ontologies = ofKind(entries, 'ontology');
-        const excluding = ontologies.findIndex((o) => o.exclusions.length > 0);
-        const injected = [...ontologies[excluding].exclusions, 'https://example.org/injected#Extra'];
+        expect(ownKeys(vcOf(bound), ['actions'])).toEqual([]);
+        expect(vcOf(bound).values).toEqual(vcOf(definitionJson).values);
+        expect(vcOf(bound).exclude).toEqual(vcOf(definitionJson).exclude);
+        for (const kind of KINDS) expect(vcOf(bound)[ARRAY_KEY[kind]]).toEqual([]);
+        const reread = readField(bound) as ControlledTermField;
+        Resolver.verifyFieldProjection(reread, registry);
+        expect(fieldJson(reread)).toEqual(bound);
+        // Tampering with an excluded entry, the order of the values, or a branch depth fails verification.
+        const branchAt = entries.findIndex((entry) => entry.kind === 'branch');
         expectTampered(
-          edited(bound, (n) => (projected(n, 'ontology')[excluding].exclusions = injected)),
+          edited(bound, (n) => (vcOf(n).exclude = objs(vcOf(n).exclude).slice(1))),
           registry,
         );
         expectTampered(
-          edited(bound, (n) => (vcOf(n).classes = [projected(n, 'class')[1], projected(n, 'class')[0]])),
+          edited(bound, (n) => (vcOf(n).values = [...objs(vcOf(n).values)].reverse())),
           registry,
         );
         expectTampered(
-          edited(bound, (n) => (projected(n, 'branch')[0].maxDepth = branches[0].maxDepth + 1)),
+          edited(bound, (n) => (objs(vcOf(n).values)[branchAt].termMaxDepth = Number(objs(vcOf(n).values)[branchAt].termMaxDepth) + 1)),
           registry,
         );
       });
     });
 
-    it('rejects invalid exclusion shapes, exclusions on class/branch, field-wide exclude, unsupported operators, and invalid branch depth', () => {
+    it('rejects per-ontology exclusions, a malformed field-wide exclude, unsupported operators, and invalid branch depth', () => {
       runSeeded('invalid-exclusion-and-operands', 20, (rng) => {
         const codedEntries: EntrySpec[] = [
-          entrySpec(rng, 'ontology', { minExclusions: 1 }),
+          entrySpec(rng, 'ontology'),
           entrySpec(rng, 'class'),
           entrySpec(rng, 'branch'),
         ];
@@ -565,10 +570,15 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const jsonValues = (node: JsonNode): JsonNode[] => objs(vcOf(node).values);
         const readJson = (node: JsonNode) => vcJsonReader.readFromObject(node);
         const excluded = ['https://example.org/excluded#1'];
-        // A field-wide exclude is refused in JSON and in YAML.
-        expect(() => readJson(edited(json, (n) => (vcOf(n).exclude = excluded)))).toThrow(/exclude/i);
-        expect(() => vcYamlReader.readFromObject(edited(yaml, (n) => (n.exclude = excluded)))).toThrow(/exclude/i);
-        // Exclusions on a class or branch entry are refused in JSON, structured-clone YAML objects and YAML text.
+        // A field-wide exclude of bare IRIs, or an empty one, is refused in JSON and in YAML. Its entries are coded entries.
+        for (const exclude of [excluded, []]) {
+          expect(() => readJson(edited(json, (n) => (vcOf(n).exclude = exclude)))).toThrow(/exclude/i);
+          expect(() => vcYamlReader.readFromObject(edited(yaml, (n) => (n.exclude = exclude)))).toThrow(/exclude/i);
+        }
+        // Exclusions on any entry, a well-formed ontology list included, are refused in JSON, structured-clone YAML objects and YAML text.
+        const wellFormed = exclusionSpec(rng, `ont/${rng.hex(4)}`, 1);
+        expect(() => readJson(edited(json, (n) => (jsonValues(n)[0].exclusions = wellFormed)))).toThrow(/exclusions/i);
+        expect(() => vcYamlReader.readFromObject(edited(yaml, (n) => (objs(n.values)[0].exclusions = wellFormed)))).toThrow(/exclusions/i);
         for (const index of [1, 2]) {
           expect(() => readJson(edited(json, (n) => (jsonValues(n)[index].exclusions = excluded)))).toThrow(/exclusions/i);
           const badYaml = edited(yaml, (n) => (objs(n.values)[index].exclusions = excluded));

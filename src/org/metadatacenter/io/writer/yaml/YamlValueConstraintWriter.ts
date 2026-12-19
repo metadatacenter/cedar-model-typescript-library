@@ -110,6 +110,10 @@ export class YamlValueConstraintWriter extends YamlAbstractArtifactWriter {
       }
     } else if (constraint.rules.datatype.isIri()) {
       node[YamlKeys.values] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.values, this.writers);
+      // An empty exclude list removes nothing and is written as an absent key.
+      if (constraint.rules.exclude.length > 0) {
+        node[YamlKeys.exclude] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.exclude, this.writers);
+      }
       // False is the default and is written as an absent key, as every definition before the key was.
       if (constraint.rules.includeInactive) {
         node[YamlKeys.Controlled.includeInactive] = true;

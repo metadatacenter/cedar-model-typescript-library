@@ -65,10 +65,6 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
 
       this.assertMetadata(tracked, topPath);
 
-      if (Object.hasOwn(tracked, YamlKeys.exclude)) {
-        throw new Error(`Composition "exclude" is not supported in this release at ${topPath.add(YamlKeys.exclude).toPointer()}.`);
-      }
-
       const m = mutable(artifact);
       m.extensions = ModelDrafts.create(() => SchemaExtensions.fromYaml(tracked));
       ValueConstraint.assertExtensions(artifact.extensions);
@@ -159,6 +155,10 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       Object.hasOwn(source, YamlKeys.datatype) ? source[YamlKeys.datatype] : undefined,
       path.add(YamlKeys.datatype).toPointer(),
     );
+    // Only a coded constraint selects terms, so only a coded constraint can remove some of them.
+    if (!datatype.isIri() && YamlKeyTracking.hasExtension(source, YamlKeys.exclude)) {
+      throw new Error(`"exclude" is permitted only on an IRI value constraint at ${path.add(YamlKeys.exclude).toPointer()}.`);
+    }
 
     // A Boolean definition reads no key beyond its datatype, so the key tracking refuses any other.
     if (datatype.isBoolean()) return ModelDrafts.create(() => new ValueConstraintRules({ datatype }));
@@ -209,10 +209,13 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
 
     const rawValues: unknown = Object.hasOwn(source, YamlKeys.values) ? source[YamlKeys.values] : undefined;
     const values = ValueConstraintCodedEntryCodec.readEntries(rawValues, path.add(YamlKeys.values), 'yaml');
+    const exclude = YamlKeyTracking.hasExtension(source, YamlKeys.exclude)
+      ? ValueConstraintCodedEntryCodec.readExclude(source[YamlKeys.exclude], path.add(YamlKeys.exclude), 'yaml')
+      : [];
     // Read only on an IRI definition, so key tracking refuses the key on every other datatype.
     const includeInactive = YamlKeyTracking.hasExtension(source, YamlKeys.Controlled.includeInactive)
       ? readIncludeInactive(source[YamlKeys.Controlled.includeInactive], path.add(YamlKeys.Controlled.includeInactive).toPointer())
       : false;
-    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values, includeInactive }));
+    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values, exclude, includeInactive }));
   }
 }

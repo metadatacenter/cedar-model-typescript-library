@@ -7,12 +7,11 @@ import { ValidationPolicy } from '../../../policy/ValidationPolicy';
 import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
-import { ControlledTermAbstractValueConstraint } from '../field/dynamic/controlled-term/value-constraint/ControlledTermAbstractValueConstraint';
-import { ControlledTermVersion } from '../field/dynamic/controlled-term/value-constraint/ControlledTermVersion';
-import { ConstraintLinks } from '../field/dynamic/controlled-term/value-constraint/ConstraintLinks';
 import { ValueConstraintDatatype } from './ValueConstraintDatatype';
+import { assertCodedEntries, codedEntryListEquals, isComposedCodedEntry, ValueConstraintCodedEntry } from './ValueConstraintComposition';
 
-export type ValueConstraintCodedEntry = ControlledTermOntology | ControlledTermClass | ControlledTermBranch;
+export { codedEntryEquals } from './ValueConstraintComposition';
+export type { ValueConstraintAtomicCodedEntry, ValueConstraintCodedEntry } from './ValueConstraintComposition';
 
 export interface ValueConstraintRulesInit {
   datatype: ValueConstraintDatatype;
@@ -28,73 +27,12 @@ export interface ValueConstraintRulesInit {
   decimalPlaces?: number | null;
   unit?: string | null;
   values?: ReadonlyArray<ValueConstraintCodedEntry>;
+  /** Entries whose terms an IRI constraint removes from everything `values` admits. */
+  exclude?: ReadonlyArray<ValueConstraintCodedEntry>;
   includeInactive?: boolean | null;
 }
 
 const MAX_JAVA_INT = 2147483647;
-
-function versionEquals(left: ControlledTermVersion | null, right: ControlledTermVersion | null): boolean {
-  if (left === right) return true;
-  if (left === null || right === null) return false;
-  return left.id === right.id && left.effectiveDate === right.effectiveDate && left.declaredVersion === right.declaredVersion;
-}
-
-function linksEquals(left: ConstraintLinks | null, right: ConstraintLinks | null): boolean {
-  if (left === right) return true;
-  if (left === null || right === null) return false;
-  return left.landingPage === right.landingPage && left.icon === right.icon;
-}
-
-function baseCodedEquals(left: ControlledTermAbstractValueConstraint, right: ControlledTermAbstractValueConstraint): boolean {
-  const leftIri = left.iri === null || left.iri.isEmpty() ? null : left.iri.getValue();
-  const rightIri = right.iri === null || right.iri.isEmpty() ? null : right.iri.getValue();
-  return (
-    leftIri === rightIri &&
-    left.sourceSystem === right.sourceSystem &&
-    versionEquals(left.version, right.version) &&
-    linksEquals(left.links, right.links)
-  );
-}
-
-function stringListEquals(left: ReadonlyArray<string>, right: ReadonlyArray<string>): boolean {
-  if (left.length !== right.length) return false;
-  return left.every((value, index) => value === right[index]);
-}
-
-export function codedEntryEquals(left: ValueConstraintCodedEntry, right: ValueConstraintCodedEntry): boolean {
-  if (left === right) return true;
-  if (left.className !== right.className) return false;
-  if (!baseCodedEquals(left, right)) return false;
-  if (left instanceof ControlledTermOntology && right instanceof ControlledTermOntology) {
-    return (
-      left.acronym === right.acronym &&
-      left.name === right.name &&
-      left.numTerms === right.numTerms &&
-      left.uri.getValue() === right.uri.getValue() &&
-      stringListEquals(left.exclusions, right.exclusions)
-    );
-  }
-  if (left instanceof ControlledTermClass && right instanceof ControlledTermClass) {
-    return (
-      left.label === right.label &&
-      left.source === right.source &&
-      left.type.getJsonValue() === right.type.getJsonValue() &&
-      left.prefLabel === right.prefLabel &&
-      left.uri.getValue() === right.uri.getValue()
-    );
-  }
-  if (left instanceof ControlledTermBranch && right instanceof ControlledTermBranch) {
-    return (
-      left.source === right.source &&
-      left.acronym === right.acronym &&
-      left.name === right.name &&
-      left.maxDepth === right.maxDepth &&
-      left.operator === right.operator &&
-      left.uri.getValue() === right.uri.getValue()
-    );
-  }
-  return false;
-}
 
 export function numericValueEquals(left: NumericValue | null, right: NumericValue | null): boolean {
   if (left === right) return true;
@@ -123,6 +61,8 @@ export class ValueConstraintRules {
   public readonly decimalPlaces: number | null;
   public readonly unit: string | null;
   public readonly values: ReadonlyArray<ValueConstraintCodedEntry>;
+  /** Entries whose terms an IRI constraint removes from everything `values` admits. Empty for every other datatype. */
+  public readonly exclude: ReadonlyArray<ValueConstraintCodedEntry>;
   /** Whether an IRI constraint admits inactive (obsolete or retired) terms. False for every other datatype. */
   public readonly includeInactive: boolean;
 
@@ -146,6 +86,7 @@ export class ValueConstraintRules {
     this.decimalPlaces = init.decimalPlaces ?? null;
     this.unit = init.unit ?? null;
     this.values = init.values ? [...init.values] : [];
+    this.exclude = init.exclude ? [...init.exclude] : [];
     if (init.includeInactive != null && typeof init.includeInactive !== 'boolean') throw new Error('includeInactive must be a boolean.');
     this.includeInactive = init.includeInactive ?? false;
 
@@ -153,14 +94,26 @@ export class ValueConstraintRules {
     if (new.target === ValueConstraintRules) return finishModel(this);
   }
 
+  /**
+   * Whether the rules compose: a field-wide `exclude`, or a `values` entry that references another
+   * definition or intersects operands. Flat rules project onto a field's grouped arrays; composed
+   * rules project as `values` and `exclude`.
+   */
+  public get isComposed(): boolean {
+    return this.exclude.length > 0 || this.values.some(isComposedCodedEntry);
+  }
+
+  /** The top-level ontology entries of `values`. */
   public get ontologies(): ReadonlyArray<ControlledTermOntology> {
     return this.values.filter((entry): entry is ControlledTermOntology => entry instanceof ControlledTermOntology);
   }
 
+  /** The top-level class entries of `values`. */
   public get classes(): ReadonlyArray<ControlledTermClass> {
     return this.values.filter((entry): entry is ControlledTermClass => entry instanceof ControlledTermClass);
   }
 
+  /** The top-level branch entries of `values`. */
   public get branches(): ReadonlyArray<ControlledTermBranch> {
     return this.values.filter((entry): entry is ControlledTermBranch => entry instanceof ControlledTermBranch);
   }
@@ -190,6 +143,7 @@ export class ValueConstraintRules {
         decimalPlaces: this.decimalPlaces,
         unit: this.unit,
         values: this.values,
+        exclude: this.exclude,
         includeInactive: this.includeInactive,
       }),
     );
@@ -217,18 +171,23 @@ export class ValueConstraintRules {
       return false;
     }
     if (this.includeInactive !== other.includeInactive) return false;
-    if (this.values.length !== other.values.length) return false;
-    return this.values.every((entry, idx) => codedEntryEquals(entry, other.values[idx]));
+    return codedEntryListEquals(this.values, other.values) && codedEntryListEquals(this.exclude, other.exclude);
   }
 
   /** Validate rule coherence for a standalone value constraint (schema & rule stages). */
   public static assertValid(rules: ValueConstraintRules, path: string = ''): void {
     const dt = rules.datatype;
     const prefix = path ? `${path}/` : '';
+    // A rules shape built before composition carries no exclude list, which means none.
+    const exclude = rules.exclude ?? [];
 
     // Only a coded constraint selects terms, so only a coded constraint can admit inactive ones.
     if (rules.includeInactive && !dt.isIri()) {
       throw new Error(`includeInactive is permitted only on an IRI value constraint at ${prefix}_valueConstraints/includeInactive.`);
+    }
+    // Only a coded constraint selects terms, so only a coded constraint can remove some of them.
+    if (exclude.length > 0 && !dt.isIri()) {
+      throw new Error(`"exclude" is permitted only on an IRI value constraint at ${prefix}_valueConstraints/exclude.`);
     }
 
     if (rules.granularity != null || rules.timezoneEnabled != null) {
@@ -355,12 +314,7 @@ export class ValueConstraintRules {
     if (rules.values.length === 0) {
       throw new Error(`An IRI value constraint requires a nonempty "values" list at ${prefix}_valueConstraints/values.`);
     }
-    rules.values.forEach((entry, index) => {
-      if (entry instanceof ControlledTermBranch) {
-        if (!Number.isInteger(entry.maxDepth) || entry.maxDepth < 0 || entry.maxDepth > MAX_JAVA_INT) {
-          throw new Error(`Branch termMaxDepth must be a nonnegative integer at ${prefix}_valueConstraints/values/${index}/termMaxDepth.`);
-        }
-      }
-    });
+    assertCodedEntries(rules.values, `${prefix}_valueConstraints/values`, 'definition');
+    assertCodedEntries(exclude, `${prefix}_valueConstraints/exclude`, 'definition');
   }
 }

@@ -12,6 +12,8 @@ export class CedarModel {
   static decimalPlaces = 'decimalPlaces';
   static values = 'values';
   static exclude = 'exclude';
+  static of = 'of';
+  static resolved = 'resolved';
   static requiredValue = 'requiredValue';
   static defaultValue = 'defaultValue';
   static minItems = 'minItems';

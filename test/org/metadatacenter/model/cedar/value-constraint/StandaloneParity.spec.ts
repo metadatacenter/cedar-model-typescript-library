@@ -71,7 +71,7 @@ describe('standalone definition parity', () => {
     }
   });
 
-  test('coded identifiers, exclusions and links require absolute IRIs at their own paths', () => {
+  test('coded identifiers, references and links require absolute IRIs at their own paths, in values, intersections and exclude', () => {
     const base = { sourceAcronym: 'EX', sourceIri: 'urn:source:example' };
     const terms = { ...base, termBaseLabel: 'Listed codes', termBaseIri: 'urn:codes:listed' };
     const entries = [
@@ -82,19 +82,45 @@ describe('standalone definition parity', () => {
         type: 'ontology',
         sourceName: 'Example',
         sourceUri: 'urn:ontology:example',
-        exclusions: ['urn:code:hidden'],
         links: { landingPage: 'https://example.org/', icon: 'https://example.org/icon' },
       },
+      {
+        type: 'intersection',
+        of: [
+          { ...base, type: 'class', termIri: 'urn:code:approved', termType: 'class', termLabel: 'Approved' },
+          { type: 'reference', id: 'https://repo.metadatacenter.org/value-constraints/approved', version: '2.0.0' },
+        ],
+      },
     ];
-    const source = { ...definition(), _valueConstraints: { datatype: 'iri', values: entries } };
+    const exclude = [{ ...base, type: 'class', termIri: 'urn:code:hidden', termType: 'class', termLabel: 'Hidden' }];
+    const source = { ...definition(), _valueConstraints: { datatype: 'iri', values: entries, exclude } };
     expect(SchemaArtifactValidator.validate(source).canSave).toBe(true);
+    expect(jsonReader.readFromObject(source).valueConstraint.rules.isComposed).toBe(true);
+    // Per-ontology exclusions are retired on standalone definitions: the field-wide exclude replaces them.
+    const withExclusions = structuredClone(source);
+    (withExclusions._valueConstraints.values[2] as JsonNode).exclusions = ['urn:code:hidden'];
+    expect(SchemaArtifactValidator.validate(withExclusions).canSave).toBe(false);
+    expect(() => jsonReader.readFromObject(withExclusions)).toThrow(/exclusions/);
+    const composedPaths: [string, (copy: typeof source) => void][] = [
+      ['/_valueConstraints/values/3/of/0/termIri', (copy) => (((copy._valueConstraints.values[3] as JsonNode).of as JsonNode[])[0].termIri = 'relative')],
+      ['/_valueConstraints/values/3/of/1/id', (copy) => (((copy._valueConstraints.values[3] as JsonNode).of as JsonNode[])[1].id = 'relative')],
+      ['/_valueConstraints/exclude/0/termIri', (copy) => ((copy._valueConstraints.exclude[0] as JsonNode).termIri = 'relative')],
+      ['/_valueConstraints/exclude/0/sourceIri', (copy) => ((copy._valueConstraints.exclude[0] as JsonNode).sourceIri = 'relative')],
+    ];
+    for (const [path, edit] of composedPaths) {
+      const invalid = structuredClone(source);
+      edit(invalid);
+      const result = SchemaArtifactValidator.validate(invalid);
+      expect(result.canSave).toBe(false);
+      expect(result.findings).toContainEqual(expect.objectContaining({ path }));
+    }
     const withValueSet = { ...definition(), _valueConstraints: { datatype: 'iri', values: [{ ...terms, type: 'valueSet' }] } };
     expect(SchemaArtifactValidator.validate(withValueSet).canSave).toBe(false);
     expect(() => jsonReader.readFromObject(withValueSet)).toThrow();
     const paths = [
       ['termIri', 'sourceIri'],
       ['termBaseIri', 'sourceIri'],
-      ['sourceUri', 'sourceIri', 'exclusions/0', 'links/landingPage', 'links/icon'],
+      ['sourceUri', 'sourceIri', 'links/landingPage', 'links/icon'],
     ];
     paths.forEach((keys, index) => {
       for (const key of keys) {

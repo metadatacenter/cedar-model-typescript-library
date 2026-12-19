@@ -23,6 +23,8 @@ const members: ReadonlyArray<readonly [string, string]> = [
     YamlValues.Controlled.ontology,
     YamlValues.Controlled.branch,
     YamlValues.Controlled.valueSet,
+    YamlValues.Controlled.reference,
+    YamlValues.Controlled.intersection,
   ].map((value) => ['type', value] as const),
   ...['0.0.1', '1.6.0', '2147483647.2147483647.2147483647'].flatMap((value) => [
     ['version', value] as const,

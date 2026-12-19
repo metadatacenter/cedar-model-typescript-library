@@ -23,30 +23,23 @@ import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
 import { ValueConstraint } from './ValueConstraint';
 import { ValueConstraintReference } from './ValueConstraintReference';
-import { codedEntryEquals, numericValueEquals, ValueConstraintCodedEntry } from './ValueConstraintRules';
+import { numericValueEquals } from './ValueConstraintRules';
+import { codedEntryListEquals, ValueConstraintCodedEntry, ValueConstraintCodedSnapshot } from './ValueConstraintComposition';
+import {
+  DEFAULT_MAX_DEPTH,
+  ResolutionContext,
+  ValueConstraintCodedProjection,
+  ValueConstraintRegistry,
+  ValueConstraintResolutionError,
+  ValueConstraintResolutionOptions,
+} from './ValueConstraintCodedProjection';
 
-export type ValueConstraintResolutionReason =
-  | 'UNKNOWN_REFERENCE'
-  | 'NOT_PUBLISHED'
-  | 'ID_MISMATCH'
-  | 'VERSION_MISMATCH'
-  | 'INCOMPATIBLE_DATATYPE'
-  | 'UNSUPPORTED_FIELD_TYPE'
-  | 'DEPENDENCY_LIMIT_EXCEEDED'
-  | 'DEPTH_LIMIT_EXCEEDED'
-  | 'INVALID_DEFAULT';
-
-export class ValueConstraintResolutionError extends Error {
-  public readonly reason: ValueConstraintResolutionReason;
-  public readonly path: string;
-
-  public constructor(reason: ValueConstraintResolutionReason, path: string, message: string) {
-    super(message);
-    this.name = 'ValueConstraintResolutionError';
-    this.reason = reason;
-    this.path = path;
-  }
-}
+export { ValueConstraintResolutionError, DEFAULT_MAX_DEPENDENCIES } from './ValueConstraintCodedProjection';
+export type {
+  ValueConstraintRegistry,
+  ValueConstraintResolutionOptions,
+  ValueConstraintResolutionReason,
+} from './ValueConstraintCodedProjection';
 
 export class ValueConstraintVerificationError extends Error {
   public readonly path: string;
@@ -67,24 +60,6 @@ export class ValueConstraintUpdateError extends Error {
     this.path = path;
   }
 }
-
-/**
- * Synchronous, offline lookup interface for exact `(id, version)` value constraint revisions.
- * Implementations never perform implicit network I/O.
- */
-export interface ValueConstraintRegistry {
-  get(id: string, version: string): ValueConstraint | undefined;
-}
-
-export interface ValueConstraintResolutionOptions {
-  /** Maximum distinct `(id, version)` dependencies allowed in a single resolution call. Default: 256. */
-  maxDependencies?: number;
-  /** Maximum container nesting depth. Default: 32. */
-  maxDepth?: number;
-}
-
-export const DEFAULT_MAX_DEPENDENCIES = 256;
-const DEFAULT_MAX_DEPTH = 32;
 
 /**
  * In-memory `ValueConstraintRegistry` backed by an exact `(id, version)` map.
@@ -122,16 +97,24 @@ export class MapValueConstraintRegistry implements ValueConstraintRegistry {
   }
 }
 
-function codedArrayEquals(left: ReadonlyArray<ValueConstraintCodedEntry>, right: ReadonlyArray<ValueConstraintCodedEntry>): boolean {
-  if (left.length !== right.length) return false;
-  return left.every((entry, idx) => codedEntryEquals(entry, right[idx]));
+/**
+ * A registry that answers for the definition a call names explicitly, then for `rest`. The explicit
+ * definition is the one being bound, so it needs no separate registration to be projected.
+ */
+class LayeredRegistry implements ValueConstraintRegistry {
+  public constructor(
+    private readonly definition: ValueConstraint,
+    private readonly rest: ValueConstraintRegistry | undefined,
+  ) {}
+
+  public get(id: string, version: string): ValueConstraint | undefined {
+    if (this.definition.at_id.getValue() === id && this.definition.pav_version.getValue() === version) return this.definition;
+    return this.rest?.get(id, version);
+  }
 }
 
-interface ResolutionContext {
-  readonly registry: ValueConstraintRegistry;
-  readonly cache: Map<string, ValueConstraint>;
-  readonly maxDependencies: number;
-  readonly maxDepth: number;
+function codedArrayEquals(left: ReadonlyArray<ValueConstraintCodedEntry>, right: ReadonlyArray<ValueConstraintCodedEntry>): boolean {
+  return codedEntryListEquals(left, right);
 }
 
 /**
@@ -164,10 +147,13 @@ export class ValueConstraintResolver {
     return [...seen.values()];
   }
 
-  /** Explicitly replace a pin, retaining local defaults and rechecking them against the new revision. */
-  static rebindField<T extends TemplateField>(field: T, definition: ValueConstraint): T {
+  /**
+   * Explicitly replace a pin, retaining local defaults and rechecking them against the new revision.
+   * A composed coded definition also needs `registry` to hold every revision it references.
+   */
+  static rebindField<T extends TemplateField>(field: T, definition: ValueConstraint, registry?: ValueConstraintRegistry): T {
     if (field.valueConstraintRef?.equals(definition.toReference()) && !field.isUnresolvedValueConstraint()) {
-      this.verifyFieldProjection(field, this.registryFrom([definition]));
+      this.verifyFieldProjection(field, new LayeredRegistry(definition, registry));
       return field;
     }
     // Check inherited precision only on an explicit revision change. Existing datatype-only
@@ -185,7 +171,7 @@ export class ValueConstraintResolver {
         'The existing granularity is incompatible with the new datatype.',
       );
     const detached = ModelCopies.withChanges(field, { valueConstraintRef: null, valueConstraintResolved: false } as never);
-    return this.projectToField(detached, definition);
+    return this.projectToField(detached, definition, '', registry);
   }
 
   /** Resolve a single field against `registry`, returning a new immutable field with projected rules. */
@@ -199,7 +185,20 @@ export class ValueConstraintResolver {
     }
     const ctx = this.createContext(registry, options);
     const definition = this.lookupExact(field.valueConstraintRef, ctx, '/_valueConstraintRef');
-    return this.projectToField(field, definition, '');
+    return this.projectWithContext(field, definition, '', ctx);
+  }
+
+  /**
+   * The self-contained coded rules of a published IRI `definition`, with each reference it makes,
+   * directly or through another reference, resolved from `registry`. This is the `resolved` snapshot a
+   * bound field's projection carries for a reference to `definition`.
+   */
+  public static resolveCodedSnapshot(
+    definition: ValueConstraint,
+    registry?: ValueConstraintRegistry,
+    options: ValueConstraintResolutionOptions = {},
+  ): ValueConstraintCodedSnapshot {
+    return ValueConstraintCodedProjection.snapshotOf(definition, this.createContext(new LayeredRegistry(definition, registry), options));
   }
 
   /** Recursively resolve all bound fields inside a `TemplateElement`, deduplicating lookups. */
@@ -226,7 +225,22 @@ export class ValueConstraintResolver {
    * Project a published `ValueConstraint` onto a compatible `TemplateField`, returning a new
    * immutable field that preserves all field-local metadata, flags, and defaultValue.
    */
-  public static projectToField<T extends TemplateField>(field: T, definition: ValueConstraint, path: string = ''): T {
+  public static projectToField<T extends TemplateField>(
+    field: T,
+    definition: ValueConstraint,
+    path: string = '',
+    registry?: ValueConstraintRegistry,
+    options: ValueConstraintResolutionOptions = {},
+  ): T {
+    return this.projectWithContext(field, definition, path, this.createContext(new LayeredRegistry(definition, registry), options));
+  }
+
+  private static projectWithContext<T extends TemplateField>(
+    field: T,
+    definition: ValueConstraint,
+    path: string,
+    ctx: ResolutionContext,
+  ): T {
     const refPath = `${path}/_valueConstraintRef`;
     if (!definition.isPublished()) {
       throw new ValueConstraintResolutionError(
@@ -344,14 +358,19 @@ export class ValueConstraintResolver {
           `Controlled-term field cannot bind a ${definition.rules.datatype.getValue()} value constraint.`,
         );
       }
+      // Flat rules keep the legacy grouped arrays. Composed rules carry values and exclude, with each
+      // reference resolved to a self-contained snapshot of the revision it names.
+      const projection = ValueConstraintCodedProjection.projectField(definition, ctx, path);
       const nextVc = ModelDrafts.create(() => new ValueConstraintsControlledTermField());
       mutable(nextVc).defaultValue = field.valueConstraints.defaultValue;
-      mutable(nextVc).ontologies = [...definition.rules.ontologies];
-      mutable(nextVc).classes = [...definition.rules.classes];
-      mutable(nextVc).branches = [...definition.rules.branches];
+      mutable(nextVc).ontologies = [...projection.ontologies];
+      mutable(nextVc).classes = [...projection.classes];
+      mutable(nextVc).branches = [...projection.branches];
       mutable(nextVc).valueSets = [];
       mutable(nextVc).actions = [];
-      mutable(nextVc).includeInactive = definition.rules.includeInactive;
+      mutable(nextVc).values = [...projection.values];
+      mutable(nextVc).exclude = [...projection.exclude];
+      mutable(nextVc).includeInactive = projection.includeInactive;
 
       return ModelCopies.withChanges(field, {
         valueConstraints: ModelCopies.snapshot(nextVc),
@@ -472,7 +491,7 @@ export class ValueConstraintResolver {
     }
     const ctx = this.createContext(registry, {});
     const definition = this.lookupExact(field.valueConstraintRef, ctx, `${path}/_valueConstraintRef`);
-    const expected = this.projectToField(field, definition, path);
+    const expected = this.projectWithContext(field, definition, path, ctx);
 
     if (field instanceof TextFieldImpl && expected instanceof TextFieldImpl) {
       const actual = field.valueConstraints;
@@ -553,6 +572,18 @@ export class ValueConstraintResolver {
         throw new ValueConstraintVerificationError(
           `${path}/_valueConstraints/branches`,
           'Projected branches do not match the bound value constraint definition.',
+        );
+      }
+      if (!codedArrayEquals(actual.values, exp.values)) {
+        throw new ValueConstraintVerificationError(
+          `${path}/_valueConstraints/values`,
+          'Projected values, or a resolved reference snapshot within them, do not match the bound value constraint definition.',
+        );
+      }
+      if (!codedArrayEquals(actual.exclude, exp.exclude)) {
+        throw new ValueConstraintVerificationError(
+          `${path}/_valueConstraints/exclude`,
+          'Projected exclude, or a resolved reference snapshot within it, does not match the bound value constraint definition.',
         );
       }
       if (actual.includeInactive !== exp.includeInactive) {
@@ -702,56 +733,11 @@ export class ValueConstraintResolver {
   }
 
   private static createContext(registry: ValueConstraintRegistry, options: ValueConstraintResolutionOptions): ResolutionContext {
-    return {
-      registry,
-      cache: new Map(),
-      maxDependencies: options.maxDependencies ?? DEFAULT_MAX_DEPENDENCIES,
-      maxDepth: options.maxDepth ?? DEFAULT_MAX_DEPTH,
-    };
+    return ValueConstraintCodedProjection.createContext(registry, options);
   }
 
   private static lookupExact(ref: ValueConstraintReference, ctx: ResolutionContext, path: string): ValueConstraint {
-    const key = ref.key();
-    const cached = ctx.cache.get(key);
-    if (cached !== undefined) {
-      return cached;
-    }
-    if (ctx.cache.size >= ctx.maxDependencies) {
-      throw new ValueConstraintResolutionError(
-        'DEPENDENCY_LIMIT_EXCEEDED',
-        path,
-        `Value constraint dependency limit (${ctx.maxDependencies}) exceeded while resolving ${key}.`,
-      );
-    }
-    const id = ref.id.getValue()!;
-    const version = ref.version.getValue()!;
-    const definition = ctx.registry.get(id, version);
-    if (definition === undefined) {
-      throw new ValueConstraintResolutionError(
-        'UNKNOWN_REFERENCE',
-        path,
-        `Value constraint reference "${id}" at version "${version}" could not be resolved.`,
-      );
-    }
-    if (!definition.isPublished()) {
-      throw new ValueConstraintResolutionError('NOT_PUBLISHED', path, `Value constraint "${id}" at version "${version}" is not published.`);
-    }
-    if (definition.at_id.getValue() !== id) {
-      throw new ValueConstraintResolutionError(
-        'ID_MISMATCH',
-        `${path}/id`,
-        `Resolved value constraint id "${definition.at_id.getValue()}" does not match requested "${id}".`,
-      );
-    }
-    if (definition.pav_version.getValue() !== version) {
-      throw new ValueConstraintResolutionError(
-        'VERSION_MISMATCH',
-        `${path}/version`,
-        `Resolved value constraint version "${definition.pav_version.getValue()}" does not match requested "${version}".`,
-      );
-    }
-    ctx.cache.set(key, definition);
-    return definition;
+    return ValueConstraintCodedProjection.lookupExact(ref, ctx, path);
   }
 
   private static resolveContainer<T extends AbstractContainerArtifact>(
@@ -774,7 +760,7 @@ export class ValueConstraintResolver {
         if (child.valueConstraintRef !== null) {
           hasBoundDescendant = true;
           const definition = this.lookupExact(child.valueConstraintRef, ctx, `${childPath}/_valueConstraintRef`);
-          const resolvedField = this.projectToField(child, definition, childPath);
+          const resolvedField = this.projectWithContext(child, definition, childPath, ctx);
           current = current.withChild(resolvedField, childInfo);
         }
       } else {

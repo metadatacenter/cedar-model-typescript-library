@@ -434,9 +434,16 @@ export type {
 export { ValueConstraintReference } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintReference';
 export { ValueConstraintRules } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintRules';
 export type {
+  ValueConstraintAtomicCodedEntry,
   ValueConstraintCodedEntry,
   ValueConstraintRulesInit,
 } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintRules';
+export {
+  ValueConstraintCodedIntersection,
+  ValueConstraintCodedReference,
+  ValueConstraintCodedSnapshot,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintComposition';
+export type { ValueConstraintCodedSnapshotInit } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintComposition';
 export { ValueConstraint } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraint';
 export { ValueConstraintBuilder } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintBuilder';
 export {

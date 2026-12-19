@@ -601,14 +601,18 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       asObjectArray(fieldValueConstraints(badOp).values, 'values')[0].type = 'future';
       expect(() => reader.readFromObject(badOp)).toThrow(/future/);
 
-      // composition operators rejected safely
+      // malformed composition refused: an intersection of fewer than two operands, an empty exclude, an unknown operator
       const withIntersection = structuredClone(baseBranchJson);
       fieldValueConstraints(withIntersection).values = [{ type: 'intersection', of: [] }];
-      expect(() => reader.readFromObject(withIntersection)).toThrow(/not supported/i);
+      expect(() => reader.readFromObject(withIntersection)).toThrow(/at least two operands/i);
 
       const withExclude = structuredClone(baseBranchJson);
       fieldValueConstraints(withExclude).exclude = [];
       expect(() => reader.readFromObject(withExclude)).toThrow(/exclude/i);
+
+      const withUnion = structuredClone(baseBranchJson);
+      fieldValueConstraints(withUnion).values = [{ type: 'union', of: [] }];
+      expect(() => reader.readFromObject(withUnion)).toThrow(/Unsupported value constraint operator "union"/);
 
       // experimental aliases rejected
       const withAlias = structuredClone(baseTextJson);
@@ -1159,7 +1163,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(classes.map((c) => c.sourceSystem)).toEqual(['ols', 'bioportal']);
     });
 
-    it('VC11: preserves per-source exclusions on ontologies and external valueSets losslessly across inline, standalone, and bound round trips', () => {
+    it('VC11: preserves per-source exclusions inline and the field-wide exclude that replaces them on standalone and bound round trips', () => {
       const ontologyExclusions = ['https://example.org/ontology/cell#Cell2', 'https://example.org/ontology/cell#Cell1'];
       const valueSetExclusions = ['https://example.org/sets/colours#red', 'https://example.org/sets/colours#blue'];
 
@@ -1187,21 +1191,39 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(asObjectArray(fieldValueConstraints(inlineJson2).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
       expect(inlineJson2['schema:schemaVersion']).toBe('1.6.0');
 
-      // 2. Standalone ValueConstraint JSON -> YAML -> JSON
-      const standaloneDef = CedarBuilders.valueConstraintBuilder()
-        .withAtId(BRANCH_VC_ID)
-        .withSchemaName('Scoped exclusions standalone')
-        .withSchemaDescription('Ontology with per-source exclusions')
-        .withStatus(BiboStatus.PUBLISHED)
-        .withVersion('1.0.0')
-        .withDatatype(ValueConstraintDatatype.IRI)
-        .addOntology(buildOntology(ontologyExclusions))
+      // 2. A standalone definition states no per-ontology exclusions. Its field-wide exclude removes the same terms.
+      const excludedClass = (uri: string) =>
+        new ControlledTermClassBuilder()
+          .withSource('SYN')
+          .withUri(new Iri(uri))
+          .withType(BioportalTermType.ONTOLOGY_CLASS)
+          .withPrefLabel(uri.slice(uri.indexOf('#') + 1))
+          .withLabel(uri.slice(uri.indexOf('#') + 1))
+          .build();
+      const standaloneBuilder = () =>
+        CedarBuilders.valueConstraintBuilder()
+          .withAtId(BRANCH_VC_ID)
+          .withSchemaName('Scoped exclusions standalone')
+          .withSchemaDescription('Ontology with a field-wide exclude')
+          .withStatus(BiboStatus.PUBLISHED)
+          .withVersion('1.0.0')
+          .withDatatype(ValueConstraintDatatype.IRI);
+      expect(() => standaloneBuilder().addOntology(buildOntology(ontologyExclusions)).build()).toThrow(
+        /Per-ontology "exclusions" are retired on standalone value constraints at _valueConstraints\/values\/0\/exclusions/,
+      );
+      const standaloneDef = standaloneBuilder()
+        .addOntology(buildOntology())
         .addClass(buildCell())
+        .withExclude(ontologyExclusions.map(excludedClass))
         .build();
 
       const vcJson = jsonWriters.getValueConstraintWriter().getAsJsonNode(standaloneDef);
       const vcValues = asObjectArray(fieldValueConstraints(vcJson).values, 'values');
-      expect(vcValues[0].exclusions).toEqual(ontologyExclusions);
+      expect(Object.hasOwn(vcValues[0], 'exclusions')).toBe(false);
+      expect(asObjectArray(fieldValueConstraints(vcJson).exclude, 'exclude').map((entry) => entry.termIri)).toEqual(ontologyExclusions);
+      const withExclusions = structuredClone(vcJson);
+      asObjectArray(fieldValueConstraints(withExclusions).values, 'values')[0].exclusions = ontologyExclusions;
+      expect(() => jsonReaders.getValueConstraintReader().readFromObject(withExclusions)).toThrow(/exclusions/);
 
       const vcFromJson = jsonReaders.getValueConstraintReader().readFromObject(vcJson).valueConstraint;
       expect(vcFromJson.equals(standaloneDef)).toBe(true);
@@ -1209,12 +1231,12 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       const vcFromYaml = yamlReaders.getValueConstraintReader().readFromString(vcYaml).valueConstraint;
       expect(vcFromYaml.equals(standaloneDef)).toBe(true);
 
-      // 3. Bound ControlledTermField YAML -> resolve -> JSON projection + tamper detection
+      // 3. Bound ControlledTermField YAML -> resolve -> JSON composed projection + tamper detection
       const registry = ValueConstraintResolver.registryFrom([standaloneDef]);
       const boundYaml = [
         'type: controlled-term-field',
         'name: Bound scoped exclusions',
-        'description: Uses published constraint with per-source exclusions',
+        'description: Uses published constraint with a field-wide exclude',
         'constraint:',
         `  id: ${BRANCH_VC_ID}`,
         '  version: 1.0.0',
@@ -1229,14 +1251,20 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       ValueConstraintResolver.verifyFieldProjection(resolved, registry);
 
       const boundJson = jsonWriters.getFieldWriterForField(resolved).getAsJsonNode(resolved);
-      expect(asObjectArray(fieldValueConstraints(boundJson).ontologies, 'ontologies')[0].exclusions).toEqual(ontologyExclusions);
+      expect(fieldValueConstraints(boundJson).values).toEqual(fieldValueConstraints(vcJson).values);
+      expect(fieldValueConstraints(boundJson).exclude).toEqual(fieldValueConstraints(vcJson).exclude);
+      expect(asObjectArray(fieldValueConstraints(boundJson).ontologies, 'ontologies')).toEqual([]);
       expect(asObjectArray(fieldValueConstraints(boundJson).valueSets, 'valueSets')).toEqual([]);
 
-      // Dropping or reordering per-source exclusions on bound projection is caught by verifyFieldProjection
-      const droppedExclusionJson = structuredClone(boundJson);
-      delete asObjectArray(fieldValueConstraints(droppedExclusionJson).ontologies, 'ontologies')[0].exclusions;
-      const tampered = jsonReaders.getTemplateFieldReader().readFromObject(droppedExclusionJson).field;
+      // Dropping or reordering the field-wide exclude on the bound projection is caught by verifyFieldProjection
+      const droppedExcludeJson = structuredClone(boundJson);
+      fieldValueConstraints(droppedExcludeJson).exclude = [asObjectArray(fieldValueConstraints(boundJson).exclude, 'exclude')[0]];
+      const tampered = jsonReaders.getTemplateFieldReader().readFromObject(droppedExcludeJson).field;
       expect(() => ValueConstraintResolver.verifyFieldProjection(tampered, registry)).toThrow(ValueConstraintVerificationError);
+      const reorderedJson = structuredClone(boundJson);
+      fieldValueConstraints(reorderedJson).exclude = [...asObjectArray(fieldValueConstraints(boundJson).exclude, 'exclude')].reverse();
+      const reordered = jsonReaders.getTemplateFieldReader().readFromObject(reorderedJson).field;
+      expect(() => ValueConstraintResolver.verifyFieldProjection(reordered, registry)).toThrow(ValueConstraintVerificationError);
 
       // 4. Ordinary ontology and valueSet without exclusions omit the exclusions key in JSON and YAML
       const plainField = CedarBuilders.controlledTermFieldBuilder()

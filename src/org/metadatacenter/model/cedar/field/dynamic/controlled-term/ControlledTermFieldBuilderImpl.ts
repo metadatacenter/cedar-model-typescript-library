@@ -13,11 +13,13 @@ import { ControlledTermFieldImpl } from './ControlledTermFieldImpl';
 import { ValueConstraintReference } from '../../../value-constraint/ValueConstraintReference';
 import { ValueConstraint } from '../../../value-constraint/ValueConstraint';
 import { SchemaVersion } from '../../../types/wrapped-types/SchemaVersion';
+import { ValueConstraintCodedProjection, ValueConstraintRegistry } from '../../../value-constraint/ValueConstraintCodedProjection';
 
 export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder implements ControlledTermFieldBuilder {
   private valueConstraints: ValueConstraintsControlledTermField = ModelDrafts.create(() => new ValueConstraintsControlledTermField());
   private valueConstraintRef: ValueConstraintReference | null = null;
   private boundDefinition: ValueConstraint | null = null;
+  private boundRegistry: ValueConstraintRegistry | null = null;
 
   private constructor() {
     super();
@@ -69,10 +71,11 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
   public withValueConstraintRef(ref: ValueConstraintReference | null): ControlledTermFieldBuilder {
     this.valueConstraintRef = ref;
     this.boundDefinition = null;
+    this.boundRegistry = null;
     return this;
   }
 
-  public withBoundValueConstraint(definition: ValueConstraint): ControlledTermFieldBuilder {
+  public withBoundValueConstraint(definition: ValueConstraint, registry?: ValueConstraintRegistry): ControlledTermFieldBuilder {
     if (!definition.isPublished()) {
       throw new Error('Only a published value constraint can be bound to a controlled-term field.');
     }
@@ -80,6 +83,7 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       throw new Error(`Cannot bind a ${definition.rules.datatype.getValue()} value constraint to a controlled-term field.`);
     }
     this.boundDefinition = definition;
+    this.boundRegistry = registry ?? null;
     this.valueConstraintRef = definition.toReference();
     return this;
   }
@@ -100,14 +104,23 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
     super.buildInternal(controlledTermField);
 
     if (this.boundDefinition !== null) {
+      // Flat rules keep the legacy grouped arrays. Composed rules carry values and exclude, with each
+      // reference resolved from the registry to a self-contained snapshot of the revision it names.
+      const projection = ValueConstraintCodedProjection.projectField(
+        this.boundDefinition,
+        ValueConstraintCodedProjection.createContext(this.boundRegistry),
+        '',
+      );
       const projected = ModelDrafts.create(() => new ValueConstraintsControlledTermField());
       mutable(projected).defaultValue = this.valueConstraints.defaultValue;
-      mutable(projected).ontologies = [...this.boundDefinition.rules.ontologies];
-      mutable(projected).classes = [...this.boundDefinition.rules.classes];
-      mutable(projected).branches = [...this.boundDefinition.rules.branches];
+      mutable(projected).ontologies = [...projection.ontologies];
+      mutable(projected).classes = [...projection.classes];
+      mutable(projected).branches = [...projection.branches];
       mutable(projected).valueSets = [];
       mutable(projected).actions = [];
-      mutable(projected).includeInactive = this.boundDefinition.rules.includeInactive;
+      mutable(projected).values = [...projection.values];
+      mutable(projected).exclude = [...projection.exclude];
+      mutable(projected).includeInactive = projection.includeInactive;
       controlledTermField.valueConstraints = projected;
     } else {
       controlledTermField.valueConstraints = this.valueConstraints;

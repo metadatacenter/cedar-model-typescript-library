@@ -24,6 +24,7 @@ import { JsonTermConstraintChecks } from '../../../../../io/reader/json/JsonTerm
 import { ExactDecimal } from '../../../../../policy/NumericPolicy';
 import { readBranchOperator } from './value-constraint/branch/BranchOperator';
 import { readIncludeInactive } from './value-constraint/IncludeInactive';
+import { ValueConstraintCodedEntryCodec } from '../../../value-constraint/ValueConstraintCodedEntryCodec';
 
 export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -67,8 +68,41 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
         ReaderUtil.getNodeList(valueConstraints, CedarModel.actions),
         at.add(CedarModel.actions),
       );
+      this.readComposedRules(field, valueConstraints, at);
     }
     return field;
+  }
+
+  /**
+   * The composed projection of a bound definition: `values`, and an optional `exclude`, each entry
+   * spelled with the standalone rule keys and each reference carrying its resolved snapshot. The
+   * generic field reader has already refused them on an unbound field. A composed field states its
+   * rules there alone, so a grouped array or action that is not empty beside them is refused.
+   */
+  private readComposedRules(field: ControlledTermField, valueConstraints: JsonNode, at: JsonPath): void {
+    const hasValues = Object.hasOwn(valueConstraints, CedarModel.values);
+    const hasExclude = Object.hasOwn(valueConstraints, CedarModel.exclude);
+    if (!hasValues && !hasExclude) {
+      return;
+    }
+    if (!hasValues) {
+      throw new Error(`A composed field's "exclude" requires its "values" at ${at.add(CedarModel.values).toPointer()}.`);
+    }
+    for (const group of [CedarModel.ontologies, CedarModel.classes, CedarModel.branches, CedarModel.valueSets, CedarModel.actions]) {
+      const stated: unknown = JsonFieldReaderControlledTerm.own(valueConstraints, group);
+      if (Array.isArray(stated) && stated.length > 0) {
+        throw new Error(`A composed field states its rules in "values" alone, not also in "${group}", at ${at.add(group).toPointer()}.`);
+      }
+    }
+    mutable(field.valueConstraints).values = ValueConstraintCodedEntryCodec.readEntries(
+      valueConstraints[CedarModel.values],
+      at.add(CedarModel.values),
+      'json',
+      'snapshot',
+    );
+    mutable(field.valueConstraints).exclude = hasExclude
+      ? ValueConstraintCodedEntryCodec.readExclude(valueConstraints[CedarModel.exclude], at.add(CedarModel.exclude), 'json', 'snapshot')
+      : [];
   }
 
   private getOntologies(nodeList: Array<JsonNode>, path: JsonPath): Array<ControlledTermOntology> {

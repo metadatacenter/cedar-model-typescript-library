@@ -31,8 +31,13 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
       vcNode[YamlKeys.default] = defaultNode;
     }
 
+    // A bound field names its exact revision through `constraint`, and a reader resolves its rules,
+    // composed or flat, from that revision.
     if (field.hasValueConstraintRef()) {
       return;
+    }
+    if (field.valueConstraints.isComposed) {
+      throw new Error('Composed coded rules are permitted only on a field bound to a value constraint.');
     }
 
     const valuesList: Array<JsonNode> = JsonNode.getEmptyList();

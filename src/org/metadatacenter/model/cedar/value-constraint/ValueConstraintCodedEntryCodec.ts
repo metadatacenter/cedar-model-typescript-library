@@ -18,15 +18,30 @@ import { ControlledTermBranchBuilder } from '../field/dynamic/controlled-term/va
 import { BranchOperator, readBranchOperator } from '../field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 import { YamlKeyTracking } from '../../../io/reader/yaml/YamlKeyTracking';
 import { CedarYamlWriters } from '../../../io/writer/yaml/CedarYamlWriters';
-import { ValueConstraintCodedEntry } from './ValueConstraintRules';
+import {
+  CodedEntryContext,
+  ValueConstraintAtomicCodedEntry,
+  ValueConstraintCodedEntry,
+  ValueConstraintCodedIntersection,
+  ValueConstraintCodedReference,
+  ValueConstraintCodedSnapshot,
+} from './ValueConstraintComposition';
 
-const SUPPORTED_CODED_TYPES: ReadonlySet<string> = new Set([
+const FLAT_CODED_TYPES: ReadonlySet<string> = new Set([
   YamlValues.Controlled.ontology,
   YamlValues.Controlled.class,
   YamlValues.Controlled.branch,
 ]);
 
-const UNSUPPORTED_COMPOSITION_TYPES: ReadonlySet<string> = new Set(['intersection', 'reference']);
+const SUPPORTED_CODED_TYPES: ReadonlySet<string> = new Set([
+  ...FLAT_CODED_TYPES,
+  YamlValues.Controlled.reference,
+  YamlValues.Controlled.intersection,
+]);
+
+const REFERENCE_KEYS: ReadonlySet<string> = new Set([YamlKeys.type, YamlKeys.id, YamlKeys.version]);
+const INTERSECTION_KEYS: ReadonlySet<string> = new Set([YamlKeys.type, YamlKeys.of]);
+const SNAPSHOT_KEYS: ReadonlySet<string> = new Set([YamlKeys.Controlled.includeInactive, YamlKeys.values, YamlKeys.exclude]);
 
 const SHARED_ENTRY_KEYS: ReadonlyArray<string> = [
   YamlKeys.type,
@@ -43,7 +58,6 @@ const ALLOWED_KEYS_BY_TYPE: Record<string, ReadonlySet<string>> = {
     YamlKeys.Controlled.sourceName,
     YamlKeys.Controlled.sourceUri,
     YamlKeys.Controlled.termCount,
-    YamlKeys.Controlled.exclusions,
   ]),
   [YamlValues.Controlled.class]: new Set([
     ...SHARED_ENTRY_KEYS,
@@ -76,18 +90,61 @@ function isPlainObject(value: unknown): value is JsonNode {
 }
 
 /**
- * Shared codec for coded `values` entries in standalone `ValueConstraint` JSON and YAML documents.
- * Both JSON and YAML standalone definitions serialize coded entries with the YAML rule keys.
+ * Shared codec for coded `values` and `exclude` entries in standalone `ValueConstraint` JSON and YAML
+ * documents, and in the composed projection a bound controlled-term field carries. Both formats
+ * serialize coded entries with the YAML rule keys.
+ *
+ * An entry is an ontology, class or branch, a `reference` to the exact published revision of another
+ * definition, or an `intersection` of at least two such atomic operands. Per-ontology `exclusions`
+ * are retired here: the top-level `exclude` list is the one exclusion mechanism. In a `definition` a
+ * reference states `{ id, version }` alone. In a `snapshot`, a bound field's projection, each
+ * reference also carries `resolved`, the referenced revision's own rules.
  */
 export class ValueConstraintCodedEntryCodec {
-  public static readEntries(rawValues: unknown, path: JsonPath, format: 'json' | 'yaml'): ValueConstraintCodedEntry[] {
+  public static readEntries(
+    rawValues: unknown,
+    path: JsonPath,
+    format: 'json' | 'yaml',
+    context: CodedEntryContext = 'definition',
+  ): ValueConstraintCodedEntry[] {
     if (!Array.isArray(rawValues) || rawValues.length === 0) {
       throw new Error(`An IRI value constraint requires a nonempty "values" list at ${path.toPointer() || '/values'}.`);
     }
-    return rawValues.map((entry, index) => this.readEntry(entry, path.add(index), format));
+    return rawValues.map((entry, index) => this.readEntry(entry, path.add(index), format, context));
   }
 
-  public static readEntry(entry: unknown, entryPath: JsonPath, format: 'json' | 'yaml'): ValueConstraintCodedEntry {
+  /**
+   * Read a stated `exclude` list. It removes from everything `values` admits the terms each of its
+   * entries admits. An empty list states nothing, and the writers omit it, so a stated one is nonempty.
+   */
+  public static readExclude(
+    rawExclude: unknown,
+    path: JsonPath,
+    format: 'json' | 'yaml',
+    context: CodedEntryContext = 'definition',
+  ): ValueConstraintCodedEntry[] {
+    if (!Array.isArray(rawExclude) || rawExclude.length === 0) {
+      throw new Error(`A stated "exclude" must be a nonempty list of coded entries at ${path.toPointer() || '/exclude'}.`);
+    }
+    return rawExclude.map((entry, index) => this.readEntry(entry, path.add(index), format, context));
+  }
+
+  public static readEntry(
+    entry: unknown,
+    entryPath: JsonPath,
+    format: 'json' | 'yaml',
+    context: CodedEntryContext = 'definition',
+  ): ValueConstraintCodedEntry {
+    return this.readAny(entry, entryPath, format, context, false);
+  }
+
+  private static readAny(
+    entry: unknown,
+    entryPath: JsonPath,
+    format: 'json' | 'yaml',
+    context: CodedEntryContext,
+    operand: boolean,
+  ): ValueConstraintCodedEntry {
     if (!isPlainObject(entry)) {
       throw new Error(`Value constraint entry must be an object at ${entryPath.toPointer()}.`);
     }
@@ -95,15 +152,117 @@ export class ValueConstraintCodedEntryCodec {
     if (typeof rawType !== 'string' || rawType === '') {
       throw new Error(`Missing or invalid "type" at ${entryPath.add(YamlKeys.type).toPointer()}.`);
     }
-    if (UNSUPPORTED_COMPOSITION_TYPES.has(rawType)) {
-      throw new Error(`Composition operator "${rawType}" is not supported in this release at ${entryPath.add(YamlKeys.type).toPointer()}.`);
-    }
     if (!SUPPORTED_CODED_TYPES.has(rawType)) {
       throw new Error(
-        `Invalid value constraint type "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, class or branch.`,
+        `Unsupported value constraint operator "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, class, branch, reference or intersection.`,
       );
     }
+    if (rawType === YamlValues.Controlled.intersection) {
+      if (operand) {
+        throw new Error(`An intersection operand cannot itself be an intersection at ${entryPath.add(YamlKeys.type).toPointer()}.`);
+      }
+      return this.readIntersection(entry, entryPath, format, context);
+    }
+    if (rawType === YamlValues.Controlled.reference) {
+      return this.readReference(entry, entryPath, format, context);
+    }
+    return this.readFlat(entry, rawType, entryPath, format);
+  }
 
+  private static readIntersection(
+    entry: JsonNode,
+    entryPath: JsonPath,
+    format: 'json' | 'yaml',
+    context: CodedEntryContext,
+  ): ValueConstraintCodedIntersection {
+    this.assertKeys(entry, INTERSECTION_KEYS, YamlValues.Controlled.intersection, entryPath);
+    const ofPath = entryPath.add(YamlKeys.of);
+    const rawOf: unknown = Object.hasOwn(entry, YamlKeys.of) ? entry[YamlKeys.of] : undefined;
+    if (!Array.isArray(rawOf) || rawOf.length < 2) {
+      throw new Error(`An intersection requires an "of" list of at least two operands at ${ofPath.toPointer()}.`);
+    }
+    const of = rawOf.map(
+      (operand, index) => this.readAny(operand, ofPath.add(index), format, context, true) as ValueConstraintAtomicCodedEntry,
+    );
+    return ModelDrafts.create(() => new ValueConstraintCodedIntersection(of, entryPath.toPointer()));
+  }
+
+  private static readReference(
+    entry: JsonNode,
+    entryPath: JsonPath,
+    format: 'json' | 'yaml',
+    context: CodedEntryContext,
+  ): ValueConstraintCodedReference {
+    if (context === 'definition' && Object.hasOwn(entry, YamlKeys.resolved)) {
+      throw new Error(
+        `A standalone value constraint names a reference by its id and version alone, without "resolved", at ${entryPath.add(YamlKeys.resolved).toPointer()}.`,
+      );
+    }
+    this.assertKeys(
+      entry,
+      context === 'snapshot' ? new Set([...REFERENCE_KEYS, YamlKeys.resolved]) : REFERENCE_KEYS,
+      YamlValues.Controlled.reference,
+      entryPath,
+    );
+    const location = entryPath.toPointer();
+    const id: unknown = Object.hasOwn(entry, YamlKeys.id) ? entry[YamlKeys.id] : undefined;
+    if (typeof id !== 'string' || id === '') {
+      throw new Error(`A reference requires a value-constraint "id" at ${entryPath.add(YamlKeys.id).toPointer()}.`);
+    }
+    const version: unknown = Object.hasOwn(entry, YamlKeys.version) ? entry[YamlKeys.version] : undefined;
+    if (typeof version !== 'string' || version === '') {
+      throw new Error(`A reference requires an exact scalar "version" at ${entryPath.add(YamlKeys.version).toPointer()}.`);
+    }
+    let resolved: ValueConstraintCodedSnapshot | null = null;
+    if (context === 'snapshot') {
+      if (!Object.hasOwn(entry, YamlKeys.resolved)) {
+        throw new Error(`A projected reference must carry its resolved snapshot at ${entryPath.add(YamlKeys.resolved).toPointer()}.`);
+      }
+      resolved = this.readSnapshot(entry[YamlKeys.resolved], entryPath.add(YamlKeys.resolved), format);
+    }
+    return ModelDrafts.create(() => new ValueConstraintCodedReference(id, version, resolved, location));
+  }
+
+  /** Read the `{ includeInactive, values, exclude? }` rules of one referenced revision. */
+  public static readSnapshot(raw: unknown, path: JsonPath, format: 'json' | 'yaml'): ValueConstraintCodedSnapshot {
+    if (!isPlainObject(raw)) {
+      throw new Error(`A resolved snapshot must be an object at ${path.toPointer()}.`);
+    }
+    this.assertKeys(raw, SNAPSHOT_KEYS, YamlKeys.resolved, path);
+    const includeInactive: unknown = Object.hasOwn(raw, YamlKeys.Controlled.includeInactive)
+      ? raw[YamlKeys.Controlled.includeInactive]
+      : undefined;
+    if (typeof includeInactive !== 'boolean') {
+      throw new Error(
+        `A resolved snapshot states includeInactive as a boolean at ${path.add(YamlKeys.Controlled.includeInactive).toPointer()}.`,
+      );
+    }
+    const values = this.readEntries(
+      Object.hasOwn(raw, YamlKeys.values) ? raw[YamlKeys.values] : undefined,
+      path.add(YamlKeys.values),
+      format,
+      'snapshot',
+    );
+    const exclude = Object.hasOwn(raw, YamlKeys.exclude)
+      ? this.readExclude(raw[YamlKeys.exclude], path.add(YamlKeys.exclude), format, 'snapshot')
+      : [];
+    return ModelDrafts.create(() => new ValueConstraintCodedSnapshot({ includeInactive, values, exclude }));
+  }
+
+  private static assertKeys(entry: JsonNode, allowed: ReadonlySet<string>, kind: string, entryPath: JsonPath): void {
+    for (const key of Object.keys(entry)) {
+      if (!allowed.has(key)) {
+        throw new Error(`Unexpected key "${key}" in ${kind} entry at ${entryPath.add(key).toPointer()}.`);
+      }
+    }
+  }
+
+  private static readFlat(entry: JsonNode, rawType: string, entryPath: JsonPath, format: 'json' | 'yaml'): ValueConstraintCodedEntry {
+    if (rawType === YamlValues.Controlled.ontology && Object.hasOwn(entry, YamlKeys.Controlled.exclusions)) {
+      throw new Error(
+        `Per-ontology "exclusions" are retired on standalone value constraints at ${entryPath.add(YamlKeys.Controlled.exclusions).toPointer()}. Use the top-level "exclude" list.`,
+      );
+    }
     if (format === 'json') {
       const allowed = ALLOWED_KEYS_BY_TYPE[rawType];
       for (const key of Object.keys(entry)) {
@@ -125,8 +284,7 @@ export class ValueConstraintCodedEntryCodec {
         .withAcronym(acronym)
         .withName(name)
         .withUri(this.readOntologyUri(entry, format))
-        .withNumTerms(this.readInteger(entry, YamlKeys.Controlled.termCount, entryPath, format))
-        .withExclusions(this.readExclusions(entry, entryPath));
+        .withNumTerms(this.readInteger(entry, YamlKeys.Controlled.termCount, entryPath, format));
       this.readSourceAndVersion(entry, ontologyBuilder, entryPath, format);
       return ontologyBuilder.build();
     }
@@ -172,17 +330,52 @@ export class ValueConstraintCodedEntryCodec {
     yamlWriters: CedarYamlWriters,
     format: 'json' | 'yaml' = 'yaml',
   ): JsonNode[] {
-    return entries.map((entry) => {
-      const node = yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry);
-      // Standalone JSON requires the service URI. YAML may omit it only if the acronym recovers it exactly.
-      if (entry instanceof ControlledTermOntology) {
-        const uri = entry.uri.getValue();
-        if (format === 'json' || uri !== YamlValues.Controlled.derivedOntologyAddressPrefix + entry.acronym) {
-          node[YamlKeys.Controlled.sourceUri] = uri;
-        }
+    return entries.map((entry) => this.writeEntry(entry, yamlWriters, format));
+  }
+
+  public static writeEntry(entry: ValueConstraintCodedEntry, yamlWriters: CedarYamlWriters, format: 'json' | 'yaml' = 'yaml'): JsonNode {
+    if (entry instanceof ValueConstraintCodedIntersection) {
+      return {
+        [YamlKeys.type]: YamlValues.Controlled.intersection,
+        [YamlKeys.of]: this.writeEntries(entry.of, yamlWriters, format),
+      };
+    }
+    if (entry instanceof ValueConstraintCodedReference) {
+      const node: JsonNode = {
+        [YamlKeys.type]: YamlValues.Controlled.reference,
+        [YamlKeys.id]: entry.id,
+        [YamlKeys.version]: entry.version,
+      };
+      if (entry.resolved !== null) {
+        node[YamlKeys.resolved] = this.writeSnapshot(entry.resolved, yamlWriters, format);
       }
       return node;
-    });
+    }
+    const node = yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry);
+    // Standalone JSON requires the service URI. YAML may omit it only if the acronym recovers it exactly.
+    if (entry instanceof ControlledTermOntology) {
+      const uri = entry.uri.getValue();
+      if (format === 'json' || uri !== YamlValues.Controlled.derivedOntologyAddressPrefix + entry.acronym) {
+        node[YamlKeys.Controlled.sourceUri] = uri;
+      }
+    }
+    return node;
+  }
+
+  /** Write one referenced revision's rules. Its `includeInactive` is always stated; an empty `exclude` is not. */
+  public static writeSnapshot(
+    snapshot: ValueConstraintCodedSnapshot,
+    yamlWriters: CedarYamlWriters,
+    format: 'json' | 'yaml' = 'yaml',
+  ): JsonNode {
+    const node: JsonNode = {
+      [YamlKeys.Controlled.includeInactive]: snapshot.includeInactive,
+      [YamlKeys.values]: this.writeEntries(snapshot.values, yamlWriters, format),
+    };
+    if (snapshot.exclude.length > 0) {
+      node[YamlKeys.exclude] = this.writeEntries(snapshot.exclude, yamlWriters, format);
+    }
+    return node;
   }
 
   /** The operator a branch entry states, or null where it states none. An absent key leaves the read vocabulary unchanged. */
@@ -198,25 +391,6 @@ export class ValueConstraintCodedEntryCodec {
       return ReaderUtil.getJsonJavaIntOrNull(entry, key, entryPath);
     }
     return ReaderUtil.getJavaIntOrNull(entry, key, entryPath, yamlNumberSpelling(entry, key));
-  }
-
-  private static readExclusions(entry: JsonNode, entryPath: JsonPath): string[] {
-    if (!Object.hasOwn(entry, YamlKeys.Controlled.exclusions)) {
-      return [];
-    }
-    const raw: unknown = entry[YamlKeys.Controlled.exclusions];
-    if (raw === null || raw === undefined) {
-      return [];
-    }
-    if (!Array.isArray(raw)) {
-      throw new Error(`Expected a list of strings at ${entryPath.add(YamlKeys.Controlled.exclusions).toPointer()}.`);
-    }
-    return raw.map((item: unknown, index: number) => {
-      if (typeof item !== 'string' || item === '') {
-        throw new Error(`Expected a non-empty string at ${entryPath.add(YamlKeys.Controlled.exclusions, index).toPointer()}.`);
-      }
-      return item;
-    });
   }
 
   private static readOntologyUri(entry: JsonNode, format: 'json' | 'yaml'): Iri {

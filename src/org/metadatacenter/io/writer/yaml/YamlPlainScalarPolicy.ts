@@ -58,6 +58,8 @@ const typeValues = new Set<string>([
   YamlValues.Controlled.ontology,
   YamlValues.Controlled.branch,
   YamlValues.Controlled.valueSet,
+  YamlValues.Controlled.reference,
+  YamlValues.Controlled.intersection,
 ]);
 
 const datatypeValues = new Set<string>([

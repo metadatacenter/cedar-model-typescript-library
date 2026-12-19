@@ -21,6 +21,7 @@ import { YamlSourcePolicy } from '../../../../../../src/org/metadatacenter/io/re
 import { ControlledTermOntology } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
+import { ControlledTermAbstractValueConstraint } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ControlledTermAbstractValueConstraint';
 
 type Format = 'json' | 'yaml';
 type Entry = Record<string, unknown>;
@@ -59,7 +60,12 @@ const FACTORIES: Record<string, (overrides?: Entry) => Entry> = {
   ontology: ontologyEntry,
 };
 
-function read(entry: unknown, format: Format): ValueConstraintCodedEntry {
+/** Read one flat entry: an ontology, class or branch, which carry the shared source keys. */
+function read(entry: unknown, format: Format): ControlledTermAbstractValueConstraint {
+  return ValueConstraintCodedEntryCodec.readEntry(entry, ENTRY_PATH, format) as ControlledTermAbstractValueConstraint;
+}
+
+function readAny(entry: unknown, format: Format): ValueConstraintCodedEntry {
   return ValueConstraintCodedEntryCodec.readEntry(entry, ENTRY_PATH, format);
 }
 
@@ -146,19 +152,16 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       expect(() => read(raw, 'json')).toThrow('Missing or invalid "type" at /values/0/type.');
     });
 
-    it.each(['intersection', 'reference'])('refuses the composition operator %s before any key check', (type) => {
-      for (const format of FORMATS) {
-        expect(() => read({ type, of: [] }, format)).toThrow(
-          `Composition operator "${type}" is not supported in this release at /values/0/type.`,
-        );
-      }
-    });
-
-    it.each(['Class', 'ValueSet', 'valueSet', 'union', 'value-set'])('refuses the unknown type spelling %s', (type) => {
-      expect(() => read({ type }, 'yaml')).toThrow(
-        `Invalid value constraint type "${type}" at /values/0/type. Expected one of ontology, class or branch.`,
-      );
-    });
+    it.each(['Class', 'ValueSet', 'valueSet', 'union', 'value-set', 'Intersection', 'ref', 'exclude'])(
+      'refuses the unknown operator spelling %s in both formats',
+      (type) => {
+        for (const format of FORMATS) {
+          expect(() => readAny({ type }, format)).toThrow(
+            `Unsupported value constraint operator "${type}" at /values/0/type. Expected one of ontology, class, branch, reference or intersection.`,
+          );
+        }
+      },
+    );
   });
 
   describe('JSON key whitelist, which YAML does not apply', () => {
@@ -409,37 +412,33 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
   });
 
-  describe('per-source exclusions', () => {
-    it.each(['ontology'])('a %s entry reads absent and null exclusions as none', (type) => {
+  describe('retired per-ontology exclusions', () => {
+    it('reads an ontology entry that states no exclusions with none', () => {
       for (const format of FORMATS) {
-        const absent = read(FACTORIES[type](), format) as ControlledTermOntology;
-        const stated = read(FACTORIES[type]({ exclusions: null }), format) as ControlledTermOntology;
-        expect(absent.exclusions).toEqual([]);
-        expect(stated.exclusions).toEqual([]);
+        expect((read(ontologyEntry(), format) as ControlledTermOntology).exclusions).toEqual([]);
       }
     });
 
     it.each([
-      ['a string', 'https://example.org/x'],
-      ['an object', { 0: 'https://example.org/x' }],
-      ['a number', 1],
-    ])('refuses exclusions stated as %s', (_label, exclusions) => {
-      expect(() => read(ontologyEntry({ exclusions }), 'json')).toThrow('Expected a list of strings at /values/0/exclusions.');
-    });
-
-    it.each([
-      ['an empty string', ''],
-      ['a number', 3],
+      ['a list', ['https://e.org/b', 'https://e.org/a']],
+      ['an empty list', []],
       ['null', null],
-    ])('refuses an exclusion that is %s and reports its index', (_label, item) => {
-      expect(() => read(ontologyEntry({ exclusions: ['https://example.org/vs/a', item] }), 'yaml')).toThrow(
-        'Expected a non-empty string at /values/0/exclusions/1.',
-      );
+      ['a string', 'https://example.org/x'],
+      ['a number', 1],
+    ])('refuses exclusions stated as %s in both formats, pointing at the field-wide exclude', (_label, exclusions) => {
+      for (const format of FORMATS) {
+        expect(() => read(ontologyEntry({ exclusions }), format)).toThrow(
+          'Per-ontology "exclusions" are retired on standalone value constraints at /values/0/exclusions. Use the top-level "exclude" list.',
+        );
+      }
     });
 
-    it('keeps exclusions in their stated order', () => {
-      const ontology = read(ontologyEntry({ exclusions: ['https://e.org/b', 'https://e.org/a'] }), 'json') as ControlledTermOntology;
-      expect(ontology.exclusions).toEqual(['https://e.org/b', 'https://e.org/a']);
+    it('refuses them inside an intersection and inside an exclude list', () => {
+      const intersection = { type: 'intersection', of: [ontologyEntry({ exclusions: ['https://e.org/a'] }), classEntry()] };
+      expect(() => readAny(intersection, 'json')).toThrow(/retired on standalone value constraints at \/values\/0\/of\/0\/exclusions/);
+      expect(() =>
+        ValueConstraintCodedEntryCodec.readExclude([ontologyEntry({ exclusions: ['https://e.org/a'] })], new JsonPath('exclude'), 'yaml'),
+      ).toThrow(/at \/exclude\/0\/exclusions/);
     });
   });
 
@@ -558,7 +557,6 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
           .withName('Ontology for Biomedical Investigations')
           .withUri(new Iri('https://ols.example.org/obi'))
           .withNumTerms(10)
-          .withExclusions(['https://e.org/x'])
           .build(),
         new ControlledTermClassBuilder()
           .withSource('CL')

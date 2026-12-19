@@ -75,6 +75,10 @@ export class JsonValueConstraintWriter extends JsonAbstractArtifactWriter {
       }
     } else if (constraint.rules.datatype.isIri()) {
       vcNode[CedarModel.values] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.values, this.getYamlWriters(), 'json');
+      // An empty exclude list removes nothing and is written as an absent key.
+      if (constraint.rules.exclude.length > 0) {
+        vcNode[CedarModel.exclude] = ValueConstraintCodedEntryCodec.writeEntries(constraint.rules.exclude, this.getYamlWriters(), 'json');
+      }
       // False is the default and is written as an absent key, as every definition before the key was.
       if (constraint.rules.includeInactive) {
         vcNode[CedarModel.ValueConstraints.includeInactive] = true;

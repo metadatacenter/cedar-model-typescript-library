@@ -9,6 +9,11 @@ export class YamlValues {
     static ontology: string = 'ontology';
     static valueSet: string = 'valueSet';
     static branch: string = 'branch';
+    // The two composition operators of a standalone coded value constraint. A reference names an exact
+    // published revision of another definition. An intersection admits only the terms every one of its
+    // operands admits.
+    static reference: string = 'reference';
+    static intersection: string = 'intersection';
     // BioPortal serves an ontology at this prefix followed by its acronym. The reader derives that
     // address for an ontology entry that states no `sourceUri`.
     static derivedOntologyAddressPrefix: string = 'https://data.bioontology.org/ontologies/';

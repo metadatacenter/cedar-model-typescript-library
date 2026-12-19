@@ -66,6 +66,7 @@ const ALLOWED_NUMERIC_VC_KEYS: ReadonlySet<string> = new Set([
 const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([
   CedarModel.datatype,
   CedarModel.values,
+  CedarModel.exclude,
   CedarModel.ValueConstraints.includeInactive,
 ]);
 
@@ -222,13 +223,14 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       throw new Error(`Missing or invalid ${CedarModel.valueConstraints} object at ${vcPath.toPointer()}.`);
     }
     const vc = vcNode as JsonNode;
-    if (Object.hasOwn(vc, CedarModel.exclude)) {
-      throw new Error(`Composition "exclude" is not supported in this release at ${vcPath.add(CedarModel.exclude).toPointer()}.`);
-    }
     const datatype = ValueConstraintDatatype.forValue(
       Object.hasOwn(vc, CedarModel.datatype) ? vc[CedarModel.datatype] : undefined,
       vcPath.add(CedarModel.datatype).toPointer(),
     );
+    // Only a coded constraint selects terms, so only a coded constraint can remove some of them.
+    if (!datatype.isIri() && Object.hasOwn(vc, CedarModel.exclude)) {
+      throw new Error(`"exclude" is permitted only on an IRI value constraint at ${vcPath.add(CedarModel.exclude).toPointer()}.`);
+    }
 
     const allowedKeys = datatype.isBoolean()
       ? ALLOWED_BOOLEAN_VC_KEYS
@@ -285,10 +287,13 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     // iri
     const rawValues: unknown = Object.hasOwn(vc, CedarModel.values) ? vc[CedarModel.values] : undefined;
     const values = ValueConstraintCodedEntryCodec.readEntries(rawValues, vcPath.add(CedarModel.values), 'json');
+    const exclude = Object.hasOwn(vc, CedarModel.exclude)
+      ? ValueConstraintCodedEntryCodec.readExclude(vc[CedarModel.exclude], vcPath.add(CedarModel.exclude), 'json')
+      : [];
     const includeInactive = readIncludeInactive(
       Object.hasOwn(vc, CedarModel.ValueConstraints.includeInactive) ? vc[CedarModel.ValueConstraints.includeInactive] : undefined,
       vcPath.add(CedarModel.ValueConstraints.includeInactive).toPointer(),
     );
-    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values, includeInactive }));
+    return ModelDrafts.create(() => new ValueConstraintRules({ datatype, values, exclude, includeInactive }));
   }
 }

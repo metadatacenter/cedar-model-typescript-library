@@ -19,6 +19,12 @@ import { ControlledTermBranch } from '../field/dynamic/controlled-term/value-con
 import { ValueConstraintDatatype } from './ValueConstraintDatatype';
 import { ValueConstraintCodedEntry, ValueConstraintRules } from './ValueConstraintRules';
 import { ValueConstraint } from './ValueConstraint';
+import { ValueConstraintReference } from './ValueConstraintReference';
+import {
+  ValueConstraintAtomicCodedEntry,
+  ValueConstraintCodedIntersection,
+  ValueConstraintCodedReference,
+} from './ValueConstraintComposition';
 
 /**
  * Fluent builder for immutable standalone `ValueConstraint` artifacts.
@@ -72,6 +78,7 @@ export class ValueConstraintBuilder {
   private decimalPlaces: number | null = null;
   private unit: string | null = null;
   private values: Array<ValueConstraintCodedEntry> = [];
+  private exclude: Array<ValueConstraintCodedEntry> = [];
   private includeInactive: boolean = false;
 
   private constructor() {}
@@ -285,6 +292,46 @@ export class ValueConstraintBuilder {
     return this;
   }
 
+  /**
+   * Admit every term the exact published revision admits. Accepts a reference, the definition itself,
+   * or its `id` and scalar `version`.
+   */
+  public addReference(target: ValueConstraintReference | ValueConstraint | string, version?: string): this {
+    this.values.push(ValueConstraintBuilder.reference(target, version));
+    return this;
+  }
+
+  /** Admit only the terms every operand admits. An intersection needs at least two atomic operands. */
+  public addIntersection(...operands: ValueConstraintAtomicCodedEntry[]): this {
+    this.values.push(new ValueConstraintCodedIntersection(operands.map((operand) => ModelCopies.snapshot(operand))));
+    return this;
+  }
+
+  /** Remove from everything `values` admits the terms `entry` admits. IRI constraints only. */
+  public addExclude(entry: ValueConstraintCodedEntry): this {
+    this.exclude.push(ModelCopies.snapshot(entry));
+    return this;
+  }
+
+  /** Remove every term the exact published revision admits. */
+  public addExcludeReference(target: ValueConstraintReference | ValueConstraint | string, version?: string): this {
+    this.exclude.push(ValueConstraintBuilder.reference(target, version));
+    return this;
+  }
+
+  /** Replace the field-wide `exclude` list. */
+  public withExclude(entries: ReadonlyArray<ValueConstraintCodedEntry>): this {
+    this.exclude = entries.map((entry) => ModelCopies.snapshot(entry));
+    return this;
+  }
+
+  private static reference(target: ValueConstraintReference | ValueConstraint | string, version?: string): ValueConstraintCodedReference {
+    if (target instanceof ValueConstraintReference) return ValueConstraintCodedReference.of(target);
+    if (target instanceof ValueConstraint) return ValueConstraintCodedReference.of(target.toReference());
+    if (version === undefined) throw new Error('A reference requires an exact scalar version.');
+    return new ValueConstraintCodedReference(target, version);
+  }
+
   public build(): ValueConstraint {
     if (this.schema_name !== null && this.schema_name !== '' && JavaStrings.isBlank(this.schema_name)) {
       throw new Error(
@@ -317,6 +364,7 @@ export class ValueConstraintBuilder {
           decimalPlaces: this.decimalPlaces,
           unit: this.unit,
           values: this.values,
+          exclude: this.exclude,
           includeInactive: this.includeInactive,
         }),
     );

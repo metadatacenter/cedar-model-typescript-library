@@ -46,11 +46,21 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
   ): ControlledTermField {
     const field = ControlledTermFieldImpl.buildEmpty();
 
+    // A YAML field states composition only by binding a standalone definition through `constraint`.
+    // The bound field names the exact revision and carries no rules of its own, and an inline field
+    // keeps the flat entries, so a field-wide exclusion is never dropped silently.
     if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.exclude)) {
-      throw new Error(`Composition "exclude" is not supported in this release at ${path.add(YamlKeys.exclude).toPointer()}.`);
+      throw new Error(
+        `A field-wide "exclude" is permitted only in a standalone value constraint, which a field binds through "${YamlKeys.constraint}", at ${path.add(YamlKeys.exclude).toPointer()}.`,
+      );
     }
 
     if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.constraint)) {
+      if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.values)) {
+        throw new Error(
+          `A bound field takes its rules from "${YamlKeys.constraint}" and states no "${YamlKeys.values}" at ${path.add(YamlKeys.values).toPointer()}.`,
+        );
+      }
       const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
       if (defaultNode !== null) {
         refuseEmptyYamlUri(defaultNode, YamlKeys.value, YamlKeys.value, true);
@@ -190,8 +200,10 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     const type: unknown = valueNode[YamlKeys.type];
     if (typeof type !== 'string' || !VALUE_CONSTRAINT_TYPES.includes(type)) {
       const shown = typeof type === 'string' ? type : JSON.stringify(type);
-      if (type === 'intersection' || type === 'reference') {
-        throw new Error(`Composition operator "${shown}" is not supported in this release at ${path.toPointer()}.`);
+      if (type === YamlValues.Controlled.intersection || type === YamlValues.Controlled.reference) {
+        throw new Error(
+          `Composition operator "${shown}" is permitted only in a standalone value constraint, which a field binds through "${YamlKeys.constraint}", at ${path.toPointer()}.`,
+        );
       }
       throw new Error(
         `Invalid value constraint type "${shown}" at ${path.toPointer()}. A value constraint type is one of ontology, class, branch or valueSet.`,

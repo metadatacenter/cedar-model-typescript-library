@@ -22,6 +22,8 @@ import { InstanceDataAtomType } from '../../../model/cedar/template-instance/Ins
 import { InstanceDataAtomList } from '../../../model/cedar/template-instance/InstanceDataAtomList';
 import { InstanceDataStringAtom } from '../../../model/cedar/template-instance/InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from '../../../model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from '../../../model/cedar/template-instance/InstanceDataBooleanAtom';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { InstanceDataLinkAtom } from '../../../model/cedar/template-instance/InstanceDataLinkAtom';
 import { InstanceDataControlledAtom } from '../../../model/cedar/template-instance/InstanceDataControlledAtom';
 import { InstanceDataEmptyAtom } from '../../../model/cedar/template-instance/InstanceDataEmptyAtom';
@@ -34,6 +36,7 @@ import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
+import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
@@ -278,6 +281,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     // One type is written as a string and several as a list, as in Java's reader and in the JSON form.
     // An empty list is refused with every other empty value, before this point.
     const datatypes: unknown = node[YamlKeys.datatype];
+    BooleanPolicy.assertLiteral(node, datatypes, node[YamlKeys.value], `${path}/${YamlKeys.value}`);
     if (Array.isArray(datatypes)) {
       datatypes.forEach((entry: unknown) => {
         if (typeof entry !== 'string') throw new Error(`Each datatype must be a string at ${path}/${YamlKeys.datatype}.`);
@@ -356,6 +360,16 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     }
     const types = ReaderUtil.getTypes(node, YamlKeys.datatype);
     if ('typeList' in atom && types.length > 1) mutable(atom).typeList = types;
+    // A Boolean answer holds its datatype and value alone, which `assertFieldValue` has checked, so the
+    // provenance keys are asked of every other value, after its language, as the Java reader asks them.
+    if (!(atom instanceof InstanceDataBooleanAtom)) {
+      const provenance = TermProvenancePolicy.read(node, path, typeof node[YamlKeys.id] === 'string');
+      if (atom instanceof InstanceDataLinkAtom || atom instanceof InstanceDataControlledAtom) {
+        mutable(atom).sourceSystem = provenance.sourceSystem;
+        mutable(atom).sourceIri = provenance.sourceIri;
+        mutable(atom).version = provenance.version;
+      }
+    }
     return atom;
   }
 
@@ -367,9 +381,15 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   private static parseFieldValueWithoutNotation(node: JsonNode, path: string): InstanceDataAtomType {
     YamlTemplateInstanceReader.assertFieldValue(node, path);
     if (Object.hasOwn(node, YamlKeys.value)) {
-      const value = YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
       const datatype = YamlTemplateInstanceReader.firstType(node);
       const label = ReaderUtil.getString(node, YamlKeys.label);
+      // assertFieldValue already checked the native Boolean or blank. Other datatypes
+      // retain the original YAML scalar spelling under the existing text policy.
+      const raw: unknown = node[YamlKeys.value];
+      if (datatype !== null && BooleanPolicy.isDatatype(datatype) && (raw === null || typeof raw === 'boolean')) {
+        return ModelDrafts.create(() => new InstanceDataBooleanAtom(raw, datatype, label));
+      }
+      const value = YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
       return datatype === null
         ? ModelDrafts.create(() => new InstanceDataStringAtom(value, label))
         : ModelDrafts.create(() => new InstanceDataTypedAtom(value, datatype, label));

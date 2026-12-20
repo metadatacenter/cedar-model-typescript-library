@@ -22,6 +22,9 @@ import { Iri } from '../../../types/wrapped-types/Iri';
 import { JavaStrings } from '../../../util/JavaStrings';
 import { JsonTermConstraintChecks } from '../../../../../io/reader/json/JsonTermConstraintChecks';
 import { ExactDecimal } from '../../../../../policy/NumericPolicy';
+import { readBranchOperator } from './value-constraint/branch/BranchOperator';
+import { readIncludeInactive } from './value-constraint/IncludeInactive';
+import { ValueConstraintCodedEntryCodec } from '../../../value-constraint/ValueConstraintCodedEntryCodec';
 
 export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -57,12 +60,49 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
       mutable(field.valueConstraints).defaultValue = this.getDefaultValue(
         ReaderUtil.getNodeOrNull(valueConstraints, CedarModel.defaultValue),
       );
+      mutable(field.valueConstraints).includeInactive = readIncludeInactive(
+        JsonFieldReaderControlledTerm.own(valueConstraints, CedarModel.ValueConstraints.includeInactive),
+        at.add(CedarModel.ValueConstraints.includeInactive).toPointer(),
+      );
       mutable(field.valueConstraints).actions = this.getActions(
         ReaderUtil.getNodeList(valueConstraints, CedarModel.actions),
         at.add(CedarModel.actions),
       );
+      this.readComposedRules(field, valueConstraints, at);
     }
     return field;
+  }
+
+  /**
+   * The composed projection of a bound definition: `values`, and an optional `exclude`, each entry
+   * spelled with the standalone rule keys and each reference carrying its resolved snapshot. The
+   * generic field reader has already refused them on an unbound field. A composed field states its
+   * rules there alone, so a grouped array or action that is not empty beside them is refused.
+   */
+  private readComposedRules(field: ControlledTermField, valueConstraints: JsonNode, at: JsonPath): void {
+    const hasValues = Object.hasOwn(valueConstraints, CedarModel.values);
+    const hasExclude = Object.hasOwn(valueConstraints, CedarModel.exclude);
+    if (!hasValues && !hasExclude) {
+      return;
+    }
+    if (!hasValues) {
+      throw new Error(`A composed field's "exclude" requires its "values" at ${at.add(CedarModel.values).toPointer()}.`);
+    }
+    for (const group of [CedarModel.ontologies, CedarModel.classes, CedarModel.branches, CedarModel.valueSets, CedarModel.actions]) {
+      const stated: unknown = JsonFieldReaderControlledTerm.own(valueConstraints, group);
+      if (Array.isArray(stated) && stated.length > 0) {
+        throw new Error(`A composed field states its rules in "values" alone, not also in "${group}", at ${at.add(group).toPointer()}.`);
+      }
+    }
+    mutable(field.valueConstraints).values = ValueConstraintCodedEntryCodec.readEntries(
+      valueConstraints[CedarModel.values],
+      at.add(CedarModel.values),
+      'json',
+      'snapshot',
+    );
+    mutable(field.valueConstraints).exclude = hasExclude
+      ? ValueConstraintCodedEntryCodec.readExclude(valueConstraints[CedarModel.exclude], at.add(CedarModel.exclude), 'json', 'snapshot')
+      : [];
   }
 
   private getOntologies(nodeList: Array<JsonNode>, path: JsonPath): Array<ControlledTermOntology> {
@@ -74,8 +114,9 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
             ReaderUtil.getStringOrEmpty(o, CedarModel.ValueConstraints.acronym),
             ReaderUtil.getStringOrEmpty(o, CedarModel.ValueConstraints.name),
             ReaderUtil.getJsonJavaIntOrNull(o, CedarModel.ValueConstraints.numTerms, path.add(index)),
-            ReaderUtil.getIdentifierURI(o, CedarModel.ValueConstraints.uri),
+            JsonFieldReaderControlledTerm.readOntologyUri(o),
             ...JsonFieldReaderControlledTerm.readSourceAndVersion(o),
+            JsonFieldReaderControlledTerm.readExclusions(o, path.add(index)),
           ),
       );
       ret.push(ontology);
@@ -115,6 +156,10 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
             ReaderUtil.getRequiredJsonJavaInt(b, CedarModel.ValueConstraints.maxDepth, path.add(index)),
             ReaderUtil.getIdentifierURI(b, CedarModel.ValueConstraints.uri),
             ...JsonFieldReaderControlledTerm.readSourceAndVersion(b),
+            readBranchOperator(
+              JsonFieldReaderControlledTerm.own(b, CedarModel.ValueConstraints.operator),
+              path.add(index, CedarModel.ValueConstraints.operator).toPointer(),
+            ),
           ),
       );
       ret.push(branch);
@@ -133,6 +178,7 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
             ReaderUtil.getJsonJavaIntOrNull(vs, CedarModel.ValueConstraints.numTerms, path.add(index)),
             ReaderUtil.getIdentifierURI(vs, CedarModel.ValueConstraints.uri),
             ...JsonFieldReaderControlledTerm.readSourceAndVersion(vs),
+            JsonFieldReaderControlledTerm.readExclusions(vs, path.add(index)),
           ),
       );
       ret.push(valueSet);
@@ -167,6 +213,32 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
   /** The value at `key`, or undefined where the node states none. */
   private static own(node: JsonNode, key: string): unknown {
     return Object.hasOwn(node, key) ? node[key] : undefined;
+  }
+
+  /** Per-source exclusion list on an ontology or value-set entry, preserving exact order. */
+  private static readExclusions(node: JsonNode, entryPath: JsonPath): string[] {
+    const raw = JsonFieldReaderControlledTerm.own(node, CedarModel.ValueConstraints.exclusions);
+    if (raw === undefined || raw === null) {
+      return [];
+    }
+    if (!Array.isArray(raw)) {
+      throw new Error(`Expected a list of strings at ${entryPath.add(CedarModel.ValueConstraints.exclusions).toPointer()}.`);
+    }
+    return raw.map((item: unknown, index: number) => {
+      if (typeof item !== 'string' || item === '') {
+        throw new Error(`Expected a non-empty string at ${entryPath.add(CedarModel.ValueConstraints.exclusions, index).toPointer()}.`);
+      }
+      return item;
+    });
+  }
+
+  /**
+   * An ontology's service address, or null where the constraint states none or states null, as Java's
+   * `readAbsoluteUri` reads it. A stated address must be an absolute IRI. None is derived from the acronym.
+   */
+  private static readOntologyUri(node: JsonNode): Iri | null {
+    const stated = JsonFieldReaderControlledTerm.own(node, CedarModel.ValueConstraints.uri);
+    return stated === null || stated === undefined ? null : ReaderUtil.getIdentifierURI(node, CedarModel.ValueConstraints.uri);
   }
 
   /**

@@ -21,6 +21,10 @@ export class YamlValueConstraintsBranchWriter extends AbstractYamlControlledTerm
     ret[YamlKeys.Controlled.termBaseIri] = this.atomicWriter.write(branch.uri);
     ret[YamlKeys.Controlled.termBaseLabel] = branch.name;
     ret[YamlKeys.Controlled.termMaxDepth] = branch.maxDepth;
+    // A branch that states no operator is written without one, as it was before operators existed.
+    if (branch.operator !== null) {
+      ret[YamlKeys.Controlled.operator] = branch.operator;
+    }
     this.writeVersion(ret, branch);
     return ret;
   }

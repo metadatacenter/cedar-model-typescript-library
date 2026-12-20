@@ -7,6 +7,7 @@ import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { ReaderUtil } from '../ReaderUtil';
+import { readBranchOperator } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 
 /** A check of the value one key of a term constraint states. `at` is the path to the constraint. */
 type Check = (entry: JsonNode, key: string, at: JsonPath) => void;
@@ -41,10 +42,30 @@ const optionalString: Check = (entry, key, at) => {
   if (value !== undefined && value !== null && typeof value !== 'string') throw invalid(key, value, at, 'a string');
 };
 
+/** Optional list of non-empty strings (e.g. per-source exclusions on an ontology or value set). */
+const optionalStringList: Check = (entry, key, at) => {
+  const value = own(entry, key);
+  if (value === undefined || value === null) return;
+  if (!Array.isArray(value)) throw invalid(key, value, at, 'a list of strings');
+  value.forEach((item: unknown, index: number) => {
+    if (typeof item !== 'string' || item === '') {
+      throw invalid(`${key}[${index}]`, item, at, 'a non-empty string');
+    }
+  });
+};
+
 /** An absolute IRI the constraint must state, as Java's `readRequiredAbsoluteUri` reads one. */
 const requiredIdentifier: Check = (entry, key, at) => {
   const value = own(entry, key);
   if (value === undefined) throw missing(key, at, 'an absolute IRI');
+  if (typeof value !== 'string' || value === '') throw invalid(key, value, at, 'an absolute IRI');
+  IdentifierPolicy.assertIdentifier(value, at.add(key).toPointer());
+};
+
+/** An absolute IRI the constraint may state, as Java's `readAbsoluteUri` reads one. Null is none; the empty string is refused. */
+const optionalIdentifier: Check = (entry, key, at) => {
+  const value = own(entry, key);
+  if (value === undefined || value === null) return;
   if (typeof value !== 'string' || value === '') throw invalid(key, value, at, 'an absolute IRI');
   IdentifierPolicy.assertIdentifier(value, at.add(key).toPointer());
 };
@@ -63,6 +84,11 @@ const optionalInt: Check = (entry, key, at) => {
 
 const requiredInt: Check = (entry, key, at) => {
   ReaderUtil.getRequiredJsonJavaInt(entry, key, at);
+};
+
+/** A branch's operator, which is absent or one of the three operators, spelled exactly. */
+const branchOperator: Check = (entry, key, at) => {
+  readBranchOperator(own(entry, key), at.add(key).toPointer());
 };
 
 /** A class's term type, which Java matches ignoring case. */
@@ -103,11 +129,25 @@ const SOURCE: ReadonlyArray<[string, Check]> = [
 const LISTS: ReadonlyArray<[string, ReadonlyArray<[string, Check]>]> = [
   [
     CedarModel.ontologies,
-    [[V.uri, requiredIdentifier], [V.acronym, requiredString], [V.name, requiredString], [V.numTerms, optionalInt], ...SOURCE],
+    [
+      [V.uri, optionalIdentifier],
+      [V.acronym, requiredString],
+      [V.name, requiredString],
+      [V.numTerms, optionalInt],
+      ...SOURCE,
+      [V.exclusions, optionalStringList],
+    ],
   ],
   [
     CedarModel.valueSets,
-    [[V.uri, requiredIdentifier], [V.name, requiredString], [V.vsCollection, requiredString], [V.numTerms, optionalInt], ...SOURCE],
+    [
+      [V.uri, requiredIdentifier],
+      [V.name, requiredString],
+      [V.vsCollection, requiredString],
+      [V.numTerms, optionalInt],
+      ...SOURCE,
+      [V.exclusions, optionalStringList],
+    ],
   ],
   [
     CedarModel.classes,
@@ -128,6 +168,7 @@ const LISTS: ReadonlyArray<[string, ReadonlyArray<[string, Check]>]> = [
       [V.acronym, requiredString],
       [V.name, requiredString],
       [V.maxDepth, requiredInt],
+      [V.operator, branchOperator],
       ...SOURCE,
     ],
   ],

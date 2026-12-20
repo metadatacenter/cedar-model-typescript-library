@@ -13,9 +13,8 @@ import {
 // What this library refuses, the Java library refuses too: a document in the compact form given to a
 // reader that was not asked for it, and a field type it does not know. Both used to be absorbed —
 // the first into an artifact with an absent model version, the second into a typeless field that
-// reported success and then broke whichever writer was handed it. The unknown types used here are the
-// spellings of the boolean field, a type since removed for having no user interface and no way to
-// author one.
+// reported success and then broke whichever writer was handed it. The unknown type used here is the
+// bare spelling of the retired boolean field, which had no user interface and no way to author one.
 
 const fullField = `type: "text-field"
 name: "Study Name"
@@ -251,11 +250,11 @@ children:
 });
 
 describe('an unknown field type is refused', () => {
-  test.each(['boolean', 'boolean-field'])('the retired boolean field type is refused: %s', (retired: string) => {
-    // The boolean field was a model type with no user interface and no way to author one: the
-    // embeddable editor had no component for it and the template designer did not offer it. It is
-    // gone, under either spelling it once had, and a document carrying one is refused rather than
-    // read into a field with no type.
+  test.each(['boolean'])('the retired boolean field type is refused: %s', (retired: string) => {
+    // The old boolean field was a model type with no user interface and no way to author one. Its bare
+    // spelling stays refused rather than read into a field with no type. The native Boolean field
+    // reuses `boolean-field`, and its reader requires `datatype: xsd:boolean` or a binding, so a
+    // document in the retired shape is still refused.
     const old = fullField.replace('type: "text-field"', `type: "${retired}"`);
     expect(() => YamlTemplateFieldReader.getStrict().readFromString(old)).toThrow(new RegExp(`Unknown field type "${retired}"`));
   });

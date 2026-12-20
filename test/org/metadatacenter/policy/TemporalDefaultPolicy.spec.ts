@@ -124,3 +124,14 @@ describe('a granularity the datatype cannot have', () => {
     );
   });
 });
+
+describe('temporal granularity lookup helpers', () => {
+  test('returns ordered granularities and defaults per temporal datatype', () => {
+    expect(TemporalDefaultPolicy.granularitiesFor('xsd:date')).toEqual(['year', 'month', 'day']);
+    expect(TemporalDefaultPolicy.granularitiesFor('xsd:time')).toEqual(['hour', 'minute', 'second', 'decimalSecond']);
+    expect(TemporalDefaultPolicy.granularitiesFor('xsd:dateTime')).toEqual(['day', 'hour', 'minute', 'second', 'decimalSecond']);
+    expect(TemporalDefaultPolicy.defaultGranularityFor('xsd:date')).toBe('day');
+    expect(TemporalDefaultPolicy.defaultGranularityFor('xsd:time')).toBe('second');
+    expect(TemporalDefaultPolicy.defaultGranularityFor('xsd:dateTime')).toBe('minute');
+  });
+});

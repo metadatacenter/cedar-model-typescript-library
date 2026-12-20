@@ -159,7 +159,7 @@ describe.each(Object.keys(READERS) as Behavior[])('the %s JSON reader', (behavio
       expect(() => read(kind, document, behavior)).toThrow(`No status constant with text ${shown} found`);
     });
 
-    test.each([['1.5.0'], ['1.6.1'], ['2.0.0'], [42], [null]])('a schema:schemaVersion of %j is refused', (value: unknown) => {
+    test.each([['1.5.0'], ['1.6.1'], ['1.7.0'], ['2.0.0'], [42], [null]])('a schema:schemaVersion of %j is refused', (value: unknown) => {
       const [kind, document] = declaring(place, 'schema:schemaVersion', value);
       const shown = value === null ? 'none' : String(value);
       expect(() => read(kind, document, behavior)).toThrow(`Expecting model version 1.6.0, got ${shown}`);

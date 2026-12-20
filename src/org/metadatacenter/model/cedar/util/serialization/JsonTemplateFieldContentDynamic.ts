@@ -2,6 +2,7 @@ import { ReaderUtil } from '../../../../io/reader/ReaderUtil';
 import { JsonNode } from '../../types/basic-types/JsonNode';
 import { JsonSchema } from '../../constants/JsonSchema';
 import { CedarModel } from '../../constants/CedarModel';
+import { TermProvenancePolicy } from '../../../../policy/TermProvenancePolicy';
 
 export class JsonTemplateFieldContentDynamic {
   public static CONTEXT_VERBATIM: JsonNode = {
@@ -127,7 +128,23 @@ export class JsonTemplateFieldContentDynamic {
     return properties;
   }
 
-  public static createPropertiesIri(includeSkosNotation: boolean = true): JsonNode {
+  /**
+   * The value schema of a Boolean field: a typed literal whose value is true, false or null. It declares
+   * no label or language, so a closed schema refuses either on a Boolean answer.
+   */
+  public static createPropertiesBoolean(): JsonNode {
+    return {
+      '@type': { type: 'string', format: 'uri' },
+      '@value': { type: ['boolean', 'null'] },
+    };
+  }
+
+  /**
+   * The value schema of an IRI-valued field. A newly rendered field declares `skos:notation` and then the
+   * three optional vocabulary provenance keys a value may carry beside its `@id`, as the Java renderer
+   * declares them. The February 2024 form, which predates both, declares neither.
+   */
+  public static createPropertiesIri(includeSkosNotation: boolean = true, includeProvenance: boolean = includeSkosNotation): JsonNode {
     const properties: JsonNode = {
       '@type': { type: 'string', format: 'uri' },
       '@id': { type: 'string', format: 'uri' },
@@ -135,6 +152,9 @@ export class JsonTemplateFieldContentDynamic {
     };
     if (includeSkosNotation) {
       properties['skos:notation'] = { type: ['string', 'null'] };
+    }
+    if (includeProvenance) {
+      Object.assign(properties, TermProvenancePolicy.declarations());
     }
     return properties;
   }

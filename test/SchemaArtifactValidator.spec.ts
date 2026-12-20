@@ -94,6 +94,42 @@ test('formats accept the shared Java reader forms and reject malformed values', 
   expect(schemaFormats['date-time'].validate('2026-10-22')).toBe(false);
 });
 
+test('a duplicate ontology does not implicate the controlled default or require duration rules', () => {
+  const field = CedarBuilders.controlledTermFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+  const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+  const artifact: any = writers.getTemplateWriter().getAsJsonNode(template.withChild(field, field.createDeploymentBuilder('Value').build()));
+  const rules = artifact.properties.Value._valueConstraints;
+  const ontology = { acronym: 'DOID', name: 'Disease Ontology', uri: 'https://data.bioontology.org/ontologies/DOID' };
+  rules.ontologies = [ontology];
+  rules.defaultValue = { termUri: 'http://purl.obolibrary.org/obo/DOID_162', 'rdfs:label': 'cancer' };
+  expect(SchemaArtifactValidator.structure(artifact).findings).toEqual([]);
+  rules.ontologies.push({ ...ontology });
+  const result = SchemaArtifactValidator.structure(artifact);
+  expect(result.canSave).toBe(false);
+  expect(result.findings).toEqual([
+    expect.objectContaining({ path: '/properties/Value/_valueConstraints/ontologies', code: 'schema.uniqueItems' }),
+  ]);
+});
+
+test('a Boolean default reports its own type error without errors from other field types', () => {
+  const field = CedarBuilders.booleanFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+  const artifact: any = writers.getFieldWriterForField(field).getAsJsonNode(field);
+  expect(SchemaArtifactValidator.structure(artifact).canSave).toBe(true);
+  artifact._valueConstraints.defaultValue = 'false';
+  const result = SchemaArtifactValidator.structure(artifact);
+  expect(result.canSave).toBe(false);
+  expect(result.findings).toEqual([expect.objectContaining({ path: '/_valueConstraints/defaultValue', code: 'schema.type' })]);
+});
+
+test('a malformed duration bound reports only the duration rule and still blocks saving', () => {
+  const field = CedarBuilders.durationFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+  const artifact: any = writers.getFieldWriterForField(field).getAsJsonNode(field);
+  artifact._valueConstraints.minValue = 45;
+  const result = SchemaArtifactValidator.structure(artifact);
+  expect(result.canSave).toBe(false);
+  expect(result.findings).toEqual([expect.objectContaining({ path: '/_valueConstraints/minValue', code: 'schema.type' })]);
+});
+
 test('a nested language error reports only the applicable field schema, not every oneOf alternative', () => {
   let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();

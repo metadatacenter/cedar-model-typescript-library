@@ -11,8 +11,6 @@ const each = (family: TripFamily, ids: string[]): Record<string, readonly TripFa
 export const TRIP_FAMILIES: Readonly<Record<string, readonly TripFamily[]>> = {
   // Templates stored without some `_ui.propertyLabels` or `_ui.propertyDescriptions` entries.
   ...each('uiEntryFilled', ['template-003', 'cee-template-076', 'cee-template-087']),
-  // Ontologies addressed as http://data.bioontology.org/ or https://bioportal.bioontology.org/.
-  ...each('ontologyAddress', ['cee-template-021', 'cee-template-042', 'cee-template-043', 'cee-template-045', 'cee-template-071']),
   // Instances holding empty values, omitting children their template declares, holding fewer
   // occurrences of a repeated child than its lower bound, or stating property IRIs other than their
   // template's. cee-instance-072 also holds an element with nothing but an identifier.

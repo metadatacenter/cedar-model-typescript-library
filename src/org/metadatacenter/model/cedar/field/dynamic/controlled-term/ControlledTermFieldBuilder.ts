@@ -6,6 +6,9 @@ import { ControlledTermClass } from './value-constraint/class/ControlledTermClas
 import { ControlledTermBranch } from './value-constraint/branch/ControlledTermBranch';
 import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
+import { ValueConstraintReference } from '../../../value-constraint/ValueConstraintReference';
+import { ValueConstraint } from '../../../value-constraint/ValueConstraint';
+import type { ValueConstraintRegistry } from '../../../value-constraint/ValueConstraintCodedProjection';
 
 export interface ControlledTermFieldBuilder extends TemplateFieldBuilder {
   withDefaultValue(defaultValue: ControlledTermDefaultValue): ControlledTermFieldBuilder;
@@ -19,6 +22,16 @@ export interface ControlledTermFieldBuilder extends TemplateFieldBuilder {
   addBranch(branch: ControlledTermBranch): ControlledTermFieldBuilder;
 
   addAction(action: ControlledTermAction): ControlledTermFieldBuilder;
+
+  withIncludeInactive(includeInactive: boolean): ControlledTermFieldBuilder;
+
+  withValueConstraintRef(ref: ValueConstraintReference | null): ControlledTermFieldBuilder;
+
+  /**
+   * Bind the field to a published IRI definition and project its rules. A composed definition that
+   * references other definitions needs `registry` to hold each exact revision it references.
+   */
+  withBoundValueConstraint(definition: ValueConstraint, registry?: ValueConstraintRegistry): ControlledTermFieldBuilder;
 
   build(): ControlledTermField;
 }

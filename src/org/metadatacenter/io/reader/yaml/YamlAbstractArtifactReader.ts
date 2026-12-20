@@ -1,5 +1,6 @@
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { refuseEmptyYamlUri } from './YamlEmptyUri';
 import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
@@ -36,6 +37,17 @@ const EXTENSIONS = 'extensions';
 const STATUSES: readonly string[] = BiboStatus.values().map((status) => status.getYamlValue() as string);
 
 export abstract class YamlAbstractArtifactReader {
+  protected assertBindingVersion(source: JsonNode, path: JsonPath, bound: boolean): void {
+    // Compact YAML and nested fields can omit modelVersion. Explicit versions must agree.
+    if (!Object.hasOwn(source, YamlKeys.modelVersion)) return;
+    const expected = bound ? SchemaVersionValues.EXTENDED : SchemaVersionValues.CURRENT;
+    if (source[YamlKeys.modelVersion] !== expected) {
+      throw new Error(
+        `Expecting model version ${expected}, got ${String(source[YamlKeys.modelVersion])} at ${path.add(YamlKeys.modelVersion).toPointer()}`,
+      );
+    }
+  }
+
   protected behavior: YamlReaderBehavior;
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.NULL;
   /**
@@ -169,9 +181,14 @@ export abstract class YamlAbstractArtifactReader {
     } else if (YamlAbstractArtifactReader.isMapping(node)) {
       const type = node[YamlKeys.type];
       const artifactType = typeof type === 'string' ? YamlArtifactType.forValue(type) : YamlArtifactType.NULL;
-      const isSchemaArtifact = artifactType.isTemplate() || artifactType.isElement() || artifactType.isField();
+      const isSchemaArtifact =
+        artifactType.isTemplate() || artifactType.isElement() || artifactType.isField() || artifactType.isValueConstraint();
       for (const [key, value] of Object.entries(node)) {
         if (isInstance && key === YamlKeys.value && value === null && LABEL_KEYS.some((label) => typeof node[label] === 'string')) {
+          continue;
+        }
+        // A Boolean question left unanswered is written `value: null` beside its datatype, a completed blank.
+        if (isInstance && key === YamlKeys.value && value === null && BooleanPolicy.isDatatype(node[YamlKeys.datatype])) {
           continue;
         }
         if (!isInstance && key === EXTENSIONS && isSchemaArtifact) {
@@ -252,9 +269,9 @@ export abstract class YamlAbstractArtifactReader {
     }
     if (Object.hasOwn(source, YamlKeys.modelVersion)) {
       YamlAbstractArtifactReader.assertText(source, YamlKeys.modelVersion, path);
-      if (source[YamlKeys.modelVersion] !== SchemaVersionValues.CURRENT) {
+      if (!SchemaVersion.isSupported(source[YamlKeys.modelVersion] as string)) {
         throw new Error(
-          `Invalid ${YamlKeys.modelVersion} "${source[YamlKeys.modelVersion]}" at ${path}/${YamlKeys.modelVersion}. This library reads model version "${SchemaVersionValues.CURRENT}".`,
+          `Invalid ${YamlKeys.modelVersion} "${source[YamlKeys.modelVersion]}" at ${path}/${YamlKeys.modelVersion}. This library reads model version "${SchemaVersionValues.CURRENT}" or "${SchemaVersionValues.EXTENDED}".`,
         );
       }
     }

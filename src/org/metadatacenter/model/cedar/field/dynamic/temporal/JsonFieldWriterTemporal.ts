@@ -22,23 +22,24 @@ export class JsonFieldWriterTemporal extends JsonTemplateFieldWriterInternal {
       throw new Error('A temporal field must have a granularity.');
     }
     super.expandUINode(uiNode, field, childInfo);
-    uiNode[CedarModel.temporalGranularity] = this.atomicWriter.write(field.temporalGranularity);
+    const migrated = field.valueConstraints.temporalGranularity !== TemporalGranularity.NULL;
+    if (!migrated) uiNode[CedarModel.temporalGranularity] = this.atomicWriter.write(field.temporalGranularity);
     if (TemporalGranularity.hasTime(field.temporalGranularity)) {
       if (field.inputTimeFormat !== TimeFormat.NULL) {
         uiNode[CedarModel.inputTimeFormat] = this.atomicWriter.write(field.inputTimeFormat);
       }
-      if (field.timezoneEnabled !== null) {
+      if (!migrated && field.timezoneEnabled !== null) {
         uiNode[CedarModel.timezoneEnabled] = field.timezoneEnabled;
       }
     }
   }
 
   override expandValueConstraintsNode(vcNode: JsonNode, field: TemporalField, childInfo: ChildDeploymentInfo): void {
-    TemporalDefaultValueValidator.assertValid(
-      field.valueConstraints.temporalType,
-      field.temporalGranularity,
-      field.valueConstraints.defaultValue,
-    );
+    TemporalDefaultValueValidator.assertField(field);
+    if (field.valueConstraints.temporalGranularity !== TemporalGranularity.NULL) {
+      vcNode.temporalGranularity = field.temporalGranularity.getValue();
+      if (field.timezoneEnabled !== null) vcNode.timezoneEnabled = field.timezoneEnabled;
+    }
     vcNode[CedarModel.temporalType] = this.atomicWriter.write(field.valueConstraints.temporalType);
     if (field.valueConstraints.defaultValue != null && field.valueConstraints.defaultValue !== '') {
       vcNode[CedarModel.defaultValue] = field.valueConstraints.defaultValue;

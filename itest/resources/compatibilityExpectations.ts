@@ -1,3 +1,5 @@
+import { TermProvenancePolicy } from '../../src';
+
 export interface DiagnosticExpectation {
   errors: number;
   warnings: number;
@@ -174,3 +176,24 @@ export const YAML_TEMPLATE_PARSE_DIVERGENCES: Readonly<Record<string, Diagnostic
 };
 
 export const YAML_ELEMENT_PARSE_DIVERGENCES: Readonly<Record<string, DiagnosticExpectation>> = {};
+
+/**
+ * The vocabulary provenance declarations the canonical writer adds to a historical source: one for each
+ * key the `properties` of an IRI-valued field it writes as one lacks. Each is one round-trip difference. The walk follows
+ * `items` and `properties` and stops at a field, as `TermProvenancePolicy.declared` does.
+ */
+export const addedProvenanceDeclarations = (node: unknown): number => {
+  if (node === null || typeof node !== 'object' || Array.isArray(node)) return 0;
+  const object = node as Record<string, unknown>;
+  const inputType = (object._ui as Record<string, unknown> | undefined)?.inputType;
+  // A historical list field may declare `@id`, and the writer canonicalizes it to the literal field it is.
+  const rendersIri = inputType === 'textfield' || inputType === 'link' || (typeof inputType === 'string' && inputType.startsWith('ext-'));
+  if (TermProvenancePolicy.isIriValuedField(object) && rendersIri) {
+    const properties = object.properties as Record<string, unknown>;
+    return TermProvenancePolicy.KEYS.filter((key) => !Object.hasOwn(properties, key)).length;
+  }
+  if (object['@type'] === 'https://schema.metadatacenter.org/core/TemplateField') return 0;
+  const properties = object.properties;
+  const children = properties !== null && typeof properties === 'object' ? Object.values(properties) : [];
+  return addedProvenanceDeclarations(object.items) + children.reduce((sum: number, child) => sum + addedProvenanceDeclarations(child), 0);
+};

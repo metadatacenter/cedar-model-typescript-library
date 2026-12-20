@@ -23,6 +23,9 @@ export class YamlValueConstraintsValueSetWriter extends AbstractYamlControlledTe
       ret[YamlKeys.Controlled.termCount] = valueSet.numTerms;
     }
     this.writeVersion(ret, valueSet);
+    if (valueSet.exclusions.length > 0) {
+      ret[YamlKeys.Controlled.exclusions] = [...valueSet.exclusions];
+    }
     return ret;
   }
 }

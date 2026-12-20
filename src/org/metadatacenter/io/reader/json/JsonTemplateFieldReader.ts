@@ -25,6 +25,8 @@ import { JsonFieldReaderRichText } from '../../../model/cedar/field/static/rich-
 import { JsonFieldReaderYoutube } from '../../../model/cedar/field/static/youtube/JsonFieldReaderYoutube';
 import { JsonFieldReaderLink } from '../../../model/cedar/field/dynamic/link/JsonFieldReaderLink';
 import { JsonTemplateFieldContentStatic } from '../../../model/cedar/util/serialization/JsonTemplateFieldContentStatic';
+import { JsonFieldReaderDuration } from '../../../model/cedar/field/dynamic/duration/JsonFieldReaderDuration';
+import { JsonFieldReaderBoolean } from '../../../model/cedar/field/dynamic/boolean/JsonFieldReaderBoolean';
 import { JsonFieldReaderTemporal } from '../../../model/cedar/field/dynamic/temporal/JsonFieldReaderTemporal';
 import { JsonFieldReaderEmail } from '../../../model/cedar/field/dynamic/email/JsonFieldReaderEmail';
 import { JsonFieldReaderNumeric } from '../../../model/cedar/field/dynamic/numeric/JsonFieldReaderNumeric';
@@ -57,6 +59,20 @@ import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/cont
 import { JsonTermConstraintChecks } from './JsonTermConstraintChecks';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
+import { ValueConstraintReference } from '../../../model/cedar/value-constraint/ValueConstraintReference';
+import { TemporalFieldImpl } from '../../../model/cedar/field/dynamic/temporal/TemporalFieldImpl';
+import { TemporalType } from '../../../model/cedar/types/wrapped-types/TemporalType';
+
+const BINDABLE_FIELD_TYPES: ReadonlySet<CedarFieldType> = new Set([
+  CedarFieldType.TEXT,
+  CedarFieldType.NUMERIC,
+  CedarFieldType.CONTROLLED_TERM,
+  CedarFieldType.DURATION,
+  CedarFieldType.BOOLEAN,
+  CedarFieldType.TEMPORAL,
+]);
+
+const FORBIDDEN_ALIASES: ReadonlyArray<string> = ['value-domain', 'valueDomain', 'constraintIri'];
 
 export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
   protected artifactTypeWord(): SchemaArtifactKind {
@@ -92,6 +108,8 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       [CedarFieldType.EXT_RRID, new JsonFieldReaderExtRrid()],
       [CedarFieldType.EXT_NIH_GRANT_ID, new JsonFieldReaderExtNihGrantId()],
       [CedarFieldType.EXT_DOI, new JsonFieldReaderExtDoi()],
+      [CedarFieldType.DURATION, new JsonFieldReaderDuration()],
+      [CedarFieldType.BOOLEAN, new JsonFieldReaderBoolean()],
       [CedarFieldType.TEMPORAL, new JsonFieldReaderTemporal()],
       [CedarFieldType.EMAIL, new JsonFieldReaderEmail()],
       [CedarFieldType.NUMERIC, new JsonFieldReaderNumeric()],
@@ -158,10 +176,59 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     // A child need not state the JSON Schema it is written in, as in Java.
     JsonArtifactShape.assertJsonSchemaUri(fieldSourceObject, path, path.getLastComponent() === null, this.lenient);
     JsonArtifactShape.assertModelVersion(fieldSourceObject, path, this.lenient);
+    for (const alias of FORBIDDEN_ALIASES) {
+      if (Object.hasOwn(fieldSourceObject, alias)) {
+        throw new Error(`Unsupported alias "${alias}" at ${path.add(alias).toPointer()}.`);
+      }
+    }
+    const rawVc = ReaderUtil.getNodeOrNull(fieldSourceObject, CedarModel.valueConstraints);
+    const bound = Object.hasOwn(fieldSourceObject, CedarModel.valueConstraintRef);
+    // A field states composed coded rules only as the projection of a bound definition. An inline
+    // field keeps the grouped arrays, and an exclusion it cannot state is never dropped silently.
+    const composedKey =
+      rawVc !== null && typeof rawVc === 'object' && !Array.isArray(rawVc)
+        ? [CedarModel.values, CedarModel.exclude].find((key) => Object.hasOwn(rawVc, key))
+        : undefined;
+    if (composedKey !== undefined && !bound) {
+      throw new Error(
+        `Composed coded rules ("${composedKey}") are permitted only on a field bound to a value constraint at ${path.add(CedarModel.valueConstraints, composedKey).toPointer()}.`,
+      );
+    }
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
     const field: TemplateField = ModelDrafts.create(() =>
       JsonTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
     );
+    if (composedKey !== undefined && !(field instanceof ControlledTermFieldImpl)) {
+      throw new Error(
+        `Composed coded rules ("${composedKey}") are permitted only on a bound controlled-term field at ${path.add(CedarModel.valueConstraints, composedKey).toPointer()}.`,
+      );
+    }
+    JsonArtifactShape.assertBindingVersion(fieldSourceObject, path, bound, this.lenient);
+    if (bound) {
+      if (!BINDABLE_FIELD_TYPES.has(field.cedarFieldType)) {
+        throw new Error(
+          `Field type "${field.cedarFieldType.getValue()}" does not support ${CedarModel.valueConstraintRef} at ${path.add(CedarModel.valueConstraintRef).toPointer()}.`,
+        );
+      }
+      const ref = ValueConstraintReference.fromNode(
+        fieldSourceObject[CedarModel.valueConstraintRef],
+        path.add(CedarModel.valueConstraintRef).toPointer(),
+      );
+      mutable(field).valueConstraintRef = ref;
+      mutable(field).valueConstraintResolved = true;
+      // A bound temporal field carries the projected datatype exactly as the definition spells it.
+      if (field instanceof TemporalFieldImpl) {
+        const projected: unknown =
+          rawVc !== null && typeof rawVc === 'object' && !Array.isArray(rawVc) && Object.hasOwn(rawVc, CedarModel.temporalType)
+            ? rawVc[CedarModel.temporalType]
+            : undefined;
+        if (!TemporalType.values().some((temporalType) => temporalType.getValue() === projected)) {
+          throw new Error(
+            `A bound temporal field must state its projected ${CedarModel.temporalType} exactly, got ${projected === undefined ? 'none' : JSON.stringify(projected)} at ${path.add(CedarModel.valueConstraints, CedarModel.temporalType).toPointer()}.`,
+          );
+        }
+      }
+    }
     // Java's reader refuses an integer datatype that states decimal places, and so does every reader here,
     // the compatibility reader included: the server has never stored such a field since Java refused it.
     if (field instanceof NumericFieldImpl) {

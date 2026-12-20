@@ -121,10 +121,12 @@ JavaScript number cannot recover the original digits; use a raw source or a stri
 Raw readers reject duplicate decoded keys, trailing JSON, multiple YAML documents, nonfinite numbers,
 custom YAML tags and recursive aliases. YAML uses core scalar resolution: `yes` is a string, `012`
 is decimal twelve, and timestamps stay strings until their model property reads them. Keys retain
-their exact spelling. An instance field value is always a string, so an unquoted number or boolean
-in one keeps the text it was written with, and `value: 007` reads as `"007"`. The YAML instance
+their exact spelling. Ordinary text values retain their lexical spelling, so `value: 007` reads as `"007"`.
+For `xsd:boolean` and its expanded IRI, strict JSON and YAML readers require a datatype and a native
+`true`, `false` or `null` as the only two properties. Quoted Boolean strings and numbers are invalid.
+The February 2024 JSON compatibility reader preserves malformed text for inspection. The YAML instance
 reader refuses what the Java reader refuses in an instance's data. A null, an empty mapping or an
-empty list is refused there, except a null value beside a label, a preferred label or a notation,
+empty list is refused there, except a typed Boolean blank or a null value beside a label, a preferred label or a notation,
 which reads as no value. A field value must be a string, a number or a boolean, and a child or an
 attribute must be a mapping. Malformed sources raise an error; readers never replace them with
 empty artifacts.
@@ -153,6 +155,29 @@ CommonJS entry point.
 fractional-second digits. Missing offsets and impossible dates are rejected. Minute-only times,
 case-insensitive T/Z and legacy colonless offsets remain accepted and render canonically. Temporal
 field answers follow their own declared type and precision; they are not provenance timestamps.
+
+## Importing full YAML with published value constraints
+
+For a template, element or field with `modelVersion`, resolve external references before loading
+the schema into Designer. The host provides its authenticated fetch function and trusted CEDAR
+resource server URL. Treat the identifier as a path parameter and never fetch the IRI directly.
+
+```ts
+import { resolveYamlSchema } from 'cedar-model-typescript-library';
+
+const schema = await resolveYamlSchema(yaml, async (id) => {
+  const response = await authorizedFetch(`${resourceBase}/value-constraints/${encodeURIComponent(id)}`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error('Cannot load the referenced value constraint.');
+  return response.text();
+});
+designer.loadArtifact(schema);
+```
+
+The lookup receives the requested ID and version once per distinct reference per import.
+The resolver checks the returned ID, version and publication status. If a lookup fails or the
+binding is invalid, the promise rejects before Designer loads anything. Inline fields need no lookup.
 
 ## Unicode field identifiers
 
@@ -262,10 +287,13 @@ command publishes `dist/`, not the repository root.
 The CEDAR Model TypeScript Library is released under the
 [BSD 2-Clause License](https://github.com/metadatacenter/cedar-model-typescript-library/blob/main/license.txt).
 
-Controlled-term ontology constraints preserve a nondefault service address in YAML
-as `sourceUri`, separately from the canonical `sourceIri`. When `sourceUri` is
-absent, the reader retains compatibility with existing YAML by deriving the usual
-BioPortal address from `sourceAcronym`.
+A controlled-term ontology constraint identifies its ontology by acronym and
+source system. Its service address, `uri` in JSON, is retired. A newly built
+constraint carries none, and a stored constraint that states one keeps it. YAML
+states any address the constraint has, verbatim, as `sourceUri`, separately
+from the canonical `sourceIri`, so JSON survives a trip through YAML exactly.
+The readers read an absent address as none and never derive one from the
+acronym.
 
 Regular-expression evaluation is asynchronous. `RegexPolicy` in the full package
 and `/policy` evaluates `^(?:pattern)$` with no flags in a worker, including

@@ -6,6 +6,8 @@ import { CedarFieldType } from '../../../model/cedar/types/cedar-types/CedarFiel
 import { JsonFieldWriterTextField } from '../../../model/cedar/field/dynamic/textfield/JsonFieldWriterTextField';
 import { JsonFieldWriterLink } from '../../../model/cedar/field/dynamic/link/JsonFieldWriterLink';
 import { JsonFieldWriterNumeric } from '../../../model/cedar/field/dynamic/numeric/JsonFieldWriterNumeric';
+import { JsonFieldWriterDuration } from '../../../model/cedar/field/dynamic/duration/JsonFieldWriterDuration';
+import { JsonFieldWriterBoolean } from '../../../model/cedar/field/dynamic/boolean/JsonFieldWriterBoolean';
 import { JsonFieldWriterTemporal } from '../../../model/cedar/field/dynamic/temporal/JsonFieldWriterTemporal';
 import { JsonFieldWriterStaticImage } from '../../../model/cedar/field/static/image/JsonFieldWriterStaticImage';
 import { JsonFieldWriterStaticPageBreak } from '../../../model/cedar/field/static/page-break/JsonFieldWriterStaticPageBreak';
@@ -48,6 +50,8 @@ import { JsonFieldWriterExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { JsonFieldWriterExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/JsonFieldWriterExtRrid';
 import { JsonFieldWriterExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/JsonFieldWriterExtNihGrantId';
 import { JsonFieldWriterExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/JsonFieldWriterExtDoi';
+import { JsonValueConstraintWriter } from './JsonValueConstraintWriter';
+import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueConstraint';
 
 export class CedarJsonWriters {
   private readonly behavior: JsonWriterBehavior;
@@ -60,6 +64,7 @@ export class CedarJsonWriters {
   private readonly jsonTemplateElementWriter: JsonTemplateElementWriter;
   private readonly jsonTemplateInstanceWriter: JsonTemplateInstanceWriter;
   private readonly jsonElementInstanceWriter: JsonElementInstanceWriter;
+  private readonly jsonValueConstraintWriter: JsonValueConstraintWriter;
 
   private constructor(behavior: JsonWriterBehavior) {
     this.behavior = behavior;
@@ -70,6 +75,7 @@ export class CedarJsonWriters {
     this.jsonTemplateElementWriter = JsonTemplateElementWriter.getFor(behavior, this);
     this.jsonTemplateInstanceWriter = JsonTemplateInstanceWriter.getFor(behavior, this);
     this.jsonElementInstanceWriter = JsonElementInstanceWriter.getFor(behavior, this);
+    this.jsonValueConstraintWriter = JsonValueConstraintWriter.getFor(behavior, this);
 
     this.jsonDynamicFieldWriters = new Map<CedarFieldType, JsonTemplateFieldWriterInternal>([
       [CedarFieldType.TEXT, new JsonFieldWriterTextField(behavior, this)],
@@ -86,6 +92,8 @@ export class CedarJsonWriters {
       [CedarFieldType.EXT_NIH_GRANT_ID, new JsonFieldWriterExtNihGrantId(behavior, this)],
       [CedarFieldType.EXT_DOI, new JsonFieldWriterExtDoi(behavior, this)],
       [CedarFieldType.NUMERIC, new JsonFieldWriterNumeric(behavior, this)],
+      [CedarFieldType.DURATION, new JsonFieldWriterDuration(behavior, this)],
+      [CedarFieldType.BOOLEAN, new JsonFieldWriterBoolean(behavior, this)],
       [CedarFieldType.TEMPORAL, new JsonFieldWriterTemporal(behavior, this)],
       [CedarFieldType.RADIO, new JsonFieldWriterRadio(behavior, this)],
       [CedarFieldType.CHECKBOX, new JsonFieldWriterCheckbox(behavior, this)],
@@ -140,6 +148,10 @@ export class CedarJsonWriters {
     return this.jsonElementInstanceWriter;
   }
 
+  public getValueConstraintWriter(): JsonValueConstraintWriter {
+    return this.jsonValueConstraintWriter;
+  }
+
   public getAtomicWriter() {
     return this.jsonAtomicWriter;
   }
@@ -181,7 +193,9 @@ export class CedarJsonWriters {
       return JsonTemplateElementWriter.getFor(this.behavior, this);
     } else if (cedarArtifact instanceof TemplateField) {
       return this.getFieldWriterForType(cedarArtifact.cedarFieldType);
+    } else if (cedarArtifact instanceof ValueConstraint) {
+      return this.jsonValueConstraintWriter;
     }
-    throw new Error(`No JSON reader available for CedarArtifact: ${cedarArtifact}`);
+    throw new Error(`No JSON writer available for CedarArtifact: ${cedarArtifact}`);
   }
 }

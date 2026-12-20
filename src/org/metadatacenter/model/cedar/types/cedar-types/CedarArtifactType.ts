@@ -8,6 +8,7 @@ export const CedarArtifactTypeValues = {
   STATIC_TEMPLATE_FIELD: 'https://schema.metadatacenter.org/core/StaticTemplateField',
   TEMPLATE_INSTANCE: 'TemplateInstance',
   ELEMENT_INSTANCE: 'ElementInstance',
+  VALUE_CONSTRAINT: 'https://schema.metadatacenter.org/core/ValueConstraint',
 } as const;
 
 export const CedarArtifactTypeYamlValues = {
@@ -17,6 +18,7 @@ export const CedarArtifactTypeYamlValues = {
   STATIC_TEMPLATE_FIELD: 'staticTemplateField',
   TEMPLATE_INSTANCE: 'instance',
   ELEMENT_INSTANCE: 'element-instance',
+  VALUE_CONSTRAINT: 'value-constraint',
 } as const;
 
 export type CedarArtifactTypeValue = (typeof CedarArtifactTypeValues)[keyof typeof CedarArtifactTypeValues] | null;
@@ -59,6 +61,10 @@ export class CedarArtifactType {
     CedarArtifactTypeValues.ELEMENT_INSTANCE,
     CedarArtifactTypeYamlValues.ELEMENT_INSTANCE,
   );
+  public static VALUE_CONSTRAINT = new CedarArtifactType(
+    CedarArtifactTypeValues.VALUE_CONSTRAINT,
+    CedarArtifactTypeYamlValues.VALUE_CONSTRAINT,
+  );
   public static NULL = new CedarArtifactType(null, null);
 
   public static values(): CedarArtifactType[] {
@@ -69,6 +75,7 @@ export class CedarArtifactType {
       CedarArtifactType.STATIC_TEMPLATE_FIELD,
       CedarArtifactType.TEMPLATE_INSTANCE,
       CedarArtifactType.ELEMENT_INSTANCE,
+      CedarArtifactType.VALUE_CONSTRAINT,
     ];
   }
 
@@ -94,6 +101,8 @@ export class CedarArtifactType {
       return CedarArtifactType.TEMPLATE_INSTANCE;
     } else if (yamlArtifactType.isElementInstance()) {
       return CedarArtifactType.ELEMENT_INSTANCE;
+    } else if (yamlArtifactType.isValueConstraint()) {
+      return CedarArtifactType.VALUE_CONSTRAINT;
     }
     return CedarArtifactType.NULL;
   }

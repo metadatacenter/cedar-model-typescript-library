@@ -1,3 +1,4 @@
+import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonArtifactParsingResult } from '../../../util/compare/JsonArtifactParsingResult';
@@ -23,17 +24,28 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
     const field = TemporalFieldImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
 
+    const vc = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
+    const migrated = vc != null && (Object.hasOwn(vc, 'temporalGranularity') || Object.hasOwn(vc, 'timezoneEnabled'));
     const uiNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.ui);
     if (uiNode != null) {
       const granularity = Object.hasOwn(uiNode, CedarModel.temporalGranularity) ? uiNode[CedarModel.temporalGranularity] : null;
-      field.temporalGranularity = TemporalGranularity.forGranularity(granularity);
+      if (migrated) {
+        const raw = { _ui: uiNode, _valueConstraints: vc };
+        if (Object.hasOwn(vc, 'defaultValue') && typeof vc.defaultValue !== 'string')
+          throw new Error('Expected a temporal default string.');
+        const error = FieldValuePolicy.validateConfiguration(raw)[0];
+        if (error) throw new Error(error.message);
+
+        mutable(field.valueConstraints).temporalGranularity = TemporalGranularity.forGranularity(vc.temporalGranularity ?? granularity);
+        mutable(field.valueConstraints).timezoneEnabled = (vc.timezoneEnabled ?? uiNode.timezoneEnabled ?? null) as boolean | null;
+      } else field.temporalGranularity = TemporalGranularity.forGranularity(granularity);
       const inputTimeFormat = Object.hasOwn(uiNode, CedarModel.inputTimeFormat) ? uiNode[CedarModel.inputTimeFormat] : null;
       if (inputTimeFormat !== null) {
         field.inputTimeFormat = TimeFormat.forInputTimeFormat(inputTimeFormat);
       }
       // A field may state that its values carry a time zone, state that they do not, or state nothing,
       // as some stored fields do. The three stay apart, so nothing is written back where nothing was stated.
-      field.timezoneEnabled = ReaderUtil.getBooleanOrNull(uiNode, CedarModel.timezoneEnabled);
+      if (!migrated) field.timezoneEnabled = ReaderUtil.getBooleanOrNull(uiNode, CedarModel.timezoneEnabled);
     }
 
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
@@ -43,11 +55,7 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
         mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
       }
       mutable(field.valueConstraints).defaultValue = ReaderUtil.getString(valueConstraints, CedarModel.defaultValue);
-      TemporalDefaultValueValidator.assertValid(
-        field.valueConstraints.temporalType,
-        field.temporalGranularity,
-        field.valueConstraints.defaultValue,
-      );
+      TemporalDefaultValueValidator.assertField(field);
     }
     return field;
   }

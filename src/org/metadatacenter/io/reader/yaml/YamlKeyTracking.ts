@@ -57,7 +57,13 @@ function isPlainMapping(value: unknown): value is Record<string, unknown> {
     return false;
   }
   const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  // A plain mapping from another window or a structured clone can inherit a
+  // different realm's Object.prototype. Its prototype chain still ends there.
+  return (
+    prototype === null ||
+    prototype === Object.prototype ||
+    (Object.getPrototypeOf(prototype) === null && Object.prototype.toString.call(value) === '[object Object]')
+  );
 }
 
 function copy(value: unknown): unknown {
@@ -81,6 +87,12 @@ function copy(value: unknown): unknown {
 }
 
 export class YamlKeyTracking {
+  /** Optional extensions that are absent in a legacy document do not change its Java key vocabulary.
+   * The actual read still records a present key and validates its value. */
+  static hasExtension(source: JsonNode, key: string): boolean {
+    return this.untracked(() => Object.hasOwn(source, key));
+  }
+
   /** Whether `node` is part of a document whose read is already counting its keys. */
   public static isTracked(node: unknown): boolean {
     return typeof node === 'object' && node !== null && targets.has(node);

@@ -47,6 +47,7 @@ export class YamlKeys {
   static value: string = 'value';
 
   static granularity: string = 'granularity';
+  static temporalRules: string = 'temporalRules';
   static inputTimeZone: string = 'inputTimeZone';
   static inputTimeFormat: string = 'inputTimeFormat';
 
@@ -73,6 +74,11 @@ export class YamlKeys {
   static multipleChoice: string = 'multipleChoice';
 
   static values: string = 'values';
+  static exclude: string = 'exclude';
+  static of: string = 'of';
+  // The self-contained rules of a referenced definition, carried only on a bound field's projection.
+  static resolved: string = 'resolved';
+  static constraint: string = 'constraint';
   static selected: string = 'selected';
 
   static actions: string = 'actions';
@@ -89,8 +95,9 @@ export class YamlKeys {
     static sourceAcronym: string = 'sourceAcronym';
     static sourceName: string = 'sourceName';
     static sourceIri: string = 'sourceIri';
-    // An ontology's service address, distinct from its canonical identity. Written only where it is
-    // not a BioPortal address for the entry's acronym, which the reader derives from the acronym.
+    // An ontology's service address, distinct from its canonical identity, which an entry may leave
+    // out. The writer states any address the entry has, verbatim. The reader reads an absent key as no
+    // address and derives none.
     static sourceUri: string = 'sourceUri';
     static termIri: string = 'termIri';
     static termType: string = 'termType';
@@ -99,6 +106,10 @@ export class YamlKeys {
     static termBaseIri: string = 'termBaseIri';
     static termBaseLabel: string = 'termBaseLabel';
     static termMaxDepth: string = 'termMaxDepth';
+    // How a branch selects beneath its root. Absent means `is-a`.
+    static operator: string = 'operator';
+    // Whether a controlled-term constraint admits inactive (obsolete or retired) terms. Absent means false.
+    static includeInactive: string = 'includeInactive';
     static termCount: string = 'termCount';
 
     // The version triple, nested under `version`. Absent means the entry resolves against the latest
@@ -106,6 +117,7 @@ export class YamlKeys {
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
+    static exclusions: string = 'exclusions';
 
     static to: string = 'to';
   };

@@ -12,7 +12,10 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     super(behavior, writers);
   }
 
-  override expandUINodeForYAML(_field: ControlledTermField): JsonNode {
+  override expandUINodeForYAML(field: ControlledTermField): JsonNode {
+    if (field.hasValueConstraintRef()) {
+      return JsonNode.getEmpty();
+    }
     const ret: JsonNode = {
       [YamlKeys.datatype]: NonStandardDatatype.IRI,
     };
@@ -26,6 +29,15 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
         [YamlKeys.label]: field.valueConstraints.defaultValue.rdfsLabel,
       };
       vcNode[YamlKeys.default] = defaultNode;
+    }
+
+    // A bound field names its exact revision through `constraint`, and a reader resolves its rules,
+    // composed or flat, from that revision.
+    if (field.hasValueConstraintRef()) {
+      return;
+    }
+    if (field.valueConstraints.isComposed) {
+      throw new Error('Composed coded rules are permitted only on a field bound to a value constraint.');
     }
 
     const valuesList: Array<JsonNode> = JsonNode.getEmptyList();
@@ -43,6 +55,11 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     });
     if (valuesList.length > 0) {
       vcNode[YamlKeys.values] = valuesList;
+    }
+
+    // False is the default and is written as an absent key, as every field before the key was.
+    if (field.valueConstraints.includeInactive) {
+      vcNode[YamlKeys.Controlled.includeInactive] = true;
     }
 
     const actionsList: Array<JsonNode> = JsonNode.getEmptyList();

@@ -14,6 +14,9 @@ export class YamlFieldWriterTextField extends YamlTemplateFieldWriterInternal {
 
   override expandValueConstraintsNodeForYAML(vcNode: JsonNode, field: TextField, _childInfo: ChildDeploymentInfo): void {
     DefaultValueSerialization.writeLiteral(vcNode, YamlKeys.default, field.valueConstraints.defaultValue);
+    if (field.hasValueConstraintRef()) {
+      return;
+    }
     if (field.valueConstraints.minLength != null) {
       vcNode[YamlKeys.minLength] = field.valueConstraints.minLength;
     }

@@ -1,4 +1,5 @@
 import { finishModel, ModelDrafts } from '../ModelCopies';
+import type { TermVersion } from '../../../policy/TermProvenancePolicy';
 /**
  * The readers' way past the checks below.
  *
@@ -43,6 +44,12 @@ export class InstanceDataLinkAtom {
    * holds the one there is, or none. JSON-LD and the validator allow a list, and the writers write it back.
    */
   public readonly typeList: readonly string[] = [];
+  /** The system that served the term, such as `bioportal`, or null when unknown. See `TermProvenancePolicy`. */
+  public readonly sourceSystem: string | null = null;
+  /** The IRI of the vocabulary the term came from, or null when unknown. */
+  public readonly sourceIri: string | null = null;
+  /** The vocabulary release the term came from, or null when unknown or unversioned. */
+  public readonly version: TermVersion | null = null;
   private readonly _id: string | null;
   private readonly _type: string | null;
 

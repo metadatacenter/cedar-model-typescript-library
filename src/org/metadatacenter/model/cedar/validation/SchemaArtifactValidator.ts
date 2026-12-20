@@ -1,3 +1,9 @@
+import { DurationPolicy, durationKeys } from '../../../policy/DurationPolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
+import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
+import { SemVer } from '../types/wrapped-types/SemVer';
+import { SchemaVersionValues } from '../types/wrapped-types/SchemaVersion';
+import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
 import * as schemas from './generated/artifact-schemas';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { ValidationFinding, ValidationPolicy, ValidationSummary } from '../../../policy/ValidationPolicy';
@@ -6,7 +12,7 @@ import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { AttributeValueFieldParent, ReservedNames } from '../ReservedNames';
 
-export type SchemaArtifactKind = 'template' | 'element' | 'field';
+export type SchemaArtifactKind = 'template' | 'element' | 'field' | 'value-constraint';
 type ObjectNode = Record<string, unknown>;
 const object = (value: unknown): value is ObjectNode => value !== null && typeof value === 'object' && !Array.isArray(value);
 /** A child's definition: the declaration itself, or the items of a repeated child's list. */
@@ -14,6 +20,7 @@ const definition = (declared: unknown): ObjectNode | null =>
   !object(declared) ? null : object(declared.items) ? declared.items : declared;
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const core = 'https://schema.metadatacenter.org/core/';
+const temporalTypes: ReadonlySet<string> = new Set(['xsd:date', 'xsd:time', 'xsd:dateTime']);
 const iriInputs = new Set(['link', 'ext-orcid', 'ext-ror', 'ext-pfas', 'ext-rrid', 'ext-pubmed', 'ext-nih-grant-id', 'ext-doi']);
 
 /**
@@ -26,7 +33,10 @@ export class SchemaArtifactValidator {
 
   static validate(source: unknown, kind?: SchemaArtifactKind): ValidationSummary {
     const findings = this.structure(source, kind).findings;
-    if (!findings.length) SchemaValuePolicy.visit(source, '', findings);
+    if (!findings.length) {
+      if (object(source) && source['@type'] === core + 'ValueConstraint') this.definitionRules(source, findings);
+      else SchemaValuePolicy.visit(source, '', findings);
+    }
     return ValidationPolicy.summarize(findings, 'template');
   }
 
@@ -34,7 +44,7 @@ export class SchemaArtifactValidator {
     const findings: ValidationFinding[] = [];
     try {
       const node = source as ObjectNode;
-      if (!object(node)) throw new Error('Expected a template, element or field object.');
+      if (!object(node)) throw new Error('Expected a template, element, field or value constraint.');
       const wrapped = node.type === 'array' && object(node.items) && node.items['@type'] === core + 'TemplateField';
       if (
         wrapped &&
@@ -43,28 +53,34 @@ export class SchemaArtifactValidator {
         )
       )
         throw new Error('This standalone field must use an object schema.');
-      const inferred = wrapped
-        ? 'field'
-        : node['@type'] === core + 'Template'
-          ? 'template'
-          : node['@type'] === core + 'TemplateElement'
-            ? 'element'
-            : [core + 'TemplateField', core + 'StaticTemplateField'].includes(String(node['@type']))
-              ? 'field'
-              : undefined;
+      const inferred =
+        node['@type'] === core + 'ValueConstraint'
+          ? 'value-constraint'
+          : wrapped
+            ? 'field'
+            : node['@type'] === core + 'Template'
+              ? 'template'
+              : node['@type'] === core + 'TemplateElement'
+                ? 'element'
+                : [core + 'TemplateField', core + 'StaticTemplateField'].includes(String(node['@type']))
+                  ? 'field'
+                  : undefined;
       if (!inferred || (kind && kind !== inferred)) throw new Error('The artifact type does not match the requested schema artifact.');
       const view = this.schemaView(source);
-      const check = wrapped
-        ? schemas.multiple
-        : inferred === 'template'
-          ? schemas.template
-          : inferred === 'element'
-            ? schemas.element
-            : node['@type'] === core + 'StaticTemplateField'
-              ? schemas.staticField
-              : iriInputs.has(String((node._ui as ObjectNode | undefined)?.inputType))
-                ? schemas.iri
-                : schemas.literal;
+      const check =
+        inferred === 'value-constraint'
+          ? schemas.valueConstraint
+          : wrapped
+            ? schemas.multiple
+            : inferred === 'template'
+              ? schemas.template
+              : inferred === 'element'
+                ? schemas.element
+                : node['@type'] === core + 'StaticTemplateField'
+                  ? schemas.staticField
+                  : iriInputs.has(String((node._ui as ObjectNode | undefined)?.inputType))
+                    ? schemas.iri
+                    : schemas.literal;
       if (!check(view)) {
         const seen = new Set<string>();
         for (const error of this.explain(view, [...(check.errors ?? [])])) {
@@ -89,6 +105,26 @@ export class SchemaArtifactValidator {
   // child's own diagnostics. A valid child never hides a parent/wrapper defect.
   private static explain(view: unknown, errors: schemas.SchemaError[]): schemas.SchemaError[] {
     if (!object(view)) return errors;
+    // A Boolean literal has its own property and constraint schema. Only diagnose the
+    // declared alternative, retaining unrelated failures from the common field schema.
+    if (
+      view['@type'] === core + 'TemplateField' &&
+      object(view._ui) &&
+      errors.some((error) => error.instancePath === '' && error.keyword === 'anyOf')
+    ) {
+      const diagnostic = view._ui.inputType === 'boolean' ? schemas.booleanDiagnostic : schemas.otherLiteralDiagnostic;
+      if (!diagnostic(view) && diagnostic.errors?.length) errors = [...diagnostic.errors];
+    }
+    // Within the non-Boolean branch, distinguish Duration rules from ordinary literal rules.
+    if (
+      view['@type'] === core + 'TemplateField' &&
+      object(view._ui) &&
+      object(view._valueConstraints) &&
+      errors.some((error) => error.instancePath === '/_valueConstraints' && error.keyword === 'oneOf')
+    ) {
+      const check = view._ui.inputType === 'duration' ? schemas.durationRules : schemas.literalRules;
+      if (!check(view._valueConstraints)) return this.replaceErrors(errors, '/_valueConstraints', check.errors ?? []);
+    }
     const children: [string, unknown][] =
       view.type === 'array'
         ? [['/items', view.items]]
@@ -115,11 +151,15 @@ export class SchemaArtifactValidator {
                     : schemas.literal;
       if (!check || check(child)) continue;
       const specific = this.explain(child, [...(check.errors ?? [])]);
-      if (!specific.length) continue;
-      errors = errors.filter((error) => error.instancePath !== path && !error.instancePath.startsWith(path + '/'));
-      errors.push(...specific.map((error) => ({ ...error, instancePath: path + error.instancePath })));
+      errors = this.replaceErrors(errors, path, specific);
     }
     return errors;
+  }
+
+  private static replaceErrors(errors: schemas.SchemaError[], path: string, specific: schemas.SchemaError[]): schemas.SchemaError[] {
+    if (!specific.length) return errors;
+    const others = errors.filter((error) => error.instancePath !== path && !error.instancePath.startsWith(path + '/'));
+    return others.concat(specific.map((error) => ({ ...error, instancePath: path + error.instancePath })));
   }
 
   // The schema describes numeric *shapes*. Keep the original exact atoms for value-policy checks;
@@ -206,14 +246,208 @@ export class SchemaArtifactValidator {
    * property IRI, the terms its constraints name and an IRI default.
    */
   private static serverRules(node: ObjectNode, kind: SchemaArtifactKind, findings: ValidationFinding[]): void {
-    if (kind !== 'field') {
+    if (kind === 'template' || kind === 'element') {
       this.propertyIris(node, '', findings);
       this.childKeys(node, kind, '', findings);
     }
     this.derivedFrom(node, [], findings);
     this.iriDefaults(node, '', findings);
+    this.inactiveTerms(node, '', findings);
+    this.compositions(node, '', findings);
     this.identifiers(node, '', true, findings);
     this.versions(node, '', findings);
+    if (kind === 'value-constraint') {
+      if (typeof node['@id'] === 'string' && !this.constraintId(node['@id']))
+        this.refuse(findings, '/@id', 'Expected a value-constraint identifier.');
+    } else this.bindingVersions(node, '', findings);
+  }
+
+  /** Reuse the field policies for the same rules in standalone definitions. */
+  private static definitionRules(source: ObjectNode, findings: ValidationFinding[]): void {
+    const rules = source._valueConstraints;
+    if (!object(rules)) return;
+    if (rules.datatype === 'iri') {
+      this.codedRules(rules, '/_valueConstraints', findings);
+      return;
+    }
+    // A Boolean definition states its datatype alone.
+    if (BooleanPolicy.isDatatype(rules.datatype)) {
+      for (const key of Object.keys(rules))
+        if (key !== 'datatype')
+          this.refuse(findings, ValidationPolicy.child('/_valueConstraints', key), 'A Boolean definition states its datatype alone.');
+      return;
+    }
+    if (temporalTypes.has(text(rules.datatype)) || DurationPolicy.isDatatype(rules.datatype)) {
+      try {
+        if (DurationPolicy.isDatatype(rules.datatype)) DurationPolicy.assertRules(rules);
+        else if (Object.hasOwn(rules, 'granularity') || Object.hasOwn(rules, 'timezoneEnabled'))
+          TemporalDefaultPolicy.assertRules(text(rules.datatype), text(rules.granularity), rules.timezoneEnabled);
+      } catch (e) {
+        this.refuse(findings, '/_valueConstraints', String(e));
+      }
+      return;
+    }
+    const textRule = rules.datatype === 'xsd:string';
+    const projected: ObjectNode = { ...rules };
+    if (!textRule) {
+      projected.numberType = rules.datatype;
+      if (Object.hasOwn(rules, 'decimalPlaces')) projected.decimalPlace = rules.decimalPlaces;
+    }
+    for (const finding of FieldValuePolicy.validateConfiguration({
+      _ui: { inputType: textRule ? 'textfield' : 'numeric' },
+      _valueConstraints: projected,
+    })) {
+      const path = finding.path.replace(/\/decimalPlace$/, '/decimalPlaces').replace(/\/numberType$/, '/datatype');
+      findings.push({ ...finding, path });
+    }
+  }
+
+  /** Branch depths and terminology releases in every coded entry, intersection operands included. */
+  private static codedRules(rules: ObjectNode, path: string, findings: ValidationFinding[]): void {
+    for (const list of ['values', 'exclude']) {
+      const entries = rules[list];
+      if (Array.isArray(entries)) entries.forEach((entry, i) => this.codedRule(entry, `${path}/${list}/${i}`, findings));
+    }
+  }
+
+  private static codedRule(entry: unknown, path: string, findings: ValidationFinding[]): void {
+    if (!object(entry)) return;
+    if (typeof entry.termMaxDepth === 'number' && entry.termMaxDepth > 2147483647)
+      this.refuse(findings, path + '/termMaxDepth', 'Branch depth must fit an integer.');
+    if (object(entry.version) && typeof entry.version.id === 'string' && !entry.version.id.trim())
+      this.refuse(findings, path + '/version/id', 'A terminology release needs a non-blank identifier.');
+    if (Array.isArray(entry.of)) entry.of.forEach((operand, i) => this.codedRule(operand, `${path}/of/${i}`, findings));
+    if (object(entry.resolved)) this.codedRules(entry.resolved, path + '/resolved', findings);
+  }
+
+  /**
+   * Coded composition, which the meta-schemas describe only as alternatives. A standalone IRI
+   * definition composes in `values` and `exclude`. A field carries them only as the projection of a
+   * bound definition, with each reference's resolved snapshot. An operator outside the vocabulary, or
+   * an intersection nested in another, is an unsupported operator rather than a silently narrower rule.
+   */
+  private static compositions(declared: unknown, path: string, findings: ValidationFinding[]): void {
+    const node = definition(declared);
+    if (node === null) return;
+    if (node !== declared) path += '/items';
+    const rules = object(node._valueConstraints) ? node._valueConstraints : null;
+    const at = path + '/_valueConstraints';
+    if (rules !== null && node['@type'] === core + 'ValueConstraint') {
+      if (rules.datatype !== 'iri' && Object.hasOwn(rules, 'exclude'))
+        this.refuse(findings, at + '/exclude', 'Only an IRI value constraint can exclude terms.');
+      this.composedEntries(rules, at, false, findings);
+    } else if (rules !== null && node['@type'] === core + 'TemplateField') {
+      const key = ['values', 'exclude'].find((name) => Object.hasOwn(rules, name));
+      if (key !== undefined) {
+        if (!object(node._valueConstraintRef))
+          findings.push(
+            ValidationPolicy.finding(
+              'unsupportedOperator',
+              at + '/' + key,
+              'Composed coded rules are permitted only on a field bound to a value constraint.',
+            ),
+          );
+        else this.composedEntries(rules, at, true, findings);
+      }
+    }
+    for (const [key, child] of this.children(node)) this.compositions(child, ValidationPolicy.child(path + '/properties', key), findings);
+  }
+
+  private static composedEntries(rules: ObjectNode, path: string, snapshot: boolean, findings: ValidationFinding[]): void {
+    for (const list of ['values', 'exclude']) {
+      const entries = rules[list];
+      if (Array.isArray(entries))
+        entries.forEach((entry, i) => this.composedEntry(entry, `${path}/${list}/${i}`, snapshot, false, findings));
+    }
+  }
+
+  private static composedEntry(entry: unknown, path: string, snapshot: boolean, operand: boolean, findings: ValidationFinding[]): void {
+    if (!object(entry)) return;
+    const type = entry.type;
+    const unsupported = (message: string): void => {
+      findings.push(ValidationPolicy.finding('unsupportedOperator', path + '/type', message));
+    };
+    if (type === 'intersection') {
+      if (operand) unsupported('An intersection operand cannot itself be an intersection.');
+      else if (!Array.isArray(entry.of) || entry.of.length < 2)
+        this.refuse(findings, path + '/of', 'An intersection requires at least two operands.');
+      else entry.of.forEach((child, i) => this.composedEntry(child, `${path}/of/${i}`, snapshot, true, findings));
+    } else if (type === 'reference') {
+      if (typeof entry.id === 'string' && !this.constraintId(entry.id))
+        this.refuse(findings, path + '/id', 'Expected a value-constraint identifier.');
+      if (typeof entry.version !== 'string' || !SemVer.isValid(entry.version))
+        this.refuse(findings, path + '/version', 'A reference pins an exact published version.');
+      if (!snapshot && Object.hasOwn(entry, 'resolved'))
+        this.refuse(findings, path + '/resolved', 'A standalone definition names a reference by its id and version alone.');
+      if (snapshot && !object(entry.resolved))
+        this.refuse(findings, path + '/resolved', 'A projected reference must carry its resolved snapshot.');
+      if (snapshot && object(entry.resolved)) this.composedEntries(entry.resolved, path + '/resolved', true, findings);
+    } else if (type === 'ontology' || type === 'class' || type === 'branch') {
+      if (Object.hasOwn(entry, 'exclusions'))
+        this.refuse(findings, path + '/exclusions', 'Per-ontology exclusions are retired. Use the top-level exclude list.');
+    } else unsupported(`Unsupported coded value-constraint operator '${String(type)}'.`);
+  }
+
+  private static constraintId(id: string): boolean {
+    return IdentifierPolicy.isValid(id) && /^https?:\/\/[^/\s?#]+(?:\/[^?#\s]*)?\/value-constraints\/[^/?#\s]+$/.test(id);
+  }
+
+  private static bindingVersions(declared: unknown, path: string, findings: ValidationFinding[]): boolean {
+    const node = definition(declared);
+    if (!node) return false;
+    if (node !== declared) path += '/items';
+    const ref = node._valueConstraintRef;
+    let bound = object(ref);
+    if (object(ref)) {
+      if (typeof ref.id !== 'string' || !this.constraintId(ref.id))
+        this.refuse(findings, path + '/_valueConstraintRef/id', 'Expected a value-constraint identifier.');
+      if (typeof ref.version !== 'string' || !SemVer.isValid(ref.version))
+        this.refuse(findings, path + '/_valueConstraintRef/version', 'Expected an exact published version.');
+      const input = object(node._ui) ? node._ui.inputType : undefined;
+      const props = object(node.properties) ? node.properties : {};
+      const rules = object(node._valueConstraints) ? node._valueConstraints : {};
+      const allowed = new Set(['requiredValue', 'recommendedValue', 'multipleChoice', 'defaultValue']);
+      if (input === 'textfield' && Object.hasOwn(props, '@id') && !Object.hasOwn(props, '@value')) {
+        const groups = ['classes', 'ontologies', 'branches', 'valueSets'];
+        groups.forEach((key) => allowed.add(key));
+        allowed.add('includeInactive').add('values').add('exclude');
+        const grouped = groups.some((key) => Array.isArray(rules[key]) && rules[key].length);
+        const composed = Array.isArray(rules.values) && rules.values.length > 0;
+        if (!grouped && !composed) this.refuse(findings, path + '/_valueConstraints', 'A bound controlled-term field needs a coded rule.');
+        // A composed projection states its rules in values alone, so the grouped arrays beside it are empty.
+        if (grouped && (Object.hasOwn(rules, 'values') || Object.hasOwn(rules, 'exclude')))
+          this.refuse(findings, path + '/_valueConstraints', 'A composed bound field states its rules in values alone.');
+        if (Object.hasOwn(rules, 'exclude') && !Object.hasOwn(rules, 'values'))
+          this.refuse(findings, path + '/_valueConstraints/exclude', 'A composed bound field needs values beside exclude.');
+      } else if ((input === 'numeric' || input === 'textfield') && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
+        const keys =
+          input === 'numeric'
+            ? ['numberType', 'unitOfMeasure', 'minValue', 'maxValue', 'decimalPlace']
+            : ['minLength', 'maxLength', 'regex'];
+        keys.forEach((key) => allowed.add(key));
+        if (input === 'numeric' && !Object.hasOwn(rules, 'numberType'))
+          this.refuse(findings, path + '/_valueConstraints/numberType', 'A bound numeric field needs a datatype.');
+      } else if (input === 'duration' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
+        ['durationType', ...durationKeys].forEach((k) => allowed.add(k));
+      } else if (input === 'boolean' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
+        allowed.add('booleanType');
+        if (!BooleanPolicy.isDatatype(rules.booleanType))
+          this.refuse(findings, path + '/_valueConstraints/booleanType', 'A bound Boolean field needs its projected datatype.');
+      } else if (input === 'temporal' && Object.hasOwn(props, '@value') && !Object.hasOwn(props, '@id')) {
+        allowed.add('temporalType').add('temporalGranularity').add('timezoneEnabled');
+        if (!temporalTypes.has(text(rules.temporalType)))
+          this.refuse(findings, path + '/_valueConstraints/temporalType', 'A bound temporal field needs its exact projected datatype.');
+      } else this.refuse(findings, path + '/_valueConstraintRef', 'This field cannot bind to a value constraint.');
+      for (const key of Object.keys(rules))
+        if (!allowed.has(key)) this.refuse(findings, ValidationPolicy.child(path + '/_valueConstraints', key), 'Incompatible bound rule.');
+    }
+    for (const [name, child] of this.children(node)) {
+      if (this.bindingVersions(child, ValidationPolicy.child(path + '/properties', name), findings)) bound = true;
+    }
+    const expected = bound ? SchemaVersionValues.EXTENDED : SchemaVersionValues.CURRENT;
+    if (node['schema:schemaVersion'] !== expected)
+      this.refuse(findings, path + '/schema:schemaVersion', 'Expected model version ' + expected + '.');
+    return bound;
   }
 
   /** A template's or element's children: each property whose definition has a `_ui`, with that definition. */
@@ -306,6 +540,27 @@ export class SchemaArtifactValidator {
   }
 
   /**
+   * Only a field whose value is a term selects terms, so only such a field can admit inactive ones.
+   * The literal-field meta-schema describes controlled-term and text fields alike, so it cannot refuse
+   * `includeInactive` on a text field by itself.
+   */
+  private static inactiveTerms(declared: unknown, path: string, findings: ValidationFinding[]): void {
+    const node = definition(declared);
+    if (node === null) return;
+    const rules = object(node._valueConstraints) ? node._valueConstraints : {};
+    if (node['@type'] === core + 'TemplateField' && Object.hasOwn(rules, 'includeInactive')) {
+      const props = object(node.properties) ? node.properties : {};
+      if (!Object.hasOwn(props, '@id') || Object.hasOwn(props, '@value'))
+        this.refuse(
+          findings,
+          path + '/_valueConstraints/includeInactive',
+          'includeInactive applies only to a field whose value is a term.',
+        );
+    }
+    for (const [key, child] of this.children(node)) this.inactiveTerms(child, ValidationPolicy.child(path + '/properties', key), findings);
+  }
+
+  /**
    * The identifiers an artifact states outside its children's values. A nested child's `@id` is left
    * alone: the Template Designer writes a temporary, relative one for a child it has just added, and
    * the server replaces it. So is an action's `sourceUri`, where the legacy editor writes `template`.
@@ -320,6 +575,26 @@ export class SchemaArtifactValidator {
     if (root) require(node['@id'], path + '/@id', '@id');
     require(node['pav:previousVersion'], path + '/pav:previousVersion', 'pav:previousVersion');
     const constraints = object(node._valueConstraints) ? node._valueConstraints : {};
+    // Coded entries in the standalone rule keys: a definition's, or a bound field's composed projection,
+    // with intersection operands and resolved snapshots at any depth.
+    const codedEntry = (entry: unknown, base: string): void => {
+      if (!object(entry)) return;
+      for (const key of ['sourceIri', 'sourceUri', 'termIri', 'termBaseIri']) require(entry[key], base + '/' + key, key);
+      if (object(entry.links)) for (const key of ['landingPage', 'icon']) require(entry.links[key], base + '/links/' + key, 'links.' + key);
+      if (Array.isArray(entry.exclusions))
+        entry.exclusions.forEach((iri, j) => require(iri, base + '/exclusions/' + j, 'An exclusion entry'));
+      if (entry.type === 'reference') require(entry.id, base + '/id', "A reference's id");
+      if (Array.isArray(entry.of)) entry.of.forEach((operand, j) => codedEntry(operand, base + '/of/' + j));
+      if (object(entry.resolved)) codedLists(entry.resolved, base + '/resolved');
+    };
+    const codedLists = (rules: ObjectNode, base: string): void => {
+      for (const list of ['values', 'exclude']) {
+        const entries = rules[list];
+        if (Array.isArray(entries)) entries.forEach((entry, i) => codedEntry(entry, `${base}/${list}/${i}`));
+      }
+    };
+    if (node['@type'] === core + 'ValueConstraint' || node['@type'] === core + 'TemplateField')
+      codedLists(constraints, path + '/_valueConstraints');
     for (const group of ['ontologies', 'classes', 'branches', 'valueSets']) {
       const entries = constraints[group];
       if (Array.isArray(entries))

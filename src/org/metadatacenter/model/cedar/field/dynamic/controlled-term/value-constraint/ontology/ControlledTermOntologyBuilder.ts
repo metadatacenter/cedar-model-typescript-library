@@ -9,11 +9,12 @@ export class ControlledTermOntologyBuilder {
   private acronym: string = '';
   private name: string = '';
   private numTerms: number | null = null;
-  private uri: Iri = Iri.empty();
+  private uri: Iri | null = null;
   private iri: Iri | null = null;
   private sourceSystem: string | null = null;
   private version: ControlledTermVersion | null = null;
   private links: ConstraintLinks | null = null;
+  private exclusions: Array<string> = [];
 
   public withAcronym(acronym: string): ControlledTermOntologyBuilder {
     this.acronym = acronym;
@@ -30,8 +31,12 @@ export class ControlledTermOntologyBuilder {
     return this;
   }
 
-  public withUri(uri: Iri): ControlledTermOntologyBuilder {
-    this.uri = uri;
+  /**
+   * The ontology's service address, which a constraint built now leaves out. A stored constraint may
+   * state one, and keeps it. Null, or an empty IRI, states none.
+   */
+  public withUri(uri: Iri | null): ControlledTermOntologyBuilder {
+    this.uri = uri === null || uri.isEmpty() ? null : uri;
     return this;
   }
 
@@ -58,8 +63,17 @@ export class ControlledTermOntologyBuilder {
     return this;
   }
 
+  public withExclusions(exclusions: readonly string[] | null): ControlledTermOntologyBuilder {
+    this.exclusions = exclusions === null ? [] : [...exclusions];
+    return this;
+  }
+
+  public addExclusion(exclusion: string): ControlledTermOntologyBuilder {
+    this.exclusions.push(exclusion);
+    return this;
+  }
+
   public build(): ControlledTermOntology {
-    ValueConstraintRequirements.requireIri(this.uri, 'a URI', 'An ontology constraint');
     ValueConstraintRequirements.requireText(this.acronym, 'an acronym', 'An ontology constraint');
     ValueConstraintRequirements.requireText(this.name, 'a name', 'An ontology constraint');
     return ModelCopies.snapshot(
@@ -74,6 +88,7 @@ export class ControlledTermOntologyBuilder {
             this.sourceSystem,
             this.version,
             this.links,
+            this.exclusions,
           ),
       ),
     );

@@ -14,6 +14,7 @@ export class ControlledTermValueSetBuilder {
   private _sourceSystem: string | null = null;
   private _version: ControlledTermVersion | null = null;
   private _links: ConstraintLinks | null = null;
+  private _exclusions: Array<string> = [];
 
   public withVsCollection(vsCollection: string): ControlledTermValueSetBuilder {
     this._vsCollection = vsCollection;
@@ -59,6 +60,16 @@ export class ControlledTermValueSetBuilder {
     return this;
   }
 
+  public withExclusions(exclusions: readonly string[] | null): ControlledTermValueSetBuilder {
+    this._exclusions = exclusions === null ? [] : [...exclusions];
+    return this;
+  }
+
+  public addExclusion(exclusion: string): ControlledTermValueSetBuilder {
+    this._exclusions.push(exclusion);
+    return this;
+  }
+
   public build(): ControlledTermValueSet {
     ValueConstraintRequirements.requireIri(this._uri, 'a URI', 'A value-set constraint');
     ValueConstraintRequirements.requireText(this._vsCollection, 'a value-set collection', 'A value-set constraint');
@@ -75,6 +86,7 @@ export class ControlledTermValueSetBuilder {
             this._sourceSystem,
             this._version,
             this._links,
+            this._exclusions,
           ),
       ),
     );

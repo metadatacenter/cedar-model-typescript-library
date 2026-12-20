@@ -97,9 +97,11 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
       ...this.macroPreviousVersion(template),
       ...this.macroDerivedFrom(template),
       // The model version names the model the rendering conforms to, so it is the writer's to state
-      // and not the document's to carry forward. Preserving a stored one republished an assertion
-      // about a model this library no longer emits; the YAML writer has always stamped it.
-      [JsonSchema.schemaVersion]: this.atomicWriter.write(SchemaVersion.CURRENT),
+      // and not the document's to carry forward. Templates with bound descendants emit 1.7.0;
+      // ordinary templates keep 1.6.0.
+      [JsonSchema.schemaVersion]: this.atomicWriter.write(
+        template.requiresExtendedModelVersion() ? SchemaVersion.EXTENDED : SchemaVersion.CURRENT,
+      ),
       ...this.macroSchemaIdentifier(template),
       [CedarModel.schema]: this.atomicWriter.write(ArtifactSchema.CURRENT),
     });

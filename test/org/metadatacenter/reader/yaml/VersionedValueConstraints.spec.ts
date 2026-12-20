@@ -285,12 +285,15 @@ describe("a pinned version's id", () => {
 });
 
 describe('what the entry carries once, and what it no longer carries', () => {
-  test("an ontology's address is reconstructed from its acronym", () => {
+  test("an ontology's BioPortal address is stated verbatim, and an absent one is not reconstructed from its acronym", () => {
     const yaml = yamlOf(field((b) => b.addOntology(ontology().build())));
-    expect(yaml).not.toContain(ONTOLOGY_ADDRESS.getValue());
-    expect(readBack(field((b) => b.addOntology(ontology().build()))).valueConstraints.ontologies[0].uri.getValue()).toBe(
+    expect(yaml).toContain(`sourceUri: "${ONTOLOGY_ADDRESS.getValue()}"`);
+    expect(readBack(field((b) => b.addOntology(ontology().build()))).valueConstraints.ontologies[0].uri?.getValue()).toBe(
       ONTOLOGY_ADDRESS.getValue(),
     );
+    const unaddressed = field((b) => b.addOntology(ontology().withUri(null).build()));
+    expect(yamlOf(unaddressed)).not.toContain('sourceUri');
+    expect(readBack(unaddressed).valueConstraints.ontologies[0].uri).toBeNull();
   });
 
   test('a class says what the ontology calls the term, and what the template calls it', () => {
@@ -330,40 +333,26 @@ describe('ontology service addresses', () => {
       .build();
   const readerFor = (compact: boolean) => (compact ? YamlTemplateFieldReader.getStrictForCompact() : YamlTemplateFieldReader.getStrict());
 
-  // The reader derives https://data.bioontology.org/ontologies/<acronym> for an entry that states no
-  // address, so an address outside BioPortal is stated, in both forms, as Java states it. So is a
-  // BioPortal address naming another acronym, which the acronym cannot give.
+  // Every stated address is written verbatim, in both forms, as Java writes it, so JSON survives a trip
+  // through YAML exactly.
   test.each<[string, string, string | null]>([
     ['UBERON', 'http://purl.obolibrary.org/obo/uberon.owl', null],
     ['CL', 'https://other.example/ontologies/CL', 'agroportal'],
     ['OBI', 'https://data.bioontology.org/ontologies/OBI-OLD', null],
-  ])('keeps %s at %s, which its acronym does not give', (acronym, uri, sourceSystem) => {
+    ['MESH', 'https://data.bioontology.org/ontologies/MESH', null],
+    ['MESH', 'http://data.bioontology.org/ontologies/MESH', null],
+    ['MESH', 'https://bioportal.bioontology.org/ontologies/MESH', null],
+    ['MESH', 'http://bioportal.bioontology.org/ontologies/MESH', null],
+  ])('keeps %s at %s', (acronym, uri, sourceSystem) => {
     const original = ontologyField(acronym, uri, sourceSystem);
     expect(jsonOf(original)._valueConstraints.ontologies[0].uri).toBe(uri);
     for (const compact of [false, true]) {
       const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(original).getAsYamlString(original, compact);
       expect(yaml).toContain(`sourceUri: "${uri}"`);
       const ontology = (readerFor(compact).readFromString(yaml).field as ControlledTermFieldImpl).valueConstraints.ontologies[0];
-      expect(ontology.uri.getValue()).toBe(uri);
+      expect(ontology.uri?.getValue()).toBe(uri);
       expect(ontology.iri?.getValue()).toBe('http://example.org/ontology');
       expect(ontology.sourceSystem).toBe(sourceSystem);
-    }
-  });
-
-  // YAML names a BioPortal ontology by its acronym, in whichever form its address was stored.
-  test.each([
-    'https://data.bioontology.org/ontologies/MESH',
-    'http://data.bioontology.org/ontologies/MESH',
-    'https://bioportal.bioontology.org/ontologies/MESH',
-    'http://bioportal.bioontology.org/ontologies/MESH',
-  ])('leaves out %s, and derives the address from the acronym on the way back', (uri) => {
-    const original = ontologyField('MESH', uri, null);
-    expect(jsonOf(original)._valueConstraints.ontologies[0].uri).toBe(uri);
-    for (const compact of [false, true]) {
-      const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(original).getAsYamlString(original, compact);
-      expect(yaml).not.toContain('sourceUri:');
-      const ontology = (readerFor(compact).readFromString(yaml).field as ControlledTermFieldImpl).valueConstraints.ontologies[0];
-      expect(ontology.uri.getValue()).toBe('https://data.bioontology.org/ontologies/MESH');
     }
   });
 

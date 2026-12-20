@@ -23,25 +23,46 @@ const members: ReadonlyArray<readonly [string, string]> = [
     YamlValues.Controlled.ontology,
     YamlValues.Controlled.branch,
     YamlValues.Controlled.valueSet,
+    YamlValues.Controlled.reference,
+    YamlValues.Controlled.intersection,
   ].map((value) => ['type', value] as const),
   ...['0.0.1', '1.6.0', '2147483647.2147483647.2147483647'].flatMap((value) => [
     ['version', value] as const,
     ['modelVersion', value] as const,
   ]),
   ...Object.values(BiboStatusYamlValues).map((value) => ['status', value] as const),
-  ...['xsd:string', 'xsd:anyURI', ...Object.values(TemporalTypeValues), ...Object.values(NumberTypeValues), YamlValues.iri].map(
-    (value) => ['datatype', value] as const,
-  ),
+  ...[
+    'xsd:duration',
+    'xsd:string',
+    'xsd:anyURI',
+    ...Object.values(TemporalTypeValues),
+    ...Object.values(NumberTypeValues),
+    YamlValues.iri,
+  ].map((value) => ['datatype', value] as const),
   ...['move', 'delete'].map((value) => ['action', value] as const),
-  ...Object.values(TemporalGranularityValues).map((value) => ['granularity', value] as const),
+  ...['granularity', 'coarsestGranularity', 'finestGranularity'].flatMap((key) =>
+    Object.values(TemporalGranularityValues).map((value) => [key, value] as const),
+  ),
   ...Object.values(BioportalTermTypeYamlValues).map((value) => ['termType', value] as const),
   ...Object.values(TimeFormatValues).map((value) => ['inputTimeFormat', value] as const),
 ];
 
 describe('the CEDAR-owned YAML plain-scalar policy', () => {
-  test('contains exactly the nine structural fields', () => {
+  test('contains exactly the structural fields', () => {
     expect(yamlPlainScalarFields).toEqual(
-      new Set(['type', 'modelVersion', 'status', 'version', 'datatype', 'action', 'granularity', 'termType', 'inputTimeFormat']),
+      new Set([
+        'type',
+        'modelVersion',
+        'status',
+        'version',
+        'datatype',
+        'action',
+        'granularity',
+        'coarsestGranularity',
+        'finestGranularity',
+        'termType',
+        'inputTimeFormat',
+      ]),
     );
   });
 

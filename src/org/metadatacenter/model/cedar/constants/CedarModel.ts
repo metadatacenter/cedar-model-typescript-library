@@ -6,6 +6,14 @@ export class CedarModel {
   static type = 'type';
   static items = 'items';
   static valueConstraints = '_valueConstraints';
+  static valueConstraintRef = '_valueConstraintRef';
+  static datatype = 'datatype';
+  static unit = 'unit';
+  static decimalPlaces = 'decimalPlaces';
+  static values = 'values';
+  static exclude = 'exclude';
+  static of = 'of';
+  static resolved = 'resolved';
   static requiredValue = 'requiredValue';
   static defaultValue = 'defaultValue';
   static minItems = 'minItems';
@@ -13,6 +21,8 @@ export class CedarModel {
   static minLength = 'minLength';
   static maxLength = 'maxLength';
   static numberType = 'numberType';
+  static durationType = 'durationType';
+  static booleanType = 'booleanType';
   static temporalType = 'temporalType';
   static temporalGranularity = 'temporalGranularity';
   static timezoneEnabled = 'timezoneEnabled';
@@ -71,6 +81,10 @@ export class CedarModel {
     static prefLabel: string = 'prefLabel';
 
     static maxDepth: string = 'maxDepth';
+    // How a branch selects beneath its root. Absent means `is-a`.
+    static operator: string = 'operator';
+    // Whether a controlled-term constraint admits inactive (obsolete or retired) terms. Absent means false.
+    static includeInactive: string = 'includeInactive';
 
     static vsCollection: string = 'vsCollection';
 
@@ -86,6 +100,7 @@ export class CedarModel {
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
+    static exclusions: string = 'exclusions';
 
     static action: string = 'action';
     static to: string = 'to';

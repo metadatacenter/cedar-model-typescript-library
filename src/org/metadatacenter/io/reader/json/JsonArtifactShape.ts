@@ -137,9 +137,8 @@ export class JsonArtifactShape {
   }
 
   /**
-   * Refuse an artifact that does not state the model version this library reads, at any depth. Java
-   * refuses one that states another version or none, and so does the YAML reader. A value that is not
-   * a version at all keeps the refusal it always had.
+   * Refuse an artifact that does not state a supported model version (1.6.0 or 1.7.0), at any depth.
+   * Feature-specific checks separately require 1.7.0 when value-constraint features are used.
    */
   static assertModelVersion(node: JsonNode, path: JsonPath, lenient: boolean): void {
     if (JsonArtifactShape.isTolerated(node, JsonSchema.schemaVersion, lenient)) {
@@ -149,9 +148,17 @@ export class JsonArtifactShape {
     if (typeof declared === 'string') {
       SchemaVersion.forValue(declared);
     }
-    if (declared !== SchemaVersionValues.CURRENT) {
+    if (typeof declared !== 'string' || !SchemaVersion.isSupported(declared)) {
       const shown = declared === undefined || declared === null ? 'none' : JsonArtifactShape.shown(declared);
       throw new Error(`Expecting model version ${SchemaVersionValues.CURRENT}, got ${shown} at ${path.toString()}`);
     }
+  }
+
+  /** Version is per node. An unaffected sibling never inherits the parent's newer version. */
+  static assertBindingVersion(node: JsonNode, path: JsonPath, bound: boolean, lenient: boolean): void {
+    if (JsonArtifactShape.isTolerated(node, JsonSchema.schemaVersion, lenient)) return;
+    const declared = JsonArtifactShape.own(node, JsonSchema.schemaVersion);
+    const expected = bound ? SchemaVersionValues.EXTENDED : SchemaVersionValues.CURRENT;
+    if (declared !== expected) throw new Error(`Expecting model version ${expected}, got ${String(declared)} at ${path.toString()}`);
   }
 }

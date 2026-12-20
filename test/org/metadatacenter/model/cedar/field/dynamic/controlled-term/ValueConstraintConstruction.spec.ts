@@ -30,12 +30,13 @@ const IRI = new Iri('http://purl.obolibrary.org/obo/DOID_4');
 const SOURCE_IRI = new Iri('https://data.bioontology.org/ontologies/DOID');
 
 describe('a controlled-term constraint refuses to be built incomplete', () => {
-  test('an ontology needs its URI, acronym and name', () => {
-    const full = () => new ControlledTermOntologyBuilder().withAcronym('DOID').withName('Disease').withUri(SOURCE_IRI);
-    expect(() => new ControlledTermOntologyBuilder().withAcronym('DOID').withName('Disease').build()).toThrow(/requires a URI/);
+  test('an ontology needs its acronym and name, and its retired service address only where the caller states one', () => {
+    const full = () => new ControlledTermOntologyBuilder().withAcronym('DOID').withName('Disease');
     expect(() => full().withAcronym('').build()).toThrow(/requires an acronym/);
     expect(() => full().withName('').build()).toThrow(/requires a name/);
-    expect(full().build().uri.getValue()).toBe(SOURCE_IRI.getValue());
+    expect(full().build().uri).toBeNull();
+    expect(full().withUri(Iri.empty()).build().uri).toBeNull();
+    expect(full().withUri(SOURCE_IRI).build().uri?.getValue()).toBe(SOURCE_IRI.getValue());
   });
 
   test('a branch needs its URI, source, acronym and name', () => {

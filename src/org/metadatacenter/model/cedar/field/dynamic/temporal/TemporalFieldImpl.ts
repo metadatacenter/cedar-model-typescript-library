@@ -1,4 +1,4 @@
-import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
+import { ModelCopies, mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
@@ -11,9 +11,25 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 export class TemporalFieldImpl extends TemplateField implements TemporalField {
   public readonly valueConstraints: ValueConstraintsTemporalField;
 
-  public readonly timezoneEnabled: boolean | null = null;
+  private legacyZone: boolean | null = null;
+  get timezoneEnabled() {
+    return this.valueConstraints.temporalGranularity === TemporalGranularity.NULL ? this.legacyZone : this.valueConstraints.timezoneEnabled;
+  }
+  set timezoneEnabled(value: boolean | null) {
+    if (this.valueConstraints.temporalGranularity === TemporalGranularity.NULL) this.legacyZone = value;
+    else mutable(this).valueConstraints = ModelCopies.withChanges(this.valueConstraints, { timezoneEnabled: value });
+  }
   public readonly inputTimeFormat: TimeFormat = TimeFormat.NULL;
-  public readonly temporalGranularity: TemporalGranularity = TemporalGranularity.NULL;
+  private legacyPrecision = TemporalGranularity.NULL;
+  get temporalGranularity() {
+    return this.valueConstraints.temporalGranularity === TemporalGranularity.NULL
+      ? this.legacyPrecision
+      : this.valueConstraints.temporalGranularity;
+  }
+  set temporalGranularity(value: TemporalGranularity) {
+    if (this.valueConstraints.temporalGranularity === TemporalGranularity.NULL) this.legacyPrecision = value;
+    else mutable(this).valueConstraints = ModelCopies.withChanges(this.valueConstraints, { temporalGranularity: value });
+  }
 
   private constructor() {
     super();

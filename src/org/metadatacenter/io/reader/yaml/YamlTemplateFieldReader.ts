@@ -17,6 +17,8 @@ import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
 import { YamlFieldReaderTextField } from '../../../model/cedar/field/dynamic/textfield/YamlFieldReaderTextField';
 import { YamlFieldReaderTextArea } from '../../../model/cedar/field/dynamic/textarea/YamlFieldReaderTextArea';
+import { YamlFieldReaderDuration } from '../../../model/cedar/field/dynamic/duration/YamlFieldReaderDuration';
+import { YamlFieldReaderBoolean } from '../../../model/cedar/field/dynamic/boolean/YamlFieldReaderBoolean';
 import { YamlFieldReaderTemporal } from '../../../model/cedar/field/dynamic/temporal/YamlFieldReaderTemporal';
 import { YamlFieldReaderNumeric } from '../../../model/cedar/field/dynamic/numeric/YamlFieldReaderNumeric';
 import { YamlFieldReaderAttributeValue } from '../../../model/cedar/field/dynamic/attribute-value/YamlFieldReaderAttributeValue';
@@ -44,6 +46,27 @@ import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/cont
 import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
+import { ValueConstraintReference } from '../../../model/cedar/value-constraint/ValueConstraintReference';
+import { SchemaVersion } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
+
+const BINDABLE_YAML_FIELD_TYPES: ReadonlySet<YamlArtifactType> = new Set([
+  YamlArtifactType.TEXTFIELD,
+  YamlArtifactType.NUMERIC,
+  YamlArtifactType.CONTROLLED_TERM,
+  YamlArtifactType.DURATION,
+  YamlArtifactType.BOOLEAN,
+  YamlArtifactType.TEMPORAL,
+]);
+
+// Legacy temporal references retain their precision and zone. Resolution checks ownership.
+const FORBIDDEN_INLINE_KEYS_WHEN_BOUND: ReadonlyMap<YamlArtifactType, ReadonlyArray<string>> = new Map([
+  [YamlArtifactType.DURATION, [YamlKeys.datatype, 'minValue', 'maxValue', 'coarsestGranularity', 'finestGranularity']],
+  [YamlArtifactType.BOOLEAN, [YamlKeys.datatype]],
+  [YamlArtifactType.TEMPORAL, [YamlKeys.datatype]],
+  [YamlArtifactType.TEXTFIELD, [YamlKeys.datatype, YamlKeys.minLength, YamlKeys.maxLength, YamlKeys.regex]],
+  [YamlArtifactType.NUMERIC, [YamlKeys.datatype, YamlKeys.unit, YamlKeys.minValue, YamlKeys.maxValue, YamlKeys.decimalPlaces]],
+  [YamlArtifactType.CONTROLLED_TERM, [YamlKeys.datatype, YamlKeys.values, YamlKeys.exclude, YamlKeys.actions]],
+]);
 
 export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
@@ -81,6 +104,8 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
       [YamlArtifactType.EXT_RRID, new YamlFieldReaderExtRrid()],
       [YamlArtifactType.EXT_NIH_GRANT_ID, new YamlFieldReaderExtNihGrantId()],
       [YamlArtifactType.EXT_DOI, new YamlFieldReaderExtDoi()],
+      [YamlArtifactType.DURATION, new YamlFieldReaderDuration()],
+      [YamlArtifactType.BOOLEAN, new YamlFieldReaderBoolean()],
       [YamlArtifactType.TEMPORAL, new YamlFieldReaderTemporal()],
       [YamlArtifactType.EMAIL, new YamlFieldReaderEmail()],
       [YamlArtifactType.NUMERIC, new YamlFieldReaderNumeric()],
@@ -113,17 +138,41 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
       const field: TemplateField = ModelDrafts.create(() =>
         YamlTemplateFieldReader.readFieldSpecificAttributes(fieldSourceObject, childInfo, parsingResult, path),
       );
+      // As in Java, probe optional extensions first and record the key only when reading its value.
+      if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.constraint)) {
+        const yamlType = YamlArtifactType.forValue(ReaderUtil.getString(fieldSourceObject, YamlKeys.type));
+        if (!BINDABLE_YAML_FIELD_TYPES.has(yamlType)) {
+          throw new Error(
+            `Field type "${yamlType.getValue()}" does not support "${YamlKeys.constraint}" at ${path.add(YamlKeys.constraint).toPointer()}.`,
+          );
+        }
+        const forbiddenKeys = FORBIDDEN_INLINE_KEYS_WHEN_BOUND.get(yamlType) ?? [];
+        for (const forbidden of forbiddenKeys) {
+          if (Object.hasOwn(fieldSourceObject, forbidden)) {
+            throw new Error(
+              `Cannot combine inline rule "${forbidden}" with "${YamlKeys.constraint}" at ${path.add(forbidden).toPointer()}.`,
+            );
+          }
+        }
+        const ref = ValueConstraintReference.fromNode(fieldSourceObject[YamlKeys.constraint], path.add(YamlKeys.constraint).toPointer());
+        mutable(field).valueConstraintRef = ref;
+        mutable(field).valueConstraintResolved = false;
+      }
       // Java's reader refuses an integer datatype that states decimal places.
-      if (!this.behavior.useWarningForKnownIssues() && field instanceof NumericFieldImpl) {
+      if (!this.behavior.useWarningForKnownIssues() && field instanceof NumericFieldImpl && !field.isUnresolvedValueConstraint()) {
         NumericDefaultValueValidator.assertDecimalPlacesFitDatatype(field.valueConstraints, path.add(YamlKeys.decimalPlaces).toPointer());
       }
       this.assertSchemaMetadata(fieldSourceObject, path);
+      this.assertBindingVersion(fieldSourceObject, path, field.hasValueConstraintRef());
       // A child's `id` may be a temporary one the server replaces on a write.
       if (path.getLastComponent() === null) {
         YamlTemplateFieldReader.refuseEmptyUri(fieldSourceObject, YamlKeys.id);
         ReaderUtil.getIdentifier(fieldSourceObject, YamlKeys.id);
       }
       this.readNonReportableAttributes(field, fieldSourceObject, path.getLastComponent() === null);
+      if (field.hasValueConstraintRef() && field.schema_schemaVersion === SchemaVersion.NULL) {
+        mutable(field).schema_schemaVersion = SchemaVersion.EXTENDED;
+      }
       applySchemaReaderDefaults(field, fieldSourceObject, path, 'yaml');
       this.readAnnotations(field, fieldSourceObject, parsingResult, path);
       return new YamlTemplateFieldReaderResult(field, parsingResult, sourceObject);

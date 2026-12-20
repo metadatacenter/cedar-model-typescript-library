@@ -1,3 +1,6 @@
+import { ValueConstraintsDurationField } from '../field/dynamic/duration/ValueConstraintsDurationField';
+import { ValueConstraintsBooleanField } from '../field/dynamic/boolean/ValueConstraintsBooleanField';
+import { InstanceDataBooleanAtom } from './InstanceDataBooleanAtom';
 import { ModelCopies, mutable, ModelDrafts } from '../ModelCopies';
 import { TemplateField } from '../field/TemplateField';
 import { CedarFieldType } from '../types/cedar-types/CedarFieldType';
@@ -145,10 +148,17 @@ export class InstanceInflater {
   }
 
   private static emptyField(field: TemplateField): InstanceDataAtomType {
+    // Even a blank literal can carry an @type. Never infer it from an unresolved reference.
+    if (field.isUnresolvedValueConstraint()) {
+      throw new InstanceTemplateDisagreement('Resolve the field value constraint before creating an empty instance.');
+    }
     const constraints = field.valueConstraints;
     if (constraints instanceof ValueConstraintsNumericField) {
       return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.numberType.getValue() ?? 'xsd:decimal'));
     }
+    if (constraints instanceof ValueConstraintsDurationField) return ModelDrafts.create(() => InstanceDataTypedAtom.duration(null));
+    // Completion never applies a default: a missing Boolean child becomes a blank, never false.
+    if (constraints instanceof ValueConstraintsBooleanField) return ModelDrafts.create(() => InstanceDataBooleanAtom.of(null));
     if (constraints instanceof ValueConstraintsTemporalField) {
       return ModelDrafts.create(() => new InstanceDataTypedAtom(null, constraints.temporalType.getValue() ?? 'xsd:dateTime'));
     }

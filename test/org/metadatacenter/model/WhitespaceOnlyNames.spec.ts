@@ -16,15 +16,17 @@ import {
  * always has. Instances are not schema artifacts, and their builder takes any name.
  */
 describe('a whitespace-only name', () => {
-  /** Every builder that builds a template, an element or a field, by the name the facade gives it. */
+  /** Every builder that builds a template, element, field or value constraint, by the name the facade gives it. */
   const BUILDERS: string[] = Object.getOwnPropertyNames(CedarBuilders).filter(
     (name) => name.endsWith('Builder') && name !== 'templateInstanceBuilder',
   );
   type Builder = { withSchemaName(name: string | null): { build(): { schema_name: string | null } } };
   const build = (builder: string, name: string | null) =>
-    (CedarBuilders as unknown as Record<string, () => Builder>)[builder]().withSchemaName(name).build();
+    builder === 'valueConstraintBuilder'
+      ? CedarBuilders.valueConstraintBuilder().withDatatype('xsd:string').withSchemaName(name).build()
+      : (CedarBuilders as unknown as Record<string, () => Builder>)[builder]().withSchemaName(name).build();
   const kindOf = (builder: string) =>
-    builder === 'templateBuilder' ? 'template' : builder === 'templateElementBuilder' ? 'element' : 'field';
+    builder === 'valueConstraintBuilder' ? 'value constraint' : builder === 'templateBuilder' ? 'template' : builder === 'templateElementBuilder' ? 'element' : 'field';
   const article = (kind: string) => (kind === 'element' ? 'an' : 'a');
 
   const BLANK = [' ', '   ', '\t', '\n', ' \r\n ', '\u000b', '\u000c', '\u001c', '\u001f', ' ', ' ', ' ', ' ', ' ', '　'];
@@ -32,9 +34,9 @@ describe('a whitespace-only name', () => {
 
   test('the facade offers the builders this covers', () => {
     expect(BUILDERS).toEqual(
-      expect.arrayContaining(['templateBuilder', 'templateElementBuilder', 'textFieldBuilder', 'imageFieldBuilder']),
+      expect.arrayContaining(['templateBuilder', 'templateElementBuilder', 'textFieldBuilder', 'durationFieldBuilder', 'booleanFieldBuilder', 'imageFieldBuilder']),
     );
-    expect(BUILDERS).toHaveLength(27);
+    expect(BUILDERS).toHaveLength(30);
   });
 
   test.each(BUILDERS)('%s refuses one', (builder) => {

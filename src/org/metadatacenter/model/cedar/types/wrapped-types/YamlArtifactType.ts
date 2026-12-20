@@ -17,6 +17,8 @@ export const YamlArtifactTypeValues = {
   EXT_RRID: 'ext-rrid-field',
   EXT_NIH_GRANT_ID: 'ext-nih-grant-id-field',
   EXT_DOI: 'ext-doi-field',
+  DURATION: 'duration-field',
+  BOOLEAN: 'boolean-field',
   TEMPORAL: 'temporal-field',
   EMAIL: 'email-field',
   NUMERIC: 'numeric-field',
@@ -35,6 +37,7 @@ export const YamlArtifactTypeValues = {
 
   TEMPLATE_INSTANCE: 'instance',
   ELEMENT_INSTANCE: 'element-instance',
+  VALUE_CONSTRAINT: 'value-constraint',
 } as const;
 
 export type YamlArtifactTypeValue = (typeof YamlArtifactTypeValues)[keyof typeof YamlArtifactTypeValues] | null;
@@ -68,6 +71,8 @@ export class YamlArtifactType {
   public static EXT_RRID = new YamlArtifactType(YamlArtifactTypeValues.EXT_RRID, CedarFieldCategory.DYNAMIC);
   public static EXT_NIH_GRANT_ID = new YamlArtifactType(YamlArtifactTypeValues.EXT_NIH_GRANT_ID, CedarFieldCategory.DYNAMIC);
   public static EXT_DOI = new YamlArtifactType(YamlArtifactTypeValues.EXT_DOI, CedarFieldCategory.DYNAMIC);
+  public static DURATION = new YamlArtifactType(YamlArtifactTypeValues.DURATION, CedarFieldCategory.DYNAMIC);
+  public static BOOLEAN = new YamlArtifactType(YamlArtifactTypeValues.BOOLEAN, CedarFieldCategory.DYNAMIC);
   public static TEMPORAL = new YamlArtifactType(YamlArtifactTypeValues.TEMPORAL, CedarFieldCategory.DYNAMIC);
   public static EMAIL = new YamlArtifactType(YamlArtifactTypeValues.EMAIL, CedarFieldCategory.DYNAMIC);
   public static NUMERIC = new YamlArtifactType(YamlArtifactTypeValues.NUMERIC, CedarFieldCategory.DYNAMIC);
@@ -86,6 +91,7 @@ export class YamlArtifactType {
 
   public static TEMPLATE_INSTANCE = new YamlArtifactType(YamlArtifactTypeValues.TEMPLATE_INSTANCE, CedarFieldCategory.NONE);
   public static ELEMENT_INSTANCE = new YamlArtifactType(YamlArtifactTypeValues.ELEMENT_INSTANCE, CedarFieldCategory.NONE);
+  public static VALUE_CONSTRAINT = new YamlArtifactType(YamlArtifactTypeValues.VALUE_CONSTRAINT, CedarFieldCategory.NONE);
 
   public static NULL = new YamlArtifactType(null, CedarFieldCategory.NULL);
 
@@ -105,6 +111,8 @@ export class YamlArtifactType {
       YamlArtifactType.EXT_RRID,
       YamlArtifactType.EXT_NIH_GRANT_ID,
       YamlArtifactType.EXT_DOI,
+      YamlArtifactType.DURATION,
+      YamlArtifactType.BOOLEAN,
       YamlArtifactType.TEMPORAL,
       YamlArtifactType.EMAIL,
       YamlArtifactType.NUMERIC,
@@ -123,6 +131,7 @@ export class YamlArtifactType {
 
       YamlArtifactType.TEMPLATE_INSTANCE,
       YamlArtifactType.ELEMENT_INSTANCE,
+      YamlArtifactType.VALUE_CONSTRAINT,
 
       YamlArtifactType.NULL,
     ];
@@ -163,5 +172,9 @@ export class YamlArtifactType {
 
   isElementInstance() {
     return this.value === YamlArtifactTypeValues.ELEMENT_INSTANCE;
+  }
+
+  isValueConstraint(): boolean {
+    return this.value === YamlArtifactTypeValues.VALUE_CONSTRAINT;
   }
 }

@@ -12,6 +12,8 @@ import { YamlFieldWriterTextField } from '../../../model/cedar/field/dynamic/tex
 import { YamlAtomicWriter } from './YamlAtomicWriter';
 import { YamlAnnotationsWriter } from './YamlAnnotationsWriter';
 import { YamlFieldWriterTextArea } from '../../../model/cedar/field/dynamic/textarea/YamlFieldWriterTextArea';
+import { YamlFieldWriterDuration } from '../../../model/cedar/field/dynamic/duration/YamlFieldWriterDuration';
+import { YamlFieldWriterBoolean } from '../../../model/cedar/field/dynamic/boolean/YamlFieldWriterBoolean';
 import { YamlFieldWriterTemporal } from '../../../model/cedar/field/dynamic/temporal/YamlFieldWriterTemporal';
 import { YamlFieldWriterStaticPageBreak } from '../../../model/cedar/field/static/page-break/YamlFieldWriterStaticPageBreak';
 import { YamlFieldWriterLink } from '../../../model/cedar/field/dynamic/link/YamlFieldWriterLink';
@@ -44,6 +46,7 @@ import { YamlFieldWriterExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { YamlFieldWriterExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/YamlFieldWriterExtRrid';
 import { YamlFieldWriterExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/YamlFieldWriterExtNihGrantId';
 import { YamlFieldWriterExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/YamlFieldWriterExtDoi';
+import { YamlValueConstraintWriter } from './YamlValueConstraintWriter';
 
 export class CedarYamlWriters {
   private readonly behavior: YamlWriterBehavior;
@@ -56,6 +59,7 @@ export class CedarYamlWriters {
   private readonly yamlTemplateElementWriter: YamlTemplateElementWriter;
   private readonly yamlTemplateInstanceWriter: YamlTemplateInstanceWriter;
   private readonly yamlElementInstanceWriter: YamlElementInstanceWriter;
+  private readonly yamlValueConstraintWriter: YamlValueConstraintWriter;
 
   private constructor(behavior: YamlWriterBehavior) {
     this.behavior = behavior;
@@ -66,6 +70,7 @@ export class CedarYamlWriters {
     this.yamlTemplateElementWriter = YamlTemplateElementWriter.getFor(behavior, this);
     this.yamlTemplateInstanceWriter = YamlTemplateInstanceWriter.getFor(behavior, this);
     this.yamlElementInstanceWriter = YamlElementInstanceWriter.getFor(behavior, this);
+    this.yamlValueConstraintWriter = YamlValueConstraintWriter.getFor(behavior, this);
 
     this.yamlDynamicFieldWriters = new Map<CedarFieldType, YamlTemplateFieldWriterInternal>([
       [CedarFieldType.TEXT, new YamlFieldWriterTextField(behavior, this)],
@@ -82,6 +87,8 @@ export class CedarYamlWriters {
       [CedarFieldType.EXT_NIH_GRANT_ID, new YamlFieldWriterExtNihGrantId(behavior, this)],
       [CedarFieldType.EXT_DOI, new YamlFieldWriterExtDoi(behavior, this)],
       [CedarFieldType.NUMERIC, new YamlFieldWriterNumeric(behavior, this)],
+      [CedarFieldType.DURATION, new YamlFieldWriterDuration(behavior, this)],
+      [CedarFieldType.BOOLEAN, new YamlFieldWriterBoolean(behavior, this)],
       [CedarFieldType.TEMPORAL, new YamlFieldWriterTemporal(behavior, this)],
       [CedarFieldType.RADIO, new YamlFieldWriterRadio(behavior, this)],
       [CedarFieldType.CHECKBOX, new YamlFieldWriterCheckbox(behavior, this)],
@@ -155,6 +162,10 @@ export class CedarYamlWriters {
   /** The writer of an element instance that stands on its own, outside a template instance. */
   getElementInstanceWriter(): YamlElementInstanceWriter {
     return this.yamlElementInstanceWriter;
+  }
+
+  getValueConstraintWriter(): YamlValueConstraintWriter {
+    return this.yamlValueConstraintWriter;
   }
 
   public getWriterForValueConstraint(object: ControlledTermAbstractValueConstraint): AbstractYamlControlledTermValueConstraintWriter {

@@ -126,6 +126,7 @@ import { InstanceDataEmptyAtom } from './org/metadatacenter/model/cedar/template
 import { InstanceDataLabelAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataLabelAtom';
 import { InstanceDataStringAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataBooleanAtom';
 import { InstanceDataLinkAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataLinkAtom';
 import { InstanceDataControlledAtom } from './org/metadatacenter/model/cedar/template-instance/InstanceDataControlledAtom';
 import { JsonTemplateInstanceReader } from './org/metadatacenter/io/reader/json/JsonTemplateInstanceReader';
@@ -268,6 +269,7 @@ export {
   InstanceDataLabelAtom,
   InstanceDataNotationAtom,
   InstanceDataTypedAtom,
+  InstanceDataBooleanAtom,
   InstanceDataLinkAtom,
   InstanceDataControlledAtom,
 };
@@ -277,6 +279,13 @@ export { ControlledTermDefaultValueBuilder };
 export { ControlledTermDefaultValue };
 export { IriSyntax };
 export { ControlledTermBranchBuilder };
+export {
+  BRANCH_OPERATORS,
+  BranchOperators,
+  DEFAULT_BRANCH_OPERATOR,
+  isBranchOperator,
+} from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
+export type { BranchOperator } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 export { ControlledTermClassBuilder };
 export { ControlledTermOntologyBuilder };
 export { ControlledTermValueSetBuilder };
@@ -406,9 +415,78 @@ export {
 
 export { FieldValuePolicy, ValidationField } from './org/metadatacenter/policy/FieldValuePolicy';
 
+export { TermProvenancePolicy } from './org/metadatacenter/policy/TermProvenancePolicy';
+export type { TermProvenance, TermVersion, TermProvenanceProblem } from './org/metadatacenter/policy/TermProvenancePolicy';
+export { TermProvenances } from './org/metadatacenter/model/cedar/template-instance/TermProvenances';
+export type { TermProvenanceCarrier } from './org/metadatacenter/model/cedar/template-instance/TermProvenances';
+
 export { TemplateValueValidator } from './org/metadatacenter/model/cedar/TemplateValueValidator';
 
 export {
   ConstraintLinks,
   readConstraintLinks,
 } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ConstraintLinks';
+
+export { CedarValueConstraintId } from './org/metadatacenter/model/cedar/types/cedar-types/CedarValueConstraintId';
+export {
+  ValueConstraintDatatype,
+  ValueConstraintDatatypeValues,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintDatatype';
+export type {
+  ValueConstraintDatatypeValue,
+  ValueConstraintFamily,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintDatatype';
+export { ValueConstraintReference } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintReference';
+export { ValueConstraintRules } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintRules';
+export type {
+  ValueConstraintAtomicCodedEntry,
+  ValueConstraintCodedEntry,
+  ValueConstraintRulesInit,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintRules';
+export {
+  ValueConstraintCodedIntersection,
+  ValueConstraintCodedReference,
+  ValueConstraintCodedSnapshot,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintComposition';
+export type { ValueConstraintCodedSnapshotInit } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintComposition';
+export { ValueConstraint } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraint';
+export { ValueConstraintBuilder } from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintBuilder';
+export {
+  ValueConstraintResolver,
+  MapValueConstraintRegistry,
+  ValueConstraintResolutionError,
+  ValueConstraintVerificationError,
+  ValueConstraintUpdateError,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintResolver';
+export type {
+  ValueConstraintRegistry,
+  ValueConstraintResolutionOptions,
+  ValueConstraintResolutionReason,
+} from './org/metadatacenter/model/cedar/value-constraint/ValueConstraintResolver';
+export { JsonValueConstraintReader } from './org/metadatacenter/io/reader/json/JsonValueConstraintReader';
+export { JsonValueConstraintReaderResult } from './org/metadatacenter/io/reader/json/JsonValueConstraintReaderResult';
+export { YamlValueConstraintReader } from './org/metadatacenter/io/reader/yaml/YamlValueConstraintReader';
+export { YamlValueConstraintReaderResult } from './org/metadatacenter/io/reader/yaml/YamlValueConstraintReaderResult';
+export { JsonValueConstraintWriter } from './org/metadatacenter/io/writer/json/JsonValueConstraintWriter';
+export { YamlValueConstraintWriter } from './org/metadatacenter/io/writer/yaml/YamlValueConstraintWriter';
+import { DurationField } from './org/metadatacenter/model/cedar/field/dynamic/duration/DurationField';
+import { DurationFieldBuilder } from './org/metadatacenter/model/cedar/field/dynamic/duration/DurationFieldBuilder';
+export { DurationField, DurationFieldBuilder };
+export {
+  DurationPolicy,
+  DurationRules,
+  DurationComponents,
+  DecomposedDuration,
+  durationUnits,
+  DurationUnit,
+  durationComponentUnits,
+  DurationComponentUnit,
+} from './org/metadatacenter/policy/DurationPolicy';
+export { TemporalDefaultPolicy } from './org/metadatacenter/policy/TemporalDefaultPolicy';
+export type { TemporalGranularityUnit } from './org/metadatacenter/policy/TemporalDefaultPolicy';
+import { BooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/BooleanField';
+import { BooleanFieldBuilder } from './org/metadatacenter/model/cedar/field/dynamic/boolean/BooleanFieldBuilder';
+export { BooleanField, BooleanFieldBuilder };
+export { ValueConstraintsBooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/ValueConstraintsBooleanField';
+export { BooleanPolicy } from './org/metadatacenter/policy/BooleanPolicy';
+export { resolveYamlSchema } from './org/metadatacenter/io/reader/resolveYamlSchema';

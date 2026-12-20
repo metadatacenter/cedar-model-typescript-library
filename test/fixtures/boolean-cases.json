@@ -1,0 +1,113 @@
+{
+  "source": "Working cases from the agreed Boolean contract (Boolean.md sections 2 to 4). Replace with an offline snapshot of cedar-test-artifacts/contracts/boolean/ when those fixtures are published.",
+  "answers": [
+    { "id": "yes", "required": false, "nodes": [{ "@type": "xsd:boolean", "@value": true }], "valid": true, "canSave": true, "finding": null },
+    { "id": "no", "required": false, "nodes": [{ "@type": "xsd:boolean", "@value": false }], "valid": true, "canSave": true, "finding": null },
+    { "id": "yes-required", "required": true, "nodes": [{ "@type": "xsd:boolean", "@value": true }], "valid": true, "canSave": true, "finding": null },
+    { "id": "no-required", "required": true, "nodes": [{ "@type": "xsd:boolean", "@value": false }], "valid": true, "canSave": true, "finding": null },
+    {
+      "id": "expanded-datatype",
+      "required": true,
+      "nodes": [
+        { "@type": "http://www.w3.org/2001/XMLSchema#boolean", "@value": false },
+        { "@type": "http://www.w3.org/2001/XMLSchema#boolean", "@value": true }
+      ],
+      "valid": true,
+      "canSave": true,
+      "finding": null
+    },
+    { "id": "blank-optional", "required": false, "nodes": [{ "@type": "xsd:boolean", "@value": null }], "valid": true, "canSave": true, "finding": null },
+    { "id": "blank-required", "required": true, "nodes": [{ "@type": "xsd:boolean", "@value": null }], "valid": false, "canSave": true, "finding": "required" },
+    {
+      "id": "lexical-strings",
+      "required": false,
+      "nodes": [
+        { "@type": "xsd:boolean", "@value": "true" },
+        { "@type": "xsd:boolean", "@value": "false" },
+        { "@type": "xsd:boolean", "@value": "1" },
+        { "@type": "xsd:boolean", "@value": "0" }
+      ],
+      "valid": false,
+      "canSave": false,
+      "finding": "valueShape"
+    },
+    {
+      "id": "numbers",
+      "required": false,
+      "nodes": [
+        { "@type": "xsd:boolean", "@value": 0 },
+        { "@type": "xsd:boolean", "@value": 1 }
+      ],
+      "valid": false,
+      "canSave": false,
+      "finding": "valueShape"
+    },
+    {
+      "id": "labels-and-codes",
+      "required": false,
+      "nodes": [
+        { "@type": "xsd:boolean", "@value": "" },
+        { "@type": "xsd:boolean", "@value": "yes" },
+        { "@type": "xsd:boolean", "@value": "no" },
+        { "@type": "xsd:boolean", "@value": "unknown" },
+        { "@type": "xsd:boolean", "@value": { "code": "0" } },
+        { "@type": "xsd:boolean", "@value": [false] }
+      ],
+      "valid": false,
+      "canSave": false,
+      "finding": "valueShape"
+    },
+    {
+      "id": "conflicting-datatype",
+      "required": false,
+      "nodes": [
+        { "@type": "xsd:string", "@value": false },
+        { "@type": "xsd:integer", "@value": true },
+        { "@type": ["xsd:boolean", "xsd:string"], "@value": true },
+        { "@type": "xsd:string", "@value": null }
+      ],
+      "valid": false,
+      "canSave": false,
+      "finding": "valueType"
+    },
+    {
+      "id": "language-tag",
+      "required": false,
+      "nodes": [{ "@type": "xsd:boolean", "@value": false, "@language": "en" }],
+      "valid": false,
+      "canSave": false,
+      "finding": "valueShape"
+    },
+    {
+      "id": "missing-structural-key",
+      "required": true,
+      "nodes": [{ "@value": false }, { "@type": "xsd:boolean" }, {}],
+      "valid": false,
+      "canSave": false,
+      "finding": "missingProperty"
+    },
+    { "id": "bare-null-slot", "required": false, "nodes": [null], "valid": false, "canSave": false, "finding": "valueShape" }
+  ],
+  "yamlScalars": [
+    { "text": "true", "answer": true },
+    { "text": "True", "answer": true },
+    { "text": "TRUE", "answer": true },
+    { "text": "false", "answer": false },
+    { "text": "False", "answer": false },
+    { "text": "FALSE", "answer": false },
+    { "text": "\"false\"", "answer": "text" },
+    { "text": "'true'", "answer": "text" },
+    { "text": "yes", "answer": "text" },
+    { "text": "no", "answer": "text" },
+    { "text": "on", "answer": "text" },
+    { "text": "off", "answer": "text" },
+    { "text": "y", "answer": "text" },
+    { "text": "n", "answer": "text" },
+    { "text": "0", "answer": "text" },
+    { "text": "1", "answer": "text" }
+  ],
+  "xsdLexical": {
+    "accepted": { "true": true, "1": true, "false": false, "0": false },
+    "refused": ["TRUE", "False", " true", "true ", "yes", "no", "", "01", "1.0", "t", "f"]
+  }
+}

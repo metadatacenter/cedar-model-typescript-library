@@ -15,6 +15,7 @@ import { InstanceDataContainer } from '../../../model/cedar/template-instance/In
 import { InstanceDataAtomType } from '../../../model/cedar/template-instance/InstanceDataAtomType';
 import { InstanceDataStringAtom } from '../../../model/cedar/template-instance/InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from '../../../model/cedar/template-instance/InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from '../../../model/cedar/template-instance/InstanceDataBooleanAtom';
 import { InstanceDataAttributeValueField } from '../../../model/cedar/template-instance/InstanceDataAttributeValueField';
 import { InstanceDataAttributeValueFieldName } from '../../../model/cedar/template-instance/InstanceDataAttributeValueFieldName';
 import { InstanceDataControlledAtom } from '../../../model/cedar/template-instance/InstanceDataControlledAtom';
@@ -24,6 +25,7 @@ import { InstanceDataEmptyNode } from '../../../model/cedar/template-instance/In
 import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance/AttributeValueNamePolicy';
 import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
+import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
   private constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
@@ -133,7 +135,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     return into;
   }
 
-  /** The order both libraries write a value's keys in. */
+  /** The order both libraries write a value's keys in: the term's vocabulary provenance comes last. */
   private static readonly VALUE_KEY_ORDER = [
     JsonSchema.atId,
     JsonSchema.atValue,
@@ -142,6 +144,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     JsonSchema.atLanguage,
     JsonSchema.skosNotation,
     CedarModel.skosPrefLabel,
+    ...TermProvenancePolicy.KEYS,
   ];
 
   /**
@@ -181,6 +184,9 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     if (node !== null && 'preferredLabel' in atom && atom.preferredLabel !== null) {
       node[CedarModel.skosPrefLabel] = atom.preferredLabel;
     }
+    if (node !== null && (atom instanceof InstanceDataControlledAtom || atom instanceof InstanceDataLinkAtom)) {
+      Object.assign(node, TermProvenancePolicy.write(atom));
+    }
     return node;
   }
 
@@ -191,6 +197,14 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     }
     if (atom instanceof InstanceDataStringAtom) {
       return { [JsonSchema.atValue]: atom.value, ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }) };
+    }
+    // Written as the native Boolean it holds, and a blank as null, never as text.
+    if (atom instanceof InstanceDataBooleanAtom) {
+      return {
+        [JsonSchema.atValue]: atom.value,
+        ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }),
+        [JsonSchema.atType]: WriterUtil.writtenTypes(atom.type, atom.typeList),
+      };
     }
     if (atom instanceof InstanceDataTypedAtom) {
       return {

@@ -9,6 +9,7 @@ import { JsonElementInstanceReader } from './JsonElementInstanceReader';
 import { JsonTemplateInstanceReader } from './JsonTemplateInstanceReader';
 import { JsonAbstractArtifactReader } from './JsonAbstractArtifactReader';
 import { JsonTemplateFieldReader } from './JsonTemplateFieldReader';
+import { JsonValueConstraintReader } from './JsonValueConstraintReader';
 
 export class CedarJsonReaders {
   private readonly behavior: JsonReaderBehavior;
@@ -55,6 +56,8 @@ export class CedarJsonReaders {
         return JsonTemplateInstanceReader.getStrict();
       case CedarArtifactType.ELEMENT_INSTANCE:
         return JsonElementInstanceReader.getStrict();
+      case CedarArtifactType.VALUE_CONSTRAINT:
+        return JsonValueConstraintReader.getForBehavior(this.behavior);
       default:
         throw new Error(`No JSON reader available for CedarArtifactType: ${cedarArtifactType}`);
     }
@@ -79,5 +82,9 @@ export class CedarJsonReaders {
   /** The reader of an element instance that stands on its own, outside a template instance. */
   public getElementInstanceReader(): JsonElementInstanceReader {
     return JsonElementInstanceReader.getForBehavior(this.behavior);
+  }
+
+  public getValueConstraintReader(): JsonValueConstraintReader {
+    return JsonValueConstraintReader.getForBehavior(this.behavior);
   }
 }

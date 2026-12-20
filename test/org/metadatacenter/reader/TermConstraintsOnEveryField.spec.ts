@@ -97,8 +97,18 @@ const refused = (list: string): [string, unknown, (at: string) => string][] => {
     ['an entry that is null', [null], (at) => `Invalid ${list} entry null at ${at}/0. Expected an object.`],
     ['an entry that is a list', [[]], (at) => `Invalid ${list} entry [] at ${at}/0. Expected an object.`],
     ['a malformed second entry', [w, 7], (at) => `Invalid ${list} entry 7 at ${at}/1. Expected an object.`],
-    ['an empty entry', [{}], (at) => `Missing uri at ${at}/0/uri. Expected an absolute IRI.`],
-    ['a null uri', [amended(list, 'uri', null)], (at) => `Invalid uri null at ${at}/0/uri. Expected an absolute IRI.`],
+    // An ontology's uri, its retired service address, is optional, so an empty ontology entry is refused
+    // for its acronym, and a null uri states none.
+    list === 'ontologies'
+      ? ['an empty entry', [{}], (at) => `Missing acronym at ${at}/0/acronym. Expected a string.`]
+      : ['an empty entry', [{}], (at) => `Missing uri at ${at}/0/uri. Expected an absolute IRI.`],
+    ...(list === 'ontologies'
+      ? []
+      : ([['a null uri', [amended(list, 'uri', null)], (at: string) => `Invalid uri null at ${at}/0/uri. Expected an absolute IRI.`]] as [
+          string,
+          unknown,
+          (at: string) => string,
+        ][])),
     ['an empty uri', [amended(list, 'uri', '')], (at) => `Invalid uri "" at ${at}/0/uri. Expected an absolute IRI.`],
     ['a relative uri', [amended(list, 'uri', 'DOID')], (at) => `Invalid URI at "${at}/0/uri": an identifier must be an absolute IRI.`],
     ['an iri that is a number', [amended(list, 'iri', 5)], (at) => `Invalid iri 5 at ${at}/0/iri. Expected a URI.`],
@@ -199,6 +209,12 @@ const read = (list: string): [string, unknown, unknown][] => {
     ['an entry with a null sourceSystem', [amended(list, 'sourceSystem', null)], [w]],
     ['an entry whose version is null', [amended(list, 'version', null)], [w]],
     ['an entry with an empty name', [emptyName], [emptyName]],
+    ...(list === 'ontologies'
+      ? ([
+          ['an entry with no uri', [amended(list, 'uri', undefined)], [amended(list, 'uri', undefined)]],
+          ['an entry with a null uri', [amended(list, 'uri', null)], [amended(list, 'uri', undefined)]],
+        ] as [string, unknown, unknown][])
+      : []),
     ...(list === 'classes'
       ? ([['an entry whose type is spelled in lower case', [amended(list, 'type', 'value')], [amended(list, 'type', 'Value')]]] as [
           string,

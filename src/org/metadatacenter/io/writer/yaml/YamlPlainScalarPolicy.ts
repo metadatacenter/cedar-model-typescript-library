@@ -58,15 +58,21 @@ const typeValues = new Set<string>([
   YamlValues.Controlled.ontology,
   YamlValues.Controlled.branch,
   YamlValues.Controlled.valueSet,
+  YamlValues.Controlled.reference,
+  YamlValues.Controlled.intersection,
 ]);
 
 const datatypeValues = new Set<string>([
+  'xsd:duration',
+  'xsd:boolean',
   'xsd:string',
   'xsd:anyURI',
   ...Object.values(TemporalTypeValues),
   ...Object.values(NumberTypeValues),
   YamlValues.iri,
 ]);
+
+const granularities = new Set(Object.values(TemporalGranularityValues));
 
 // These are the only string-valued YAML positions owned completely by CEDAR. Every other string is
 // left double-quoted, even when its current spelling happens to be safe as a plain scalar.
@@ -75,7 +81,9 @@ const closedVocabularies: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['status', new Set(Object.values(BiboStatusYamlValues))],
   ['datatype', datatypeValues],
   ['action', new Set(['move', 'delete'])],
-  ['granularity', new Set(Object.values(TemporalGranularityValues))],
+  ['granularity', granularities],
+  ['coarsestGranularity', granularities],
+  ['finestGranularity', granularities],
   ['termType', new Set(Object.values(BioportalTermTypeYamlValues))],
   ['inputTimeFormat', new Set(Object.values(TimeFormatValues))],
 ]);

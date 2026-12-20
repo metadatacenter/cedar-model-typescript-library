@@ -6,6 +6,7 @@ import { InstanceDataEmptyAtom } from './InstanceDataEmptyAtom';
 import { InstanceDataEmptyNode } from './InstanceDataEmptyNode';
 import { InstanceDataStringAtom } from './InstanceDataStringAtom';
 import { InstanceDataTypedAtom } from './InstanceDataTypedAtom';
+import { InstanceDataBooleanAtom } from './InstanceDataBooleanAtom';
 import { AbstractContainerArtifact } from '../AbstractContainerArtifact';
 import { AbstractChildDeploymentInfo } from '../deployment/AbstractChildDeploymentInfo';
 import { AbstractDynamicChildDeploymentInfo } from '../deployment/AbstractDynamicChildDeploymentInfo';
@@ -38,6 +39,7 @@ import { InstanceInflater, InstanceTemplateDisagreement } from './InstanceInflat
 import { JsonSchema } from '../constants/JsonSchema';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
+import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 const LOCATION = 'InstanceValidator';
 
@@ -660,14 +662,25 @@ export class InstanceValidator {
       return;
     }
 
-    if (values !== null) {
-      InstanceValidator.validateCardinality(values, childInfo, path, result);
-      const items = InstanceValidator.object(stored?.items) ?? stored;
-      values.forEach((item, index) => InstanceValidator.validateItem(item, child, path.add(index), result, items, options));
+    if (child instanceof TemplateField && child.isUnresolvedValueConstraint()) {
+      result.addValidationFinding(
+        ValidationPolicy.finding(
+          'templateConstraint',
+          path.toPointer(),
+          `Bound field references unresolved value constraint (${child.valueConstraintRef?.key() ?? ''}).`,
+        ),
+      );
       return;
     }
 
-    InstanceValidator.validateItem(value, child, path, result, stored, options);
+    if (values !== null) {
+      InstanceValidator.validateCardinality(values, childInfo, path, result);
+      const items = InstanceValidator.object(stored?.items) ?? stored;
+      values.forEach((item, index) => InstanceValidator.validateItem(item, child, childInfo, path.add(index), result, items, options));
+      return;
+    }
+
+    InstanceValidator.validateItem(value, child, childInfo, path, result, stored, options);
   }
 
   private static validateCardinality(
@@ -691,6 +704,7 @@ export class InstanceValidator {
   private static validateItem(
     value: InstanceDataAtomType,
     child: unknown,
+    childInfo: AbstractChildDeploymentInfo | null,
     path: JsonPath,
     result: JsonArtifactParsingResult,
     stored: JsonNode | null,
@@ -721,14 +735,21 @@ export class InstanceValidator {
     }
 
     if (child instanceof TemplateField) {
-      const field = InstanceValidator.withStoredShape(validationFieldSchema(child), stored);
+      const written = validationFieldSchema(child, false, childInfo);
+      // A field published before vocabulary provenance existed is judged as if it declared the keys, as
+      // the Java validator judges it. A field that declares them is judged as it stands.
+      const field = TermProvenancePolicy.declared(InstanceValidator.withStoredShape(written, stored));
       const at = path.toPointer();
       for (const finding of FieldValuePolicy.validateConfiguration(field, at)) result.addValidationFinding(finding);
       const node = options.asWritten === true ? JsonTemplateInstanceWriter.writeValueNode(value) : InstanceValidator.asStored(value);
       for (const finding of FieldValuePolicy.validateNode(field, node, at)) {
         let diagnostic: ComparisonError | undefined;
         if ((finding.code === 'valueType' || (finding.code === 'missingProperty' && finding.path.endsWith('/@type'))) && node) {
-          const expected = field._valueConstraints?.numberType ?? field._valueConstraints?.temporalType;
+          const expected =
+            field._valueConstraints?.numberType ??
+            field._valueConstraints?.temporalType ??
+            field._valueConstraints?.durationType ??
+            field._valueConstraints?.booleanType;
           diagnostic = new ComparisonError(
             'ValidationPolicy',
             Object.hasOwn(node, '@type') ? ComparisonErrorType.VALUE_MISMATCH : ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT,
@@ -746,6 +767,17 @@ export class InstanceValidator {
           );
         }
         result.addValidationFinding(finding, 'instance', diagnostic);
+      }
+      // Provenance describes a term, so it stands only beside an `@id`, whatever the field declares.
+      if (node) {
+        for (const problem of TermProvenancePolicy.misplaced(node))
+          result.addValidationFinding(
+            ValidationPolicy.finding(
+              'valueShape',
+              problem.path.reduce((place, key) => ValidationPolicy.child(place, key), at),
+              problem.message,
+            ),
+          );
       }
       if (
         node &&
@@ -785,7 +817,7 @@ export class InstanceValidator {
     if (value instanceof InstanceDataEmptyAtom || value instanceof InstanceDataEmptyNode) {
       return true;
     }
-    if (value instanceof InstanceDataStringAtom || value instanceof InstanceDataTypedAtom) {
+    if (value instanceof InstanceDataStringAtom || value instanceof InstanceDataTypedAtom || value instanceof InstanceDataBooleanAtom) {
       return value.value === null;
     }
     return false;

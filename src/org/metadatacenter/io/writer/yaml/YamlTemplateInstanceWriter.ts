@@ -23,6 +23,7 @@ import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
 import { mergedInOrder, orderedView } from '../orderedView';
+import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
@@ -282,6 +283,10 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     }
     if (node !== null && 'language' in atom && atom.language !== null) {
       node[YamlKeys.language] = atom.language;
+    }
+    // The term's vocabulary provenance follows, under the JSON key names, in the full and the compact form.
+    if (node !== null && (atom instanceof InstanceDataControlledAtom || atom instanceof InstanceDataLinkAtom)) {
+      Object.assign(node, TermProvenancePolicy.write(atom));
     }
     return node;
   }

@@ -10,7 +10,7 @@ import {
 import { TestUtil } from '../TestUtil';
 import { templateTestNumbers } from './generatedTestCases';
 import { TestResource } from '../TestResource';
-import { JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES, diagnosticsFor } from './compatibilityExpectations';
+import { JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES, addedProvenanceDeclarations, diagnosticsFor } from './compatibilityExpectations';
 
 // Every historical case runs. Sources that differ from today's canonical writer are declared in
 // compatibilityExpectations.ts with their exact parse and round-trip diagnostic counts, so a repaired
@@ -46,7 +46,9 @@ describe('JsonTemplateWriter-references', () => {
         const source = JSON.parse(artifactSource);
         const addedAnnotations =
           Number(!source.properties?._annotations) + Number(!source.properties?.['@context']?.properties?._annotations);
-        expect(compareResult.getBlueprintComparisonErrorCount()).toBe((expected?.roundTripErrors ?? 0) + addedAnnotations);
+        // They also add the vocabulary provenance declarations an IRI-valued field lacks.
+        const added = addedAnnotations + addedProvenanceDeclarations(source);
+        expect(compareResult.getBlueprintComparisonErrorCount()).toBe((expected?.roundTripErrors ?? 0) + added);
         expect(compareResult.getBlueprintComparisonWarningCount()).toBe(expected?.roundTripWarnings ?? 0);
       } catch (error) {
         TestUtil.p(compareResult);

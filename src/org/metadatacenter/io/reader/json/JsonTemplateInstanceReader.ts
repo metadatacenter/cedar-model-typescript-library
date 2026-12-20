@@ -33,6 +33,7 @@ import { InstanceDataAttributeValueField } from '../../../model/cedar/template-i
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
 import { JsonTemplateInstanceContent } from '../../../model/cedar/util/serialization/JsonTemplateInstanceContent';
 import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance/AttributeValueNamePolicy';
+import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.TEMPLATE_INSTANCE;
@@ -209,7 +210,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
               }
               // An empty or identifier-only entry is still an occurrence of the
               // element. One that carries a child without its @context is not.
-              JsonTemplateInstanceReader.refuseChildWithoutContext(arrayElement, path.add(key, index));
+              JsonTemplateInstanceReader.refuseChildWithoutContext(arrayElement, path.add(key, index), false);
               arrayContainer[index] = this.parseContainer(arrayElement, path.add(key, index), parsingResult);
             } else {
               arrayContainer[index] = this.parseNode(arrayElement, path.add(key, index), parsingResult);
@@ -397,15 +398,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
    * `@context`, and the reader refuses it rather than guess. The keys no child
    * can take are the reserved names, and the legacy `_valueLabel` is a
    * field-value key too. An object holding only those keys reads as a value or
-   * an empty node. The Java artifact library's JSON reader refuses the same
-   * objects.
+   * an empty node. Beside an `@id`, a value's vocabulary provenance keys are
+   * value keys too, although a child may take their names. An entry of a
+   * repeated element is never a value, so there they mark a child. The Java
+   * artifact library's JSON reader refuses the same objects.
    */
-  private static refuseChildWithoutContext(sourceObject: JsonNode, path: JsonPath): void {
+  private static refuseChildWithoutContext(sourceObject: JsonNode, path: JsonPath, value: boolean = true): void {
     if (Array.isArray(sourceObject) || Object.hasOwn(sourceObject, JsonSchema.atContext)) {
       return;
     }
+    const term = value && Object.hasOwn(sourceObject, JsonSchema.atId);
     const child = Object.keys(sourceObject).find(
-      (key) => !ReservedNames.isReservedName(key) && key !== JsonTemplateInstanceReader.VALUE_LABEL,
+      (key) =>
+        !ReservedNames.isReservedName(key) && key !== JsonTemplateInstanceReader.VALUE_LABEL && !(term && TermProvenancePolicy.isKey(key)),
     );
     if (child !== undefined) {
       throw new Error(
@@ -442,7 +447,13 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       return false;
     }
     const keys = Object.keys(sourceObject);
-    return keys.length > 0 && keys.every((key) => JsonTemplateInstanceReader.VALUE_ATOM_KEYS.has(key));
+    // Vocabulary provenance describes a term, so its keys mark a value only beside an `@id`. A child may
+    // take the same names, and an element always carries `@context`.
+    const term = Object.hasOwn(sourceObject, JsonSchema.atId);
+    return (
+      keys.length > 0 &&
+      keys.every((key) => JsonTemplateInstanceReader.VALUE_ATOM_KEYS.has(key) || (term && TermProvenancePolicy.isKey(key)))
+    );
   }
 
   /**
@@ -493,7 +504,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       JsonTemplateInstanceReader.refuseChildWithoutContext(sourceObject, path);
     }
     if (JsonTemplateInstanceReader.isValueNode(sourceObject)) {
-      const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject);
+      const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject, path.toPointer());
       JsonTemplateInstanceReader.reportNullIri(atom, path, parsingResult);
       return atom;
     }
@@ -545,10 +556,13 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     JsonSchema.atLanguage,
   ];
 
-  private static parseDataAtom(content: JsonNode): InstanceDataAtomType {
+  private static parseDataAtom(content: JsonNode, path: string = ''): InstanceDataAtomType {
     if (Object.hasOwn(content, JsonSchema.atId) && Object.hasOwn(content, JsonSchema.atValue)) {
       throw new Error('A field cannot contain both @id and @value.');
     }
+    // Refused before anything is built: provenance on a value without an IRI, and a null or malformed
+    // provenance key, as the Java reader refuses them.
+    const provenance = TermProvenancePolicy.read(content, path, typeof content[JsonSchema.atId] === 'string');
     const atom = this.parseDataAtomWithoutNotation(content);
     StoredForm.recordNulls(
       atom,
@@ -561,6 +575,11 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     }
     const types = ReaderUtil.getTypes(content, JsonSchema.atType);
     if ('typeList' in atom && types.length > 1) mutable(atom).typeList = types;
+    if (atom instanceof InstanceDataLinkAtom || atom instanceof InstanceDataControlledAtom) {
+      mutable(atom).sourceSystem = provenance.sourceSystem;
+      mutable(atom).sourceIri = provenance.sourceIri;
+      mutable(atom).version = provenance.version;
+    }
     return atom;
   }
 

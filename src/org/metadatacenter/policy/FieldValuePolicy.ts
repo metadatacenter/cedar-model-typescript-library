@@ -6,6 +6,7 @@ import { ExactDecimal, NumericInput, NumericPolicy } from './NumericPolicy';
 import { RegexChecks } from './RegexChecks';
 import { TextPolicy } from './TextPolicy';
 import { ValidationContext, ValidationFinding, ValidationPolicy } from './ValidationPolicy';
+import { TermProvenancePolicy } from './TermProvenancePolicy';
 
 /** Raw field metadata keeps every versioned terminology constraint intact. */
 export interface ValidationField {
@@ -265,6 +266,16 @@ export class FieldValuePolicy {
       if (property !== '@id' && property !== '@value' && !declares(property))
         add('valueShape', property, 'The template does not declare this property.');
     }
+    // A vocabulary provenance key the field declares takes the shape every rendered field declares it with.
+    const provenanceKeys = TermProvenancePolicy.KEYS.filter((key) => Object.hasOwn(field.properties ?? {}, key));
+    for (const problem of TermProvenancePolicy.problems(atom, provenanceKeys, false))
+      out.push(
+        ValidationPolicy.finding(
+          'valueShape',
+          problem.path.reduce((at, key) => ValidationPolicy.child(at, key), path),
+          problem.message,
+        ),
+      );
     if (Object.hasOwn(atom, '@id') && (typeof atom['@id'] !== 'string' || atom['@id'] === '')) {
       add('iriMalformed', '@id', 'A populated IRI must be a nonempty string.');
       return out;

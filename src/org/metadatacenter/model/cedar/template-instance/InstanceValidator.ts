@@ -39,6 +39,7 @@ import { InstanceInflater, InstanceTemplateDisagreement } from './InstanceInflat
 import { JsonSchema } from '../constants/JsonSchema';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
+import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 const LOCATION = 'InstanceValidator';
 
@@ -734,7 +735,10 @@ export class InstanceValidator {
     }
 
     if (child instanceof TemplateField) {
-      const field = InstanceValidator.withStoredShape(validationFieldSchema(child, false, childInfo), stored);
+      const written = validationFieldSchema(child, false, childInfo);
+      // A field published before vocabulary provenance existed is judged as if it declared the keys, as
+      // the Java validator judges it. A field that declares them is judged as it stands.
+      const field = TermProvenancePolicy.declared(InstanceValidator.withStoredShape(written, stored));
       const at = path.toPointer();
       for (const finding of FieldValuePolicy.validateConfiguration(field, at)) result.addValidationFinding(finding);
       const node = options.asWritten === true ? JsonTemplateInstanceWriter.writeValueNode(value) : InstanceValidator.asStored(value);
@@ -763,6 +767,17 @@ export class InstanceValidator {
           );
         }
         result.addValidationFinding(finding, 'instance', diagnostic);
+      }
+      // Provenance describes a term, so it stands only beside an `@id`, whatever the field declares.
+      if (node) {
+        for (const problem of TermProvenancePolicy.misplaced(node))
+          result.addValidationFinding(
+            ValidationPolicy.finding(
+              'valueShape',
+              problem.path.reduce((place, key) => ValidationPolicy.child(place, key), at),
+              problem.message,
+            ),
+          );
       }
       if (
         node &&

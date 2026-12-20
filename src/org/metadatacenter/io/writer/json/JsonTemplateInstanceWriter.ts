@@ -25,6 +25,7 @@ import { InstanceDataEmptyNode } from '../../../model/cedar/template-instance/In
 import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance/AttributeValueNamePolicy';
 import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
+import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
   private constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
@@ -134,7 +135,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     return into;
   }
 
-  /** The order both libraries write a value's keys in. */
+  /** The order both libraries write a value's keys in: the term's vocabulary provenance comes last. */
   private static readonly VALUE_KEY_ORDER = [
     JsonSchema.atId,
     JsonSchema.atValue,
@@ -143,6 +144,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     JsonSchema.atLanguage,
     JsonSchema.skosNotation,
     CedarModel.skosPrefLabel,
+    ...TermProvenancePolicy.KEYS,
   ];
 
   /**
@@ -181,6 +183,9 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     }
     if (node !== null && 'preferredLabel' in atom && atom.preferredLabel !== null) {
       node[CedarModel.skosPrefLabel] = atom.preferredLabel;
+    }
+    if (node !== null && (atom instanceof InstanceDataControlledAtom || atom instanceof InstanceDataLinkAtom)) {
+      Object.assign(node, TermProvenancePolicy.write(atom));
     }
     return node;
   }

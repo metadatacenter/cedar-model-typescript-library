@@ -415,6 +415,11 @@ export {
 
 export { FieldValuePolicy, ValidationField } from './org/metadatacenter/policy/FieldValuePolicy';
 
+export { TermProvenancePolicy } from './org/metadatacenter/policy/TermProvenancePolicy';
+export type { TermProvenance, TermVersion, TermProvenanceProblem } from './org/metadatacenter/policy/TermProvenancePolicy';
+export { TermProvenances } from './org/metadatacenter/model/cedar/template-instance/TermProvenances';
+export type { TermProvenanceCarrier } from './org/metadatacenter/model/cedar/template-instance/TermProvenances';
+
 export { TemplateValueValidator } from './org/metadatacenter/model/cedar/TemplateValueValidator';
 
 export {

@@ -36,33 +36,34 @@ describe('Resolved constraints in repeated elements', () => {
     )
     .build();
 
-  const code = CedarBuilders.textFieldBuilder().withSchemaName('Code').withValueConstraintRef(textVc.toReference()).build();
-  const score = CedarBuilders.numericFieldBuilder().withSchemaName('Score').withValueConstraintRef(numVc.toReference()).build();
-  const when = CedarBuilders.temporalFieldBuilder()
-    .withSchemaName('When')
-    .withTemporalGranularity(TemporalGranularity.DAY)
-    .withValueConstraintRef(dateVc.toReference())
-    .build();
-  const term = CedarBuilders.controlledTermFieldBuilder().withSchemaName('Term').withValueConstraintRef(iriVc.toReference()).build();
+  // Resolve inside a test so a broken binding fails that case without aborting suite discovery.
+  const makeTemplate = () => {
+    const code = CedarBuilders.textFieldBuilder().withSchemaName('Code').withValueConstraintRef(textVc.toReference()).build();
+    const score = CedarBuilders.numericFieldBuilder().withSchemaName('Score').withValueConstraintRef(numVc.toReference()).build();
+    const when = CedarBuilders.temporalFieldBuilder()
+      .withSchemaName('When')
+      .withTemporalGranularity(TemporalGranularity.DAY)
+      .withValueConstraintRef(dateVc.toReference())
+      .build();
+    const term = CedarBuilders.controlledTermFieldBuilder().withSchemaName('Term').withValueConstraintRef(iriVc.toReference()).build();
 
-  const group = CedarBuilders.templateElementBuilder()
-    .withSchemaName('Group')
-    .addChild(code, code.createDeploymentBuilder('codes').withMultiInstance(true).withMinItems(1).withRequiredValue(true).build())
-    .addChild(score, score.createDeploymentBuilder('score').withRequiredValue(true).build())
-    .addChild(when, when.createDeploymentBuilder('when').withRequiredValue(true).build())
-    .addChild(term, term.createDeploymentBuilder('term').withRequiredValue(true).build())
-    .build();
+    const group = CedarBuilders.templateElementBuilder()
+      .withSchemaName('Group')
+      .addChild(code, code.createDeploymentBuilder('codes').withMultiInstance(true).withMinItems(1).withRequiredValue(true).build())
+      .addChild(score, score.createDeploymentBuilder('score').withRequiredValue(true).build())
+      .addChild(when, when.createDeploymentBuilder('when').withRequiredValue(true).build())
+      .addChild(term, term.createDeploymentBuilder('term').withRequiredValue(true).build())
+      .build();
 
-  const unresolved = CedarBuilders.templateBuilder()
-    .withSchemaName('BoundInstanceTest')
-    .addChild(group, group.createDeploymentBuilder('groups').withMultiInstance(true).withMinItems(1).build())
-    .build();
-  const template = ValueConstraintResolver.resolveTemplate(
-    unresolved,
-    ValueConstraintResolver.registryFrom([textVc, numVc, dateVc, iriVc]),
-  );
+    return CedarBuilders.templateBuilder()
+      .withSchemaName('BoundInstanceTest')
+      .addChild(group, group.createDeploymentBuilder('groups').withMultiInstance(true).withMinItems(1).build())
+      .build();
+  };
+  const resolveTemplate = () =>
+    ValueConstraintResolver.resolveTemplate(makeTemplate(), ValueConstraintResolver.registryFrom([textVc, numVc, dateVc, iriVc]));
 
-  const validateDoc = (groupDoc: object, definition = template) => {
+  const validateDoc = (groupDoc: object, definition = resolveTemplate()) => {
     const inst = CedarReaders.json()
       .getFebruary2024()
       .getTemplateInstanceReader()
@@ -71,7 +72,7 @@ describe('Resolved constraints in repeated elements', () => {
   };
 
   it('reports unresolved references without attempting to write the template', () => {
-    const report = validateDoc({ codes: [], score: {}, when: {}, term: {} }, unresolved);
+    const report = validateDoc({ codes: [], score: {}, when: {}, term: {} }, makeTemplate());
     expect(report.canSave).toBe(false);
     expect(
       report.findings

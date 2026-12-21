@@ -326,11 +326,11 @@ test.each([
 describe.each(['JSON', 'YAML'])('%s clock edits', (format) => {
   const legacy = definition('xsd:time').withVersion('0.9.0').build();
   const local = definition('xsd:time').withVersion('1.1.0').withGranularity('minute').withTimezoneEnabled(false).build();
-  const registry = V.registryFrom([legacy, time, local]);
+  const registry = () => V.registryFrom([legacy, time, local]);
   const read = (field: TemporalField): TemporalField => {
     if (format === 'JSON') return jr.getTemplateFieldReader().readFromObject(json(field)).field as TemporalField;
     const text = yw.getFieldWriterForField(field).getAsYamlString(field);
-    return V.resolveField(yr.getTemplateFieldReader().readFromString(text).field, registry) as TemporalField;
+    return V.resolveField(yr.getTemplateFieldReader().readFromString(text).field, registry()) as TemporalField;
   };
   const clock = () =>
     B.temporalFieldBuilder()
@@ -383,7 +383,7 @@ describe.each(['JSON', 'YAML'])('%s clock edits', (format) => {
     if (value.endsWith('Z')) expect(() => V.rebindField(current, local)).toThrow();
     else {
       const disabled = read(V.rebindField(current, local));
-      V.verifyFieldProjection(disabled, registry);
+      V.verifyFieldProjection(disabled, registry());
       expect(disabled.timezoneEnabled).toBe(false);
       expect(findings(disabled, '14:35:00Z')).toContain('timezone');
       expect(findings(disabled, '14:35:12')).toContain('temporalGranularity');

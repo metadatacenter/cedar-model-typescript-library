@@ -683,17 +683,18 @@ describe('YAML scalar resolution under xsd:boolean', () => {
 });
 
 describe('full YAML import for Designer', () => {
-  const field = question().withDefaultValue(false).withBoundValueConstraint(binary).build();
-  const source = yamlForms(field)[0];
+  const boundField = () => question().withDefaultValue(false).withBoundValueConstraint(binary).build();
   const definitionJson = jw.getValueConstraintWriter().getAsJsonNode(binary);
   test('rejects compact imports before lookup and keeps inline rules local', async () => {
     const lookup = jest.fn(async () => undefined);
-    await expect(resolveYamlSchema(yamlForms(field)[1], lookup)).rejects.toThrow(/modelVersion/);
+    await expect(resolveYamlSchema(yamlForms(boundField())[1], lookup)).rejects.toThrow(/modelVersion/);
     const inline = question().withDefaultValue(false).build();
     expect(contract(await resolveYamlSchema(yamlForms(inline)[0], lookup))).toEqual(contract(json(inline)));
     expect(lookup).not.toHaveBeenCalled();
   });
   test('resolves only the requested revision and keeps the local false default', async () => {
+    const field = boundField();
+    const source = yamlForms(field)[0];
     const lookup = jest.fn(async () => JSON.stringify(definitionJson));
     const node = await resolveYamlSchema(source, lookup);
     expect(lookup).toHaveBeenCalledWith(vcId, '1.2.2');
@@ -710,9 +711,10 @@ describe('full YAML import for Designer', () => {
     ['@id', vcId.replace('042', '099')],
     ['bibo:status', 'bibo:draft'],
   ])('refuses a different %s', async (key, value) => {
-    await expect(resolveYamlSchema(source, async () => ({ ...definitionJson, [key]: value }))).rejects.toThrow();
+    await expect(resolveYamlSchema(yamlForms(boundField())[0], async () => ({ ...definitionJson, [key]: value }))).rejects.toThrow();
   });
   test('resolves repeat occurrences once per import and never shares access between imports', async () => {
+    const field = boundField();
     const element = B.templateElementBuilder()
       .withSchemaName('Sample')
       .addChild(field, field.createDeploymentBuilder('Frozen').build())

@@ -518,7 +518,7 @@ describe('includeInactive', () => {
 
   describe('a bound field', () => {
     const def = definition('descendant-of', true);
-    const registry = ValueConstraintResolver.registryFrom([def]);
+    const registry = () => ValueConstraintResolver.registryFrom([def]);
 
     function bound(): ControlledTermField {
       return CedarBuilders.controlledTermFieldBuilder()
@@ -541,7 +541,7 @@ describe('includeInactive', () => {
         .withDescription('Cell type field schema')
         .withValueConstraintRef(def.toReference())
         .build();
-      const resolved = ValueConstraintResolver.resolveField(unresolved, registry);
+      const resolved = ValueConstraintResolver.resolveField(unresolved, registry());
       expect(resolved.valueConstraints.includeInactive).toBe(true);
       expect(resolved.valueConstraints.branches[0].operator).toBe('descendant-of');
     });
@@ -551,13 +551,13 @@ describe('includeInactive', () => {
       expect(vcOf(json).includeInactive).toBe(true);
       expect(branchesOf(json)[0].operator).toBe('descendant-of');
       expect(SchemaArtifactValidator.validate(json, 'field').canSave).toBe(true);
-      expect(() => ValueConstraintResolver.verifyFieldProjection(readJsonField(json), registry)).not.toThrow();
+      expect(() => ValueConstraintResolver.verifyFieldProjection(readJsonField(json), registry())).not.toThrow();
     });
 
     it('writes no projected rules in YAML, and resolves them back from the definition', () => {
       const yaml = yamlWriters.getFieldWriterForField(bound()).getAsYamlString(bound());
       expect(Object.hasOwn(YamlSourcePolicy.parse(yaml) as JsonNode, 'includeInactive')).toBe(false);
-      const resolved = ValueConstraintResolver.resolveField(readYamlField(yaml), registry);
+      const resolved = ValueConstraintResolver.resolveField(readYamlField(yaml), registry());
       expect(resolved.valueConstraints.includeInactive).toBe(true);
     });
 
@@ -574,7 +574,7 @@ describe('includeInactive', () => {
       tamper(vcOf(json));
       const error = (() => {
         try {
-          ValueConstraintResolver.verifyFieldProjection(readJsonField(json), registry);
+          ValueConstraintResolver.verifyFieldProjection(readJsonField(json), registry());
         } catch (e) {
           return e;
         }
@@ -590,7 +590,7 @@ describe('includeInactive', () => {
     ])('detects a snapshot whose branch operator was %s', (_label, tamper) => {
       const json = fieldJson(bound());
       tamper(branchesOf(json)[0]);
-      expect(() => ValueConstraintResolver.verifyFieldProjection(readJsonField(json), registry)).toThrow(
+      expect(() => ValueConstraintResolver.verifyFieldProjection(readJsonField(json), registry())).toThrow(
         expect.objectContaining({ path: '/_valueConstraints/branches' }),
       );
     });

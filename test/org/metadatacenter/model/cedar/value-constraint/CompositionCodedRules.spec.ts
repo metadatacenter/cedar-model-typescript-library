@@ -681,6 +681,12 @@ describe('a field bound to a composed definition', () => {
       const error = verify(json);
       expect(error).toBeInstanceOf(ValueConstraintVerificationError);
       expect((error as ValueConstraintVerificationError).path).toBe(path);
+      const rule = path.split('/').pop();
+      const diagnostic =
+        rule === 'includeInactive'
+          ? 'Projected includeInactive (true) does not match definition (false)'
+          : `Projected ${rule}, or a resolved reference snapshot`;
+      expect((error as ValueConstraintVerificationError).message).toContain(diagnostic);
     });
 
     it('detects a dependency whose published rules differ from the snapshot', () => {

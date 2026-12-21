@@ -69,8 +69,48 @@ describe('projection diagnostics at the point of use', () => {
         booleanType: 'http://www.w3.org/2001/XMLSchema#boolean',
       } as never),
     } as never);
+    const invalid = ModelCopies.withChanges(expanded, {
+      valueConstraints: ModelCopies.withChanges(expanded.valueConstraints, { booleanType: 'xsd:string' } as never),
+    } as never);
+    fails(
+      () => Resolver.verifyFieldProjection(invalid, Resolver.registryFrom([def]), '/consent'),
+      '/consent/_valueConstraints/booleanType',
+      /Expected xsd:boolean/,
+      'INCOMPATIBLE_DATATYPE',
+    );
     // Both compact and expanded Boolean type IRIs are valid.
     expect(() => Resolver.verifyFieldProjection(expanded, Resolver.registryFrom([def]))).not.toThrow();
+  });
+
+  it('names the missing publication status in the refusal', () => {
+    const def = ModelCopies.withChanges(definition(Kind.STRING).build(), { bibo_status: BiboStatus.NULL } as never);
+    const field = CedarBuilders.textFieldBuilder().withSchemaName('Code').withSchemaDescription('Code').build();
+    fails(
+      () => Resolver.projectToField(field, def, '/code'),
+      '/code/_valueConstraintRef',
+      /not published .*status: "none"/,
+      'NOT_PUBLISHED',
+    );
+  });
+
+  it('distinguishes a wrong duration source from a changed duration bound', () => {
+    const def = definition(Kind.DURATION).withMinValue('PT1H').build();
+    const elapsed = CedarBuilders.durationFieldBuilder().withSchemaName('Duration').withSchemaDescription('Elapsed time').build();
+    fails(
+      () => Resolver.projectToField(elapsed, definition(Kind.STRING).build(), '/elapsed'),
+      '/elapsed/_valueConstraintRef',
+      /Expected duration definition/,
+      'INCOMPATIBLE_DATATYPE',
+    );
+    const bound = Resolver.rebindField(elapsed, def);
+    const drift = ModelCopies.withChanges(bound, {
+      valueConstraints: ModelCopies.withChanges(bound.valueConstraints, { minValue: 'PT2H' } as never),
+    } as never);
+    fails(
+      () => Resolver.verifyFieldProjection(drift, Resolver.registryFrom([def]), '/elapsed'),
+      '/elapsed/_valueConstraints/minValue',
+      /Mismatched duration rule minValue/,
+    );
   });
 
   it('locates changed field rules and escaped binding occurrences', () => {

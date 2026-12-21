@@ -20,6 +20,7 @@ import { TemporalDefaultValueValidator } from '../field/dynamic/temporal/Tempora
 import { NumberType } from '../types/wrapped-types/NumberType';
 import { SchemaVersion } from '../types/wrapped-types/SchemaVersion';
 import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
 import { ValueConstraint } from './ValueConstraint';
 import { ValueConstraintReference } from './ValueConstraintReference';
@@ -387,6 +388,8 @@ export class ValueConstraintResolver {
           refPath,
           `Boolean field cannot bind a ${definition.rules.datatype.getValue()} value constraint.`,
         );
+      if (!BooleanPolicy.isDatatype(field.valueConstraints.booleanType))
+        throw new ValueConstraintResolutionError('INCOMPATIBLE_DATATYPE', path + '/_valueConstraints/booleanType', 'Expected xsd:boolean.');
       // The definition supplies only the datatype. The field keeps its default, which is rechecked.
       try {
         FieldValuePolicy.assertConsistent({ _ui: { inputType: 'boolean' }, _valueConstraints: { ...field.valueConstraints } });
@@ -607,12 +610,8 @@ export class ValueConstraintResolver {
       return;
     }
 
-    // A Boolean projection carries only its datatype, which the field type fixes as xsd:boolean.
-    if (field instanceof BooleanFieldImpl && expected instanceof BooleanFieldImpl) {
-      if (field.valueConstraints.booleanType !== expected.valueConstraints.booleanType)
-        throw new ValueConstraintVerificationError(path + '/_valueConstraints/booleanType', 'Mismatched Boolean datatype.');
-      return;
-    }
+    // Projection has already validated the Boolean datatype, the only shared rule.
+    if (field instanceof BooleanFieldImpl) return;
     if (field instanceof DurationFieldImpl && expected instanceof DurationFieldImpl) {
       for (const k of durationKeys)
         if (field.valueConstraints[k] !== expected.valueConstraints[k])

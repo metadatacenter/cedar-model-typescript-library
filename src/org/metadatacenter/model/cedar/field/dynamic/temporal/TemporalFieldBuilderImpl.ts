@@ -102,6 +102,12 @@ export class TemporalFieldBuilderImpl extends TemplateFieldBuilder implements Te
     const precision = shared ? TemporalGranularity.forGranularity(this.boundDefinition!.rules.granularity) : this.temporalGranularity;
     const zone = shared ? this.boundDefinition!.rules.timezoneEnabled : this.timezoneEnabled;
     const migrated = shared || this.migrated;
+    if (
+      this.boundDefinition &&
+      !shared &&
+      !TemporalDefaultPolicy.isCompatibleGranularity(effectiveTemporalType.getValue(), precision.getValue())
+    )
+      throw new Error('The existing granularity is incompatible with the new datatype.');
     if (migrated)
       TemporalDefaultPolicy.assertRules(
         effectiveTemporalType.getValue() ?? '',

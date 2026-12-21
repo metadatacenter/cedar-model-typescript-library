@@ -157,20 +157,6 @@ export class ValueConstraintResolver {
       this.verifyFieldProjection(field, new LayeredRegistry(definition, registry));
       return field;
     }
-    // Check inherited precision only on an explicit revision change. Existing datatype-only
-    // bindings keep their original field-local presentation when they are read.
-    if (
-      field instanceof TemporalFieldImpl &&
-      field.valueConstraintRef !== null &&
-      definition.rules.datatype.isTemporal() &&
-      definition.rules.granularity === null &&
-      !TemporalDefaultPolicy.isCompatibleGranularity(definition.rules.datatype.getValue(), field.temporalGranularity.getValue())
-    )
-      throw new ValueConstraintResolutionError(
-        'INCOMPATIBLE_DATATYPE',
-        '/granularity',
-        'The existing granularity is incompatible with the new datatype.',
-      );
     const detached = ModelCopies.withChanges(field, { valueConstraintRef: null, valueConstraintResolved: false } as never);
     return this.projectToField(detached, definition, '', registry);
   }
@@ -430,6 +416,18 @@ export class ValueConstraintResolver {
       const shared = definition.rules.granularity !== null;
       if (field.isUnresolvedValueConstraint() && shared === (field.temporalGranularity !== TemporalGranularity.NULL))
         throw new ValueConstraintResolutionError('INCOMPATIBLE_DATATYPE', refPath, 'Temporal rules must come from the pinned profile.');
+      // New bindings and explicit revision changes inherit local precision only if compatible.
+      // Resolving an existing datatype-only reference preserves its stored presentation.
+      if (
+        !shared &&
+        field.valueConstraintRef === null &&
+        !TemporalDefaultPolicy.isCompatibleGranularity(temporalType.getValue(), field.temporalGranularity.getValue())
+      )
+        throw new ValueConstraintResolutionError(
+          'INCOMPATIBLE_DATATYPE',
+          path + '/granularity',
+          'The existing granularity is incompatible with the new datatype.',
+        );
       const precision = shared ? TemporalGranularity.forGranularity(definition.rules.granularity) : field.temporalGranularity;
       const zone = shared ? definition.rules.timezoneEnabled : field.timezoneEnabled;
       const nextVc = ModelDrafts.create(() => new ValueConstraintsTemporalField());

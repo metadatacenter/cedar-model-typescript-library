@@ -195,6 +195,49 @@ describe('projection diagnostics at the point of use', () => {
     }
   });
 
+  it.each([false, true])('rejects an explicit timezone flag of %s before a date rule can discard it', (flag) => {
+    const builder = CedarBuilders.temporalFieldBuilder()
+      .withSchemaName('Visit')
+      .withSchemaDescription('Visit date')
+      .withConstraintRules()
+      .withTemporalType(TemporalType.DATE)
+      .withTemporalGranularity(TemporalGranularity.DAY);
+    expect(() => builder.build()).not.toThrow();
+    expect(() => builder.withTimezoneEnabled(flag).build()).toThrow(/timezoneEnabled.*absent for dates/);
+  });
+
+  it('rejects incompatible precision on a new temporal binding without changing the unbound field', () => {
+    const clock = definition(Kind.TIME).build();
+    const builder = () =>
+      CedarBuilders.temporalFieldBuilder()
+        .withSchemaName('Visit')
+        .withSchemaDescription('Visit date')
+        .withTemporalGranularity(TemporalGranularity.DAY);
+    const date = builder().withTemporalType(TemporalType.DATE).build();
+    fails(() => Resolver.projectToField(date, clock, '/visit'), '/visit/granularity', /incompatible/, 'INCOMPATIBLE_DATATYPE');
+    fails(() => Resolver.rebindField(date, clock), '/granularity', /incompatible/, 'INCOMPATIBLE_DATATYPE');
+    expect(() => builder().withBoundValueConstraint(clock).build()).toThrow(/incompatible/);
+    expect(date.valueConstraintRef).toBeNull();
+    expect(date.temporalGranularity).toBe(TemporalGranularity.DAY);
+    const timestamp = definition(Kind.DATETIME).build();
+    expect(Resolver.rebindField(date, timestamp).temporalGranularity).toBe(TemporalGranularity.DAY);
+    const shared = definition(Kind.TIME).withGranularity('minute').withTimezoneEnabled(true).build();
+    expect(Resolver.rebindField(date, shared).temporalGranularity).toBe(TemporalGranularity.MINUTE);
+  });
+
+  it('preserves the presentation of a stored datatype-only reference when reading the same revision', () => {
+    const clock = definition(Kind.TIME).build();
+    const stored = CedarBuilders.temporalFieldBuilder()
+      .withSchemaName('Legacy')
+      .withSchemaDescription('Legacy')
+      .withTemporalGranularity(TemporalGranularity.DAY)
+      .withValueConstraintRef(clock.toReference())
+      .build();
+    const resolved = Resolver.resolveField(stored, Resolver.registryFrom([clock]));
+    expect(resolved.temporalGranularity).toBe(TemporalGranularity.DAY);
+    expect(Resolver.rebindField(resolved, clock)).toBe(resolved);
+  });
+
   it('checks inherited precision only on a revision change that would reuse it', () => {
     const day = definition(Kind.DATE).build();
     const field = CedarBuilders.temporalFieldBuilder()

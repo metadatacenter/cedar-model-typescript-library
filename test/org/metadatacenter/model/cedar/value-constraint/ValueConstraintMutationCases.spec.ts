@@ -189,11 +189,12 @@ describe('ValueConstraintResolver mutation cases', () => {
       objectAt(stored, '_valueConstraints').actions = actions;
       const reread = fieldReader.readFromObject(stored).field;
       expect(reread.valueConstraintRef?.equals(cellDef.toReference())).toBe(true);
-      expectErrorAt(
+      const error = expectErrorAt(
         () => Resolver.verifyFieldProjection(reread, registry, '/properties/cellType'),
         ValueConstraintVerificationError,
         '/properties/cellType/_valueConstraints/actions',
       );
+      expect(error.message).toContain('legacy actions');
       // Re-resolving the stored field drops the actions and yields a verifiable projection.
       expect(() => Resolver.verifyFieldProjection(Resolver.resolveField(reread, registry), registry)).not.toThrow();
     });

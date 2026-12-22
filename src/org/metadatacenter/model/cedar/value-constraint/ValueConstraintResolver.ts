@@ -20,6 +20,7 @@ import { TemporalDefaultValueValidator } from '../field/dynamic/temporal/Tempora
 import { NumberType } from '../types/wrapped-types/NumberType';
 import { SchemaVersion } from '../types/wrapped-types/SchemaVersion';
 import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
 import { ValueConstraint } from './ValueConstraint';
 import { ValueConstraintReference } from './ValueConstraintReference';
@@ -156,20 +157,6 @@ export class ValueConstraintResolver {
       this.verifyFieldProjection(field, new LayeredRegistry(definition, registry));
       return field;
     }
-    // Check inherited precision only on an explicit revision change. Existing datatype-only
-    // bindings keep their original field-local presentation when they are read.
-    if (
-      field instanceof TemporalFieldImpl &&
-      field.valueConstraintRef !== null &&
-      definition.rules.datatype.isTemporal() &&
-      definition.rules.granularity === null &&
-      !TemporalDefaultPolicy.isCompatibleGranularity(definition.rules.datatype.getValue(), field.temporalGranularity.getValue())
-    )
-      throw new ValueConstraintResolutionError(
-        'INCOMPATIBLE_DATATYPE',
-        '/granularity',
-        'The existing granularity is incompatible with the new datatype.',
-      );
     const detached = ModelCopies.withChanges(field, { valueConstraintRef: null, valueConstraintResolved: false } as never);
     return this.projectToField(detached, definition, '', registry);
   }
@@ -387,6 +374,8 @@ export class ValueConstraintResolver {
           refPath,
           `Boolean field cannot bind a ${definition.rules.datatype.getValue()} value constraint.`,
         );
+      if (!BooleanPolicy.isDatatype(field.valueConstraints.booleanType))
+        throw new ValueConstraintResolutionError('INCOMPATIBLE_DATATYPE', path + '/_valueConstraints/booleanType', 'Expected xsd:boolean.');
       // The definition supplies only the datatype. The field keeps its default, which is rechecked.
       try {
         FieldValuePolicy.assertConsistent({ _ui: { inputType: 'boolean' }, _valueConstraints: { ...field.valueConstraints } });
@@ -427,6 +416,18 @@ export class ValueConstraintResolver {
       const shared = definition.rules.granularity !== null;
       if (field.isUnresolvedValueConstraint() && shared === (field.temporalGranularity !== TemporalGranularity.NULL))
         throw new ValueConstraintResolutionError('INCOMPATIBLE_DATATYPE', refPath, 'Temporal rules must come from the pinned profile.');
+      // New bindings and explicit revision changes inherit local precision only if compatible.
+      // Resolving an existing datatype-only reference preserves its stored presentation.
+      if (
+        !shared &&
+        field.valueConstraintRef === null &&
+        !TemporalDefaultPolicy.isCompatibleGranularity(temporalType.getValue(), field.temporalGranularity.getValue())
+      )
+        throw new ValueConstraintResolutionError(
+          'INCOMPATIBLE_DATATYPE',
+          path + '/granularity',
+          'The existing granularity is incompatible with the new datatype.',
+        );
       const precision = shared ? TemporalGranularity.forGranularity(definition.rules.granularity) : field.temporalGranularity;
       const zone = shared ? definition.rules.timezoneEnabled : field.timezoneEnabled;
       const nextVc = ModelDrafts.create(() => new ValueConstraintsTemporalField());
@@ -607,12 +608,8 @@ export class ValueConstraintResolver {
       return;
     }
 
-    // A Boolean projection carries only its datatype, which the field type fixes as xsd:boolean.
-    if (field instanceof BooleanFieldImpl && expected instanceof BooleanFieldImpl) {
-      if (field.valueConstraints.booleanType !== expected.valueConstraints.booleanType)
-        throw new ValueConstraintVerificationError(path + '/_valueConstraints/booleanType', 'Mismatched Boolean datatype.');
-      return;
-    }
+    // Projection has already validated the Boolean datatype, the only shared rule.
+    if (field instanceof BooleanFieldImpl) return;
     if (field instanceof DurationFieldImpl && expected instanceof DurationFieldImpl) {
       for (const k of durationKeys)
         if (field.valueConstraints[k] !== expected.valueConstraints[k])

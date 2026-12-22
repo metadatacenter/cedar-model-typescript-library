@@ -1,6 +1,7 @@
 import {
   BiboStatus,
   BioportalTermType,
+  BooleanField,
   CedarArtifactType,
   CedarBuilders,
   CedarJsonReaders,
@@ -13,6 +14,7 @@ import {
   ControlledTermField,
   ControlledTermOntologyBuilder,
   ControlledTermVersion,
+  DurationField,
   ExactDecimal,
   Iri,
   JsonNode,
@@ -30,6 +32,8 @@ import {
   TimeFormat,
   ValueConstraint,
   ValueConstraintCodedEntry,
+  ValueConstraintCodedReference,
+  ValueConstraintCodedSnapshot,
   ValueConstraintDatatype as Datatype,
   ValueConstraintReference,
   ValueConstraintRegistry,
@@ -123,6 +127,26 @@ const LANGUAGES = ['en', 'fr', 'de', 'es'];
 // Independent expected data, generated without the library and only then built into model objects.
 const FAMILIES = ['text', 'numeric', 'iri', 'temporal'] as const;
 type Family = (typeof FAMILIES)[number];
+// Boolean and Duration run in seeded groups of their own, so the four-family groups keep the inputs each seed gave them.
+const SCALAR_FAMILIES = ['boolean', 'duration'] as const;
+type AnyFamily = Family | (typeof SCALAR_FAMILIES)[number];
+const ALL_FAMILIES: readonly AnyFamily[] = [...FAMILIES, ...SCALAR_FAMILIES];
+const FIELD_DATATYPES: Record<AnyFamily, readonly Datatype[]> = {
+  text: [Datatype.STRING],
+  numeric: [Datatype.DECIMAL, Datatype.INT, Datatype.DOUBLE],
+  iri: [Datatype.IRI],
+  temporal: [Datatype.DATE, Datatype.TIME, Datatype.DATETIME],
+  boolean: [Datatype.BOOLEAN],
+  duration: [Datatype.DURATION],
+};
+// Durations in ascending order. Each pool compares within itself. A month count and a day count do not compare.
+const CLOCK_DURATIONS = ['-P1D', '-PT30M', 'PT0S', 'PT0.250S', 'PT01.500S', 'PT45S', 'PT90M', 'PT2H', 'P1DT12H', 'P7D', 'P400D'];
+const CALENDAR_DURATIONS = ['P1M', 'P6M', 'P1Y', 'P18M', 'P10Y'];
+const DURATION_UNITS = ['year', 'month', 'day', 'hour', 'minute', 'second', 'decimalSecond'];
+const DURATION_KEYS = ['minValue', 'maxValue', 'coarsestGranularity', 'finestGranularity'] as const;
+type DurationKey = (typeof DURATION_KEYS)[number];
+type DurationSpec = Record<DurationKey, string | null>;
+const NO_DURATION: DurationSpec = { minValue: null, maxValue: null, coarsestGranularity: null, finestGranularity: null };
 const KINDS = ['ontology', 'class', 'branch'] as const;
 type Kind = (typeof KINDS)[number];
 const ARRAY_KEY: Record<Kind, string> = { ontology: 'ontologies', class: 'classes', branch: 'branches' };
@@ -161,6 +185,8 @@ interface DefSpec {
   maxValue: NumericValue | null;
   decimalPlaces: number | null;
   unit: string | null;
+  /** The four rules of a Duration definition. All null for every other datatype. */
+  duration: DurationSpec;
   codedEntries: EntrySpec[];
   /** The field-wide exclude list of an IRI definition. */
   excludedEntries: EntrySpec[];
@@ -246,7 +272,39 @@ function numericRules(rng: Rng): Rules {
   return range(choice === 5 ? Datatype.DOUBLE : Datatype.DECIMAL, lo / 10 ** places, (lo + rng.int(0, 10000)) / 10 ** places, places);
 }
 
-function defSpec(rng: Rng, family: Family, overrides: Partial<DefSpec> = {}): DefSpec {
+/**
+ * Duration rules, with the defaults they refuse and one they admit. `inRange` is null where a
+ * granularity endpoint could refuse it.
+ */
+function durationCase(rng: Rng): { rules: DurationSpec; pool: readonly string[]; inRange: string | null; outOfRange: string[] } {
+  const pool = rng.bool(0.75) ? CLOCK_DURATIONS : CALENDAR_DURATIONS;
+  const lo = rng.int(0, pool.length - 1);
+  const hi = rng.int(lo, pool.length - 1);
+  const first = rng.int(0, DURATION_UNITS.length - 1);
+  const last = rng.int(first, DURATION_UNITS.length - 1);
+  const rules: DurationSpec = {
+    minValue: rng.bool(0.7) ? pool[lo] : null,
+    maxValue: rng.bool(0.7) ? pool[hi] : null,
+    coarsestGranularity: rng.bool(0.4) ? DURATION_UNITS[first] : null,
+    finestGranularity: rng.bool(0.4) ? DURATION_UNITS[last] : null,
+  };
+  const unrestricted = rules.coarsestGranularity === null && rules.finestGranularity === null;
+  const below = rules.minValue === null ? [] : pool.slice(0, lo);
+  const above = rules.maxValue === null ? [] : pool.slice(hi + 1);
+  return { rules, pool, inRange: unrestricted ? pool[rng.int(lo, hi)] : null, outOfRange: [...below, ...above] };
+}
+const sameDuration = (left: DurationSpec, right: DurationSpec): boolean => DURATION_KEYS.every((key) => left[key] === right[key]);
+/** The rules a Duration definition states, as its JSON and a bound field's projection carry them. */
+const statedDuration = (rules: DurationSpec): Record<string, string> =>
+  Object.fromEntries(DURATION_KEYS.flatMap((key) => (rules[key] === null ? [] : [[key, rules[key]]])));
+/** A value for a rule the definition leaves unstated, chosen so that the tampered rules stay coherent. */
+function durationDrift(key: DurationKey, rules: DurationSpec): string {
+  if (key === 'minValue') return rules.maxValue ?? 'PT0S';
+  if (key === 'maxValue') return rules.minValue ?? 'PT0S';
+  return key === 'coarsestGranularity' ? 'year' : 'decimalSecond';
+}
+
+function defSpec(rng: Rng, family: AnyFamily, overrides: Partial<DefSpec> = {}): DefSpec {
   const base = {
     id: rng.vcId(),
     version: rng.semVer(),
@@ -261,6 +319,7 @@ function defSpec(rng: Rng, family: Family, overrides: Partial<DefSpec> = {}): De
     maxValue: null,
     decimalPlaces: null,
     unit: null,
+    duration: NO_DURATION,
     codedEntries: [],
     excludedEntries: [],
   };
@@ -273,6 +332,11 @@ function defSpec(rng: Rng, family: Family, overrides: Partial<DefSpec> = {}): De
     rules = numericRules(rng);
   } else if (family === 'temporal') {
     rules = { datatype: rng.pick([Datatype.DATE, Datatype.TIME, Datatype.DATETIME]) };
+  } else if (family === 'boolean') {
+    // A Boolean definition states its datatype alone.
+    rules = { datatype: Datatype.BOOLEAN };
+  } else if (family === 'duration') {
+    rules = { datatype: Datatype.DURATION, duration: durationCase(rng).rules };
   } else {
     rules = { datatype: Datatype.IRI, codedEntries: Array.from({ length: rng.int(1, 5) }, () => entrySpec(rng, rng.pick(KINDS))) };
   }
@@ -329,6 +393,11 @@ function buildDef(spec: DefSpec): ValueConstraint {
   if (spec.datatype.isNumeric()) {
     builder.withMinValue(spec.minValue).withMaxValue(spec.maxValue).withDecimalPlaces(spec.decimalPlaces).withUnit(spec.unit);
   }
+  if (spec.datatype.isDuration()) {
+    const { minValue, maxValue, coarsestGranularity, finestGranularity } = spec.duration;
+    builder.withMinValue(minValue).withMaxValue(maxValue);
+    builder.withCoarsestGranularity(coarsestGranularity).withFinestGranularity(finestGranularity);
+  }
   spec.codedEntries.forEach((entry) => builder.addValue(buildEntry(entry)));
   spec.excludedEntries.forEach((entry) => builder.addExclude(buildEntry(entry)));
   return builder.build();
@@ -342,10 +411,22 @@ interface RefFieldBuilder {
   withValueConstraintRef(ref: ValueConstraintReference): unknown;
   build(): TemplateField;
 }
-function unresolvedField(rng: Rng, spec: Pick<DefSpec, 'id' | 'version' | 'datatype'>): TemplateField {
+/**
+ * A field of the kind `spec.datatype` selects, bound to the pair `spec` names and not yet resolved.
+ * `scalarDefault` is the field-local default of a Boolean or Duration field.
+ */
+function unresolvedField(
+  rng: Rng,
+  spec: Pick<DefSpec, 'id' | 'version' | 'datatype'>,
+  scalarDefault: boolean | string | null = null,
+): TemplateField {
   const { datatype } = spec;
   let builder: RefFieldBuilder;
-  if (datatype.isTemporal()) {
+  if (datatype.isBoolean()) {
+    builder = CedarBuilders.booleanFieldBuilder().withDefaultValue(typeof scalarDefault === 'boolean' ? scalarDefault : null);
+  } else if (datatype.isDuration()) {
+    builder = CedarBuilders.durationFieldBuilder().withDefaultValue(typeof scalarDefault === 'string' ? scalarDefault : null);
+  } else if (datatype.isTemporal()) {
     // Granularity, time format and time zone belong to the field, not to the definition.
     const { YEAR, MONTH, DAY, HOUR, MINUTE, SECOND } = TemporalGranularity;
     const date = datatype.equals(Datatype.DATE);
@@ -402,6 +483,7 @@ function expectRules(actual: ValueConstraint, expected: DefSpec): void {
   expectNumber(rules.minValue, expected.minValue);
   expectNumber(rules.maxValue, expected.maxValue);
   expect([rules.decimalPlaces, rules.unit]).toEqual([expected.decimalPlaces, expected.unit]);
+  expect(rules.datatype.isDuration() ? rules.durationRules() : NO_DURATION).toEqual(expected.duration);
   // Exact count, order, kind, fields, release pin and links of every coded and excluded entry.
   expect(rules.values.map(entryView)).toEqual(expected.codedEntries);
   expect(rules.exclude.map(entryView)).toEqual(expected.excludedEntries);
@@ -422,6 +504,31 @@ function expectResolution(fn: () => unknown, reason: string, path?: string): voi
   expect(caught).toBeInstanceOf(ValueConstraintResolutionError);
   const actual = caught as ValueConstraintResolutionError;
   expect([actual.reason, path === undefined ? undefined : actual.path]).toEqual([reason, path]);
+}
+function expectVerification(fn: () => unknown, path: string): void {
+  let caught: unknown = null;
+  try {
+    fn();
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(ValueConstraintVerificationError);
+  expect((caught as ValueConstraintVerificationError).path).toBe(path);
+}
+/** A reference operand of a projection, with its resolved snapshot, in the expected-spec shape. */
+function referenceView(entry: ValueConstraintCodedEntry): Record<string, unknown> {
+  if (!(entry instanceof ValueConstraintCodedReference) || entry.resolved === null) throw new Error('Expected a resolved reference.');
+  const { includeInactive, values, exclude } = entry.resolved;
+  return { id: entry.id, version: entry.version, includeInactive, values: values.map(entryView), exclude: exclude.map(entryView) };
+}
+/** A registry that records each pair it is asked for, in order. */
+function recording(inner: ValueConstraintRegistry): { registry: ValueConstraintRegistry; lookups: Array<[string, string]> } {
+  const lookups: Array<[string, string]> = [];
+  const get = (id: string, version: string): ValueConstraint | undefined => {
+    lookups.push([id, version]);
+    return inner.get(id, version);
+  };
+  return { registry: { get }, lookups };
 }
 
 // JSON helpers. `edited` returns a structured clone, so the readers also see structured-clone input.
@@ -673,127 +780,15 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
   });
 
   describe('JSON and YAML round trip preserving independent expected reference and rules', () => {
-    it('round-trips standalone ValueConstraints across JSON, full YAML, compact YAML, and minimal YAML for all 4 families', () => {
+    it('round-trips standalone ValueConstraints across JSON, full YAML, compact YAML, and minimal YAML for text, numeric, temporal and IRI rules', () => {
       runSeeded('standalone-roundtrip-all-families', 36, (rng, index) => {
-        const status = rng.bool(0.8) ? BiboStatus.PUBLISHED : BiboStatus.DRAFT;
-        const spec = defSpec(rng, FAMILIES[index % FAMILIES.length], { status });
-        const def = buildDef(spec);
-        expect([def.cedarArtifactType, def.schema_schemaVersion, TemplateValueValidator.validate(def).canSave]).toEqual([
-          CedarArtifactType.VALUE_CONSTRAINT,
-          SchemaVersion.EXTENDED,
-          true,
-        ]);
-        // JSON text: detect, read, compare with the writer, and check against the expected data.
-        const jsonString = vcJsonWriter.getAsJsonString(def);
-        expect(CedarJsonReaders.detectArtifactType(jsonString)).toBe(CedarArtifactType.VALUE_CONSTRAINT);
-        const jsonResult = vcJsonReader.readFromString(jsonString);
-        expect(jsonResult.parsingResult.getBlueprintComparisonErrorCount()).toBe(0);
-        expect(RoundTrip.compare(jsonResult, vcJsonWriter).getBlueprintComparisonErrorCount()).toBe(0);
-        expectDefinition(jsonResult.valueConstraint, spec);
-        // Full YAML text.
-        const fromFullYaml = vcYamlReader.readFromString(vcYamlWriter.getAsYamlString(jsonResult.valueConstraint, false)).valueConstraint;
-        expectDefinition(fromFullYaml, spec);
-        expect(fromFullYaml.equals(def)).toBe(true);
-        // Compact YAML keeps the root id and rules, omits lifecycle keys, and needs the compact reader.
-        const compactYaml = vcYamlWriter.getAsYamlString(fromFullYaml, true);
-        const parsedCompact = YamlSourcePolicy.parse(compactYaml);
-        expect(parsedCompact.id).toBe(spec.id);
-        expect(ownKeys(parsedCompact, ['modelVersion', 'version', 'status'])).toEqual([]);
-        expect(() => vcYamlReader.readFromString(compactYaml)).toThrow(/modelVersion/);
-        const fromCompact = vcCompactReader.readFromString(compactYaml).valueConstraint;
-        expect(fromCompact.at_id.getValue()).toBe(spec.id);
-        expectRules(fromCompact, spec);
-        // Minimal YAML also omits the root id, and keeps the name and rules.
-        const minimalYaml = vcYamlWriter.getAsMinimalYamlString(fromFullYaml);
-        expect(ownKeys(YamlSourcePolicy.parse(minimalYaml), ['id', 'modelVersion'])).toEqual([]);
-        const fromMinimal = vcCompactReader.readFromString(minimalYaml).valueConstraint;
-        expect(fromMinimal.schema_name).toBe(spec.name);
-        expectRules(fromMinimal, spec);
+        standaloneRoundTrip(rng, FAMILIES[index % FAMILIES.length]);
       });
     });
 
     it('round-trips bound fields and nested templates across YAML -> resolve -> JSON -> YAML -> re-resolve preserving exact expected reference and rules', () => {
       runSeeded('bound-field-and-template-roundtrip', 28, (rng, index) => {
-        const family = FAMILIES[index % FAMILIES.length];
-        const spec = defSpec(rng, family);
-        const registry = Resolver.registryFrom([buildDef(spec)]);
-        const ref = ValueConstraintReference.of(spec.id, spec.version);
-        const pair = { id: spec.id, version: spec.version };
-        const unresolved = unresolvedField(rng, spec);
-        // An unresolved bound field refuses JSON serialization; the resolved field projects at 1.7.0.
-        expect(unresolved.isUnresolvedValueConstraint()).toBe(true);
-        expect(() => fieldJson(unresolved)).toThrow(/unresolved/i);
-        const resolved = Resolver.resolveField(unresolved, registry);
-        const json1 = fieldJson(resolved);
-        expect([json1['schema:schemaVersion'], json1._valueConstraintRef]).toEqual(['1.7.0', pair]);
-        // The projected field rules match the expected data for each family.
-        if (family === 'text') {
-          const vc = (resolved as TextField).valueConstraints;
-          expect([vc.minLength, vc.maxLength, vc.regex]).toEqual([spec.minLength, spec.maxLength, spec.regex]);
-        } else if (family === 'numeric') {
-          const vc = (resolved as NumericField).valueConstraints;
-          const numberType = spec.datatype.toNumberType() ?? NumberType.DECIMAL;
-          expect([vc.numberType, vc.decimalPlaces, vc.unitOfMeasure]).toEqual([numberType, spec.decimalPlaces, spec.unit]);
-          expectNumber(vc.minValue, spec.minValue);
-          expectNumber(vc.maxValue, spec.maxValue);
-        } else if (family === 'temporal') {
-          expect((resolved as TemporalField).valueConstraints.temporalType).toBe(spec.datatype.toTemporalType());
-          expect(vcOf(json1).temporalType).toBe(spec.datatype.getValue());
-        } else {
-          const vc = (resolved as ControlledTermField).valueConstraints;
-          expect(vc.actions).toHaveLength(0);
-          expect(vc.valueSets).toHaveLength(0);
-          const counts = [vc.ontologies, vc.classes, vc.branches].map((list) => list.length);
-          expect(counts).toEqual(KINDS.map((kind) => ofKind(spec.codedEntries, kind).length));
-        }
-        // JSON text, then YAML that carries only the constraint pair and no inline rule keys.
-        const jsonText = jsonWriters.getFieldWriterForField(resolved).getAsJsonString(resolved);
-        const fromJson = jsonReaders.getTemplateFieldReader().readFromString(jsonText).field;
-        expect(fromJson.valueConstraintRef?.equals(ref)).toBe(true);
-        Resolver.verifyFieldProjection(fromJson, registry);
-        const yamlWriter = yamlWriters.getFieldWriterForField(fromJson);
-        const fieldYaml = yamlWriter.getAsYamlString(fromJson);
-        const parsedYaml = YamlSourcePolicy.parse(fieldYaml);
-        expect([parsedYaml.modelVersion, parsedYaml.constraint]).toEqual(['1.7.0', pair]);
-        const inlineKeys = ['minLength', 'maxLength', 'regex', 'minValue', 'maxValue', 'decimalPlaces', 'unit', 'values', 'datatype'];
-        expect(ownKeys(parsedYaml, inlineKeys)).toEqual([]);
-        // Compact YAML keeps the nested constraint version even though it omits the outer version keys.
-        const parsedCompact = YamlSourcePolicy.parse(yamlWriter.getAsYamlString(fromJson, true));
-        expect([parsedCompact.constraint, Object.hasOwn(parsedCompact, 'modelVersion')]).toEqual([pair, false]);
-        // YAML text reads unresolved; re-resolving reproduces the original projection.
-        const fromYaml = yamlReaders.getTemplateFieldReader().readFromString(fieldYaml).field;
-        expect(fromYaml.isUnresolvedValueConstraint()).toBe(true);
-        const json2 = fieldJson(Resolver.resolveField(fromYaml, registry));
-        expect([json2._valueConstraintRef, json2._valueConstraints]).toEqual([pair, json1._valueConstraints]);
-        // A nested template keeps the bound child at 1.7.0 and an unbound sibling at 1.6.0 through JSON and YAML.
-        const sibling = CedarBuilders.textFieldBuilder()
-          .withAtId(rng.fieldId())
-          .withSchemaName('Unbound sibling')
-          .withSchemaDescription('Stays at 1.6.0')
-          .build();
-        const element = CedarBuilders.templateElementBuilder()
-          .withSchemaName('Seeded nested element')
-          .withSchemaDescription('Holds bound and unbound fields')
-          .addChild(unresolved, unresolved.createDeploymentBuilder('boundField').build())
-          .addChild(sibling, sibling.createDeploymentBuilder('unboundField').build())
-          .build();
-        const template = CedarBuilders.templateBuilder()
-          .withSchemaName('Seeded outer template')
-          .withSchemaDescription('Round-trip container')
-          .addChild(element, element.createDeploymentBuilder('group').build())
-          .build();
-        const templateJson = jsonWriters.getTemplateWriter().getAsJsonNode(Resolver.resolveTemplate(template, registry));
-        expect(templateJson['schema:schemaVersion']).toBe('1.7.0');
-        const groupProperties = obj(obj(obj(templateJson.properties).group).properties);
-        const [boundJson, unboundJson] = [obj(groupProperties.boundField), obj(groupProperties.unboundField)];
-        expect([boundJson._valueConstraintRef, unboundJson['schema:schemaVersion']]).toEqual([pair, '1.6.0']);
-        expect(Object.hasOwn(unboundJson, '_valueConstraintRef')).toBe(false);
-        const templateFromJson = jsonReaders.getTemplateReader().readFromObject(templateJson).template;
-        Resolver.verifyArtifactProjections(templateFromJson, registry);
-        const templateYaml = yamlWriters.getTemplateWriter().getAsYamlString(templateFromJson);
-        const reResolved = Resolver.resolveTemplate(yamlReaders.getTemplateReader().readFromString(templateYaml).template, registry);
-        Resolver.verifyArtifactProjections(reResolved, registry);
-        expect(Resolver.collectReferences(reResolved).map((collected) => collected.equals(ref))).toEqual([true]);
+        boundRoundTrip(rng, FAMILIES[index % FAMILIES.length]);
       });
     });
 
@@ -812,4 +807,555 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
       });
     });
   });
+
+  // Shared round trips for all six families. Keep the original four-family seed sequences stable.
+  function standaloneRoundTrip(rng: Rng, family: AnyFamily): { spec: DefSpec; def: ValueConstraint } {
+    const status = rng.bool(0.8) ? BiboStatus.PUBLISHED : BiboStatus.DRAFT;
+    const spec = defSpec(rng, family, { status });
+    const def = buildDef(spec);
+    expect([def.cedarArtifactType, def.schema_schemaVersion, TemplateValueValidator.validate(def).canSave]).toEqual([
+      CedarArtifactType.VALUE_CONSTRAINT,
+      SchemaVersion.EXTENDED,
+      true,
+    ]);
+    // JSON text: detect, read, compare with the writer, and check against the expected data.
+    const jsonString = vcJsonWriter.getAsJsonString(def);
+    expect(CedarJsonReaders.detectArtifactType(jsonString)).toBe(CedarArtifactType.VALUE_CONSTRAINT);
+    const jsonResult = vcJsonReader.readFromString(jsonString);
+    expect(jsonResult.parsingResult.getBlueprintComparisonErrorCount()).toBe(0);
+    expect(RoundTrip.compare(jsonResult, vcJsonWriter).getBlueprintComparisonErrorCount()).toBe(0);
+    expectDefinition(jsonResult.valueConstraint, spec);
+    // Full YAML text.
+    const fromFullYaml = vcYamlReader.readFromString(vcYamlWriter.getAsYamlString(jsonResult.valueConstraint, false)).valueConstraint;
+    expectDefinition(fromFullYaml, spec);
+    expect(fromFullYaml.equals(def)).toBe(true);
+    // Compact YAML keeps the root id and rules, omits lifecycle keys, and needs the compact reader.
+    const compactYaml = vcYamlWriter.getAsYamlString(fromFullYaml, true);
+    const parsedCompact = YamlSourcePolicy.parse(compactYaml);
+    expect(parsedCompact.id).toBe(spec.id);
+    expect(ownKeys(parsedCompact, ['modelVersion', 'version', 'status'])).toEqual([]);
+    expect(() => vcYamlReader.readFromString(compactYaml)).toThrow(/modelVersion/);
+    const fromCompact = vcCompactReader.readFromString(compactYaml).valueConstraint;
+    expect(fromCompact.at_id.getValue()).toBe(spec.id);
+    expectRules(fromCompact, spec);
+    // Minimal YAML also omits the root id, and keeps the name and rules.
+    const minimalYaml = vcYamlWriter.getAsMinimalYamlString(fromFullYaml);
+    expect(ownKeys(YamlSourcePolicy.parse(minimalYaml), ['id', 'modelVersion'])).toEqual([]);
+    const fromMinimal = vcCompactReader.readFromString(minimalYaml).valueConstraint;
+    expect(fromMinimal.schema_name).toBe(spec.name);
+    expectRules(fromMinimal, spec);
+    return { spec, def };
+  }
+
+  function boundRoundTrip(rng: Rng, family: AnyFamily): void {
+    const spec = defSpec(rng, family);
+    const registry = Resolver.registryFrom([buildDef(spec)]);
+    const ref = ValueConstraintReference.of(spec.id, spec.version);
+    const pair = { id: spec.id, version: spec.version };
+    const unresolved = unresolvedField(rng, spec);
+    // An unresolved bound field refuses JSON serialization; the resolved field projects at 1.7.0.
+    expect(unresolved.isUnresolvedValueConstraint()).toBe(true);
+    expect(() => fieldJson(unresolved)).toThrow(/unresolved/i);
+    const resolved = Resolver.resolveField(unresolved, registry);
+    const json1 = fieldJson(resolved);
+    expect([json1['schema:schemaVersion'], json1._valueConstraintRef]).toEqual(['1.7.0', pair]);
+    // The projected field rules match the expected data for each family.
+    if (family === 'text') {
+      const vc = (resolved as TextField).valueConstraints;
+      expect([vc.minLength, vc.maxLength, vc.regex]).toEqual([spec.minLength, spec.maxLength, spec.regex]);
+    } else if (family === 'numeric') {
+      const vc = (resolved as NumericField).valueConstraints;
+      const numberType = spec.datatype.toNumberType() ?? NumberType.DECIMAL;
+      expect([vc.numberType, vc.decimalPlaces, vc.unitOfMeasure]).toEqual([numberType, spec.decimalPlaces, spec.unit]);
+      expectNumber(vc.minValue, spec.minValue);
+      expectNumber(vc.maxValue, spec.maxValue);
+    } else if (family === 'temporal') {
+      expect((resolved as TemporalField).valueConstraints.temporalType).toBe(spec.datatype.toTemporalType());
+      expect(vcOf(json1).temporalType).toBe(spec.datatype.getValue());
+    } else if (family === 'boolean') {
+      expect((resolved as BooleanField).valueConstraints.booleanType).toBe(spec.datatype.getValue());
+      expect(vcOf(json1).booleanType).toBe('xsd:boolean');
+    } else if (family === 'duration') {
+      const vc = (resolved as DurationField).valueConstraints;
+      expect(DURATION_KEYS.map((key) => vc[key])).toEqual(DURATION_KEYS.map((key) => spec.duration[key]));
+      expect(vcOf(json1)).toMatchObject({ durationType: 'xsd:duration', ...statedDuration(spec.duration) });
+      expect(ownKeys(vcOf(json1), [...DURATION_KEYS])).toEqual(Object.keys(statedDuration(spec.duration)));
+    } else {
+      const vc = (resolved as ControlledTermField).valueConstraints;
+      expect(vc.actions).toHaveLength(0);
+      expect(vc.valueSets).toHaveLength(0);
+      const counts = [vc.ontologies, vc.classes, vc.branches].map((list) => list.length);
+      expect(counts).toEqual(KINDS.map((kind) => ofKind(spec.codedEntries, kind).length));
+    }
+    // JSON text, then YAML that carries only the constraint pair and no inline rule keys.
+    const jsonText = jsonWriters.getFieldWriterForField(resolved).getAsJsonString(resolved);
+    const fromJson = jsonReaders.getTemplateFieldReader().readFromString(jsonText).field;
+    expect(fromJson.valueConstraintRef?.equals(ref)).toBe(true);
+    Resolver.verifyFieldProjection(fromJson, registry);
+    const yamlWriter = yamlWriters.getFieldWriterForField(fromJson);
+    const fieldYaml = yamlWriter.getAsYamlString(fromJson);
+    const parsedYaml = YamlSourcePolicy.parse(fieldYaml);
+    expect([parsedYaml.modelVersion, parsedYaml.constraint]).toEqual(['1.7.0', pair]);
+    const inlineKeys = ['minLength', 'maxLength', 'regex', 'minValue', 'maxValue', 'decimalPlaces', 'unit', 'values', 'datatype'];
+    expect(ownKeys(parsedYaml, [...inlineKeys, 'coarsestGranularity', 'finestGranularity'])).toEqual([]);
+    // Compact YAML keeps the nested constraint version even though it omits the outer version keys.
+    const parsedCompact = YamlSourcePolicy.parse(yamlWriter.getAsYamlString(fromJson, true));
+    expect([parsedCompact.constraint, Object.hasOwn(parsedCompact, 'modelVersion')]).toEqual([pair, false]);
+    // YAML text reads unresolved; re-resolving reproduces the original projection.
+    const fromYaml = yamlReaders.getTemplateFieldReader().readFromString(fieldYaml).field;
+    expect(fromYaml.isUnresolvedValueConstraint()).toBe(true);
+    const json2 = fieldJson(Resolver.resolveField(fromYaml, registry));
+    expect([json2._valueConstraintRef, json2._valueConstraints]).toEqual([pair, json1._valueConstraints]);
+    // A nested template keeps the bound child at 1.7.0 and an unbound sibling at 1.6.0 through JSON and YAML.
+    const sibling = CedarBuilders.textFieldBuilder()
+      .withAtId(rng.fieldId())
+      .withSchemaName('Unbound sibling')
+      .withSchemaDescription('Stays at 1.6.0')
+      .build();
+    const element = CedarBuilders.templateElementBuilder()
+      .withSchemaName('Seeded nested element')
+      .withSchemaDescription('Holds bound and unbound fields')
+      .addChild(unresolved, unresolved.createDeploymentBuilder('boundField').build())
+      .addChild(sibling, sibling.createDeploymentBuilder('unboundField').build())
+      .build();
+    const template = CedarBuilders.templateBuilder()
+      .withSchemaName('Seeded outer template')
+      .withSchemaDescription('Round-trip container')
+      .addChild(element, element.createDeploymentBuilder('group').build())
+      .build();
+    const templateJson = jsonWriters.getTemplateWriter().getAsJsonNode(Resolver.resolveTemplate(template, registry));
+    expect(templateJson['schema:schemaVersion']).toBe('1.7.0');
+    const groupProperties = obj(obj(obj(templateJson.properties).group).properties);
+    const [boundJson, unboundJson] = [obj(groupProperties.boundField), obj(groupProperties.unboundField)];
+    expect([boundJson._valueConstraintRef, unboundJson['schema:schemaVersion']]).toEqual([pair, '1.6.0']);
+    expect(Object.hasOwn(unboundJson, '_valueConstraintRef')).toBe(false);
+    const templateFromJson = jsonReaders.getTemplateReader().readFromObject(templateJson).template;
+    Resolver.verifyArtifactProjections(templateFromJson, registry);
+    const templateYaml = yamlWriters.getTemplateWriter().getAsYamlString(templateFromJson);
+    const reResolved = Resolver.resolveTemplate(yamlReaders.getTemplateReader().readFromString(templateYaml).template, registry);
+    Resolver.verifyArtifactProjections(reResolved, registry);
+    expect(Resolver.collectReferences(reResolved).map((collected) => collected.equals(ref))).toEqual([true]);
+  }
+
+  describe('Boolean and Duration definitions and bindings (valid & invalid)', () => {
+    const compactFieldReader = CedarReaders.yaml().getStrictForCompact().getTemplateFieldReader();
+    /** The `_valueConstraints` a field bound to `spec` writes, with the field's own default. */
+    const projectedRules = (spec: DefSpec, localDefault: boolean | string | null): JsonNode => ({
+      ...(spec.datatype.isBoolean() ? { booleanType: 'xsd:boolean' } : { durationType: 'xsd:duration', ...statedDuration(spec.duration) }),
+      requiredValue: false,
+      ...(localDefault === null ? {} : { defaultValue: localDefault }),
+    });
+
+    it('round-trips standalone Boolean and Duration definitions across JSON, full YAML, compact YAML, and minimal YAML', () => {
+      runSeeded('standalone-roundtrip-boolean-duration', 24, (rng, index) => {
+        const family = SCALAR_FAMILIES[index % SCALAR_FAMILIES.length];
+        const { spec, def } = standaloneRoundTrip(rng, family);
+        // The definition states its datatype and, for a Duration, exactly the rules the expected data states.
+        const json = vcJsonWriter.getAsJsonNode(def);
+        const yaml = vcYamlWriter.getYamlAsJsonNode(def);
+        const stated = statedDuration(spec.duration);
+        expect(vcOf(json)).toEqual({ datatype: `xsd:${family}`, ...stated });
+        expect([yaml.datatype, ownKeys(yaml, [...DURATION_KEYS])]).toEqual([`xsd:${family}`, Object.keys(stated)]);
+        expect(DURATION_KEYS.map((key) => yaml[key] ?? null)).toEqual(DURATION_KEYS.map((key) => spec.duration[key]));
+        // The expanded XSD IRI names the same datatype in JSON and in YAML. No other spelling names one.
+        const expanded = `http://www.w3.org/2001/XMLSchema#${family}`;
+        expectRules(vcJsonReader.readFromObject(edited(json, (n) => (vcOf(n).datatype = expanded))).valueConstraint, spec);
+        expectRules(vcYamlReader.readFromObject(edited(yaml, (n) => (n.datatype = expanded))).valueConstraint, spec);
+        for (const spelling of [`XSD:${family.toUpperCase()}`, family, `xsd:${family[0].toUpperCase()}${family.slice(1)}`]) {
+          const misspelled = edited(json, (n) => (vcOf(n).datatype = spelling));
+          expect(() => vcJsonReader.readFromObject(misspelled)).toThrow(/Unsupported value constraint datatype/);
+        }
+      });
+    });
+
+    it('round-trips bound Boolean and Duration fields and nested templates across YAML -> resolve -> JSON -> YAML -> re-resolve', () => {
+      runSeeded('bound-roundtrip-boolean-duration', 24, (rng, index) => {
+        boundRoundTrip(rng, SCALAR_FAMILIES[index % SCALAR_FAMILIES.length]);
+      });
+    });
+
+    it('keeps a field-local default through resolution, YAML and rebinding, and refuses stale pins, tampered rules and excluded defaults', () => {
+      runSeeded('boolean-duration-bindings', 28, (rng, index) => {
+        const family = SCALAR_FAMILIES[index % SCALAR_FAMILIES.length];
+        const durations = durationCase(rng);
+        const spec = defSpec(rng, family, family === 'duration' ? { duration: durations.rules } : {});
+        const def = buildDef(spec);
+        const registry = Resolver.registryFrom([def]);
+        const pair = { id: spec.id, version: spec.version };
+        const localDefault = family === 'boolean' ? rng.pick([true, false, null]) : durations.inRange;
+        const unresolved = unresolvedField(rng, spec, localDefault);
+        // The projection carries the pinned rules and the field's own default, false included.
+        const resolved = Resolver.resolveField(unresolved, registry);
+        Resolver.verifyFieldProjection(resolved, registry);
+        const json = fieldJson(resolved);
+        const expectedRules = projectedRules(spec, localDefault);
+        expect([json['schema:schemaVersion'], json._valueConstraintRef, json._valueConstraints]).toEqual(['1.7.0', pair, expectedRules]);
+        Resolver.verifyFieldProjection(readField(json), registry);
+        // Every YAML form states the pair and the default, never a rule, and resolves to the same projection.
+        const writer = yamlWriters.getFieldWriterForField(resolved);
+        for (const text of [writer.getAsYamlString(resolved), writer.getAsYamlString(resolved, true), writer.getAsMinimalYamlString(resolved)]) {
+          const parsed = YamlSourcePolicy.parse(text);
+          expect([parsed.constraint, parsed.default ?? null]).toEqual([pair, localDefault]);
+          expect(ownKeys(parsed, ['datatype', ...DURATION_KEYS])).toEqual([]);
+          const pending = compactFieldReader.readFromString(text).field;
+          expect(pending.isUnresolvedValueConstraint()).toBe(true);
+          expectVerification(() => Resolver.verifyFieldProjection(pending, registry), '/_valueConstraints');
+          expect(fieldJson(Resolver.resolveField(pending, registry))._valueConstraints).toEqual(expectedRules);
+        }
+        // Two fields share the revision in one template and keep different defaults.
+        const secondDefault = family === 'boolean' ? localDefault !== true : null;
+        const second = unresolvedField(rng, spec, secondDefault);
+        const template = CedarBuilders.templateBuilder()
+          .withSchemaName('Seeded shared revision')
+          .withSchemaDescription('Two fields bound to one revision')
+          .addChild(unresolved, unresolved.createDeploymentBuilder('first').build())
+          .addChild(second, second.createDeploymentBuilder('second').build())
+          .build();
+        const resolvedTemplate = Resolver.resolveTemplate(template, registry);
+        Resolver.verifyArtifactProjections(resolvedTemplate, registry);
+        expect(Resolver.collectReferences(resolvedTemplate).map((collected) => collected.key())).toEqual([`${spec.id}@${spec.version}`]);
+        const properties = obj(jsonWriters.getTemplateWriter().getAsJsonNode(resolvedTemplate).properties);
+        expect([vcOf(obj(properties.first)), vcOf(obj(properties.second))]).toEqual([expectedRules, projectedRules(spec, secondDefault)]);
+        // The exact pair is absent or unpublished.
+        const draft = Resolver.registryFrom([buildDef({ ...spec, status: BiboStatus.DRAFT })]);
+        expectResolution(() => Resolver.resolveField(unresolved, Resolver.registryFrom([])), 'UNKNOWN_REFERENCE', '/_valueConstraintRef');
+        expectResolution(() => Resolver.verifyFieldProjection(resolved, Resolver.registryFrom([])), 'UNKNOWN_REFERENCE', '/_valueConstraintRef');
+        expectResolution(() => Resolver.resolveField(unresolved, draft), 'NOT_PUBLISHED', '/_valueConstraintRef');
+        expectResolution(() => Resolver.resolveTemplate(template, draft), 'NOT_PUBLISHED', '/properties/first/_valueConstraintRef');
+        // A successor revision of the same id. An explicit rebind moves the pin and takes the successor's rules.
+        const successorRules = (): DurationSpec =>
+          other(
+            () => durationCase(rng).rules,
+            (rules) => sameDuration(rules, spec.duration),
+          );
+        const next: DefSpec = {
+          ...spec,
+          version: other(rng.semVer, (version) => version === spec.version),
+          duration: family === 'duration' ? successorRules() : NO_DURATION,
+        };
+        const nextDef = buildDef(next);
+        const both = Resolver.registryFrom([def, nextDef]);
+        const plain = Resolver.resolveField(unresolvedField(rng, spec), registry);
+        const rebound = Resolver.rebindField(plain, nextDef);
+        expect([rebound.valueConstraintRef?.key(), plain.valueConstraintRef?.key()]).toEqual([
+          `${next.id}@${next.version}`,
+          `${spec.id}@${spec.version}`,
+        ]);
+        expect([vcOf(fieldJson(rebound)), vcOf(fieldJson(plain))]).toEqual([projectedRules(next, null), projectedRules(spec, null)]);
+        Resolver.verifyFieldProjection(rebound, both);
+        // Rebinding to the revision a field already carries verifies the stored projection against that definition alone.
+        expect(Resolver.rebindField(rebound, nextDef)).toBe(rebound);
+        // A registry that answers the first pair with the successor is refused, on resolution and on verification.
+        const substituted = only(spec.id, spec.version, nextDef);
+        expectResolution(() => Resolver.resolveField(unresolved, substituted), 'VERSION_MISMATCH', '/_valueConstraintRef/version');
+        expectResolution(() => Resolver.verifyFieldProjection(resolved, substituted), 'VERSION_MISMATCH', '/_valueConstraintRef/version');
+        // A stored pin moved to the successor without a new projection keeps the first revision's rules.
+        const moved = readField(edited(fieldJson(plain), (n) => (obj(n._valueConstraintRef).version = next.version)));
+        if (family === 'boolean') {
+          // Both Boolean revisions project the datatype alone, so the moved pin still verifies.
+          Resolver.verifyFieldProjection(moved, both);
+          const kept = Resolver.rebindField(resolved, nextDef) as BooleanField;
+          expect([kept.valueConstraints.defaultValue, kept.valueConstraintRef?.key()]).toEqual([localDefault, `${next.id}@${next.version}`]);
+          return;
+        }
+        const firstDifference = DURATION_KEYS.find((key) => spec.duration[key] !== next.duration[key]);
+        expectVerification(() => Resolver.verifyFieldProjection(moved, both), `/_valueConstraints/${firstDifference}`);
+        // Each Duration rule of a stored projection is verified: a stated rule removed, or an unstated one added.
+        const stored = fieldJson(plain);
+        for (const key of DURATION_KEYS) {
+          const tampered = edited(stored, (n) => {
+            if (spec.duration[key] === null) vcOf(n)[key] = durationDrift(key, spec.duration);
+            else delete vcOf(n)[key];
+          });
+          expectVerification(() => Resolver.verifyFieldProjection(readField(tampered), registry), `/_valueConstraints/${key}`);
+        }
+        // A default outside the pinned bounds is refused where the field sits.
+        for (const refused of durations.outOfRange) {
+          const field = unresolvedField(rng, spec, refused);
+          expectResolution(() => Resolver.resolveField(field, registry), 'INVALID_DEFAULT', '/_valueConstraints/defaultValue');
+          const holder = CedarBuilders.templateBuilder()
+            .withSchemaName('Seeded default holder')
+            .withSchemaDescription('Holds one bound Duration field')
+            .addChild(field, field.createDeploymentBuilder('elapsed').build())
+            .build();
+          const nestedPath = '/properties/elapsed/_valueConstraints/defaultValue';
+          expectResolution(() => Resolver.resolveTemplate(holder, registry), 'INVALID_DEFAULT', nestedPath);
+        }
+        if (localDefault === null) return;
+        // A rebind rechecks the retained default against the new revision: kept where it fits, refused where it does not.
+        const loose = buildDef({ ...next, duration: NO_DURATION });
+        expect((Resolver.rebindField(resolved, loose) as DurationField).valueConstraints.defaultValue).toBe(localDefault);
+        const elsewhere = other(
+          () => rng.pick(durations.pool),
+          (value) => value === localDefault,
+        );
+        const tight = buildDef({ ...next, duration: { ...NO_DURATION, minValue: elsewhere, maxValue: elsewhere } });
+        expectResolution(() => Resolver.rebindField(resolved, tight), 'INVALID_DEFAULT', '/_valueConstraints/defaultValue');
+        expect((resolved as DurationField).valueConstraints.defaultValue).toBe(localDefault);
+      });
+    });
+
+    it('refuses every wrong-kind binding with INCOMPATIBLE_DATATYPE at the reference, for all six field kinds', () => {
+      runSeeded('wrong-kind-bindings', 24, (rng, index) => {
+        const fieldFamily = ALL_FAMILIES[index % ALL_FAMILIES.length];
+        // A stored projection of the right kind, for the registry that later answers its pair with another kind.
+        const own = defSpec(rng, fieldFamily);
+        const ownRegistry = Resolver.registryFrom([buildDef(own)]);
+        const resolved = Resolver.resolveField(unresolvedField(rng, own), ownRegistry);
+        Resolver.verifyFieldProjection(resolved, ownRegistry);
+        for (const defFamily of ALL_FAMILIES.filter((family) => family !== fieldFamily)) {
+          const spec = defSpec(rng, defFamily);
+          const def = buildDef(spec);
+          const registry = Resolver.registryFrom([def]);
+          const field = unresolvedField(rng, { id: spec.id, version: spec.version, datatype: rng.pick(FIELD_DATATYPES[fieldFamily]) });
+          const template = CedarBuilders.templateBuilder()
+            .withSchemaName('Seeded wrong-kind template')
+            .withSchemaDescription('Holds a field bound to a definition of another kind')
+            .addChild(field, field.createDeploymentBuilder('wrongKind').build())
+            .build();
+          const reason = 'INCOMPATIBLE_DATATYPE';
+          expectResolution(() => Resolver.resolveField(field, registry), reason, '/_valueConstraintRef');
+          expectResolution(() => Resolver.resolveTemplate(template, registry), reason, '/properties/wrongKind/_valueConstraintRef');
+          expectResolution(() => Resolver.projectToField(field, def, '/properties/answer'), reason, '/properties/answer/_valueConstraintRef');
+          expectResolution(() => Resolver.rebindField(field, def), reason, '/_valueConstraintRef');
+          // The same pair answered with another kind, and an explicit rebind to another kind.
+          const swapped = buildDef({ ...spec, id: own.id, version: own.version });
+          expectResolution(() => Resolver.verifyFieldProjection(resolved, Resolver.registryFrom([swapped])), reason, '/_valueConstraintRef');
+          expectResolution(() => Resolver.rebindField(resolved, swapped), reason, '/_valueConstraintRef');
+          expectResolution(() => Resolver.rebindField(resolved, def), reason, '/_valueConstraintRef');
+          // The Boolean and Duration builders refuse the same definitions before any resolution.
+          const refusal = `Cannot bind a ${spec.datatype.getValue()} value constraint to a`;
+          if (fieldFamily === 'boolean') expect(() => CedarBuilders.booleanFieldBuilder().withBoundValueConstraint(def)).toThrow(refusal);
+          if (fieldFamily === 'duration') expect(() => CedarBuilders.durationFieldBuilder().withBoundValueConstraint(def)).toThrow(refusal);
+          if (defFamily === 'iri') continue;
+          // Only an IRI definition has coded rules, so no other kind can be a coded operand.
+          expectResolution(() => Resolver.resolveCodedSnapshot(def), reason, '');
+          const [composedId, composedVersion] = [rng.vcId(), rng.semVer()];
+          const composed = composedBuilder(rng, composedId, composedVersion)
+            .addValue(buildEntry(entrySpec(rng, 'class')))
+            .addReference(spec.id, spec.version)
+            .build();
+          const coded = unresolvedField(rng, { id: composedId, version: composedVersion, datatype: Datatype.IRI });
+          expectResolution(() => Resolver.projectToField(coded, composed, '', registry), reason, '/_valueConstraints/values/1');
+          expectResolution(() => Resolver.resolveField(coded, Resolver.registryFrom([composed, def])), reason, '/_valueConstraints/values/1');
+        }
+      });
+    });
+
+    it('rejects rule keys a Boolean definition cannot state, and malformed, reversed or incomparable Duration rules', () => {
+      runSeeded('invalid-boolean-duration-rules', 20, (rng) => {
+        const booleanDef = buildDef(defSpec(rng, 'boolean'));
+        const durationDef = buildDef(defSpec(rng, 'duration', { duration: NO_DURATION }));
+        const [booleanJson, durationJson] = [vcJsonWriter.getAsJsonNode(booleanDef), vcJsonWriter.getAsJsonNode(durationDef)];
+        const [booleanYaml, durationYaml] = [vcYamlWriter.getYamlAsJsonNode(booleanDef), vcYamlWriter.getYamlAsJsonNode(durationDef)];
+        const refuses = (node: JsonNode, rules: JsonNode, message: RegExp): void =>
+          expect(() => vcJsonReader.readFromObject(edited(node, (n) => Object.assign(vcOf(n), rules)))).toThrow(message);
+        const refusesYaml = (node: JsonNode, rules: JsonNode, message: RegExp): void =>
+          expect(() => vcYamlReader.readFromObject(edited(node, (n) => Object.assign(n, rules)))).toThrow(message);
+        const unexpected = (key: string): RegExp => new RegExp(`Unexpected key "${key}"`);
+        // A Boolean definition states its datatype alone.
+        const foreignToBoolean: JsonNode = { minLength: 1, regex: '^t', minValue: 0, unit: '%', decimalPlaces: 0, granularity: 'day' };
+        Object.assign(foreignToBoolean, { finestGranularity: 'minute', includeInactive: false, values: [] });
+        for (const [key, value] of Object.entries(foreignToBoolean)) refuses(booleanJson, { [key]: value }, unexpected(key));
+        refuses(booleanJson, { exclude: [] }, /"exclude" is permitted only on an IRI/);
+        // A Duration definition states bounds and granularity endpoints, and no rule of another family.
+        const foreignToDuration: JsonNode = { minLength: 1, regex: '^t', unit: '%', decimalPlaces: 0, granularity: 'day', timezoneEnabled: false };
+        for (const [key, value] of Object.entries(foreignToDuration)) refuses(durationJson, { [key]: value }, unexpected(key));
+        // Bounds: reversed, incomparable, malformed, not a string, or null.
+        const lo = rng.int(0, CLOCK_DURATIONS.length - 2);
+        const reversed = { minValue: CLOCK_DURATIONS[rng.int(lo + 1, CLOCK_DURATIONS.length - 1)], maxValue: CLOCK_DURATIONS[lo] };
+        refuses(durationJson, reversed, /minimum exceeds maximum/i);
+        refusesYaml(durationYaml, reversed, /minimum exceeds maximum/i);
+        const [calendar, days] = rng.pick([
+          ['P1M', 'P30D'],
+          ['P1M', 'P29D'],
+          ['P1Y', 'P365D'],
+        ]);
+        refuses(durationJson, { minValue: calendar, maxValue: days }, /incomparable/);
+        refusesYaml(durationYaml, { minValue: days, maxValue: calendar }, /incomparable/);
+        const bound = rng.pick(['minValue', 'maxValue']);
+        for (const literal of ['P', 'PT', 'P1DT', 'PT1.5H', 'P6W', '+P1D', 'P-1D', 'PT1S\n', '']) {
+          refuses(durationJson, { [bound]: literal }, /Invalid xsd:duration literal/);
+          refusesYaml(durationYaml, { [bound]: literal }, /Invalid xsd:duration literal/);
+        }
+        for (const value of [5, true, ['PT0S'], { value: 'PT0S' }]) {
+          refuses(durationJson, { [bound]: value }, new RegExp(`Invalid ${bound}`));
+          refusesYaml(durationYaml, { [bound]: value }, new RegExp(`Invalid ${bound}`));
+        }
+        refuses(durationJson, { [bound]: null }, /must not be null/);
+        // Granularity endpoints: reversed, unknown, or not a string.
+        const first = rng.int(1, DURATION_UNITS.length - 1);
+        const backwards = { coarsestGranularity: DURATION_UNITS[first], finestGranularity: DURATION_UNITS[rng.int(0, first - 1)] };
+        refuses(durationJson, backwards, /reversed duration granularity/);
+        refusesYaml(durationYaml, backwards, /reversed duration granularity/);
+        refuses(durationJson, { finestGranularity: rng.pick(['week', 'Minute', 'millisecond']) }, /Unsupported or reversed/);
+        refuses(durationJson, { coarsestGranularity: rng.int(0, 6) }, /Invalid coarsestGranularity/);
+        // YAML refuses the same foreign keys on both definitions.
+        refusesYaml(booleanYaml, { minValue: 'PT0S' }, /minValue/);
+        refusesYaml(booleanYaml, { regex: '^t' }, /regex/);
+        refusesYaml(durationYaml, { regex: '^t' }, /regex/);
+        refusesYaml(durationYaml, { granularity: 'day' }, /granularity/);
+      });
+    });
+  });
+
+  describe('Same-id revisions in layered and composed resolution (valid & invalid)', () => {
+    it('resolves a composed revision that references an earlier revision of its own id through the explicit definition and the fallback registry', () => {
+      runSeeded('same-id-layered-composition', 28, (rng) => {
+        const id = rng.vcId();
+        const otherId = other(rng.vcId, (candidate) => candidate === id);
+        const v1 = rng.semVer();
+        const v2 = other(rng.semVer, (version) => version === v1);
+        const v3 = other(rng.semVer, (version) => version === v1 || version === v2);
+        // Two flat revisions the composed revision references: its own id at an earlier version, and
+        // another id at the composed revision's own version.
+        const earlier = defSpec(rng, 'iri', { id, version: v1 });
+        const sibling = defSpec(rng, 'iri', { id: otherId, version: v2 });
+        const [earlierDef, siblingDef] = [buildDef(earlier), buildDef(sibling)];
+        const ownEntry = entrySpec(rng, 'class');
+        const includeInactive = rng.bool();
+        const composed = composedBuilder(rng, id, v2)
+          .withIncludeInactive(includeInactive)
+          .addReference(id, v1)
+          .addValue(buildEntry(ownEntry))
+          .addExcludeReference(otherId, v2)
+          .build();
+        const dependencies = Resolver.registryFrom([earlierDef, siblingDef]);
+        const full = Resolver.registryFrom([composed, earlierDef, siblingDef]);
+        expect([full.size, full.get(id, v1)?.pav_version.getValue(), full.get(id, v2)?.pav_version.getValue(), full.get(id, v3)]).toEqual([
+          3,
+          v1,
+          v2,
+          undefined,
+        ]);
+        const field = unresolvedField(rng, { id, version: v2, datatype: Datatype.IRI });
+        const earlierSnapshot = { id, version: v1, includeInactive: false, values: earlier.codedEntries, exclude: [] };
+        const siblingSnapshot = { id: otherId, version: v2, includeInactive: false, values: sibling.codedEntries, exclude: [] };
+        const expectProjection = (projected: TemplateField): void => {
+          const vc = (projected as ControlledTermField).valueConstraints;
+          expect([projected.valueConstraintRef?.key(), vc.isComposed, vc.includeInactive]).toEqual([`${id}@${v2}`, true, includeInactive]);
+          expect(vc.values).toHaveLength(2);
+          expect([referenceView(vc.values[0]), entryView(vc.values[1])]).toEqual([earlierSnapshot, ownEntry]);
+          expect(vc.exclude.map(referenceView)).toEqual([siblingSnapshot]);
+          expect([vc.ontologies, vc.classes, vc.branches, vc.valueSets, vc.actions]).toEqual([[], [], [], [], []]);
+        };
+        // The explicit definition answers for its own pair. The fallback answers for the earlier revision
+        // of the same id and for the other id at the same version, once each, and is asked for nothing else.
+        const fallback = recording(dependencies);
+        const projected = Resolver.projectToField(field, composed, '', fallback.registry);
+        expectProjection(projected);
+        expect(fallback.lookups).toEqual([
+          [id, v1],
+          [otherId, v2],
+        ]);
+        expectProjection(Resolver.resolveField(field, full));
+        const snapshot = Resolver.resolveCodedSnapshot(composed, dependencies);
+        const projectedRules = (projected as ControlledTermField).valueConstraints;
+        const expectedSnapshot = new ValueConstraintCodedSnapshot({ includeInactive, values: projectedRules.values, exclude: projectedRules.exclude });
+        expect([snapshot.includeInactive, snapshot.equals(expectedSnapshot)]).toEqual([includeInactive, true]);
+        // With no fallback, or one that lacks a dependency, the missing pair is unknown at the operand that names it.
+        expectResolution(() => Resolver.projectToField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
+        expectResolution(() => Resolver.resolveCodedSnapshot(composed), 'UNKNOWN_REFERENCE', '/values/0');
+        expectResolution(() => Resolver.rebindField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
+        const withoutSibling = Resolver.registryFrom([earlierDef]);
+        expectResolution(() => Resolver.projectToField(field, composed, '', withoutSibling), 'UNKNOWN_REFERENCE', '/_valueConstraints/exclude/0');
+        const withoutEarlier = Resolver.registryFrom([composed, siblingDef]);
+        expectResolution(() => Resolver.resolveField(field, withoutEarlier), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
+        expectResolution(() => Resolver.verifyFieldProjection(projected, withoutEarlier), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
+        // A registry that matches on the id alone answers the earlier pair with the composed revision, and is refused.
+        const idOnly: ValueConstraintRegistry = {
+          get: (requestedId, requestedVersion) => (requestedId === id ? composed : dependencies.get(requestedId, requestedVersion)),
+        };
+        expectResolution(() => Resolver.resolveField(field, idOnly), 'VERSION_MISMATCH', '/_valueConstraints/values/0/version');
+        // The same version under another id is no match either.
+        const versionOnly: ValueConstraintRegistry = {
+          get: (requestedId, requestedVersion) => (requestedVersion === v2 ? composed : dependencies.get(requestedId, requestedVersion)),
+        };
+        expectResolution(() => Resolver.resolveField(field, versionOnly), 'ID_MISMATCH', '/_valueConstraints/exclude/0/id');
+        // An earlier revision that references the composed one back is a cycle. Two versions of one id are not.
+        const loop = composedBuilder(rng, id, v1).addReference(id, v2).build();
+        const looped = Resolver.registryFrom([loop, siblingDef]);
+        const cyclePath = '/_valueConstraints/values/0/resolved/values/0';
+        expectResolution(() => Resolver.projectToField(field, composed, '', looped), 'CYCLIC_REFERENCE', cyclePath);
+        // A fallback holding another definition under the composed pair is not consulted for it: the
+        // explicit definition verifies the stored projection, and the fallback alone does not.
+        const stale = defSpec(rng, 'iri', { id, version: v2 });
+        const shadowing = Resolver.registryFrom([buildDef(stale), earlierDef, siblingDef]);
+        const shadowed = recording(shadowing);
+        expect(Resolver.rebindField(projected, composed, shadowed.registry)).toBe(projected);
+        expect(shadowed.lookups).toEqual([
+          [id, v1],
+          [otherId, v2],
+        ]);
+        const firstStaleKind = KINDS.find((kind) => ofKind(stale.codedEntries, kind).length > 0);
+        expectVerification(
+          () => Resolver.verifyFieldProjection(projected, shadowing),
+          `/_valueConstraints/${ARRAY_KEY[firstStaleKind ?? 'ontology']}`,
+        );
+        // One template binds both revisions of the id. Each keeps its own pin and its own projection.
+        const flatField = unresolvedField(rng, { id, version: v1, datatype: Datatype.IRI });
+        const template = CedarBuilders.templateBuilder()
+          .withSchemaName('Seeded two-revision template')
+          .withSchemaDescription('Binds two revisions of one definition')
+          .addChild(field, field.createDeploymentBuilder('composedRevision').build())
+          .addChild(flatField, flatField.createDeploymentBuilder('earlierRevision').build())
+          .build();
+        const resolvedTemplate = Resolver.resolveTemplate(template, full);
+        Resolver.verifyArtifactProjections(resolvedTemplate, full);
+        expect(Resolver.collectReferences(resolvedTemplate).map((collected) => collected.key())).toEqual([`${id}@${v2}`, `${id}@${v1}`]);
+        const templateJson = jsonWriters.getTemplateWriter().getAsJsonNode(resolvedTemplate);
+        const properties = obj(templateJson.properties);
+        const [composedJson, earlierJson] = [obj(properties.composedRevision), obj(properties.earlierRevision)];
+        expect([composedJson._valueConstraintRef, earlierJson._valueConstraintRef]).toEqual([
+          { id, version: v2 },
+          { id, version: v1 },
+        ]);
+        const earlierValues = vcOf(vcJsonWriter.getAsJsonNode(earlierDef)).values;
+        expect(objs(vcOf(composedJson).values)[0]).toEqual({
+          type: 'reference',
+          id,
+          version: v1,
+          resolved: { includeInactive: false, values: earlierValues },
+        });
+        expect(ownKeys(vcOf(earlierJson), ['values', 'exclude'])).toEqual([]);
+        expect(KINDS.map((kind) => objs(vcOf(earlierJson)[ARRAY_KEY[kind]]).length)).toEqual(
+          KINDS.map((kind) => ofKind(earlier.codedEntries, kind).length),
+        );
+        const reread = jsonReaders.getTemplateReader().readFromObject(templateJson).template;
+        Resolver.verifyArtifactProjections(reread, full);
+        expectProjection(reread.getChild('composedRevision') as TemplateField);
+        // Stored projections that drift from the pinned revisions fail verification at the rule that drifted.
+        const bound = fieldJson(projected);
+        const drifts: Array<[(n: JsonNode) => void, string]> = [
+          [(n) => (objs(vcOf(n).values)[0].version = v3), 'values'],
+          [(n) => (obj(objs(vcOf(n).values)[0].resolved).includeInactive = true), 'values'],
+          [(n) => (vcOf(n).values = [...objs(vcOf(n).values)].reverse()), 'values'],
+          [(n) => (objs(vcOf(n).exclude)[0].id = id), 'exclude'],
+          [(n) => delete vcOf(n).exclude, 'exclude'],
+          [(n) => (vcOf(n).includeInactive = !includeInactive), 'includeInactive'],
+        ];
+        for (const [drift, key] of drifts) {
+          expectVerification(() => Resolver.verifyFieldProjection(readField(edited(bound, drift)), full), `/_valueConstraints/${key}`);
+        }
+        // The earlier revision republished with other rules under the same pair no longer matches the stored snapshot.
+        const republished = other(
+          () => defSpec(rng, 'iri', { id, version: v1 }),
+          (candidate) => JSON.stringify(candidate.codedEntries) === JSON.stringify(earlier.codedEntries),
+        );
+        const changed = Resolver.registryFrom([composed, buildDef(republished), siblingDef]);
+        expectVerification(() => Resolver.verifyFieldProjection(projected, changed), '/_valueConstraints/values');
+      });
+    });
+  });
 });
+
+/** A published IRI definition under construction, for composed rules the flat expected data does not state. */
+function composedBuilder(rng: Rng, id: string, version: string) {
+  return CedarBuilders.valueConstraintBuilder()
+    .withAtId(id)
+    .withVersion(version)
+    .withStatus(BiboStatus.PUBLISHED)
+    .withSchemaName(rng.pick(HARD_STRINGS))
+    .withSchemaDescription(rng.pick(HARD_STRINGS))
+    .withDatatype(Datatype.IRI);
+}

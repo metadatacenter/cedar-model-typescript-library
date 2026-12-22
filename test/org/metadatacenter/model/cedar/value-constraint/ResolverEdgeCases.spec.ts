@@ -756,6 +756,15 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(ValueConstraintResolver.resolveTemplate(plainTemplate, registry)).toBe(plainTemplate);
     });
 
+    it('locates a missing definition relative to the standalone element', () => {
+      const group = element([['code', unresolvedText(textDef.toReference())]]);
+      expectResolutionError(
+        () => ValueConstraintResolver.resolveTemplateElement(group, new MapValueConstraintRegistry()),
+        'UNKNOWN_REFERENCE',
+        '/properties/code/_valueConstraintRef',
+      );
+    });
+
     it('resolves a standalone element and raises it to the extended model version', () => {
       const group = element([
         ['code', unresolvedText(textDef.toReference())],

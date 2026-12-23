@@ -133,6 +133,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
   }
 
   public readFromObject(fieldSourceObject: JsonNode): JsonTemplateFieldReaderResult {
+    JsonArtifactShape.assertMemberShapes(fieldSourceObject, new JsonPath(), 'field');
     // Whether a field repeats, and how often, is what a template or element says of its child, so a
     // field written on its own has neither. The one array a standalone field document may be is the
     // meta-schema's form of an attribute-value field, a list of attribute names by nature, and the
@@ -140,12 +141,13 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     // validator refuse it. The historical unwrapped attribute-value definition is still accepted.
     if (fieldSourceObject.type === 'array') {
       const items = ReaderUtil.getNode(fieldSourceObject, JsonSchema.items);
-      if (ReaderUtil.getNode(items, CedarModel.ui)[CedarModel.inputType] !== 'attribute-value') {
+      if (ReaderUtil.getString(ReaderUtil.getNode(items, CedarModel.ui), CedarModel.inputType) !== 'attribute-value') {
         throw new Error(
           'A field written on its own does not repeat, so it is an object, not an array; only a template or an element repeats a field, at /type.',
         );
       }
       fieldSourceObject = items;
+      JsonArtifactShape.assertMemberShapes(fieldSourceObject, new JsonPath(JsonSchema.items), 'field');
     }
     // Whether a field is required or recommended is likewise what a parent says of its child. The
     // meta-schema requires every field to state requiredValue, so a field on its own states false,
@@ -156,7 +158,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       [CedarModel.requiredValue, 'required'],
       [CedarModel.ValueConstraints.recommendedValue, 'recommended'],
     ] as const) {
-      if (valueConstraints[key] === true && !this.lenient) {
+      if (ReaderUtil.states(valueConstraints, key) && valueConstraints[key] === true && !this.lenient) {
         throw new Error(
           `A field written on its own is not ${word}; only a template or an element requires or recommends a field, at /${CedarModel.valueConstraints}/${key}.`,
         );
@@ -173,6 +175,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     path: JsonPath,
   ): JsonTemplateFieldReaderResult {
     JsonArtifactShape.assertDeclaredKind(fieldSourceObject, path, 'field', this.lenient);
+    JsonArtifactShape.assertMemberShapes(fieldSourceObject, path, 'field');
     // A child need not state the JSON Schema it is written in, as in Java.
     JsonArtifactShape.assertJsonSchemaUri(fieldSourceObject, path, path.getLastComponent() === null, this.lenient);
     JsonArtifactShape.assertModelVersion(fieldSourceObject, path, this.lenient);
@@ -390,9 +393,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       const properties = ReaderUtil.getNode(fieldSourceObject, JsonSchema.properties);
       // An unconstrained IRI-valued textfield is still a controlled-term field.
       // Its instance schema distinguishes it from literal text before a vocabulary is chosen.
-      const iriValued =
-        Object.prototype.hasOwnProperty.call(properties, JsonSchema.atId) &&
-        !Object.prototype.hasOwnProperty.call(properties, JsonSchema.atValue);
+      const iriValued = ReaderUtil.states(properties, JsonSchema.atId) && !ReaderUtil.states(properties, JsonSchema.atValue);
       if (iriValued || this.fieldHasValueConstraint(fieldSourceObject)) {
         fieldType = CedarFieldType.CONTROLLED_TERM;
       } else {

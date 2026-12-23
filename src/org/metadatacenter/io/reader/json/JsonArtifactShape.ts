@@ -6,6 +6,9 @@ import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarA
 import { CedarSchemaValues } from '../../../model/cedar/types/wrapped-types/ArtifactSchema';
 import { SchemaVersion, SchemaVersionValues } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
 import { JavascriptTypeValues } from '../../../model/cedar/types/wrapped-types/JavascriptType';
+import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
+import { ExactDecimal } from '../../../policy/NumericPolicy';
+import { ReaderUtil } from '../ReaderUtil';
 
 /** The four types a schema artifact can declare. */
 const SCHEMA_ARTIFACT_TYPES: readonly CedarArtifactType[] = [
@@ -37,11 +40,43 @@ const KINDS = {
  */
 export class JsonArtifactShape {
   private static shown(value: unknown): string {
-    return typeof value === 'string' ? value : JSON.stringify(value);
+    return JsonSourcePolicy.shown(value);
   }
 
   private static own(node: JsonNode, key: string): unknown {
-    return Object.hasOwn(node, key) ? node[key] : undefined;
+    return ReaderUtil.states(node, key) ? node[key] : undefined;
+  }
+
+  /** What a stated value is, in a word a refusal can show without repeating the value. */
+  private static kindOf(value: unknown): string {
+    if (value === null) return 'null';
+    if (Array.isArray(value)) return 'a list';
+    if (typeof value === 'number' || ExactDecimal.isExact(value)) return 'a number';
+    return `a ${typeof value}`;
+  }
+
+  private static isObject(value: unknown): boolean {
+    return value !== null && typeof value === 'object' && !Array.isArray(value) && !ExactDecimal.isExact(value);
+  }
+
+  /**
+   * Refuse a schema artifact whose structural members are stated as something other than what Java's
+   * reader requires. A template's or an element's `@context`, `_ui` and `properties` must be objects. A
+   * field's `@context` and `_ui` must be objects, and its `_valueConstraints` an object or null, which
+   * states none. Java reads no other member of these as an object, so none is held to it here. A member
+   * left out is judged where it is read.
+   */
+  static assertMemberShapes(node: JsonNode, path: JsonPath, kind: 'container' | 'field'): void {
+    const members =
+      kind === 'container'
+        ? [JsonSchema.atContext, CedarModel.ui, JsonSchema.properties]
+        : [JsonSchema.atContext, CedarModel.ui, CedarModel.valueConstraints];
+    for (const key of members) {
+      if (!ReaderUtil.states(node, key)) continue;
+      const value: unknown = node[key];
+      if (JsonArtifactShape.isObject(value) || (value === null && key === CedarModel.valueConstraints)) continue;
+      throw new Error(`The ${key} at ${path.add(key).toPointer()} must be an object, not ${JsonArtifactShape.kindOf(value)}.`);
+    }
   }
 
   /**
@@ -69,12 +104,12 @@ export class JsonArtifactShape {
    * when it declares none. Only a compatibility reader reads an artifact that declares none.
    */
   static declaredTypeOrNull(node: JsonNode, path: JsonPath): CedarArtifactType {
-    return Object.hasOwn(node, JsonSchema.atType) ? JsonArtifactShape.declaredType(node, path) : CedarArtifactType.NULL;
+    return ReaderUtil.states(node, JsonSchema.atType) ? JsonArtifactShape.declaredType(node, path) : CedarArtifactType.NULL;
   }
 
   /** Whether `key` is left out of `node`, which only a compatibility reader takes. */
   static isTolerated(node: JsonNode, key: string, lenient: boolean): boolean {
-    return lenient && !Object.hasOwn(node, key);
+    return lenient && !ReaderUtil.states(node, key);
   }
 
   /** Refuse an artifact read as a template, an element or a field that declares itself something else. */
@@ -102,7 +137,7 @@ export class JsonArtifactShape {
    * on its own must state it. A child need not, since Java reads children written without one.
    */
   static assertJsonSchemaUri(node: JsonNode, path: JsonPath, required: boolean, lenient: boolean): void {
-    if (!Object.hasOwn(node, CedarModel.schema) && (!required || lenient)) {
+    if (!ReaderUtil.states(node, CedarModel.schema) && (!required || lenient)) {
       return;
     }
     const declared = JsonArtifactShape.own(node, CedarModel.schema);
@@ -159,6 +194,7 @@ export class JsonArtifactShape {
     if (JsonArtifactShape.isTolerated(node, JsonSchema.schemaVersion, lenient)) return;
     const declared = JsonArtifactShape.own(node, JsonSchema.schemaVersion);
     const expected = bound ? SchemaVersionValues.EXTENDED : SchemaVersionValues.CURRENT;
-    if (declared !== expected) throw new Error(`Expecting model version ${expected}, got ${String(declared)} at ${path.toString()}`);
+    if (declared !== expected)
+      throw new Error(`Expecting model version ${expected}, got ${JsonArtifactShape.shown(declared)} at ${path.toString()}`);
   }
 }

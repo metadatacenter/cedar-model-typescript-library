@@ -37,7 +37,7 @@ describe('the limits Jackson reads and writes JSON under', () => {
     ['1,000 arrays in the root object', false, nested(1000)],
     ['1,000 arrays in the root object around a number', false, nested(1000, '1')],
   ])('reading %s: accepted %s', (_name, accepted, source) => {
-    expect(outcome(() => JsonSourcePolicy.parse(source))).toBe(accepted ? 'accepted' : 'RangeError');
+    expect(outcome(() => JsonSourcePolicy.parse(source))).toBe(accepted ? 'accepted' : 'SyntaxError');
   });
 
   test.each([
@@ -49,7 +49,7 @@ describe('the limits Jackson reads and writes JSON under', () => {
     ['1,000 digits with a signed exponent', true, '1.' + '1'.repeat(997) + 'e+55'],
     ['1,001 digits with a signed exponent', false, '1.' + '1'.repeat(997) + 'e+555'],
   ])('reading a number of %s: accepted %s', (_name, accepted, number) => {
-    expect(outcome(() => JsonSourcePolicy.parse(`{"n":${number}}`))).toBe(accepted ? 'accepted' : 'RangeError');
+    expect(outcome(() => JsonSourcePolicy.parse(`{"n":${number}}`))).toBe(accepted ? 'accepted' : 'SyntaxError');
   });
 
   test('writes 1,000 containers one inside another and refuses 1,001', () => {

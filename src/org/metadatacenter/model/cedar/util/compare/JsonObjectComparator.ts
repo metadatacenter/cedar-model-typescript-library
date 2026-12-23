@@ -13,6 +13,14 @@ import { ComparableObject } from './ComparableObject';
 function structured(value: unknown): boolean {
   return value !== null && typeof value === 'object' && !ExactDecimal.isExact(value);
 }
+/**
+ * Whether `object` states `key` itself. A key the prototype chain supplies is not stated: an own
+ * `__proto__` or `toString` in a document must not compare as present in a blueprint that only
+ * inherits one, nor be missed in a document that only inherits one.
+ */
+function states(object: ComparableObject, key: string): boolean {
+  return Object.hasOwn(object, key);
+}
 function equal(left: unknown, right: unknown): boolean {
   if ((typeof left === 'number' || ExactDecimal.isExact(left)) && (typeof right === 'number' || ExactDecimal.isExact(right)))
     return NumericPolicy.compare(left, right) === 0;
@@ -30,6 +38,23 @@ export class JsonObjectComparator {
   ): void {
     function recurse(currentPath: JsonPath, obj1: ComparableObject, obj2: ComparableObject) {
       const isNonOrderSensitive = currentPath.getLastComponent() == JsonSchema.required;
+
+      // A document can state null, a string or a number where the blueprint holds an object. That is
+      // a difference to report, not a structure to walk.
+      if (!structured(obj1) || !structured(obj2)) {
+        if (!equal(obj1, obj2)) {
+          comparisonResult.addBlueprintComparisonError(
+            new ComparisonError(
+              'oco03',
+              ComparisonErrorType.VALUE_MISMATCH,
+              currentPath,
+              obj1 as unknown as Primitive,
+              obj2 as unknown as Primitive,
+            ),
+          );
+        }
+        return;
+      }
 
       if (Array.isArray(obj1) && Array.isArray(obj2)) {
         if (isNonOrderSensitive) {
@@ -84,7 +109,7 @@ export class JsonObjectComparator {
         const allKeys = new Set([...Object.keys(obj1), ...Object.keys(obj2)]);
         allKeys.forEach((key) => {
           const newPath = currentPath.add(key);
-          if (!(key in obj1)) {
+          if (!states(obj1, key)) {
             if (
               behavior.useWarningForKnownIssues() &&
               (newPath.endsIn(JsonSchema.properties, JsonSchema.atLanguage) || JsonObjectComparator.isKnownProductionVariation(newPath))
@@ -99,7 +124,7 @@ export class JsonObjectComparator {
                 );
               }
             }
-          } else if (!(key in obj2)) {
+          } else if (!states(obj2, key)) {
             if (
               behavior.useWarningForKnownIssues() &&
               (newPath.endsIn(CedarModel.literals, JsonPath.ANY, CedarModel.selectedByDefault) ||
@@ -203,6 +228,23 @@ export class JsonObjectComparator {
     function recurse(currentPath: JsonPath, obj1: ComparableObject, obj2: ComparableObject) {
       const isNonOrderSensitive = currentPath.getLastComponent() == JsonSchema.required;
 
+      if (!structured(obj1) || !structured(obj2)) {
+        if (!equal(obj1, obj2)) {
+          JsonObjectComparator.reportToLeft(
+            comparisonResult,
+            behavior,
+            new ComparisonError(
+              'olo02',
+              ComparisonErrorType.VALUE_MISMATCH,
+              currentPath,
+              obj1 as unknown as Primitive,
+              obj2 as unknown as Primitive,
+            ),
+          );
+        }
+        return;
+      }
+
       if (Array.isArray(obj1) && Array.isArray(obj2)) {
         if (isNonOrderSensitive) {
           const obj2Elements = new Set(obj2);
@@ -240,7 +282,7 @@ export class JsonObjectComparator {
       } else {
         Object.keys(obj1).forEach((key) => {
           const newPath = currentPath.add(key);
-          if (!(key in obj2)) {
+          if (!states(obj2, key)) {
             JsonObjectComparator.reportToLeft(
               comparisonResult,
               behavior,

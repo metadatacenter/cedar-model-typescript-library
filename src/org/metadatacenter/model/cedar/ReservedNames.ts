@@ -92,6 +92,16 @@ export abstract class ReservedNames {
     return name.startsWith('@') || ReservedNames.INSTANCE_PROPERTIES.has(name) || ReservedNames.OBJECT_INTERNALS.has(name);
   }
 
+  /**
+   * Whether the name is an object internal, which a JavaScript object cannot hold as an ordinary key.
+   * Unlike a JSON-LD keyword or a CEDAR instance property, no container declares an instance property
+   * of this name, so a template or element whose `properties` states one is refused rather than read
+   * past.
+   */
+  public static isObjectInternal(name: string): boolean {
+    return ReservedNames.OBJECT_INTERNALS.has(name);
+  }
+
   /** Whether an attribute-value field that is a child of `parent` may not take this name. */
   public static isReservedAttributeValueFieldName(name: string, parent: AttributeValueFieldParent): boolean {
     return (

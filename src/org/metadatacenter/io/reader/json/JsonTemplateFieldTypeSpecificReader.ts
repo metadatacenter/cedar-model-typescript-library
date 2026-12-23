@@ -19,6 +19,23 @@ export abstract class JsonTemplateFieldTypeSpecificReader {
     return ModelDrafts.create(() => UnknownTemplateField.build());
   }
 
+  /**
+   * The option objects `literals` lists in a field's `_valueConstraints`. Each entry must be an object,
+   * as Java's reader requires, so a null, a string or a list stated there is refused rather than
+   * passed over or read as an option with no label.
+   */
+  protected readLiteralNodes(valueConstraints: JsonNode, path: JsonPath): JsonNode[] {
+    const literals: JsonNode[] = ReaderUtil.getNodeList(valueConstraints, CedarModel.literals);
+    literals.forEach((literal: unknown, index) => {
+      if (literal === null || typeof literal !== 'object' || Array.isArray(literal)) {
+        throw new Error(
+          `Value in array must be an object at ${path.add(CedarModel.valueConstraints, CedarModel.literals, index).toPointer()}.`,
+        );
+      }
+    });
+    return literals;
+  }
+
   protected readRequiredAndHidden(fieldSourceObject: JsonNode, childInfo: ChildDeploymentInfo): void {
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {

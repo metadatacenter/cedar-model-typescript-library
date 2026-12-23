@@ -57,6 +57,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
 
   public readFromObject(templateSourceObject: JsonNode, topPath: JsonPath = new JsonPath()): JsonTemplateReaderResult {
     JsonArtifactShape.assertDeclaredKind(templateSourceObject, topPath, 'template', this.lenient);
+    JsonArtifactShape.assertMemberShapes(templateSourceObject, topPath, 'container');
     JsonArtifactShape.assertJsonSchemaUri(templateSourceObject, topPath, true, this.lenient);
     JsonArtifactShape.assertObjectType(templateSourceObject, topPath, this.lenient);
     JsonArtifactShape.assertModelVersion(templateSourceObject, topPath, this.lenient);
@@ -155,9 +156,9 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
       atContext[TemplateProperty.additionalProperties] =
         JsonTemplateFieldContentDynamic.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_INSIDE;
     }
-    if (!(CedarModel.annotations in templateProperties)) delete blueprint[CedarModel.annotations];
+    if (!ReaderUtil.states(templateProperties, CedarModel.annotations)) delete blueprint[CedarModel.annotations];
     const sourceContextProperties = ReaderUtil.getNode(ReaderUtil.getNode(templateProperties, JsonSchema.atContext), JsonSchema.properties);
-    if (!(CedarModel.annotations in sourceContextProperties)) {
+    if (!ReaderUtil.states(sourceContextProperties, CedarModel.annotations)) {
       delete ReaderUtil.getNode(ReaderUtil.getNode(blueprint, JsonSchema.atContext), JsonSchema.properties)[CedarModel.annotations];
     }
     this.acceptAllowedContextAdditionalProperties(blueprint, templateProperties, parsingResult, path);

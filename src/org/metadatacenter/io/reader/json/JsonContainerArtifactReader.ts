@@ -294,6 +294,11 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     // Generate the candidate children names list based on the unknown keys of "properties"
     const candidateChildrenInfo: ContainerArtifactChildrenInfo = ModelDrafts.create(() => new ContainerArtifactChildrenInfo());
     Object.keys(containerProperties).forEach((key) => {
+      // No instance property takes an object internal's name. Java reads such a key as a child and
+      // refuses it. Passing over it, as over an instance property's declaration, would drop it unseen.
+      if (ReservedNames.isObjectInternal(key)) {
+        throw new Error(`A child may not be named "${key}" at ${path.add(JsonSchema.properties, key).toString()}`);
+      }
       if (ReservedNames.isReservedName(key)) {
         const property = ReaderUtil.getNode(containerProperties, key);
         const declaration =
@@ -466,7 +471,11 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     const blueprintContext: JsonNode = ReaderUtil.getNode(blueprint, JsonSchema.atContext);
     const sourceContext: JsonNode = ReaderUtil.getNode(sourceProperties, JsonSchema.atContext);
     const expected: unknown = blueprintContext[TemplateProperty.additionalProperties];
-    const stated: unknown = sourceContext[TemplateProperty.additionalProperties];
+    // A document can state its instances' `@context` schema as null or a scalar. The comparison reports
+    // that, so no value is read from it here.
+    const stated: unknown = ReaderUtil.states(sourceContext, TemplateProperty.additionalProperties)
+      ? sourceContext[TemplateProperty.additionalProperties]
+      : undefined;
     const uriOnlySchema: JsonNode = JsonTemplateFieldContentDynamic.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_INSIDE;
     const isObject = (value: unknown): value is Record<string, unknown> =>
       value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -543,7 +552,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
         if (oneOf !== null) {
           oneOf.forEach((item) => {
             const oneOfEnum = ReaderUtil.getStringList(item, JsonSchema.enum);
-            if (Object.hasOwn(item, JsonSchema.enum)) {
+            if (ReaderUtil.states(item, JsonSchema.enum)) {
               if (!Array.isArray(item[JsonSchema.enum]) || oneOfEnum.length === 0)
                 throw new Error('Instance types must be a nonempty array of IRIs');
               artifact.instanceTypeSpecifications = oneOfEnum;

@@ -16,14 +16,14 @@ export class JsonFieldReaderCheckbox extends JsonTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): CheckboxField {
     const field = CheckboxFieldImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
       mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
-      const literals: Array<JsonNode> = ReaderUtil.getNodeList(valueConstraints, CedarModel.literals);
+      const literals: Array<JsonNode> = this.readLiteralNodes(valueConstraints, path);
       if (literals !== null) {
         literals.forEach((literal) => {
           const label = ReaderUtil.getString(literal, CedarModel.label);

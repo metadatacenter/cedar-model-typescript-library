@@ -12,7 +12,8 @@ const cases: { key: string; quoted: boolean }[] = JSON.parse(
 test.each(cases)('shared key policy: $key', ({ key, quoted }) => {
   expect(yamlKeyNeedsQuoting(key)).toBe(quoted);
   const text = SimpleYamlSerializer.serialize({ [key]: 'value' } as JsonNode);
-  expect(text.startsWith('"')).toBe(quoted);
+  // A key that is empty or holds a line break is written as an explicit key.
+  expect(/^(\? )?"/.test(text)).toBe(quoted);
   for (const version of ['1.1', '1.2'] as const) {
     expect(YAML.parse(text, { version })).toEqual({ [key]: 'value' });
   }

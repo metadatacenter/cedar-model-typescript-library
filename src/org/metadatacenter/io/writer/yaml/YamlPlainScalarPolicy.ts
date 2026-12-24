@@ -1,4 +1,5 @@
 import { YamlValues } from '../../../model/cedar/constants/YamlValues';
+import { BRANCH_OPERATORS } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 import { BioportalTermTypeYamlValues } from '../../../model/cedar/types/bioportal-types/BioportalTermType';
 import { BiboStatusYamlValues } from '../../../model/cedar/types/wrapped-types/BiboStatus';
 import { NumberTypeValues } from '../../../model/cedar/types/wrapped-types/NumberType';
@@ -85,6 +86,7 @@ const closedVocabularies: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['coarsestGranularity', granularities],
   ['finestGranularity', granularities],
   ['termType', new Set(Object.values(BioportalTermTypeYamlValues))],
+  ['operator', new Set<string>(BRANCH_OPERATORS)],
   ['inputTimeFormat', new Set(Object.values(TimeFormatValues))],
 ]);
 

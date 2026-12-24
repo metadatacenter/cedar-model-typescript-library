@@ -1,6 +1,6 @@
 import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { javaPlainDecimal } from './JavaPlainDecimal';
-import YAML, { isPair, isScalar, Scalar, ToStringOptions, visit } from 'yaml';
+import YAML, { isPair, isScalar, isSeq, Scalar, ToStringOptions, visit } from 'yaml';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { mayWriteYamlValuePlain, yamlKeyNeedsQuoting } from './YamlPlainScalarPolicy';
 import { YAML_NESTING_LIMIT } from '../../reader/yaml/YamlSourcePolicy';
@@ -75,9 +75,9 @@ function assertReadableDepth(root: unknown): void {
 export class SimpleYamlSerializer {
   static serialize(obj: JsonNode): string {
     assertReadableDepth(obj);
-    // SnakeYAML switches to explicit keys at 128 UTF-16 code units. yaml's default
-    // threshold is 1024 rendered characters. Mark those scalar keys as explicit,
-    // but retain their normal plain/quoted spelling through the custom scalar tag.
+    // SnakeYAML switches to explicit keys at 128 UTF-16 code units, and for an empty key or one
+    // holding a line break. yaml's default threshold is 1024 rendered characters. Mark those scalar
+    // keys as explicit, but retain their normal plain/quoted spelling through the custom scalar tag.
     const explicitKeys = new WeakMap<object, string>();
     const document = new YAML.Document(obj, {
       // An object the tree holds twice is written twice, as Java's writer writes it. An anchor and an
@@ -118,11 +118,20 @@ export class SimpleYamlSerializer {
       ],
     });
     visit(document, {
+      Seq(_key, node, path) {
+        const parent = path.at(-1);
+        const besideIndicator = isSeq(parent) || (isPair(parent) && isScalar(parent.key) && explicitKeys.has(parent.key));
+        if (!besideIndicator || node.items.length === 0) return;
+        // SnakeYAML indents a list that starts on the line of a `-` or `:` two columns further than yaml does.
+        const write = node.toString.bind(node);
+        node.toString = (context, onComment, onChompKeep) =>
+          context ? '  ' + write({ ...context, indent: context.indent + '  ' }, onComment, onChompKeep) : write();
+      },
       Scalar(key, node, path) {
         if (key === 'key' && typeof node.value === 'string') {
           const quoted = yamlKeyNeedsQuoting(node.value);
           node.type = quoted ? Scalar.QUOTE_DOUBLE : Scalar.PLAIN;
-          if (node.value.length >= 128) {
+          if (node.value.length >= 128 || node.value === '' || /[\n\u0085\u2028\u2029]/.test(node.value)) {
             explicitKeys.set(node, quoted ? quoteLikeJava(node.value) : node.value);
             node.type = Scalar.BLOCK_LITERAL;
           }

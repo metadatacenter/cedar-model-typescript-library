@@ -1,3 +1,4 @@
+import { NumericPolicy } from '../../../../../policy/NumericPolicy';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonTemplateFieldContentDynamic } from '../../../util/serialization/JsonTemplateFieldContentDynamic';
 import { JsonSchema } from '../../../constants/JsonSchema';
@@ -45,7 +46,7 @@ export class JsonFieldWriterNumeric extends JsonTemplateFieldWriterInternal {
     if (field.valueConstraints.defaultValue != null) {
       // The CEDAR JSON schema permits a string or URI/label object here, not a
       // bare number. Match the Java artifact library's canonical encoding.
-      vcNode[CedarModel.defaultValue] = String(field.valueConstraints.defaultValue);
+      vcNode[CedarModel.defaultValue] = NumericPolicy.canonical(field.valueConstraints.defaultValue);
     }
     super.expandValueConstraintsNode(vcNode, field, childInfo);
   }

@@ -1,3 +1,4 @@
+import { BRANCH_OPERATORS } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 import YAML from 'yaml';
 import { SimpleYamlSerializer } from '../../../../../../src/org/metadatacenter/io/writer/yaml/SimpleYamlSerializer';
 import {
@@ -45,6 +46,7 @@ const members: ReadonlyArray<readonly [string, string]> = [
   ),
   ...Object.values(BioportalTermTypeYamlValues).map((value) => ['termType', value] as const),
   ...Object.values(TimeFormatValues).map((value) => ['inputTimeFormat', value] as const),
+  ...BRANCH_OPERATORS.map((value) => ['operator', value] as const),
 ];
 
 describe('the CEDAR-owned YAML plain-scalar policy', () => {
@@ -62,6 +64,7 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
         'finestGranularity',
         'termType',
         'inputTimeFormat',
+        'operator',
       ]),
     );
   });

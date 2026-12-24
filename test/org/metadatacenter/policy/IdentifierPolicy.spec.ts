@@ -21,9 +21,7 @@ test('URI character validation preserves the per-character verdict across Unicod
     const character = String.fromCodePoint(codePoint);
     // The previous character-by-character rule is the independent compatibility oracle.
     const forbidden =
-      character.charCodeAt(0) <= 0x20 ||
-      (character.charCodeAt(0) >= 0x7f && character.charCodeAt(0) <= 0x9f) ||
-      /\p{Z}/u.test(character);
+      character.charCodeAt(0) <= 0x20 || (character.charCodeAt(0) >= 0x7f && character.charCodeAt(0) <= 0x9f) || /\p{Z}/u.test(character);
     let rejected = false;
     try {
       IdentifierPolicy.assertIdentifierCharacters(`https://example.org/${character}`, 'value');
@@ -95,6 +93,32 @@ test.each([
   expect(IdentifierPolicy.isValid(value)).toBe(accepted);
 });
 
+/** Where Java's IriReference takes a square bracket, measured. */
+test.each([
+  ['https://example.org/a[b', false],
+  ['https://example.org/a]b', false],
+  ['a[b', false],
+  ['/a[b]', false],
+  ['https://example.org/caf\u00e9[1]', false],
+  ['https://example.org/a?b[c]=1', true],
+  ['https://example.org/a#b[1]', true],
+  ['urn:a[b', true],
+  ['https://[::1]', true],
+  ['https://user@[1:2:3:4:5:6:7:8]:80/a', true],
+  ['https://[::ffff:127.0.0.1]/a', true],
+  ['https://[::1%25eth0]/a', true],
+  ['https://[::1%eth0]/a', true],
+  ['https://[::1]/a[b', false],
+  ['https://[1:2:3]/a', false],
+  ['https://[1:2:3:4:5:6:7:8:9]/a', false],
+  ['https://[::127.0.0.256]/a', false],
+  ['https://[::1]a/b', false],
+  ['https://[a::b::c]/a', false],
+  ['https://[]/a', false],
+])('%s: a square bracket there is taken %s', (value, accepted) => {
+  expect(IdentifierPolicy.isValidFieldValue(value)).toBe(accepted);
+});
+
 test('reads null as no identifier, and refuses a value that is no string', () => {
   expect(() => IdentifierPolicy.assertIdentifierCharacters(null, 'value')).not.toThrow();
   // A JSON caller can hand over any value; Reflect.apply passes one the signature does not admit.
@@ -107,7 +131,8 @@ test.each([
   ['https://example.org/resource?a=1#frag', true],
   ['urn:isbn:0451450523', true],
   ['https://', false],
-  ['https://#frag', false],
+  // java.net.URI lets a fragment follow an empty authority.
+  ['https://#frag', true],
   ['https://example.org/a#b#c', false],
   ['https://example.org/a b', false],
   ['https://example.org/%20', true],

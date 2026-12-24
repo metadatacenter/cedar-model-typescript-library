@@ -1,5 +1,12 @@
 import { SchemaArtifactValidator } from '../src/schema';
-import { CedarBuilders, CedarReaders, CedarWriters, JsonSourcePolicy, ChildDeploymentInfoAlwaysMultipleBuilder } from '../src';
+import {
+  CedarBuilders,
+  CedarReaders,
+  CedarWriters,
+  JsonSourcePolicy,
+  ChildDeploymentInfoAlwaysMultipleBuilder,
+  ControlledTermOntologyBuilder,
+} from '../src';
 import { schemaFormats } from '../src/org/metadatacenter/model/cedar/validation/SchemaFormats';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -97,7 +104,9 @@ test('formats accept the shared Java reader forms and reject malformed values', 
 test('a duplicate ontology does not implicate the controlled default or require duration rules', () => {
   const field = CedarBuilders.controlledTermFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
   const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
-  const artifact: any = writers.getTemplateWriter().getAsJsonNode(template.withChild(field, field.createDeploymentBuilder('Value').build()));
+  const artifact: any = writers
+    .getTemplateWriter()
+    .getAsJsonNode(template.withChild(field, field.createDeploymentBuilder('Value').build()));
   const rules = artifact.properties.Value._valueConstraints;
   const ontology = { acronym: 'DOID', name: 'Disease Ontology', uri: 'https://data.bioontology.org/ontologies/DOID' };
   rules.ontologies = [ontology];
@@ -216,4 +225,45 @@ test('reports invalid nested pav:derivedFrom with the exact JSON pointer', () =>
   expect(SchemaArtifactValidator.structure(artifact).findings).toEqual(
     expect.arrayContaining([expect.objectContaining({ path: '/properties/Value/pav:derivedFrom', code: 'valueShape' })]),
   );
+});
+
+// The Java validator's verdicts, measured. Java's dot stops at U+0085 and JavaScript's does not. Java's \s
+// matches ASCII whitespace alone, so a no-break space may stand in a link's address.
+describe('the meta-schema patterns mean what they mean in Java', () => {
+  test.each([
+    ['a b', true],
+    ['a\u000bb', true],
+    ['', false],
+    ['a\nb', false],
+    ['a\r', false],
+    ['a\u0085b', false],
+    ['\u0085', false],
+    ['a\u2028b', false],
+    ['a\u2029b', false],
+  ])('a template annotation named %j can be saved: %s', (name, valid) => {
+    const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+    const json: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
+    json._annotations = { [name]: { '@value': 'value' } };
+    expect(SchemaArtifactValidator.structure(json).canSave).toBe(valid);
+  });
+
+  test.each([
+    ['https://example.org/a', true],
+    ['https://example.org/a\u00a0b', true],
+    ['https://example.org/a\u2003b', true],
+    ['https://example.org/a\ufeffb', true],
+    ['https://example.org/a b', false],
+    ['https://example.org/a\tb', false],
+    ['https://example.org/a[b', false],
+    ['https://user@example.org/a', false],
+  ])('a landing page of %j can be saved: %s', (landingPage, valid) => {
+    const field = CedarBuilders.controlledTermFieldBuilder()
+      .withSchemaName('Disease')
+      .withDescription('Schema')
+      .addOntology(new ControlledTermOntologyBuilder().withAcronym('DOID').withName('Diseases').build())
+      .build();
+    const json: any = structuredClone(writers.getFieldWriterForField(field).getAsJsonNode(field));
+    json._valueConstraints.ontologies[0].links = { landingPage };
+    expect(SchemaArtifactValidator.structure(json, 'field').canSave).toBe(valid);
+  });
 });

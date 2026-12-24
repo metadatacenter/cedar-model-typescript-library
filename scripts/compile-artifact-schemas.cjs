@@ -57,13 +57,37 @@ const ajv = new Ajv({
   loopRequired: 2,
   code: { source: true, formats: _`require("../SchemaFormats").schemaFormats` },
 });
+// Java's validator runs the patterns with rules of its own. Its dot also stops at U+0085, and its \\s
+// matches ASCII whitespace alone. Spelling both out makes the compiled pattern give Java's answer.
+function javaPattern(pattern) {
+  let inClass = false;
+  return pattern.replace(/\\.|[[\].]/g, (token) => {
+    if (token === '\\S' || token === '\\w' || token === '\\W' || token === '\\b' || token === '\\B')
+      throw new Error(`No Java equivalent is defined for ${token} in ${pattern}`);
+    if (token === '\\s') return inClass ? '\\t-\\r ' : '[\\t-\\r ]';
+    if (token === '.' && !inClass) return '[^\\n\\r\\u0085\\u2028\\u2029]';
+    if (token === '[') inClass = true;
+    if (token === ']') inClass = false;
+    return token;
+  });
+}
+function javaPatterns(schema) {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema;
+  const result = children({ ...schema }, javaPatterns);
+  if (typeof result.pattern === 'string') result.pattern = javaPattern(result.pattern);
+  if (result.patternProperties)
+    result.patternProperties = Object.fromEntries(
+      Object.entries(result.patternProperties).map(([name, child]) => [javaPattern(name), child]),
+    );
+  return result;
+}
 // Standalone output obtains the implementations from SchemaFormats. These functions are never run here.
 for (const name of ['uri', 'date-time']) ajv.addFormat(name, { type: 'string', validate: () => true });
 const definitions = {};
 for (const [name, file] of Object.entries(files)) {
   const bytes = readFileSync(resolve(inputs, file));
   if (createHash('sha256').update(bytes).digest('hex') !== lock.hashes[file]) throw new Error(`Schema lock mismatch: ${file}`);
-  const { definitions: common, ...schema } = JSON.parse(bytes);
+  const { definitions: common, ...schema } = javaPatterns(JSON.parse(bytes));
   // Java resources repeat the same named definitions. Share their compiled functions, but refuse
   // drift rather than silently choosing one resource's definition over another's.
   for (const [key, value] of Object.entries(common)) {

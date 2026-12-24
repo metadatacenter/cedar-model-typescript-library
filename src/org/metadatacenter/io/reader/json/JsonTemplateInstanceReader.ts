@@ -224,7 +224,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     // Nested containers run through this method in their own right. Report
     // only this level here so a nested conflict is not repeated once for every
     // ancestor on the way back out of the recursive parse.
-    const conflicts = AttributeValueNamePolicy.findConflicts(ret, parent, true).filter((candidate) => candidate.path.length === 0);
+    const conflicts = AttributeValueNamePolicy.findOwnConflicts(ret, parent, true);
     StoredForm.recordAttributeNameConflicts(ret, conflicts);
     for (const conflict of conflicts) {
       parsingResult.addBlueprintComparisonError(

@@ -48,7 +48,7 @@ test('rejects malformed JSON and nonfinite object-API numbers', () => {
     expect(() => JsonSourcePolicy.parse(source)).toThrow();
   expect(() => JsonSourcePolicy.stringify({ n: Infinity })).toThrow();
 });
-test('preserves decimals even where Java 17 and ECMAScript double spelling differs', () => {
+test('preserves decimals a double would write with other digits', () => {
   for (const text of ['9.999999999999999e22', '0.10000000000000001', '1e-9999']) {
     const output = JsonSourcePolicy.stringify(JsonSourcePolicy.parse('{"n":' + text + '}'));
     expect(NumericPolicy.compare(String(JsonSourcePolicy.parse(output).n), text)).toBe(0);

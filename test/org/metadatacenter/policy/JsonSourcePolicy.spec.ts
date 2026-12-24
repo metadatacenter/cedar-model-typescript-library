@@ -78,7 +78,7 @@ describe('reading', () => {
   });
 
   test('keeps a number exact where Java would write the double it denotes with other digits', () => {
-    // Java 17 writes the double nearest 5e-324 as 4.9E-324, so only the exact text keeps the value written.
+    // Java writes the double nearest 5e-324 as 4.9E-324, so only the exact text keeps the value written.
     const parsed = JsonSourcePolicy.parse('{"n":5e-324}');
     expect(ExactDecimal.isExact(parsed.n)).toBe(true);
     expect(NumericPolicy.compare(String(JsonSourcePolicy.parse(JsonSourcePolicy.stringify(parsed)).n), '5e-324')).toBe(0);
@@ -124,7 +124,7 @@ describe('writing', () => {
       '{"z":0,"i":42,"s":"ok","b":true,"n":null}',
     );
     expect(JsonSourcePolicy.stringify({ exact: ExactDecimal.forValue('9007199254740993'), big: 1e23 })).toBe(
-      '{"exact":9007199254740993,"big":99999999999999990000000}',
+      '{"exact":9007199254740993,"big":100000000000000000000000}',
     );
     const objWithToJson = { a: 1, toJSON: () => 'custom' };
     expect(() => JsonSourcePolicy.stringify(objWithToJson)).toThrow(TypeError);

@@ -1,5 +1,5 @@
 /**
- * Run with a Java 17 runtime and the built Java artifact library's classpath:
+ * Run with a Java 21 runtime and the built Java artifact library's classpath:
  * npx ts-node itest/scripts/verify-yaml-escapes.ts /path/to/classpath.txt
  * Jest separately checks these Java-generated spellings and TypeScript preservation.
  */

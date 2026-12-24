@@ -2,17 +2,17 @@ import { mutable, finishModel, ModelDrafts } from '../../../ModelCopies';
 import { TemplateField } from '../../TemplateField';
 import { CedarFieldType } from '../../../types/cedar-types/CedarFieldType';
 import { CedarArtifactType } from '../../../types/cedar-types/CedarArtifactType';
-import { ValueConstraintsLiteralField } from '../../ValueConstraintsLiteralField';
+import { ValueConstraintsLengthField } from '../../ValueConstraintsLengthField';
 import { PhoneNumberField } from './PhoneNumberField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export class PhoneNumberFieldImpl extends TemplateField implements PhoneNumberField {
-  public readonly valueConstraints: ValueConstraintsLiteralField;
+  public readonly valueConstraints: ValueConstraintsLengthField;
 
   private constructor() {
     super();
     mutable(this).cedarFieldType = CedarFieldType.PHONE_NUMBER;
-    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsLiteralField());
+    this.valueConstraints = ModelDrafts.create(() => new ValueConstraintsLengthField());
     mutable(this).cedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
 
     if (new.target === PhoneNumberFieldImpl) return finishModel(this);

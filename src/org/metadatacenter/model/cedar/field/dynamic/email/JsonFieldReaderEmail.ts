@@ -15,7 +15,7 @@ export class JsonFieldReaderEmail extends JsonTemplateFieldTypeSpecificReader {
     fieldSourceObject: JsonNode,
     childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): EmailField {
     const field = EmailFieldImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
@@ -23,6 +23,16 @@ export class JsonFieldReaderEmail extends JsonTemplateFieldTypeSpecificReader {
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
       mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
+      mutable(field.valueConstraints).minLength = ReaderUtil.getJsonJavaIntOrNull(
+        valueConstraints,
+        CedarModel.minLength,
+        path.add(CedarModel.valueConstraints),
+      );
+      mutable(field.valueConstraints).maxLength = ReaderUtil.getJsonJavaIntOrNull(
+        valueConstraints,
+        CedarModel.maxLength,
+        path.add(CedarModel.valueConstraints),
+      );
     }
     return field;
   }

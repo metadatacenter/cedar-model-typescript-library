@@ -2,40 +2,49 @@ import { parse } from 'yaml';
 import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, YamlTemplateReader } from '../src';
 import { fieldCases } from '../itest/FieldConcordanceFixture';
 
-// The paragraph rows of the Java field matrix, which records what Java's builders, readers and
-// writers make of each pair of character limits. The matrix holds this library's readers and writers
-// to Java's JSON and YAML for each row. What it does not check is this library's builder.
+// The length rows of the Java field matrix, which records what Java's builders, readers and writers
+// make of each pair of character limits on a paragraph, an e-mail and a phone number. The matrix
+// holds this library's readers and writers to Java's JSON and YAML for each row. What it does not
+// check is this library's builders.
 const limit = (value: unknown): number | null => (typeof value === 'number' ? value : null);
-const cases = fieldCases
-  .filter((row) => row.type === 'textarea' && row.feature.startsWith('length-'))
-  .map((row) => {
-    const valueConstraints = JsonNode.getEmpty();
-    Object.assign(valueConstraints, row.json._valueConstraints);
-    return { valueConstraints, minLength: limit(valueConstraints.minLength), maxLength: limit(valueConstraints.maxLength) };
-  });
+const builders = {
+  textarea: () => CedarBuilders.textAreaBuilder(),
+  email: () => CedarBuilders.emailFieldBuilder(),
+  phone: () => CedarBuilders.phoneNumberFieldBuilder(),
+};
 const jsonWriters = CedarWriters.json().getStrict();
 const yamlWriters = CedarWriters.yaml().getStrict();
 
-test('the Java field matrix holds a paragraph row for each pair of limits', () => {
-  expect(cases.map((entry) => [entry.minLength, entry.maxLength])).toEqual([
-    [null, null],
-    [0, 0],
-    [20, null],
-    [null, 500],
-    [20, 500],
-  ]);
-});
+describe.each(Object.entries(builders))('%s', (type, builder) => {
+  const cases = fieldCases
+    .filter((row) => row.type === type && row.feature.startsWith('length-'))
+    .map((row) => {
+      const valueConstraints = JsonNode.getEmpty();
+      Object.assign(valueConstraints, row.json._valueConstraints);
+      return { valueConstraints, minLength: limit(valueConstraints.minLength), maxLength: limit(valueConstraints.maxLength) };
+    });
 
-for (const entry of cases) {
-  test(`the builder writes the value constraints Java writes for limits ${entry.minLength}..${entry.maxLength}`, () => {
-    const paragraph = CedarBuilders.textAreaBuilder().withMinLength(entry.minLength).withMaxLength(entry.maxLength).build();
-    expect(paragraph.valueConstraints.minLength).toBe(entry.minLength);
-    expect(paragraph.valueConstraints.maxLength).toBe(entry.maxLength);
-    expect(jsonWriters.getFieldWriterForField(paragraph).getAsJsonNode(paragraph)._valueConstraints).toEqual(
-      entry.valueConstraints,
-    );
+  test('the Java field matrix holds a row for each pair of limits', () => {
+    expect(cases.map((entry) => [entry.minLength, entry.maxLength])).toEqual([
+      [null, null],
+      [0, 0],
+      [20, null],
+      [null, 500],
+      [20, 500],
+    ]);
   });
-}
+
+  test.each(cases)('the builder writes the value constraints Java writes for limits $minLength to $maxLength', (entry) => {
+    const field = builder().withMinLength(entry.minLength).withMaxLength(entry.maxLength).build();
+    expect(field.valueConstraints.minLength).toBe(entry.minLength);
+    expect(field.valueConstraints.maxLength).toBe(entry.maxLength);
+    expect(jsonWriters.getFieldWriterForField(field).getAsJsonNode(field)._valueConstraints).toEqual(entry.valueConstraints);
+  });
+
+  test('the builder refuses a default outside its limits', () => {
+    expect(() => builder().withDefaultValue('a@b.org').withMaxLength(3).build()).toThrow('Longer than the maximum 3.');
+  });
+});
 
 test('limits can be cleared without mutating a previously built paragraph', () => {
   // Named, since the YAML writer refuses a nameless field.

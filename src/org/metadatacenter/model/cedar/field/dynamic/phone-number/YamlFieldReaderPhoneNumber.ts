@@ -1,4 +1,6 @@
 import { mutable } from '../../../ModelCopies';
+import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
+import { yamlNumberSpelling } from '../../../../../io/reader/yaml/YamlSourcePolicy';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { PhoneNumberField } from './PhoneNumberField';
@@ -14,10 +16,22 @@ export class YamlFieldReaderPhoneNumber extends YamlTemplateFieldTypeSpecificRea
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): PhoneNumberField {
     const field = PhoneNumberFieldImpl.buildEmpty();
     mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
+    mutable(field.valueConstraints).minLength = ReaderUtil.getJavaIntOrNull(
+      fieldSourceObject,
+      YamlKeys.minLength,
+      path,
+      yamlNumberSpelling(fieldSourceObject, YamlKeys.minLength),
+    );
+    mutable(field.valueConstraints).maxLength = ReaderUtil.getJavaIntOrNull(
+      fieldSourceObject,
+      YamlKeys.maxLength,
+      path,
+      yamlNumberSpelling(fieldSourceObject, YamlKeys.maxLength),
+    );
     return field;
   }
 }

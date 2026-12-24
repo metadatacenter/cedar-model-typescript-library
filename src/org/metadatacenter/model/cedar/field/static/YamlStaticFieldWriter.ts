@@ -48,12 +48,12 @@ export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
       ...this.macroStatusAndVersion(field, isCompact),
       ...this.macroSkos(field),
       ...this.expandUINodeForYAML(field),
-      // A child's size is written by the parent, into that child's `configuration`.
-      ...(_childInfo.hasParent() ? JsonNode.getEmpty() : this.expandSizeForYAML(field)),
-      ...this.macroProvenance(field, isCompact),
-      ...this.macroDerivedFrom(field, isCompact),
       ...this.macroPreviousVersion(field, isCompact),
+      ...this.macroDerivedFrom(field, isCompact),
+      ...this.macroProvenance(field, isCompact),
       ...this.macroAnnotations(field),
+      // What a child says of its display is written by the parent, into that child's `configuration`.
+      ...(_childInfo.hasParent() ? {} : { ...this.macroStandaloneFieldFlags(field), ...this.expandSizeForYAML(field) }),
     });
   }
 }

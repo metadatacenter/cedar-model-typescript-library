@@ -12,16 +12,25 @@ export abstract class ReaderUtil {
   public static assertIri = IdentifierPolicy.assertIri.bind(IdentifierPolicy);
   public static assertIdentifier = IdentifierPolicy.assertIdentifier.bind(IdentifierPolicy);
 
+  /**
+   * Whether `node` states `key` itself. A document can hold null, a string or a number where a reader
+   * expects an object, and such a node states no keys. A key only the prototype chain supplies, such as
+   * `toString` or `__proto__`, is not stated either.
+   */
+  public static states(node: unknown, key: string): boolean {
+    return node !== null && typeof node === 'object' && Object.hasOwn(node, key);
+  }
+
   /** The string at `key`, held to `assertIri`. */
   public static getIri(node: JsonNode, key: string): string | null {
-    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : null;
+    const raw = ReaderUtil.states(node, key) ? (node[key] as string | null) : null;
     this.assertIri(raw, key);
     return raw;
   }
 
   /** The string at `key`, held to `assertIdentifier`. */
   public static getIdentifier(node: JsonNode, key: string): string | null {
-    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : null;
+    const raw = ReaderUtil.states(node, key) ? (node[key] as string | null) : null;
     this.assertIdentifier(raw, key);
     return raw;
   }
@@ -39,7 +48,7 @@ export abstract class ReaderUtil {
   }
 
   public static getString(node: JsonNode, key: string): string | null {
-    if (Object.hasOwn(node, key)) {
+    if (ReaderUtil.states(node, key)) {
       const value: unknown = node[key];
       return typeof value === 'string' ? value : null;
     } else {
@@ -55,7 +64,7 @@ export abstract class ReaderUtil {
    * entry would discard the rest.
    */
   public static getSingleType(node: JsonNode, key: string): string | null {
-    if (!Object.hasOwn(node, key)) {
+    if (!ReaderUtil.states(node, key)) {
       return null;
     }
     const type: unknown = node[key];
@@ -74,7 +83,7 @@ export abstract class ReaderUtil {
    * validator allow it, and Java's reader keeps it. Each entry of a list must be text, as in Java's reader.
    */
   public static getTypes(node: JsonNode, key: string): string[] {
-    const stated: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const stated: unknown = ReaderUtil.states(node, key) ? node[key] : null;
     if (!Array.isArray(stated)) {
       const single = ReaderUtil.getSingleType(node, key);
       return single === null ? [] : [single];
@@ -90,7 +99,7 @@ export abstract class ReaderUtil {
    * optional string. Any other value is refused.
    */
   public static getText(node: JsonNode, key: string): string | null {
-    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const value: unknown = ReaderUtil.states(node, key) ? node[key] : null;
     if (value === null || value === undefined) return null;
     if (typeof value !== 'string') throw new Error(`Value at "${key}" must be a string.`);
     return value;
@@ -102,7 +111,7 @@ export abstract class ReaderUtil {
    * error.
    */
   public static getContextText(context: JsonNode, key: string): string | null {
-    const value: unknown = Object.hasOwn(context, key) ? context[key] : null;
+    const value: unknown = ReaderUtil.states(context, key) ? context[key] : null;
     return typeof value === 'string' ? value : null;
   }
 
@@ -112,7 +121,7 @@ export abstract class ReaderUtil {
    * the list is its one entry. Any other value is refused.
    */
   public static getFilteredTextList(node: JsonNode, key: string): Array<string> {
-    const stated: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const stated: unknown = ReaderUtil.states(node, key) ? node[key] : null;
     if (!Array.isArray(stated)) {
       const single = ReaderUtil.getText(node, key);
       return single === null || single === '' ? [] : [single];
@@ -124,7 +133,7 @@ export abstract class ReaderUtil {
   }
 
   public static getStringOrEmpty(node: JsonNode, key: string): string {
-    if (Object.hasOwn(node, key) && typeof node[key] === 'string') {
+    if (ReaderUtil.states(node, key) && typeof node[key] === 'string') {
       return node[key];
     } else {
       return '';
@@ -136,14 +145,14 @@ export abstract class ReaderUtil {
    * null. Any other value is refused, since a string or a number stated there is not a boolean.
    */
   public static getBoolean(node: JsonNode, key: string): boolean {
-    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const value: unknown = ReaderUtil.states(node, key) ? node[key] : null;
     if (value === null || value === undefined) return false;
     if (typeof value !== 'boolean') throw new Error(`Value at "${key}" must be a boolean.`);
     return value;
   }
 
   public static getBooleanOrNullOrUndefined(node: JsonNode, key: string): boolean | null | undefined {
-    if (Object.hasOwn(node, key)) {
+    if (ReaderUtil.states(node, key)) {
       if (node[key] === null) {
         return null;
       } else {
@@ -155,7 +164,7 @@ export abstract class ReaderUtil {
   }
 
   public static getBooleanOrNull(node: JsonNode, key: string): boolean | null {
-    if (Object.hasOwn(node, key)) {
+    if (ReaderUtil.states(node, key)) {
       if (node[key] === null) {
         return null;
       } else {
@@ -167,7 +176,7 @@ export abstract class ReaderUtil {
   }
 
   static getNumber(node: JsonNode, key: string): NullableNumber {
-    if (Object.hasOwn(node, key)) {
+    if (ReaderUtil.states(node, key)) {
       return node[key] as number;
     } else {
       return null;
@@ -182,7 +191,7 @@ export abstract class ReaderUtil {
    * contain a bare number, so readers accept both and retain an exact numeric value.
    */
   public static getNumericDefault(node: JsonNode, key: string): NumericValue | null {
-    const raw = node[key];
+    const raw: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
     if (raw === null || raw === undefined || raw === '') return null;
     if (typeof raw === 'number' || typeof raw === 'string' || ExactDecimal.isExact(raw)) {
       try {
@@ -195,7 +204,7 @@ export abstract class ReaderUtil {
   }
 
   public static getExactNumber(node: JsonNode, key: string): NumericValue | null {
-    const raw = node[key];
+    const raw: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
     if (raw === null || raw === undefined) return null;
     if (typeof raw === 'number' || ExactDecimal.isExact(raw)) return NumericPolicy.value(raw);
     throw new Error(`Numeric bound at "${key}" must be a JSON number.`);
@@ -207,7 +216,7 @@ export abstract class ReaderUtil {
    * value is judged as `javaInt` judges it.
    */
   static getJavaIntOrNull(node: JsonNode, key: string, path: JsonPath, spelling: { text: string; integer: boolean } | null): number | null {
-    const value: unknown = Object.hasOwn(node, key) ? node[key] : undefined;
+    const value: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
     return value === undefined || value === null ? null : this.javaInt(value, key, path, spelling);
   }
 
@@ -222,7 +231,7 @@ export abstract class ReaderUtil {
    * stated null is refused, and any other value is judged as `javaInt` judges it.
    */
   static getRequiredJsonJavaInt(node: JsonNode, key: string, path: JsonPath): number {
-    const value: unknown = Object.hasOwn(node, key) ? node[key] : undefined;
+    const value: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
     if (value === undefined) {
       throw new Error(`Missing ${key} at ${path.add(key).toPointer()}. Expected an integer from -2147483648 to 2147483647.`);
     }
@@ -259,7 +268,7 @@ export abstract class ReaderUtil {
   }
 
   public static getNode(node: JsonNode, key: string): JsonNode {
-    if (Object.hasOwn(node, key)) {
+    if (ReaderUtil.states(node, key)) {
       return node[key] as JsonNode;
     } else {
       return JsonNode.getEmpty();
@@ -267,7 +276,7 @@ export abstract class ReaderUtil {
   }
 
   public static getNodeOrNull(node: JsonNode, key: string): JsonNode | null {
-    if (Object.hasOwn(node, key)) {
+    if (ReaderUtil.states(node, key)) {
       return node[key] as JsonNode;
     } else {
       return null;
@@ -275,7 +284,7 @@ export abstract class ReaderUtil {
   }
 
   public static getStringList(node: JsonNode, key: string): Array<string> {
-    if (Object.hasOwn(node, key) && Array.isArray(node[key])) {
+    if (ReaderUtil.states(node, key) && Array.isArray(node[key])) {
       return node[key] as Array<string>;
     } else {
       return [];
@@ -283,7 +292,7 @@ export abstract class ReaderUtil {
   }
 
   public static getFilteredStringList(node: JsonNode, key: string): Array<string> {
-    if (Object.hasOwn(node, key) && Array.isArray(node[key])) {
+    if (ReaderUtil.states(node, key) && Array.isArray(node[key])) {
       return (node[key] as Array<string>).filter((str) => str !== '');
     } else {
       return [];
@@ -296,7 +305,7 @@ export abstract class ReaderUtil {
    * string, is refused.
    */
   static getStringMap(node: JsonNode, key: string): Map<string, string> {
-    const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    const value: unknown = ReaderUtil.states(node, key) ? node[key] : null;
     const map: Map<string, string> = new Map<string, string>();
     if (value === null || value === undefined) return map;
     if (typeof value !== 'object' || Array.isArray(value) || ExactDecimal.isExact(value)) {
@@ -343,7 +352,7 @@ export abstract class ReaderUtil {
   }
 
   public static getNodeList(node: JsonNode, key: string): Array<JsonNode> {
-    if (Object.hasOwn(node, key) && Array.isArray(node[key])) {
+    if (ReaderUtil.states(node, key) && Array.isArray(node[key])) {
       return node[key] as Array<JsonNode>;
     } else {
       return JsonNode.getEmptyList();
@@ -351,20 +360,20 @@ export abstract class ReaderUtil {
   }
 
   static getURI(node: JsonNode, key: string): Iri {
-    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : '';
+    const raw = ReaderUtil.states(node, key) ? (node[key] as string | null) : '';
     this.assertIri(raw, key);
     return new Iri(raw ?? '');
   }
 
   /** A required identifier: absent, null and the empty string are refused alike, as Java refuses them. */
   static getIdentifierURI(node: JsonNode, key: string): Iri {
-    const raw = Object.hasOwn(node, key) ? (node[key] as string | null) : '';
+    const raw = ReaderUtil.states(node, key) ? (node[key] as string | null) : '';
     this.assertIdentifier(raw === null ? '' : raw, key);
     return new Iri(raw as string);
   }
 
   static deleteNodeKey(node: JsonNode, key: string) {
-    if (Object.hasOwn(node, key)) {
+    if (ReaderUtil.states(node, key)) {
       delete node[key];
     }
   }

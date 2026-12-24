@@ -1,9 +1,9 @@
 import { TemplateField } from '../../TemplateField';
-import { ValueConstraintsLiteralField } from '../../ValueConstraintsLiteralField';
+import { ValueConstraintsLengthField } from '../../ValueConstraintsLengthField';
 import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentInfoBuilder';
 
 export interface PhoneNumberField extends TemplateField {
-  get valueConstraints(): ValueConstraintsLiteralField;
+  get valueConstraints(): ValueConstraintsLengthField;
 
   createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder;
 }

@@ -54,6 +54,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
 
   public readFromObject(elementSourceObject: JsonNode, topPath: JsonPath = new JsonPath()): JsonTemplateElementReaderResult {
     JsonArtifactShape.assertDeclaredKind(elementSourceObject, topPath, 'element', this.lenient);
+    JsonArtifactShape.assertMemberShapes(elementSourceObject, topPath, 'container');
     // A nested element need not state the JSON Schema it is written in, as in Java.
     JsonArtifactShape.assertJsonSchemaUri(elementSourceObject, topPath, topPath.getLastComponent() === null, this.lenient);
     JsonArtifactShape.assertObjectType(elementSourceObject, topPath, this.lenient);

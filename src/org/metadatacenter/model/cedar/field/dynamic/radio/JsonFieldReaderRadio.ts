@@ -16,7 +16,7 @@ export class JsonFieldReaderRadio extends JsonTemplateFieldTypeSpecificReader {
     fieldSourceObject: JsonNode,
     childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): RadioField {
     const field = RadioFieldImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
@@ -24,7 +24,7 @@ export class JsonFieldReaderRadio extends JsonTemplateFieldTypeSpecificReader {
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
       mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
-      const literals: Array<JsonNode> = ReaderUtil.getNodeList(valueConstraints, CedarModel.literals);
+      const literals: Array<JsonNode> = this.readLiteralNodes(valueConstraints, path);
       if (literals !== null) {
         literals.forEach((literal) => {
           const label = ReaderUtil.getString(literal, CedarModel.label);

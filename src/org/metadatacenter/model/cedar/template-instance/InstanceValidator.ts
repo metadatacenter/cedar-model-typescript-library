@@ -183,7 +183,7 @@ export class InstanceValidator {
     // The model's own names, and, judged as stored, those the document gave that the model could not hold.
     const conflicts = new Map<string, AttributeValueNameConflict>();
     for (const conflict of [
-      ...AttributeValueNamePolicy.findConflicts(container, parent).filter((candidate) => candidate.path.length === 0),
+      ...AttributeValueNamePolicy.findOwnConflicts(container, parent),
       ...(options.asWritten === true ? [] : StoredForm.attributeNameConflictsOf(container)),
     ])
       conflicts.set(ValidationPolicy.pointer(AttributeValueNamePolicy.locationOf(conflict)) + ' ' + conflict.kind, conflict);

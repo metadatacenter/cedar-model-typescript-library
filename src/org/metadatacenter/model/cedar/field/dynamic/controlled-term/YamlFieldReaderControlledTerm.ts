@@ -26,6 +26,7 @@ import { yamlNumberSpelling } from '../../../../../io/reader/yaml/YamlSourcePoli
 import { refuseEmptyYamlUri } from '../../../../../io/reader/yaml/YamlEmptyUri';
 import { readBranchOperator } from './value-constraint/branch/BranchOperator';
 import { readIncludeInactive } from './value-constraint/IncludeInactive';
+import { JsonSourcePolicy } from '../../../../../policy/JsonSourcePolicy';
 
 /** The kinds a `values:` entry can state, spelled as the writer spells them. */
 const VALUE_CONSTRAINT_TYPES: readonly string[] = [
@@ -79,7 +80,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     const datatype: unknown = fieldSourceObject[YamlKeys.datatype];
     if (datatype !== undefined && datatype !== YamlValues.iri) {
       throw new Error(
-        `A controlled-term field's datatype is ${YamlValues.iri}, not ${String(datatype)}, at ${path.add(YamlKeys.datatype).toPointer()}.`,
+        `A controlled-term field's datatype is ${YamlValues.iri}, not ${JsonSourcePolicy.shown(datatype)}, at ${path.add(YamlKeys.datatype).toPointer()}.`,
       );
     }
 

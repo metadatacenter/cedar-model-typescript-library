@@ -389,7 +389,7 @@ export class SchemaArtifactValidator {
   }
 
   private static constraintId(id: string): boolean {
-    return IdentifierPolicy.isValid(id) && /^https?:\/\/[^/\s?#]+(?:\/[^?#\s]*)?\/value-constraints\/[^/?#\s]+$/.test(id);
+    return IdentifierPolicy.isValid(id) && /^https?:\/\/[^/?#]+(?:\/[^?#]*)?\/value-constraints\/[^/?#]+$/.test(id);
   }
 
   private static bindingVersions(declared: unknown, path: string, findings: ValidationFinding[]): boolean {

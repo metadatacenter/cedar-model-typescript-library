@@ -1,4 +1,4 @@
-import { isAlias, isMap, isScalar, isSeq, parseAllDocuments, Scalar } from 'yaml';
+import { CST, isAlias, isMap, isScalar, isSeq, Lexer, parseAllDocuments, Scalar } from 'yaml';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
@@ -50,13 +50,21 @@ export function carryYamlSpellings(from: object, to: object): void {
 /** The code points SnakeYAML reads of one document before it refuses it, its default `codePointLimit`. */
 const CODE_POINT_LIMIT = 3 * 1024 * 1024;
 /** The depth of node SnakeYAML composes before it refuses a document, its default `nestingDepthLimit`. */
-const NESTING_LIMIT = 50;
+export const YAML_NESTING_LIMIT = 50;
+const NESTING_LIMIT = YAML_NESTING_LIMIT;
 /** The aliases to a mapping or a list SnakeYAML takes in one document, its default `maxAliasesForCollections`. */
 const COLLECTION_ALIAS_LIMIT = 50;
 /** The longest plain scalar SnakeYAML resolves to a number, boolean or null. A longer one is text. */
 const PLAIN_RESOLUTION_LIMIT = 1024;
 /** The nodes Java's `ArtifactSourceParser` reads, an alias's target counted at each use. */
 const EXPANSION_LIMIT = 1_000_000;
+/**
+ * The UTF-16 code units of key and scalar text a document's expansion may read, an alias's target
+ * counted at each use. A document within the code point limit holds at most twice that many in its own
+ * text, so only aliases take a document past it. Counting nodes alone lets one scalar of megabytes,
+ * aliased a few hundred times, read in milliseconds and then write as half a gigabyte.
+ */
+const EXPANDED_TEXT_LIMIT = 2 * CODE_POINT_LIMIT;
 
 /**
  * Offset where SnakeYAML starts counting code points after leading directive, comment and blank
@@ -129,6 +137,37 @@ function countedCodePoints(source: string): number {
 }
 
 /**
+ * Refuse a document nested deeper than a reader composes, before the `yaml` package composes it.
+ * SnakeYAML stops at the limit as it reads. The `yaml` package composes the whole document first,
+ * which takes seconds for a deeply nested one of the size the code point limit admits. Its lexer reads
+ * each quoted scalar, plain scalar, comment and block scalar as one token. A `[` or `{` token therefore
+ * opens a flow collection, and a `-` or `?` token that does not follow a scalar marker opens a block
+ * collection. The flow collections open at once, and the block collections opened on one line, count
+ * at most one more than the depth of the node they reach, one more only where the root is itself such
+ * a collection. A count more than one past the limit therefore reaches a node the composed check
+ * refuses, so this refuses nothing that would have been read.
+ */
+function assertShallowSource(source: string): void {
+  let flow = 0;
+  let run = 0;
+  let previous = '';
+  for (const token of new Lexer().lex(source)) {
+    if (token === '[' || token === '{') {
+      if (++flow > NESTING_LIMIT + 1) throw new SyntaxError('YAML nesting limit');
+    } else if (token === ']' || token === '}') {
+      flow = Math.max(0, flow - 1);
+    }
+    if ((token === '-' || token === '?') && previous !== CST.SCALAR) {
+      if (++run > NESTING_LIMIT + 1) throw new SyntaxError('YAML nesting limit');
+    } else if (!/^[ \t]*$/.test(token)) {
+      // A line break or any content ends the run. The spaces between indicators do not.
+      run = 0;
+    }
+    previous = token;
+  }
+}
+
+/**
  * Each alias's target, found once in document order: the latest node before the alias that holds its
  * anchor. Also holds the document to SnakeYAML's composition limits, which see the document as written:
  * the depth of each node, an alias counting as a node where it stands and adding no depth for its
@@ -171,6 +210,7 @@ function resolveAliases(root: unknown): Map<object, unknown> {
 export class YamlSourcePolicy {
   public static parse(source: string): JsonNode {
     if (countedCodePoints(source) > CODE_POINT_LIMIT) throw new SyntaxError('The YAML document exceeds the code point limit');
+    assertShallowSource(source);
     const documents = parseAllDocuments(source, { version: '1.2', schema: 'core', uniqueKeys: false });
     if (documents.length !== 1) throw new SyntaxError('Expected one YAML document');
     const document = documents[0];
@@ -178,6 +218,12 @@ export class YamlSourcePolicy {
     const targets = resolveAliases(document.contents);
     const active = new Set<object>();
     let remaining = EXPANSION_LIMIT;
+    let text = EXPANDED_TEXT_LIMIT;
+    /** Count `read` code units of text against the expansion's allowance. */
+    function spend(read: string): void {
+      text -= read.length;
+      if (text < 0) throw new SyntaxError('The YAML document expands past the code point limit');
+    }
     const allowed = new Set(['str', 'bool', 'null', 'int', 'float', 'seq', 'map'].map((t) => 'tag:yaml.org,2002:' + t));
     function read(node: unknown): unknown {
       if (node === null) return null;
@@ -196,6 +242,7 @@ export class YamlSourcePolicy {
             if (!isScalar(pair.key)) throw new SyntaxError('Artifact mapping keys must be scalar strings');
             if (pair.key.tag && !allowed.has(pair.key.tag)) throw new SyntaxError('Unsupported YAML key tag');
             const key = pair.key.source ?? String(pair.key.value ?? '');
+            spend(key);
             if (Object.hasOwn(result, key)) throw new SyntaxError('Duplicate YAML mapping key');
             const value = read(pair.value);
             Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
@@ -215,6 +262,7 @@ export class YamlSourcePolicy {
         if (isSeq(node) && (!tag || tag.endsWith(':seq'))) return node.items.map((n) => read(n));
         if (isScalar(node)) {
           const text = node.source ?? '';
+          spend(text);
           if (tag?.endsWith(':str') || (!tag && node.type !== Scalar.PLAIN)) return text;
           // SnakeYAML resolves a plain scalar by its spelling only up to this length, and reads a longer one as text.
           if (!tag && text.length > PLAIN_RESOLUTION_LIMIT) return text;

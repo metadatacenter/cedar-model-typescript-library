@@ -105,6 +105,14 @@ describe('attribute-value name policy', () => {
       expect.arrayContaining([expect.objectContaining({ name: '_title', path: ['_element'] })]),
     );
   });
+
+  it("leaves the conflicts of nested containers out of a container's own", () => {
+    const root = ModelDrafts.create(() => collidingContainer());
+    root.setValue('_element', collidingContainer());
+    const all = AttributeValueNamePolicy.findConflicts(root);
+    expect(all.map((conflict) => conflict.path)).toEqual([[], ['_element']]);
+    expect(AttributeValueNamePolicy.findOwnConflicts(root)).toEqual([all[0]]);
+  });
 });
 
 describe('assertValid says which conflict it refused, and where', () => {

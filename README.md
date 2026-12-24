@@ -111,7 +111,7 @@ mapping. Annotation entries follow the existing CEDAR meta-schema: an IRI object
 value object, with no extra properties. These declarations are platform metadata, not child fields.
 Older templates without the declarations remain readable; writing them adds the declarations.
 
-Existing JavaScript `number` inputs retain Java 17's decimal spelling compatibility. Raw JSON/YAML
+Existing JavaScript `number` inputs keep the decimal spelling Java gives the same double. Raw JSON/YAML
 and numeric-string builder inputs preserve exact decimal values, including integers beyond 2^53.
 `NumericValue` is a `number` or immutable `ExactDecimal`; use `NumericPolicy.compare` for comparisons,
 `String(value)` for display, and `JsonSourcePolicy.stringify` for portable exact JSON serialization.
@@ -190,7 +190,7 @@ existing URI rules.
 
 ## Building
 
-Use Node 24.22.1, which `.nvmrc` and CI both specify:
+Use Node 24.24.0, which `.nvmrc` and CI both specify:
 
 ```shell
 nvm use
@@ -407,7 +407,7 @@ and every package build reject drift. Runtime validation does not compile schema
 Occurrence counts are limited to Java's nonnegative 32-bit integer range in both the raw checker and
 model deployment builders.
 
-The package also carries `conformance/java-oracle.mjs` for consumer test gates. With Java 17 and Maven,
+The package also carries `conformance/java-oracle.mjs` for consumer test gates. With Java 21 and Maven,
 `createJavaOracle(SchemaArtifactValidator.schemaDigests, JsonSourcePolicy.stringify.bind(JsonSourcePolicy))`
 starts the real Java validator and mandatory artifact reader, rejects a schema-hash mismatch, and
 returns `validate(artifact, kind)` and `close()`. This is test tooling, never a browser dependency.

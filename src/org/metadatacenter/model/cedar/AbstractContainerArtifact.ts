@@ -10,6 +10,7 @@ import { CedarArtifactType } from './types/cedar-types/CedarArtifactType';
 import { AbstractChildDeploymentInfo } from './deployment/AbstractChildDeploymentInfo';
 import { CedarFieldType } from './types/cedar-types/CedarFieldType';
 import { ReservedNames } from './ReservedNames';
+import { IdentifierPolicy } from '../../policy/IdentifierPolicy';
 import { JavaStrings } from './util/JavaStrings';
 
 export abstract class AbstractContainerArtifact extends AbstractSchemaArtifact {
@@ -21,11 +22,7 @@ export abstract class AbstractContainerArtifact extends AbstractSchemaArtifact {
     return [...this.instanceTypes];
   }
   set instanceTypeSpecifications(types: string[]) {
-    if (
-      !Array.isArray(types) ||
-      types.some((type) => typeof type !== 'string' || !/^[a-z][a-z0-9+.-]*:\S+$/i.test(type)) ||
-      new Set(types).size !== types.length
-    ) {
+    if (!Array.isArray(types) || types.some((type) => !IdentifierPolicy.isValid(type)) || new Set(types).size !== types.length) {
       throw new Error('Instance types must be unique absolute IRIs');
     }
     this.instanceTypes = [...types];

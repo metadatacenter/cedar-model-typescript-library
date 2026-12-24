@@ -1,6 +1,7 @@
 import { finishModel } from './ModelCopies';
 import { ExactDecimal } from '../../policy/NumericPolicy';
 import { JsonNode } from './types/basic-types/JsonNode';
+import { IdentifierPolicy } from '../../policy/IdentifierPolicy';
 
 const reserved = new Set(['xsd', 'pav', 'bibo', 'oslc', 'schema', 'skos', 'rdfs', '_annotations']);
 function isPrefix(key: string): boolean {
@@ -27,7 +28,7 @@ export class SchemaExtensions {
 
   constructor(prefixes: Record<string, string> = {}, properties: JsonNode = {}) {
     for (const [key, iri] of Object.entries(prefixes)) {
-      if (!isPrefix(key) || typeof iri !== 'string' || !/^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$/.test(iri)) {
+      if (!isPrefix(key) || typeof iri !== 'string' || !IdentifierPolicy.isValid(iri)) {
         throw new Error(`Invalid schema extension prefix: ${key}`);
       }
     }

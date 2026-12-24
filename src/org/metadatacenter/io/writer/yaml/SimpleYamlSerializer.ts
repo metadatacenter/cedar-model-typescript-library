@@ -1,8 +1,9 @@
 import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { javaPlainDecimal } from './JavaPlainDecimal';
-import YAML, { isPair, isScalar, Scalar, ToStringOptions, visit } from 'yaml';
+import YAML, { isPair, isScalar, isSeq, Scalar, ToStringOptions, visit } from 'yaml';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { mayWriteYamlValuePlain, yamlKeyNeedsQuoting } from './YamlPlainScalarPolicy';
+import { YAML_NESTING_LIMIT } from '../../reader/yaml/YamlSourcePolicy';
 
 const options = {
   blockQuote: 'literal',
@@ -47,13 +48,41 @@ function quoteLikeJava(value: string): string {
   return result + '"';
 }
 
+/**
+ * Refuse a document nested deeper than a YAML reader reads, counting its nodes as `YamlSourcePolicy`
+ * counts them: the root at depth 0, and each key, value and list entry one deeper than the node
+ * holding it. Neither this library's reader nor SnakeYAML, which Java's reader uses, reads such a
+ * document back. The `yaml` package's emitter recurses once for every level and exhausts the call
+ * stack on a document a few hundred levels deep. A JSON document can nest that deeply, so a model read
+ * from JSON is measured here, without recursion, before anything is emitted.
+ */
+function assertReadableDepth(root: unknown): void {
+  const pending: Array<[unknown, number]> = [[root, 0]];
+  while (pending.length > 0) {
+    const [node, depth] = pending.pop()!;
+    if (depth > YAML_NESTING_LIMIT) {
+      throw new Error(
+        `A YAML document nests at most ${YAML_NESTING_LIMIT} levels deep, the depth YAML readers read. This one nests deeper.`,
+      );
+    }
+    if (node === null || typeof node !== 'object' || ExactDecimal.isExact(node)) continue;
+    for (const child of Array.isArray(node) ? node : Object.values(node)) {
+      if (child !== undefined) pending.push([child, depth + 1]);
+    }
+  }
+}
+
 export class SimpleYamlSerializer {
   static serialize(obj: JsonNode): string {
-    // SnakeYAML switches to explicit keys at 128 UTF-16 code units. yaml's default
-    // threshold is 1024 rendered characters. Mark those scalar keys as explicit,
-    // but retain their normal plain/quoted spelling through the custom scalar tag.
+    assertReadableDepth(obj);
+    // SnakeYAML switches to explicit keys at 128 UTF-16 code units, and for an empty key or one
+    // holding a line break. yaml's default threshold is 1024 rendered characters. Mark those scalar
+    // keys as explicit, but retain their normal plain/quoted spelling through the custom scalar tag.
     const explicitKeys = new WeakMap<object, string>();
     const document = new YAML.Document(obj, {
+      // An object the tree holds twice is written twice, as Java's writer writes it. An anchor and an
+      // alias would let a document hold more aliases to a collection than a YAML reader takes.
+      aliasDuplicateObjects: false,
       customTags: (tags) => [
         {
           tag: 'tag:yaml.org,2002:float',
@@ -89,11 +118,20 @@ export class SimpleYamlSerializer {
       ],
     });
     visit(document, {
+      Seq(_key, node, path) {
+        const parent = path.at(-1);
+        const besideIndicator = isSeq(parent) || (isPair(parent) && isScalar(parent.key) && explicitKeys.has(parent.key));
+        if (!besideIndicator || node.items.length === 0) return;
+        // SnakeYAML indents a list that starts on the line of a `-` or `:` two columns further than yaml does.
+        const write = node.toString.bind(node);
+        node.toString = (context, onComment, onChompKeep) =>
+          context ? '  ' + write({ ...context, indent: context.indent + '  ' }, onComment, onChompKeep) : write();
+      },
       Scalar(key, node, path) {
         if (key === 'key' && typeof node.value === 'string') {
           const quoted = yamlKeyNeedsQuoting(node.value);
           node.type = quoted ? Scalar.QUOTE_DOUBLE : Scalar.PLAIN;
-          if (node.value.length >= 128) {
+          if (node.value.length >= 128 || node.value === '' || /[\n\u0085\u2028\u2029]/.test(node.value)) {
             explicitKeys.set(node, quoted ? quoteLikeJava(node.value) : node.value);
             node.type = Scalar.BLOCK_LITERAL;
           }

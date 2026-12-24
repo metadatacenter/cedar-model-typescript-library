@@ -3,10 +3,52 @@
 // eslint-disable-next-line no-control-regex
 const forbiddenUriCharacters = /[\u0000-\u0020\u007f-\u009f\p{Z}]/u;
 
-// Fast-path for common valid absolute ASCII IRIs without percent-escapes.
+// Fast-path for common valid absolute ASCII IRIs without percent-escapes or brackets.
 const fastAbsoluteAsciiIri =
   // eslint-disable-next-line no-control-regex
-  /^[A-Za-z][A-Za-z0-9+.-]*:(?!\/\/(?:#|$))[^\u0000-\u0020\u007f-\uffff#%<>"{}|\\^`]+(?:#[^\u0000-\u0020\u007f-\uffff#%<>"{}|\\^`]*)?$/;
+  /^[A-Za-z][A-Za-z0-9+.-]*:(?!\/\/$)[^\u0000-\u0020\u007f-\uffff#%<>"{}|\\^`[\]]+(?:#[^\u0000-\u0020\u007f-\uffff#%<>"{}|\\^`[\]]*)?$/;
+
+// An authority whose host is a bracketed IPv6 address: user information, address, zone and port.
+const bracketedAuthority = /^(?:[^@[\]]*@)?\[([0-9A-Fa-f:.]+)(?:%[A-Za-z0-9_.]+)?\](?::\d*)?$/;
+const authorityOf = /^(?:[A-Za-z][A-Za-z0-9+.-]*:)?\/\/([^/?#]*)/;
+
+function isIpv6Address(text: string): boolean {
+  const halves = text.split('::');
+  if (halves.length > 2) return false;
+  let octets = 0;
+  for (const [index, half] of halves.entries()) {
+    if (half === '') {
+      if (halves.length === 1) return false;
+      continue;
+    }
+    const groups = half.split(':');
+    for (const [position, group] of groups.entries()) {
+      if (/^[0-9A-Fa-f]{1,4}$/.test(group)) octets += 2;
+      else if (index === halves.length - 1 && position === groups.length - 1 && isIpv4Address(group)) octets += 4;
+      else return false;
+    }
+  }
+  return halves.length === 2 ? octets < 16 : octets === 16;
+}
+
+function isIpv4Address(text: string): boolean {
+  const parts = text.split('.');
+  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+}
+
+/**
+ * Whether every bracket is where java.net.URI takes one: around an IPv6 host, in a query or fragment,
+ * or in an identifier such as a URN, whose scheme no slash follows. A path takes none.
+ */
+function bracketsAreAllowed(raw: string): boolean {
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:[^/#]/.test(raw)) return true;
+  const authority = authorityOf.exec(raw);
+  const path = raw.slice(authority?.[0].length ?? 0).split(/[?#]/, 1)[0];
+  if (/[[\]]/.test(path)) return false;
+  if (!authority || !/[[\]]/.test(authority[1])) return true;
+  const address = bracketedAuthority.exec(authority[1]);
+  return address !== null && isIpv6Address(address[1]);
+}
 
 /** Pure identifier checks shared by model readers and UI; no URL normalization. */
 export abstract class IdentifierPolicy {
@@ -55,10 +97,15 @@ export abstract class IdentifierPolicy {
         if (!ucs && !(query && privateChar)) throw new Error(`Invalid URI/IRI at "${key}": forbidden Unicode character.`);
       }
     }
-    if (/%(?![0-9a-fA-F]{2})/.test(raw)) throw new Error(`Invalid URI/IRI at "${key}": malformed percent escape.`);
+    if (/[[\]]/.test(raw) && !bracketsAreAllowed(raw)) {
+      throw new Error(`Invalid URI/IRI at "${key}": a square bracket outside an IPv6 host, a query or a fragment.`);
+    }
+    // An IPv6 host may name its zone after a percent sign that escapes nothing.
+    const escaped = raw.replace(/^([^/?#]*\/\/[^/?#%\]]*\[[0-9A-Fa-f:.]+)%(?=[A-Za-z0-9_.]+\])/, '$1');
+    if (/%(?![0-9a-fA-F]{2})/.test(escaped)) throw new Error(`Invalid URI/IRI at "${key}": malformed percent escape.`);
     const scheme = /^[A-Za-z][A-Za-z0-9+.-]*:/.exec(raw)?.[0] ?? '';
-    const specific = raw.slice(scheme.length).split('#', 1)[0];
-    if ((scheme && !specific) || specific === '//') {
+    const specific = raw.slice(scheme.length);
+    if ((scheme && (!specific || specific.startsWith('#'))) || specific === '//') {
       throw new Error(`Invalid URI/IRI at "${key}": missing scheme-specific part or authority.`);
     }
     // Keep the existing scheme/fragment checks, using an ASCII transport spelling only for validation.

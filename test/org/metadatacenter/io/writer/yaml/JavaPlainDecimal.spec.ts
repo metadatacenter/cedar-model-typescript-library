@@ -5,9 +5,9 @@ import YAML from 'yaml';
 import { javaPlainDecimal } from '../../../../../../src/org/metadatacenter/io/writer/yaml/JavaPlainDecimal';
 import { SimpleYamlSerializer } from '../../../../../../src/org/metadatacenter/io/writer/yaml/SimpleYamlSerializer';
 
-// These decimal digits come from JDK 17, not Number.toString. Java tests check the same fixture.
+// These decimal digits come from JDK 21, not Number.toString. Java tests check the same fixture.
 const cases: { bits: string; decimal: string }[] = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '../../../../../resources/java17-decimal.json'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../../../../../resources/java-decimal.json'), 'utf8'),
 );
 function expand(decimal: string): string {
   const [coefficient, exponent = '0'] = decimal.toLowerCase().split('e');
@@ -21,7 +21,7 @@ function expand(decimal: string): string {
       : digits.slice(0, point) + '.' + digits.slice(point);
 }
 
-describe('Java 17 plain decimal spelling', () => {
+describe('Java plain decimal spelling', () => {
   test('matches Java boundary/random fixtures, preserves binary values and emits unquoted YAML', () => {
     const bytes = new DataView(new ArrayBuffer(8));
     for (const { bits, decimal } of cases) {
@@ -42,8 +42,8 @@ describe('Java 17 plain decimal spelling', () => {
     const source = { '1e23': '1e23', nested: ['"-1.2345e21"\\path', 1e23, -1.2345e21, null, true] };
     const json = stringifySchema(source, 2);
     expect(JSON.parse(json)).toEqual(source);
-    expect(json).toContain('99999999999999990000000');
-    expect(json).toContain('-1234499999999999900000');
+    expect(json).toContain('100000000000000000000000');
+    expect(json).toContain('-1234500000000000000000');
     expect(json).toContain('"1e23": "1e23"');
   });
   test('rejects nonfinite input to the finite decimal formatter', () => {

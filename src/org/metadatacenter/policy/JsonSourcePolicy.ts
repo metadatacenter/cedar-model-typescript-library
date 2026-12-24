@@ -51,6 +51,21 @@ export class JsonSourcePolicy {
     if (keys.some(isArrayIndex)) statedKeyOrders.set(object, keys);
   }
 
+  /**
+   * A value a document states, as an error message shows it: a string as written, `none` for no value,
+   * and anything else as JSON text. Converting a parsed object to a string runs its `toString`, and an
+   * object a document gives a `toString` key of its own has none to run, so it is never converted.
+   */
+  public static shown(value: unknown): string {
+    if (typeof value === 'string') return value;
+    if (value === undefined) return 'none';
+    try {
+      return JsonSourcePolicy.stringify(value);
+    } catch {
+      return Object.prototype.toString.call(value);
+    }
+  }
+
   public static sourceNumber(text: string): NumericValue {
     const value = NumericPolicy.value(text);
     return typeof value === 'number' && NumericPolicy.compare(text, javaPlainDecimal(value)) !== 0 ? ExactDecimal.forValue(text) : value;
@@ -82,7 +97,7 @@ export class JsonSourcePolicy {
       const c = source[position];
       if (c === '"') return string();
       if (c === '{' || c === '[') {
-        if (depth >= maximumNesting) throw new RangeError('JSON nesting limit exceeded');
+        if (depth >= maximumNesting) throw new SyntaxError('JSON nesting limit exceeded');
         position++;
         const object: Record<string, unknown> = {};
         const keys: string[] = [];
@@ -127,7 +142,7 @@ export class JsonSourcePolicy {
       }
       const number = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(source.slice(position));
       if (!number) return fail();
-      if (number[0].replace(/[^0-9]/g, '').length > maximumNumberDigits) throw new RangeError('JSON number length limit exceeded');
+      if (number[0].replace(/[^0-9]/g, '').length > maximumNumberDigits) throw new SyntaxError('JSON number length limit exceeded');
       position += number[0].length;
       decimalText = /[.eE]/.test(number[0]) ? number[0] : null;
       return JsonSourcePolicy.sourceNumber(number[0]);

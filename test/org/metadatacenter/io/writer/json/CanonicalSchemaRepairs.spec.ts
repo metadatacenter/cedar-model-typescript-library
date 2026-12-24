@@ -26,7 +26,7 @@ describe('canonical schema repairs', () => {
       .withSchemaName('Bounds')
       .addChild(field, field.createDeploymentBuilder('bound').build())
       .build();
-    const expected = '"minValue":-1234499999999999900000';
+    const expected = '"minValue":-1234500000000000000000';
     expect(fieldWriter.getAsJsonString(field, 0)).toContain(expected);
     expect(writers.getTemplateWriter().getAsJsonString(template, 0)).toContain(expected);
     for (const compact of [false, true]) {

@@ -153,8 +153,11 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       if (sourceObject[JsonSchema.biboStatus] == null) m.bibo_status = BiboStatus.DRAFT;
     }
 
-    // Validate @context
+    // Validate @context, which Java requires to be an object
     const topContextNode: JsonNode = ReaderUtil.getNode(sourceObject, JsonSchema.atContext);
+    if (topContextNode === null || typeof topContextNode !== 'object' || Array.isArray(topContextNode)) {
+      throw new Error(`A value constraint has a JSON-LD @context object at ${path.add(JsonSchema.atContext).toPointer()}.`);
+    }
     const namespaces = artifact.extensions.prefixes;
     for (const [key, value] of Object.entries(topContextNode)) {
       const expected = JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM[key];
@@ -197,7 +200,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     }
     if (declared !== SchemaVersionValues.EXTENDED) {
       throw new Error(
-        `A value constraint requires model version ${SchemaVersionValues.EXTENDED}, got ${declared === undefined || declared === null ? 'none' : String(declared)} at ${path.add(JsonSchema.schemaVersion).toPointer()}.`,
+        `A value constraint requires model version ${SchemaVersionValues.EXTENDED}, got ${declared === undefined || declared === null ? 'none' : JsonSourcePolicy.shown(declared)} at ${path.add(JsonSchema.schemaVersion).toPointer()}.`,
       );
     }
   }

@@ -1,5 +1,6 @@
 import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
+import { JsonSourcePolicy } from '../../../../policy/JsonSourcePolicy';
 
 export const NumberTypeValues = {
   DECIMAL: 'xsd:decimal',
@@ -59,7 +60,7 @@ export class NumberType {
       return typeof value === 'string' && constant !== null && TextPolicy.equalsIgnoreCase(constant, value);
     });
     if (match === undefined) {
-      throw new Error(`No numeric datatype constant ${String(value)} found`);
+      throw new Error(`No numeric datatype constant ${JsonSourcePolicy.shown(value)} found`);
     }
     return match;
   }

@@ -17,7 +17,7 @@ export class JsonFieldReaderList extends JsonTemplateFieldTypeSpecificReader {
     fieldSourceObject: JsonNode,
     childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): ListField {
     let field: ListField = SingleChoiceListFieldImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
@@ -35,7 +35,7 @@ export class JsonFieldReaderList extends JsonTemplateFieldTypeSpecificReader {
         field = MultipleChoiceListFieldImpl.buildEmpty();
       }
       mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
-      const literals: Array<JsonNode> = ReaderUtil.getNodeList(valueConstraints, CedarModel.literals);
+      const literals: Array<JsonNode> = this.readLiteralNodes(valueConstraints, path);
       if (literals !== null) {
         literals.forEach((literal) => {
           const label = ReaderUtil.getString(literal, CedarModel.label);

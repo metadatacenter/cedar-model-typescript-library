@@ -1,5 +1,6 @@
 import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
+import { JsonSourcePolicy } from '../../../../policy/JsonSourcePolicy';
 
 export const TemporalTypeValues = {
   DATE: 'xsd:date',
@@ -51,7 +52,7 @@ export class TemporalType {
       return typeof value === 'string' && constant !== null && TextPolicy.equalsIgnoreCase(constant, value);
     });
     if (match === undefined) {
-      throw new Error(`No temporal datatype constant ${String(value)} found`);
+      throw new Error(`No temporal datatype constant ${JsonSourcePolicy.shown(value)} found`);
     }
     return match;
   }

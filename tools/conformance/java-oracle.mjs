@@ -89,7 +89,7 @@ export async function createJavaOracle(schemaDigests, stringify = JSON.stringify
     child.on('error', rejectAll);
     child.on('exit', code => rejectAll(new Error(`Java oracle exited (${code}): ${stderr}`)));
     const identity = await hello;
-    assert.equal(identity.java, 17, 'The authoring conformance gate requires Java 17');
+    assert.equal(identity.java, 21, 'The authoring conformance gate requires Java 21');
     assert.deepEqual(identity.schemas, schemaDigests, 'Browser meta-schemas differ from the Java libraries under test. Sync the canonical schemas and rebuild Java.');
     return {
       async validate(artifact, kind) {

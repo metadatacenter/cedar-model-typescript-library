@@ -19,6 +19,10 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     const ret: JsonNode = {
       [YamlKeys.datatype]: NonStandardDatatype.IRI,
     };
+    // False is the default and is written as an absent key, as every field before the key was.
+    if (field.valueConstraints.includeInactive) {
+      ret[YamlKeys.Controlled.includeInactive] = true;
+    }
     return ret;
   }
 
@@ -55,11 +59,6 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     });
     if (valuesList.length > 0) {
       vcNode[YamlKeys.values] = valuesList;
-    }
-
-    // False is the default and is written as an absent key, as every field before the key was.
-    if (field.valueConstraints.includeInactive) {
-      vcNode[YamlKeys.Controlled.includeInactive] = true;
     }
 
     const actionsList: Array<JsonNode> = JsonNode.getEmptyList();

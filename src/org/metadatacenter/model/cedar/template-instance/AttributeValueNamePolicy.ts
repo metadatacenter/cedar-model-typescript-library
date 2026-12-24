@@ -47,6 +47,21 @@ export class AttributeValueNamePolicy {
     return conflicts;
   }
 
+  /**
+   * The conflicts among `container`'s own names, leaving out those of the containers within it. A caller
+   * that visits every container itself asks for these, since asking {@link findConflicts} at each one
+   * scans the innermost container once for every level above it.
+   */
+  public static findOwnConflicts(
+    container: InstanceDataContainer,
+    parent: AttributeValueFieldParent = 'template',
+    reading = false,
+  ): AttributeValueNameConflict[] {
+    const conflicts: AttributeValueNameConflict[] = [];
+    AttributeValueNamePolicy.scanOwnNames(container, [], conflicts, parent, reading);
+    return conflicts;
+  }
+
   /** Where a conflict sits: the field itself for a reserved field name, otherwise its attribute. */
   public static locationOf(conflict: AttributeValueNameConflict): Array<string | number> {
     return conflict.kind === 'reservedField'
@@ -81,6 +96,23 @@ export class AttributeValueNamePolicy {
     parent: AttributeValueFieldParent,
     reading: boolean,
   ): void {
+    const attributeNames = AttributeValueNamePolicy.scanOwnNames(container, path, conflicts, parent, reading);
+    for (const [name, value] of Object.entries(container.values)) {
+      if (attributeNames.has(name)) {
+        continue;
+      }
+      AttributeValueNamePolicy.scanValue(value, [...path, name], conflicts, reading);
+    }
+  }
+
+  /** Report one container's conflicts, and return the keys its attribute-value fields and their attributes take. */
+  private static scanOwnNames(
+    container: InstanceDataContainer,
+    path: Array<string | number>,
+    conflicts: AttributeValueNameConflict[],
+    parent: AttributeValueFieldParent,
+    reading: boolean,
+  ): ReadonlySet<string> {
     for (const name of Object.keys(container.values)) ReservedNames.requireChildName(name);
     const groups = AttributeValueNamePolicy.attributeValueGroups(container);
     const groupNames = new Set(groups.map((group) => group.name));
@@ -118,12 +150,7 @@ export class AttributeValueNamePolicy {
       }
     }
 
-    for (const [name, value] of Object.entries(container.values)) {
-      if (groupNames.has(name) || unpackedNames.has(name)) {
-        continue;
-      }
-      AttributeValueNamePolicy.scanValue(value, [...path, name], conflicts, reading);
-    }
+    return new Set([...groupNames, ...unpackedNames]);
   }
 
   private static scanValue(

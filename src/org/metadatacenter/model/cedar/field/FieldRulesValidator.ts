@@ -1,5 +1,4 @@
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
-import { PatternMatcher } from '../../../policy/PatternMatcher';
 import { ValidationPolicy } from '../../../policy/ValidationPolicy';
 import { ReaderUtil } from '../../../io/reader/ReaderUtil';
 import { yamlNumberSpelling } from '../../../io/reader/yaml/YamlSourcePolicy';
@@ -83,11 +82,7 @@ export class FieldRulesValidator {
       ValidationPolicy.blocksSave(finding, 'template'),
     );
     if (failure) refuse(failure.message);
-    if (!regex) return;
-    const value = typeof rules.defaultValue === 'string' && rules.defaultValue !== '' ? rules.defaultValue : null;
-    const verdict = PatternMatcher.verdict(regex, value);
-    if (verdict === 'invalid') refuse('The field pattern is invalid.');
-    if (verdict === 'mismatch') refuse('The default value does not match the field pattern.');
-    if (verdict === 'limit') refuse('The field pattern takes too much work to check.');
+    const pattern = FieldValuePolicy.patternFailure(regex, rules.defaultValue);
+    if (pattern) refuse(pattern.message);
   }
 }

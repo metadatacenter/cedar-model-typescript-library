@@ -850,11 +850,11 @@ describe('YAML serialization of hostile strings', () => {
       ]);
       const withDefault = fieldRoundTrip(fieldWith((builder) => builder.withDefaultValue(text)));
       expect(jw.getFieldWriterForField(withDefault).getAsJsonNode(withDefault)['_valueConstraints']).toMatchObject({ defaultValue: text });
-      const patterned = fieldWith((builder) => builder.withRegex(text));
+      const patterned = () => fieldWith((builder) => builder.withRegex(text));
       if (isPattern(text)) {
-        const withRegex = fieldRoundTrip(patterned);
+        const withRegex = fieldRoundTrip(patterned());
         expect(jw.getFieldWriterForField(withRegex).getAsJsonNode(withRegex)['_valueConstraints']).toMatchObject({ regex: text });
-      } else expect(() => fieldRoundTrip(patterned)).toThrow('The field pattern is invalid');
+      } else expect(patterned).toThrow('The field pattern is invalid');
       const list = CedarBuilders.singleChoiceListFieldBuilder()
         .withAtId('https://example.org/field')
         .withSchemaName('List')
@@ -927,15 +927,18 @@ describe('YAML serialization of hostile strings', () => {
   test.each(nonBlank.map((text) => [JSON.stringify(text).slice(0, 40), text]))(
     'a value constraint name, description and regex %s round-trip without injecting YAML',
     (_label, text) => {
-      const definition = CedarBuilders.valueConstraintBuilder()
-        .withAtId('https://repo.metadatacenter.org/value-constraints/20000000-0000-4000-8000-000000000001')
-        .withSchemaName(text)
-        .withSchemaDescription(text)
-        .withStatus(BiboStatus.PUBLISHED)
-        .withVersion('1.0.0')
-        .withDatatype(ValueConstraintDatatype.STRING)
-        .withRegex(text)
-        .build();
+      const build = (regex: string) =>
+        CedarBuilders.valueConstraintBuilder()
+          .withAtId('https://repo.metadatacenter.org/value-constraints/20000000-0000-4000-8000-000000000001')
+          .withSchemaName(text)
+          .withSchemaDescription(text)
+          .withStatus(BiboStatus.PUBLISHED)
+          .withVersion('1.0.0')
+          .withDatatype(ValueConstraintDatatype.STRING)
+          .withRegex(regex)
+          .build();
+      if (!isPattern(text)) expect(() => build(text)).toThrow('The field pattern is invalid');
+      const definition = build(isPattern(text) ? text : 'a+');
       const { text: written } = yamlOf(() => yw.getValueConstraintWriter().getAsYamlString(definition));
       const back = yaml.strict.getValueConstraintReader().readFromString(written).valueConstraint;
       expect(yw.getValueConstraintWriter().getAsYamlString(back)).toBe(written);

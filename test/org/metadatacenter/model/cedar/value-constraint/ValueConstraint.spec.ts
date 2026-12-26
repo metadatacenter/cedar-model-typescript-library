@@ -527,18 +527,16 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       fieldValueConstraints(invLen).minLength = 17;
       expect(() => reader.readFromObject(invLen)).toThrow(/Minimum length/);
 
-      // bad-regex: outside a RegexChecks scope the pattern check is pending; inside one, invalid syntax is rejected.
-      const badRegex = structuredClone(baseTextJson);
-      fieldValueConstraints(badRegex).regex = '[';
-      const pendingBadRegex = reader.readFromObject(badRegex).valueConstraint;
-      const pendingReport = TemplateValueValidator.validate(pendingBadRegex);
-      expect(pendingReport.isValid).toBe(false);
-      expect(pendingReport.findings.map((f) => f.code)).toContain('regexPending');
-
-      const badRegexSummary = await RegexChecks.validate(() => TemplateValueValidator.validate(pendingBadRegex));
-      expect(badRegexSummary.canSave).toBe(false);
-      expect(badRegexSummary.findings.map((f) => f.code)).toContain('templateConstraint');
-      await expect(RegexChecks.validate(() => reader.readFromObject(badRegex))).rejects.toThrow(/regex/i);
+      // bad-regex: refused at once, inside a RegexChecks scope and outside one.
+      for (const [regex, reason] of [
+        ['[', /The field pattern is invalid/],
+        ['a'.repeat(10_001), /takes too much work to check/],
+      ] as const) {
+        const badRegex = structuredClone(baseTextJson);
+        fieldValueConstraints(badRegex).regex = regex;
+        expect(() => reader.readFromObject(badRegex)).toThrow(reason);
+        await expect(RegexChecks.validate(() => reader.readFromObject(badRegex))).rejects.toThrow(reason);
+      }
 
       // inverted-range
       const invRange = structuredClone(baseNumericJson);

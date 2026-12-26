@@ -3,6 +3,7 @@ import { DurationPolicy, durationKeys } from './DurationPolicy';
 import { TemporalDefaultPolicy } from './TemporalDefaultPolicy';
 import { IdentifierPolicy } from './IdentifierPolicy';
 import { ExactDecimal, NumericInput, NumericPolicy } from './NumericPolicy';
+import { PatternMatcher } from './PatternMatcher';
 import { RegexChecks } from './RegexChecks';
 import { TextPolicy } from './TextPolicy';
 import { ValidationContext, ValidationFinding, ValidationPolicy } from './ValidationPolicy';
@@ -382,16 +383,38 @@ export class FieldValuePolicy {
     return this.validate(field, value, at, 'template');
   }
 
-  /** Synchronous construction checks. Async regex/semantic coverage remains explicit in reports. */
+  /**
+   * The checks a field is built under. Semantic coverage remains explicit in reports.
+   *
+   * Java's builders refuse a field whose pattern is invalid, whose default does not match it, or whose
+   * pattern takes too much work. The pattern is therefore answered here at once rather than through
+   * `RegexChecks`, whose first answer to a new pattern is that it is pending.
+   */
   static assertConsistent(field: ValidationField): void {
     // Builder optionals use null; serialized definitions omit absent constraints.
-    const declared = {
-      ...field,
-      _valueConstraints: Object.fromEntries(Object.entries(field._valueConstraints ?? {}).filter(([, value]) => value != null)),
-    };
+    const constraints = field._valueConstraints ?? {};
+    const declared = { ...field, _valueConstraints: Object.fromEntries(Object.entries(constraints).filter(([, value]) => value != null)) };
     const findings = [...this.validateConfiguration(declared), ...this.validateDefault(declared)];
-    const failure = findings.find((f) => ValidationPolicy.blocksSave(f.code, 'template'));
+    const failure =
+      findings.find((f) => ValidationPolicy.blocksSave(f.code, 'template')) ??
+      this.patternFailure(constraints.regex, constraints.defaultValue);
     if (failure) throw new Error(`${failure.message} (${failure.path})`);
+  }
+
+  /** Why no field can be built with this pattern and default, or null where one can. */
+  static patternFailure(regex: unknown, defaultValue: unknown = null): { message: string; path: string } | null {
+    if (typeof regex !== 'string' || regex === '') return null;
+    const path = '/_valueConstraints/regex';
+    switch (PatternMatcher.verdict(regex, typeof defaultValue === 'string' && defaultValue !== '' ? defaultValue : null)) {
+      case 'invalid':
+        return { message: 'The field pattern is invalid.', path };
+      case 'limit':
+        return { message: 'The field pattern takes too much work to check.', path };
+      case 'mismatch':
+        return { message: 'The default value does not match the field pattern.', path: '/_valueConstraints/defaultValue' };
+      default:
+        return null;
+    }
   }
 
   /**

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { RegexChecks, RegexPolicy } from '../src/policy';
+import { CedarBuilders } from '../src';
 import { PatternMatcher } from '../src/org/metadatacenter/policy/PatternMatcher';
 
 const bytes = readFileSync(join(__dirname, 'resources/concordance/regex-policy.json'));
@@ -24,6 +25,25 @@ test('the policy an editor uses gives the same answers', async () => {
   const policy = new RegexPolicy();
   const verdicts = await Promise.all(corpus.cases.map(({ pattern, value }) => policy.evaluate(pattern, value)));
   expect(verdicts).toEqual(corpus.cases.map((entry) => entry.expected));
+});
+
+// Java's builders refuse a field for every verdict but a match, so the ones here do too, whether or not a
+// report scope holds the pattern's answer.
+test('a field is built only with a pattern that answers, and a default that matches it', async () => {
+  const built = (pattern: string, value: string | null) => {
+    try {
+      CedarBuilders.textFieldBuilder().withSchemaName('Field').withRegex(pattern).withDefaultValue(value).build();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // An empty default states none, so no pattern is applied to it.
+  const stated = corpus.cases.filter(({ value }) => value !== '');
+  const wanted = stated.map(({ pattern, expected }) => pattern === '' || expected === 'valid' || expected === 'match');
+  const judge = () => stated.map(({ pattern, value }) => built(pattern, value));
+  expect(judge()).toEqual(wanted);
+  expect(await RegexChecks.validate(judge)).toEqual(wanted);
 });
 
 test('report scopes retain current answers and cancel obsolete values', async () => {

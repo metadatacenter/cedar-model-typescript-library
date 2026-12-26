@@ -135,8 +135,9 @@ The strict JSON and YAML readers refuse a text or numeric field whose rules cont
 whose default breaks them, as the Java reader does. Examples are a minimum length above the maximum, a
 default longer than the maximum length, and a default with more decimal places than the field allows.
 The February 2024 JSON compatibility reader reads such a field, so an editor can show the rule and have
-it repaired. A strict reader judges a pattern only where the whole search is certain to be short. It
-reads a field with any other pattern, and `RegexPolicy` then judges that pattern as part of validation.
+it repaired. A pattern is one of those rules. A strict reader refuses a field whose pattern is invalid,
+whose default does not match it, or whose pattern takes too much work to check. The field builders and
+the value constraint builder refuse the same patterns.
 
 The YAML readers refuse a key they do not read, as the Java readers do, and the error names the key
 and its path. A misspelled key, or a key the form has only for another field type, such as a `unit`

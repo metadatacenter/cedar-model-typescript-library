@@ -811,6 +811,15 @@ function templateWith(childKey: string, label: string): Template {
     .build();
 }
 
+/** Whether a text is a pattern at all, since a strict reader refuses a field whose pattern is not one. */
+function isPattern(text: string): boolean {
+  try {
+    return new RegExp(`^(?:${text})$`) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Write a field as YAML, read it back, and require the same field and the same YAML. */
 function fieldRoundTrip(field: TemplateField): TemplateField {
   const plain = yamlOf(() => yw.getFieldWriterForField(fieldWith(() => undefined)).getAsYamlString(fieldWith(() => undefined)));
@@ -841,8 +850,11 @@ describe('YAML serialization of hostile strings', () => {
       ]);
       const withDefault = fieldRoundTrip(fieldWith((builder) => builder.withDefaultValue(text)));
       expect(jw.getFieldWriterForField(withDefault).getAsJsonNode(withDefault)['_valueConstraints']).toMatchObject({ defaultValue: text });
-      const withRegex = fieldRoundTrip(fieldWith((builder) => builder.withRegex(text)));
-      expect(jw.getFieldWriterForField(withRegex).getAsJsonNode(withRegex)['_valueConstraints']).toMatchObject({ regex: text });
+      const patterned = fieldWith((builder) => builder.withRegex(text));
+      if (isPattern(text)) {
+        const withRegex = fieldRoundTrip(patterned);
+        expect(jw.getFieldWriterForField(withRegex).getAsJsonNode(withRegex)['_valueConstraints']).toMatchObject({ regex: text });
+      } else expect(() => fieldRoundTrip(patterned)).toThrow('The field pattern is invalid');
       const list = CedarBuilders.singleChoiceListFieldBuilder()
         .withAtId('https://example.org/field')
         .withSchemaName('List')

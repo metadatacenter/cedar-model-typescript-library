@@ -1,10 +1,14 @@
-export const fieldTestNumbers: number[] = [1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+export const fieldTestNumbers: number[] = [2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 export const elementTestNumbers: number[] = [1, 2, 3, 4, 5, 6];
 export const templateTestNumbers: number[] = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
+  1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38,
   39, 40,
 ];
-export const refusedTemplates: Readonly<Record<number, string>> = { '20': 'Not one of the permitted choices.' };
+export const refusedFields: Readonly<Record<number, string>> = { '1': 'The default value does not match the field pattern' };
+export const refusedTemplates: Readonly<Record<number, string>> = {
+  '8': 'The default value does not match the field pattern',
+  '20': 'Not one of the permitted choices.',
+};
 export const instanceTestNumbers: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
 export const elementInstanceTestNumbers: number[] = [1];
 export const ceeSuiteTestMap = {

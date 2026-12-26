@@ -58,6 +58,7 @@ import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/Text
 import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
 import { JsonTermConstraintChecks } from './JsonTermConstraintChecks';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
+import { FieldRulesValidator } from '../../../model/cedar/field/FieldRulesValidator';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
 import { ValueConstraintReference } from '../../../model/cedar/value-constraint/ValueConstraintReference';
 import { TemporalFieldImpl } from '../../../model/cedar/field/dynamic/temporal/TemporalFieldImpl';
@@ -240,6 +241,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
         path.add(CedarModel.valueConstraints, CedarModel.decimalPlace).toPointer(),
       );
     }
+    if (!this.lenient && rawVc !== null) FieldRulesValidator.assertJson(field, rawVc, path);
     // Standalone reads have no container to retain the deployment info. Keep the setting on the
     // field, where both standalone writers read it; children retain their container's setting.
     if (

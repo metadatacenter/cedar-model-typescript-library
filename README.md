@@ -131,6 +131,13 @@ which reads as no value. A field value must be a string, a number or a boolean, 
 attribute must be a mapping. Malformed sources raise an error; readers never replace them with
 empty artifacts.
 
+The strict JSON and YAML readers refuse a text or numeric field whose rules contradict each other or
+whose default breaks them, as the Java reader does. Examples are a minimum length above the maximum, a
+default longer than the maximum length, and a default with more decimal places than the field allows.
+The February 2024 JSON compatibility reader reads such a field, so an editor can show the rule and have
+it repaired. A strict reader judges a pattern only where the whole search is certain to be short. It
+reads a field with any other pattern, and `RegexPolicy` then judges that pattern as part of validation.
+
 The YAML readers refuse a key they do not read, as the Java readers do, and the error names the key
 and its path. A misspelled key, or a key the form has only for another field type, such as a `unit`
 on a text field, is refused rather than dropped. The keys a document names itself stay open: an
@@ -305,7 +312,7 @@ Never treat `timeout`, `unavailable`, `limit`, or `cancelled` as a match.
 An evaluation the engine needed more than 100 ms for is reported as `timeout`, whatever its
 answer: JavaScriptCore abandons runaway backtracking with a "no match" that a fast machine returns
 before the deadline, while Java refuses the same pattern at its work limit.
-The default execution deadline is 333 ms after a worker announces readiness;
+The default execution deadline is 750 ms after a worker announces readiness;
 startup has a separate 5-second deadline. Timed-out workers are terminated before
 processing another request. Inputs are limited to 10,000 pattern code units and
 1,000,000 value code units, with at most 1,024 queued requests. An AbortSignal can

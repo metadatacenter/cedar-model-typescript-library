@@ -44,7 +44,8 @@ test('a field is built only with a pattern that answers, and a default that matc
   const judge = () => stated.map(({ pattern, value }) => built(pattern, value));
   expect(judge()).toEqual(wanted);
   expect(await RegexChecks.validate(judge)).toEqual(wanted);
-});
+  // Two passes over every case, the costly patterns included: 4.4 s with coverage on a fast machine.
+}, 60_000);
 
 test('report scopes retain current answers and cancel obsolete values', async () => {
   let changes = 0;

@@ -8,6 +8,15 @@ const instancesTestFolderPath = 'cedar-test-artifacts/artifacts/instances';
 const elementInstancesTestFolderPath = 'cedar-test-artifacts/artifacts/element-instances';
 const ceeSuiteTestFolderPath = 'cedar-test-artifacts/artifacts/cee-suite';
 
+/**
+ * The numbered templates both libraries refuse to read, by the words of the refusal. Their fixtures are
+ * historical, are kept as they were written, and are never regenerated. The Java library lists the same
+ * ones in its corpus-expected-rejections.json.
+ *
+ *  - 020 states the default 'Option 11', which is none of the four options its field offers.
+ */
+const refusedTemplates = { 20: 'Not one of the permitted choices.' };
+
 async function generateTestCases() {
   let fieldTestNumbers = [];
   let elementTestNumbers = [];
@@ -33,7 +42,8 @@ async function generateTestCases() {
   const subfoldersInTemplates = await fs.readdir(templatesTestFolderPath, { withFileTypes: true });
   for (const dirent of subfoldersInTemplates) {
     if (dirent.isDirectory()) {
-      templateTestNumbers.push(parseInt(dirent.name, 10));
+      const number = parseInt(dirent.name, 10);
+      if (!(number in refusedTemplates)) templateTestNumbers.push(number);
     }
   }
 
@@ -89,6 +99,7 @@ async function generateTestCases() {
     `export const fieldTestNumbers: number[] = ${numberArrayToString(fieldTestNumbers)};\n` +
     `export const elementTestNumbers: number[] = ${numberArrayToString(elementTestNumbers)};\n` +
     `export const templateTestNumbers: number[] = ${numberArrayToString(templateTestNumbers)};\n` +
+    `export const refusedTemplates: Readonly<Record<number, string>> = ${JSON.stringify(refusedTemplates)};\n` +
     `export const instanceTestNumbers: number[] = ${numberArrayToString(instanceTestNumbers)};\n` +
     `export const elementInstanceTestNumbers: number[] = ${numberArrayToString(elementInstanceTestNumbers)};\n` +
     `export const ceeSuiteTestMap = ${ceeJsonString};\n`;

@@ -57,6 +57,16 @@ export class FieldValuePolicy {
   }
 
   /**
+   * Whether a field's default names a term, by its IRI and label. That is a text field whose value is an
+   * IRI, before any constraint restricts it to terms as well as after. Every other field takes a literal
+   * or a bare IRI, although the meta-schemas admit a term as the default of any of them.
+   */
+  static takesTermDefault(field: ValidationField): boolean {
+    const properties = field.properties ?? {};
+    return field._ui?.inputType === 'textfield' && Object.hasOwn(properties, '@id') && !Object.hasOwn(properties, '@value');
+  }
+
+  /**
    * Whether a numeric field states decimal places its datatype cannot have: an integer datatype with a valid number
    * of decimal places other than zero. Java's validator refuses this shape as structural, and Java's reader refuses
    * it by the same rule, so the strict readers here hold to it too.
@@ -353,7 +363,10 @@ export class FieldValuePolicy {
     const value = c.defaultValue;
     if (value == null) return [];
     const at = path + '/_valueConstraints/defaultValue';
-    if (this.isControlled(field)) {
+    const term = typeof value === 'object' && Object.hasOwn(value, 'termUri');
+    if (term && !this.takesTermDefault(field))
+      return [ValidationPolicy.finding('valueShape', at, 'Only a controlled-term field takes a term as its default value.')];
+    if (term || this.isControlled(field)) {
       if (
         !value ||
         typeof value !== 'object' ||

@@ -8,6 +8,7 @@ import { SchemaVersion, SchemaVersionValues } from '../../../model/cedar/types/w
 import { JavascriptTypeValues } from '../../../model/cedar/types/wrapped-types/JavascriptType';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
+import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { ReaderUtil } from '../ReaderUtil';
 
 /** The four types a schema artifact can declare. */
@@ -23,6 +24,12 @@ const KINDS = {
   template: { types: [CedarArtifactType.TEMPLATE], word: 'template' },
   element: { types: [CedarArtifactType.TEMPLATE_ELEMENT], word: 'element' },
   field: { types: [CedarArtifactType.TEMPLATE_FIELD, CedarArtifactType.STATIC_TEMPLATE_FIELD], word: 'field' },
+} as const;
+
+/** The further names the meta-schemas let a `@context` bind, spelled as their `patternProperties` spell them. */
+const CONTEXT_NAMES = {
+  container: /^(?!(schema|xsd|pav|oslc|bibo|_annotations|\$))[^.]+$/,
+  field: /^(?!(schema|xsd|pav|oslc|skos|_annotations|\$))[^.]+$/,
 } as const;
 
 /**
@@ -77,6 +84,20 @@ export class JsonArtifactShape {
       if (JsonArtifactShape.isObject(value) || (value === null && key === CedarModel.valueConstraints)) continue;
       throw new Error(`The ${key} at ${path.add(key).toPointer()} must be an object, not ${JsonArtifactShape.kindOf(value)}.`);
     }
+  }
+
+  /**
+   * The entries of a schema artifact's `@context` its kind may state, whether or not this library writes
+   * them. The meta-schemas let a container and a field bind any further name without a dot to an IRI,
+   * except one that begins with a prefix they fix, and leave a static field's context open. Java reads
+   * the same entries, refuses text that is no IRI in any of them, and writes none back.
+   */
+  static admittedContextEntries(context: JsonNode, kind: 'container' | 'field' | 'static'): string[] {
+    return Object.keys(context).filter((key) => {
+      const value: unknown = context[key];
+      if (typeof value === 'string' && !IdentifierPolicy.matchesUriFormat(value)) return false;
+      return kind === 'static' || (typeof value === 'string' && CONTEXT_NAMES[kind].test(key));
+    });
   }
 
   /**

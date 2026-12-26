@@ -37,7 +37,9 @@ function regexWorker(): RegexWorker {
     onmessage: null,
     onerror: null,
     postMessage: (value) => worker.postMessage(value),
-    terminate: () => { void worker.terminate(); },
+    terminate: () => {
+      void worker.terminate();
+    },
   };
   worker.on('message', (data) => adapter.onmessage?.({ data }));
   worker.on('error', () => adapter.onerror?.());
@@ -188,6 +190,28 @@ describe('configuration and defaults', () => {
     ]);
   });
 
+  test.each(['textarea', 'email', 'numeric', 'temporal', 'radio', 'list', 'attribute-value', 'link', 'ext-orcid'])(
+    'refuses a term as the default of a %s field, whatever its constraints',
+    (inputType) => {
+      const defaultValue = { termUri: 'urn:term', 'rdfs:label': 'Label' };
+      const properties = inputType === 'link' || inputType.startsWith('ext-') ? { '@id': {} } : { '@value': {} };
+      for (const groups of [{}, { ontologies: [], branches: [], classes: [], valueSets: [] }]) {
+        const field = { _ui: { inputType }, properties, _valueConstraints: { ...groups, defaultValue } };
+        const findings = FieldValuePolicy.validateDefault(field);
+        expect(codes(findings)).toEqual(['valueShape']);
+        expect(findings[0].path).toBe('/_valueConstraints/defaultValue');
+      }
+    },
+  );
+
+  test('takes a term as the default of a controlled-term field that has no constraint yet', () => {
+    const awaiting = { _ui: { inputType: 'textfield' }, properties: { '@id': { type: 'string' } } };
+    const withDefault = (defaultValue: unknown) =>
+      FieldValuePolicy.validateDefault({ ...awaiting, _valueConstraints: { defaultValue } } as ValidationField);
+    expect(withDefault({ termUri: 'urn:term', 'rdfs:label': 'Label' })).toEqual([]);
+    expect(codes(withDefault({ termUri: 'urn:term', 'rdfs:label': '' }))).toEqual(['controlledStructure']);
+  });
+
   test('validates the identifier in a complete controlled default', () => {
     const defaultValue = { termUri: 'urn:term', 'rdfs:label': 'Label' };
     expect(FieldValuePolicy.validateDefault({ ...iri, _valueConstraints: { ...iri._valueConstraints, defaultValue } })).toEqual([]);
@@ -210,13 +234,16 @@ describe('pattern verification remains distinct from value quality', () => {
 
   test('compilation, matching and mismatching have different facts at a settled boundary', async () => {
     const policy = new RegexPolicy({ workerFactory: regexWorker });
-    const findings = await RegexChecks.validate(() => ({
-      syntax: FieldValuePolicy.validateConfiguration(field),
-      match: FieldValuePolicy.validate(field, 'ABC'),
-      mismatch: FieldValuePolicy.validate(field, 'lowercase'),
-      invalid: FieldValuePolicy.validateConfiguration({ ...text, _valueConstraints: { regex: '[' } }),
-      invalidValue: FieldValuePolicy.validate({ ...text, _valueConstraints: { regex: '[' } }, 'text'),
-    }), policy);
+    const findings = await RegexChecks.validate(
+      () => ({
+        syntax: FieldValuePolicy.validateConfiguration(field),
+        match: FieldValuePolicy.validate(field, 'ABC'),
+        mismatch: FieldValuePolicy.validate(field, 'lowercase'),
+        invalid: FieldValuePolicy.validateConfiguration({ ...text, _valueConstraints: { regex: '[' } }),
+        invalidValue: FieldValuePolicy.validate({ ...text, _valueConstraints: { regex: '[' } }, 'text'),
+      }),
+      policy,
+    );
     expect(findings.syntax).toEqual([]);
     expect(findings.match).toEqual([]);
     expect(codes(findings.mismatch)).toEqual(['regex']);
@@ -252,9 +279,15 @@ describe('pattern verification remains distinct from value quality', () => {
   });
 
   test('unavailable execution neither validates the answer nor makes it malformed', async () => {
-    const policy = new RegexPolicy({ workerFactory: () => { throw new Error('Worker blocked'); } });
+    const policy = new RegexPolicy({
+      workerFactory: () => {
+        throw new Error('Worker blocked');
+      },
+    });
     const findings = await RegexChecks.validate(() => FieldValuePolicy.validate(field, 'lowercase'), policy);
-    expect(findings).toEqual([expect.objectContaining({ code: 'regexEvaluation', category: 'verification', verificationStatus: 'unavailable' })]);
+    expect(findings).toEqual([
+      expect.objectContaining({ code: 'regexEvaluation', category: 'verification', verificationStatus: 'unavailable' }),
+    ]);
     expect(ValidationPolicy.summarize(findings)).toMatchObject({ canSave: true, isValid: false });
   });
 });
@@ -307,15 +340,18 @@ describe('finding codes and where they point', () => {
     expect(FieldValuePolicy.isControlled({ ...field, properties: { '@id': {} } })).toBe(true);
   });
 
-  test.each(['link', 'ext-orcid', 'ext-unlisted'])('a %s field is an IRI field, and a controlled term, without declaring @id', (inputType) => {
-    const field: ValidationField = { _ui: { inputType }, properties: { 'rdfs:label': {} }, _valueConstraints: {} };
-    expect(FieldValuePolicy.isIri(field)).toBe(true);
-    expect(FieldValuePolicy.isControlled(field)).toBe(false);
-    const controlled: ValidationField = { ...field, _valueConstraints: { ontologies: [{ acronym: 'X' }] } };
-    expect(FieldValuePolicy.isControlled(controlled)).toBe(true);
-    expect(codes(FieldValuePolicy.validateNode(controlled, { 'rdfs:label': 'Term' }))).toEqual(['controlledStructure']);
-    expect(codes(FieldValuePolicy.validate(controlled, 'relative/path'))).toEqual(['iriMalformed']);
-  });
+  test.each(['link', 'ext-orcid', 'ext-unlisted'])(
+    'a %s field is an IRI field, and a controlled term, without declaring @id',
+    (inputType) => {
+      const field: ValidationField = { _ui: { inputType }, properties: { 'rdfs:label': {} }, _valueConstraints: {} };
+      expect(FieldValuePolicy.isIri(field)).toBe(true);
+      expect(FieldValuePolicy.isControlled(field)).toBe(false);
+      const controlled: ValidationField = { ...field, _valueConstraints: { ontologies: [{ acronym: 'X' }] } };
+      expect(FieldValuePolicy.isControlled(controlled)).toBe(true);
+      expect(codes(FieldValuePolicy.validateNode(controlled, { 'rdfs:label': 'Term' }))).toEqual(['controlledStructure']);
+      expect(codes(FieldValuePolicy.validate(controlled, 'relative/path'))).toEqual(['iriMalformed']);
+    },
+  );
 
   test('an unlisted authority type reports an unchecked default identifier, as Java does', () => {
     const field: ValidationField = { _ui: { inputType: 'ext-unlisted' }, _valueConstraints: { defaultValue: 'https://example.org/a' } };
@@ -370,14 +406,18 @@ describe('finding codes and where they point', () => {
   });
 
   test('points a slot finding at the property it concerns', () => {
-    expect(FieldValuePolicy.validateNode(text, {}, '/Text')).toEqual([expect.objectContaining({ code: 'missingProperty', path: '/Text/@value' })]);
+    expect(FieldValuePolicy.validateNode(text, {}, '/Text')).toEqual([
+      expect.objectContaining({ code: 'missingProperty', path: '/Text/@value' }),
+    ]);
     expect(FieldValuePolicy.validateNode(text, { '@id': 'urn:term' }, '/Text')).toEqual([
       expect.objectContaining({ code: 'valueShape', path: '/Text/@id' }),
     ]);
     expect(FieldValuePolicy.validateNode(text, { 'rdfs:label': null }, '/Text')).toEqual([
       expect.objectContaining({ code: 'valueShape', path: '/Text/@value' }),
     ]);
-    expect(FieldValuePolicy.validateNode(iri, { '@id': 7 }, '/Term')).toEqual([expect.objectContaining({ code: 'iriMalformed', path: '/Term/@id' })]);
+    expect(FieldValuePolicy.validateNode(iri, { '@id': 7 }, '/Term')).toEqual([
+      expect.objectContaining({ code: 'iriMalformed', path: '/Term/@id' }),
+    ]);
     expect(FieldValuePolicy.validateNode(iri, { '@id': 'urn:term', '@value': 'text' }, '/Term')).toEqual([
       expect.objectContaining({ code: 'valueShape', path: '/Term/@value' }),
     ]);
@@ -419,9 +459,9 @@ describe('a datatype that is not a string', () => {
   });
 
   test('names no datatype for a value', () => {
-    expect(codes(FieldValuePolicy.validate({ _ui: { inputType: 'numeric' }, _valueConstraints: { numberType: ['xsd:int'] } }, '5'))).toEqual([
-      'numberType',
-    ]);
+    expect(
+      codes(FieldValuePolicy.validate({ _ui: { inputType: 'numeric' }, _valueConstraints: { numberType: ['xsd:int'] } }, '5')),
+    ).toEqual(['numberType']);
   });
 });
 

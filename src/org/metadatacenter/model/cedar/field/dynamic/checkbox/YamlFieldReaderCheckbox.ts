@@ -10,6 +10,7 @@ import { YamlKeys } from '../../../constants/YamlKeys';
 import { CheckboxFieldImpl } from './CheckboxFieldImpl';
 import { YamlArtifactParsingResult } from '../../../util/compare/YamlArtifactParsingResult';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
+import { ChoiceDefaultValueValidator } from '../../ChoiceDefaultValueValidator';
 
 export class YamlFieldReaderCheckbox extends YamlTemplateFieldTypeSpecificReader {
   override read(
@@ -35,6 +36,7 @@ export class YamlFieldReaderCheckbox extends YamlTemplateFieldTypeSpecificReader
         }
       });
     }
+    ChoiceDefaultValueValidator.assertValid(field.valueConstraints);
     return field;
   }
 }

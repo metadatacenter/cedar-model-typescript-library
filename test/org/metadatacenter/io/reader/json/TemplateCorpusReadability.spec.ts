@@ -36,8 +36,10 @@ const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/a
  *  - `templates/003` is malformed in its own right — its `_ui.order` disagrees
  *    with its own children, which is structural breakage rather than a form
  *    CEDAR once emitted.
+ *  - `templates/020` states a default that is none of its field's options,
+ *    which every reader refuses, as Java's does.
  */
-const DELIBERATE_FAILURES = ['cee-suite/004', 'cee-suite/086', 'templates/003'];
+const DELIBERATE_FAILURES = ['cee-suite/004', 'cee-suite/086', 'templates/003', 'templates/020'];
 
 const templates = (): Array<[string, string]> => {
   if (!fs.existsSync(CORPUS)) {

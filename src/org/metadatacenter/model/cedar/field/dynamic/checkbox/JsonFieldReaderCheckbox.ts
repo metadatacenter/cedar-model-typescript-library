@@ -10,6 +10,7 @@ import { CheckboxOption } from './CheckboxOption';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { CheckboxFieldImpl } from './CheckboxFieldImpl';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
+import { ChoiceDefaultValueValidator } from '../../ChoiceDefaultValueValidator';
 
 export class JsonFieldReaderCheckbox extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -36,6 +37,7 @@ export class JsonFieldReaderCheckbox extends JsonTemplateFieldTypeSpecificReader
         });
       }
     }
+    ChoiceDefaultValueValidator.assertValid(field.valueConstraints);
     return field;
   }
 }

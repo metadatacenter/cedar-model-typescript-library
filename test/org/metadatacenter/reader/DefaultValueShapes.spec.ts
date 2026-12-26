@@ -107,6 +107,36 @@ describe('a literal default in YAML', () => {
   });
 });
 
+/** A date field states its granularity in `_ui`, or in `_valueConstraints` as the newer form does. */
+describe.each([
+  ['_ui', false],
+  ['_valueConstraints', true],
+])('a temporal default in JSON, with the granularity in %s', (_place, inConstraints) => {
+  const withDefault = (value: unknown): string => {
+    const field = named(
+      CedarBuilders.temporalFieldBuilder().withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY),
+    );
+    const json = JSON.parse(withJsonDefault(field, value));
+    if (inConstraints) {
+      json._valueConstraints.temporalGranularity = json._ui.temporalGranularity;
+      delete json._ui.temporalGranularity;
+    }
+    return JSON.stringify(json);
+  };
+
+  test.each(NOT_TEXT)('refuses %s', (_shape, value) => {
+    expect(() => readJson(withDefault(value))).toThrow('A default value at "defaultValue" must be a string.');
+  });
+
+  test('reads a stated null as no default', () => {
+    expect((readJson(withDefault(null)) as TemporalField).valueConstraints.defaultValue).toBeNull();
+  });
+
+  test('reads a date', () => {
+    expect((readJson(withDefault('2024-05-06')) as TemporalField).valueConstraints.defaultValue).toBe('2024-05-06');
+  });
+});
+
 describe('a temporal default in YAML', () => {
   const temporal = () =>
     named(CedarBuilders.temporalFieldBuilder().withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY));

@@ -86,10 +86,14 @@ describe('the pattern of a text field', () => {
       else expect(read).toThrow(refusal);
   });
 
-  it('reads a field whose pattern could run away, and leaves its default to the validation report', () => {
-    const rules = { regex: '(a+)+b', defaultValue: 'a'.repeat(40) };
-    expect(() => readJson(json('text', rules))).not.toThrow();
-    expect(() => readYaml(yaml('text', rules))).not.toThrow();
+  it('refuses a field whose pattern takes too much work to check its default, and reads it without one', () => {
+    const regex = '(a+)+b';
+    for (const read of [(rules: Rules) => readJson(json('text', rules)), (rules: Rules) => readYaml(yaml('text', rules))]) {
+      expect(() => read({ regex, defaultValue: 'a'.repeat(40) })).toThrow('The field pattern takes too much work to check');
+      expect(() => read({ regex, defaultValue: 'aab' })).not.toThrow();
+      expect(() => read({ regex })).not.toThrow();
+      expect(() => read({ regex: 'a{99999999999}' })).not.toThrow();
+    }
   });
 });
 

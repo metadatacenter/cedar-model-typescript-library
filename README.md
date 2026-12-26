@@ -302,26 +302,28 @@ from the canonical `sourceIri`, so JSON survives a trip through YAML exactly.
 The readers read an absent address as none and never derive one from the
 acronym.
 
-Regular-expression evaluation is asynchronous. `RegexPolicy` in the full package
-and `/policy` evaluates `^(?:pattern)$` with no flags in a worker, including
-compilation. `await policy.evaluate(pattern, value)` returns `match`, `mismatch`,
-`invalid`, or an operational verdict; passing `null` checks compilation only and
-returns `valid` when it succeeds. Empty optional answers are the caller's concern.
-Never treat `timeout`, `unavailable`, `limit`, or `cancelled` as a match.
+A field's pattern is an ECMAScript regular expression without flags, held to the whole value as
+`^(?:pattern)$`. The library answers it with a matcher of its own, which the Java validator also runs. The
+two take the same steps, so a pattern gets one answer in both libraries and on every machine, including the
+answer that it takes too much work. A browser's own engine could not give that answer, because it reports no
+measure of its work and each engine gives up at a different point.
 
-An evaluation the engine needed more than 100 ms for is reported as `timeout`, whatever its
-answer: JavaScriptCore abandons runaway backtracking with a "no match" that a fast machine returns
-before the deadline, while Java refuses the same pattern at its work limit.
-The default execution deadline is 750 ms after a worker announces readiness;
-startup has a separate 5-second deadline. Timed-out workers are terminated before
-processing another request. Inputs are limited to 10,000 pattern code units and
-1,000,000 value code units, with at most 1,024 queued requests. An AbortSignal can
-cancel obsolete work. Call `dispose()` when the owner is destroyed. Idle workers
-are released after one second. A host whose CSP disallows blob workers may supply
-a `workerFactory` implementing the exported `RegexWorker` interface and serving
-`REGEX_WORKER_SOURCE` from a permitted origin; there is no main-thread fallback.
-The Java-pinned corpus and Chromium, Firefox, and WebKit tests verify semantics,
-responsiveness, timeout recovery, and failure when CSP blocks the worker.
+`RegexPolicy` in the full package and `/policy` evaluates patterns asynchronously.
+`await policy.evaluate(pattern, value)` returns `match`, `mismatch`, `invalid`, `limit` or `cancelled`. Passing
+`null` checks the pattern alone and returns `valid` when it can be read. Empty optional answers are the
+caller's concern. Never treat `limit` or `cancelled` as a match.
+
+An evaluation is a `limit` after 1,000,000 steps, where reading a run of characters counts one step for
+every 16 of them. That is about 30 milliseconds on a current computer. A pattern is also a `limit` when it
+is longer than 10,000 UTF-16 code units or nests groups more than 250 deep. Checks run in the order they
+were requested, and the page gets a turn between them once they have taken 10 milliseconds together. An
+AbortSignal can cancel obsolete work. Call `dispose()` when the owner is destroyed. No worker is involved,
+so a host's CSP needs no permission for one.
+
+The matcher departs from recent browsers in two ways. A group's name uses ASCII letters, digits, `$` and `_`
+alone and is used once in a pattern, and inline flags such as `(?i:a)` are invalid. The cases recorded from
+the Java validator state the number of steps with each answer, and both libraries and Chromium, Firefox and
+WebKit are tested against them.
 
 Artifact YAML always uses the core scalar rules, including documents explicitly
 marked YAML 1.1 or 1.2. Custom tags are rejected on mapping keys as well as values.
@@ -330,9 +332,10 @@ marked YAML 1.1 or 1.2. Custom tags are rejected on mapping keys as well as valu
 `checks.run(() => validate())` for a synchronous report; validators inside that
 scope use `RegexChecks.inspect(pattern, value)` and may receive `pending`.
 The owner callback runs when the current batch settles. Re-running retains only
-current checks and cancels obsolete work; results are bounded to 1,024 entries and
-4,000,000 retained UTF-16 code units. `await RegexChecks.validate(() => validate())`
-is the asynchronous boundary for a headless consumer. Pending results must block
+current checks and cancels obsolete work; retained results are bounded to 1,024 entries and
+4,000,000 UTF-16 code units, and a check past either bound is answered at once.
+`await RegexChecks.validate(() => validate())` is the asynchronous boundary for a headless consumer.
+Pending results must block
 valid/saveable status without being presented as a malformed answer. Dispose the
 checks when their document or control is removed.
 

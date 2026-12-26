@@ -1,13 +1,4 @@
-import { Worker } from 'node:worker_threads';
-import {
-  ExactDecimal,
-  RegexChecks,
-  RegexPolicy,
-  RegexWorker,
-  REGEX_WORKER_SOURCE,
-  ValidationFinding,
-  ValidationPolicy,
-} from '../../../../src/policy';
+import { ExactDecimal, RegexChecks, RegexPolicy, ValidationFinding, ValidationPolicy } from '../../../../src/policy';
 import { FieldValuePolicy, ValidationField } from '../../../../src/org/metadatacenter/policy/FieldValuePolicy';
 import { TemplateValueValidator } from '../../../../src/org/metadatacenter/model/cedar/TemplateValueValidator';
 
@@ -24,27 +15,6 @@ const iri: ValidationField = {
   _valueConstraints: { ontologies: [{ acronym: 'X' }] },
 };
 const codes = (findings: ValidationFinding[]) => findings.map((finding) => finding.code);
-
-// Run the same isolated expression worker used in the browser; no synchronous regex fallback.
-function regexWorker(): RegexWorker {
-  const worker = new Worker(
-    `const { parentPort } = require('node:worker_threads');
-     globalThis.postMessage = (data) => parentPort.postMessage(data);
-     parentPort.on('message', (data) => globalThis.onmessage({data}));\n${REGEX_WORKER_SOURCE}`,
-    { eval: true },
-  );
-  const adapter: RegexWorker = {
-    onmessage: null,
-    onerror: null,
-    postMessage: (value) => worker.postMessage(value),
-    terminate: () => {
-      void worker.terminate();
-    },
-  };
-  worker.on('message', (data) => adapter.onmessage?.({ data }));
-  worker.on('error', () => adapter.onerror?.());
-  return adapter;
-}
 
 describe('raw field-value boundaries', () => {
   test('absent optional metadata does not invent terminology or constraints', () => {
@@ -233,17 +203,13 @@ describe('pattern verification remains distinct from value quality', () => {
   });
 
   test('compilation, matching and mismatching have different facts at a settled boundary', async () => {
-    const policy = new RegexPolicy({ workerFactory: regexWorker });
-    const findings = await RegexChecks.validate(
-      () => ({
-        syntax: FieldValuePolicy.validateConfiguration(field),
-        match: FieldValuePolicy.validate(field, 'ABC'),
-        mismatch: FieldValuePolicy.validate(field, 'lowercase'),
-        invalid: FieldValuePolicy.validateConfiguration({ ...text, _valueConstraints: { regex: '[' } }),
-        invalidValue: FieldValuePolicy.validate({ ...text, _valueConstraints: { regex: '[' } }, 'text'),
-      }),
-      policy,
-    );
+    const findings = await RegexChecks.validate(() => ({
+      syntax: FieldValuePolicy.validateConfiguration(field),
+      match: FieldValuePolicy.validate(field, 'ABC'),
+      mismatch: FieldValuePolicy.validate(field, 'lowercase'),
+      invalid: FieldValuePolicy.validateConfiguration({ ...text, _valueConstraints: { regex: '[' } }),
+      invalidValue: FieldValuePolicy.validate({ ...text, _valueConstraints: { regex: '[' } }, 'text'),
+    }));
     expect(findings.syntax).toEqual([]);
     expect(findings.match).toEqual([]);
     expect(codes(findings.mismatch)).toEqual(['regex']);
@@ -254,21 +220,19 @@ describe('pattern verification remains distinct from value quality', () => {
   });
 
   /*
-   * The browser does not evaluate a pattern over 10,000 characters or a value over 1,000,000, so it
-   * cannot know the answer Java reaches. It reports the check as Java reports one it could not finish,
-   * at its work limit: a verification finding whose outcome is unavailable. Such a finding never
-   * blocks a save in either context, and the artifact is not valid, since an applicable check did not
-   * complete.
+   * A pattern that takes too much work is reported as Java reports one, as a verification finding whose
+   * outcome is unavailable. Such a finding never blocks a save in either context, and the artifact is not
+   * valid, since an applicable check did not complete.
    */
   test.each<[string, string, string]>([
-    ['a pattern over the length the browser evaluates', 'A'.repeat(10001), 'A'.repeat(10001)],
-    ['a value over the length the browser evaluates', 'A+', 'A'.repeat(1000001)],
+    ['a pattern past the length limit', 'A'.repeat(10001), 'A'.repeat(10001)],
+    ['a pattern that takes too much work', '(A+)+', 'A'.repeat(40) + '!'],
   ])('%s is reported as a check that could not finish', async (_title, regex, value) => {
     const limited = { ...text, _valueConstraints: { regex } };
-    const findings = await RegexChecks.validate(
-      () => ({ answer: FieldValuePolicy.validate(limited, value), definition: FieldValuePolicy.validateConfiguration(limited) }),
-      new RegexPolicy({ workerFactory: regexWorker }),
-    );
+    const findings = await RegexChecks.validate(() => ({
+      answer: FieldValuePolicy.validate(limited, value),
+      definition: FieldValuePolicy.validateConfiguration(limited),
+    }));
     const unfinished = expect.objectContaining({ code: 'regexEvaluation', category: 'verification', verificationStatus: 'unavailable' });
     expect(findings.answer).toEqual([unfinished]);
     expect(findings.definition).toEqual(regex.length > 10000 ? [unfinished] : []);
@@ -278,12 +242,16 @@ describe('pattern verification remains distinct from value quality', () => {
     }
   });
 
-  test('unavailable execution neither validates the answer nor makes it malformed', async () => {
-    const policy = new RegexPolicy({
-      workerFactory: () => {
-        throw new Error('Worker blocked');
-      },
-    });
+  test('a long answer is judged by the work its pattern takes', async () => {
+    const answer = 'A'.repeat(1000001);
+    expect(await RegexChecks.validate(() => FieldValuePolicy.validate({ ...text, _valueConstraints: { regex: 'A+' } }, answer))).toEqual(
+      [],
+    );
+  });
+
+  test("a host's policy that could not run neither validates the answer nor makes it malformed", async () => {
+    const policy = new RegexPolicy();
+    policy.evaluate = () => Promise.resolve('unavailable');
     const findings = await RegexChecks.validate(() => FieldValuePolicy.validate(field, 'lowercase'), policy);
     expect(findings).toEqual([
       expect.objectContaining({ code: 'regexEvaluation', category: 'verification', verificationStatus: 'unavailable' }),

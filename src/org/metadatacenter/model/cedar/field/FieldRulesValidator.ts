@@ -1,5 +1,5 @@
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
-import { BoundedRegex } from '../../../policy/BoundedRegex';
+import { PatternMatcher } from '../../../policy/PatternMatcher';
 import { ValidationPolicy } from '../../../policy/ValidationPolicy';
 import { ReaderUtil } from '../../../io/reader/ReaderUtil';
 import { yamlNumberSpelling } from '../../../io/reader/yaml/YamlSourcePolicy';
@@ -18,10 +18,6 @@ import { NumericField } from './dynamic/numeric/NumericField';
  * Java's reader refuses one as it builds the field's constraints, by the rules its validator applies, and
  * the strict readers here apply the same rules. The compatibility reader does not: an editor opens a
  * stored template with it, so that the author can see such a rule and repair it.
- *
- * A pattern is judged only where `BoundedRegex` answers. Java judges any other pattern under a work
- * limit, which a browser cannot impose while a document is being read, so that one is left to the
- * validation report.
  */
 export class FieldRulesValidator {
   private static readonly lengthTypes = new Set([
@@ -89,8 +85,9 @@ export class FieldRulesValidator {
     if (failure) refuse(failure.message);
     if (!regex) return;
     const value = typeof rules.defaultValue === 'string' && rules.defaultValue !== '' ? rules.defaultValue : null;
-    const verdict = BoundedRegex.verdict(regex, value);
+    const verdict = PatternMatcher.verdict(regex, value);
     if (verdict === 'invalid') refuse('The field pattern is invalid.');
     if (verdict === 'mismatch') refuse('The default value does not match the field pattern.');
+    if (verdict === 'limit') refuse('The field pattern takes too much work to check.');
   }
 }

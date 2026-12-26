@@ -395,10 +395,9 @@ export class FieldValuePolicy {
   }
 
   /**
-   * A check that could not finish, from a work, length or capacity limit or an unavailable worker, is
-   * reported as Java reports one at its work limit: `regexEvaluation`, unavailable. Java may reach an
-   * answer the browser cannot, so the finding claims no verdict on the value. It never blocks a save,
-   * and the artifact is not valid while an applicable check is incomplete.
+   * A pattern that takes too much work is reported as Java reports it, as `regexEvaluation`, unavailable.
+   * The finding claims no verdict on the value. It never blocks a save, and the artifact is not valid
+   * while an applicable check is incomplete.
    */
   private static regex(pattern: string, value: string | null, path: string): ValidationFinding[] {
     const result = RegexChecks.inspect(pattern, value);

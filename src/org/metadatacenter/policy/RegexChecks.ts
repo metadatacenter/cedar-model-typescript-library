@@ -1,3 +1,4 @@
+import { PatternMatcher } from './PatternMatcher';
 import { RegexPolicy, RegexVerdict } from './RegexPolicy';
 
 interface Check {
@@ -7,8 +8,8 @@ interface Check {
 }
 
 /**
- * A document's current checks. A synchronous report can say "pending" while the
- * worker runs; its owner gets a callback when the current batch has settled.
+ * A document's current checks. A synchronous report can say "pending" while they
+ * run; its owner gets a callback when the current batch has settled.
  * Each run retains only the checks it used, cancelling obsolete values and
  * freeing old answers. Owners must never advertise pending checks as valid.
  */
@@ -17,7 +18,6 @@ export class RegexChecks {
   private used: Set<string> | null = null;
   private size = 0;
   private disposed = false;
-  private capacityLimited = false;
   private static active: RegexChecks | null = null;
 
   public constructor(
@@ -31,25 +31,18 @@ export class RegexChecks {
     const before = RegexChecks.active;
     RegexChecks.active = this;
     this.used = new Set();
-    this.capacityLimited = false;
     try {
       return validate();
     } finally {
       const keep = this.used;
       this.used = null;
       RegexChecks.active = before;
-      let pruned = false;
       for (const [key, entry] of this.entries)
         if (!keep.has(key)) {
-          pruned = true;
           this.entries.delete(key);
           this.size -= key.length;
           entry.controller.abort();
         }
-      if (pruned && this.capacityLimited)
-        queueMicrotask(() => {
-          if (!this.disposed) this.changed();
-        });
     }
   }
 
@@ -60,16 +53,12 @@ export class RegexChecks {
 
   private check(pattern: string, value: string | null): RegexVerdict | 'pending' {
     if (this.disposed) return 'cancelled';
-    if (pattern.length > 10000 || (value?.length ?? 0) > 1000000) return 'limit';
     const key = JSON.stringify([pattern, value]);
     this.used!.add(key);
     const previous = this.entries.get(key);
     if (previous) return previous.result;
-    // Bound retained state as well as the worker queue. No cache eviction/revalidation loop.
-    if (this.entries.size >= 1024 || this.size + key.length > 4_000_000) {
-      this.capacityLimited = true;
-      return 'limit';
-    }
+    // Retained answers are bounded. A check past the bound is answered at once and not kept.
+    if (this.entries.size >= 1024 || this.size + key.length > 4_000_000) return PatternMatcher.verdict(pattern, value);
     const controller = new AbortController();
     const entry: Check = { result: 'pending', controller, done: Promise.resolve() };
     this.entries.set(key, entry);

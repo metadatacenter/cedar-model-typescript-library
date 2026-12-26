@@ -1,4 +1,3 @@
-import { Worker } from 'node:worker_threads';
 import {
   BiboStatus,
   BioportalTermType,
@@ -21,10 +20,7 @@ import {
   Language,
   MapValueConstraintRegistry,
   NumberType,
-  REGEX_WORKER_SOURCE,
   RegexChecks,
-  RegexPolicy,
-  RegexWorker,
   RoundTrip,
   SchemaVersion,
   TemplateValueValidator,
@@ -40,31 +36,6 @@ import {
   YamlValueConstraintWriter,
 } from '../../../../../../src/index';
 import { YamlSourcePolicy } from '../../../../../../src/org/metadatacenter/io/reader/yaml/YamlSourcePolicy';
-
-// Run the same isolated expression worker used in the browser; no synchronous regex fallback.
-function regexWorker(): RegexWorker {
-  const worker = new Worker(
-    `const { parentPort } = require('node:worker_threads');
-     globalThis.postMessage = (data) => parentPort.postMessage(data);
-     parentPort.on('message', (data) => globalThis.onmessage({data}));\n${REGEX_WORKER_SOURCE}`,
-    { eval: true },
-  );
-  const adapter: RegexWorker = {
-    onmessage: null,
-    onerror: null,
-    postMessage: (value) => worker.postMessage(value),
-    terminate: () => {
-      void worker.terminate();
-    },
-  };
-  worker.on('message', (data) => adapter.onmessage?.({ data }));
-  worker.on('error', () => adapter.onerror?.());
-  return adapter;
-}
-
-function withRegexWorker<T>(fn: () => T): Promise<T> {
-  return RegexChecks.validate(fn, new RegexPolicy({ workerFactory: regexWorker }));
-}
 
 const TEXT_VC_ID = 'https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000001';
 const NUMERIC_VC_ID = 'https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000002';
@@ -393,13 +364,13 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(Object.hasOwn(parsedCompact, 'modelVersion')).toBe(false);
       expect(Object.hasOwn(parsedCompact, 'version')).toBe(false);
 
-      // Validation policy matches inline behavior on SP-A12, SP-A1, SP-a12 via isolated async regex worker
+      // Validation policy matches inline behavior on SP-A12, SP-A1, SP-a12 once the pattern checks settle
       const outsidePending = TemplateValueValidator.validate(textDef);
       expect(outsidePending.canSave).toBe(true);
       expect(outsidePending.isValid).toBe(false);
       expect(outsidePending.findings.map((f) => f.code)).toContain('regexPending');
 
-      const [validSummary, validFindings, shortFindings, lowerFindings] = await withRegexWorker(
+      const [validSummary, validFindings, shortFindings, lowerFindings] = await RegexChecks.validate(
         () =>
           [
             TemplateValueValidator.validate(textDef),
@@ -556,8 +527,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       fieldValueConstraints(invLen).minLength = 17;
       expect(() => reader.readFromObject(invLen)).toThrow(/Minimum length/);
 
-      // bad-regex: outside a worker scope, pattern validation is pending (not synchronously evaluated);
-      // inside an isolated RegexChecks worker scope, invalid regex syntax is rejected.
+      // bad-regex: outside a RegexChecks scope the pattern check is pending; inside one, invalid syntax is rejected.
       const badRegex = structuredClone(baseTextJson);
       fieldValueConstraints(badRegex).regex = '[';
       const pendingBadRegex = reader.readFromObject(badRegex).valueConstraint;
@@ -565,10 +535,10 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(pendingReport.isValid).toBe(false);
       expect(pendingReport.findings.map((f) => f.code)).toContain('regexPending');
 
-      const badRegexSummary = await withRegexWorker(() => TemplateValueValidator.validate(pendingBadRegex));
+      const badRegexSummary = await RegexChecks.validate(() => TemplateValueValidator.validate(pendingBadRegex));
       expect(badRegexSummary.canSave).toBe(false);
       expect(badRegexSummary.findings.map((f) => f.code)).toContain('templateConstraint');
-      await expect(withRegexWorker(() => reader.readFromObject(badRegex))).rejects.toThrow(/regex/i);
+      await expect(RegexChecks.validate(() => reader.readFromObject(badRegex))).rejects.toThrow(/regex/i);
 
       // inverted-range
       const invRange = structuredClone(baseNumericJson);

@@ -21,31 +21,24 @@ test.each(corpus.cases)('$id', ({ pattern, value, expected, steps }) => {
   expect(PatternMatcher.run(pattern, value)).toEqual({ verdict: expected, steps });
 });
 
-test('the policy an editor uses gives the same answers', async () => {
-  const policy = new RegexPolicy();
-  const verdicts = await Promise.all(corpus.cases.map(({ pattern, value }) => policy.evaluate(pattern, value)));
-  expect(verdicts).toEqual(corpus.cases.map((entry) => entry.expected));
+test.each(corpus.cases)('the policy an editor uses answers $id the same', async ({ pattern, value, expected }) => {
+  expect(await new RegexPolicy().evaluate(pattern, value)).toBe(expected);
 });
 
 // Java's builders refuse a field for every verdict but a match, so the ones here do too, whether or not a
-// report scope holds the pattern's answer.
-test('a field is built only with a pattern that answers, and a default that matches it', async () => {
-  const built = (pattern: string, value: string | null) => {
-    try {
-      CedarBuilders.textFieldBuilder().withSchemaName('Field').withRegex(pattern).withDefaultValue(value).build();
-      return true;
-    } catch {
-      return false;
-    }
+// report scope holds the pattern's answer. An empty default states none, so no pattern is applied to it.
+test.each(corpus.cases.filter(({ value }) => value !== ''))('builds a field only where $id allows one', async (entry) => {
+  const build = () => {
+    CedarBuilders.textFieldBuilder().withSchemaName('Field').withRegex(entry.pattern).withDefaultValue(entry.value).build();
   };
-  // An empty default states none, so no pattern is applied to it.
-  const stated = corpus.cases.filter(({ value }) => value !== '');
-  const wanted = stated.map(({ pattern, expected }) => pattern === '' || expected === 'valid' || expected === 'match');
-  const judge = () => stated.map(({ pattern, value }) => built(pattern, value));
-  expect(judge()).toEqual(wanted);
-  expect(await RegexChecks.validate(judge)).toEqual(wanted);
-  // Two passes over every case, the costly patterns included: 4.4 s with coverage on a fast machine.
-}, 60_000);
+  if (entry.pattern === '' || entry.expected === 'valid' || entry.expected === 'match') {
+    expect(build).not.toThrow();
+    await RegexChecks.validate(build);
+  } else {
+    expect(build).toThrow(/pattern/);
+    await expect(RegexChecks.validate(build)).rejects.toThrow(/pattern/);
+  }
+});
 
 test('report scopes retain current answers and cancel obsolete values', async () => {
   let changes = 0;

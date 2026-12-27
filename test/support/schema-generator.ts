@@ -25,7 +25,6 @@ import {
   NumberType,
   NumericPolicy,
   ReservedNames,
-  SchemaExtensions,
   Template,
   TemplateElement,
   TemplateField,
@@ -183,21 +182,6 @@ function annotations(decisions: Decisions, expected: Expectations): Annotations 
   return result;
 }
 
-function extensionValue(decisions: Decisions, depth = 0): NonNullable<JsonNode[string]> {
-  switch (decisions.below(depth < 2 ? 5 : 3)) {
-    case 1:
-      return decisions.chance(2);
-    case 2:
-      return decisions.below(1000);
-    case 3:
-      return [extensionValue(decisions, depth + 1)];
-    case 4:
-      return { [decisions.chance(8) ? '' : decisions.text()]: extensionValue(decisions, depth + 1) };
-    default:
-      return decisions.text();
-  }
-}
-
 /** The settings of every template, element and field. */
 function commonSettings(builder: AbstractArtifactBuilder, changes: Changes, expected: Expectations): Setting[] {
   return [
@@ -246,13 +230,6 @@ function commonSettings(builder: AbstractArtifactBuilder, changes: Changes, expe
     },
     (d) => {
       changes.annotations = annotations(d, expected);
-    },
-    (d) => {
-      const properties: JsonNode = {};
-      for (const name of d.several(() => d.pick(['note', 'rank', 'a.b']))) properties[`ex:${name}`] = extensionValue(d);
-      builder.withExtensions(new SchemaExtensions({ ex: 'https://example.org/ns#' }, properties));
-      expected.own('@context', 'ex', 'https://example.org/ns#');
-      for (const name of ['note', 'rank', 'a.b']) expected.own(`ex:${name}`, properties[`ex:${name}`]);
     },
   ];
 }

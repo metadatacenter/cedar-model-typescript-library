@@ -13,7 +13,6 @@ import {
   ModelCopies,
   ModelDrafts,
   ReservedNames,
-  SchemaExtensions,
   Template,
   TemplateInstance,
   Annotations,
@@ -120,14 +119,7 @@ describe('immutable model ownership', () => {
     expect(Object.isFrozen(StoredForm.contextTermsOf(snapshot))).toBe(true);
   });
 
-  it('protects nested extensions, collection contents and cyclic graph ownership', () => {
-    const field = CedarBuilders.textFieldBuilder()
-      .withSchemaName('Answer')
-      .withExtensions(new SchemaExtensions({ ex: 'https://example.org/' }, { 'ex:details': { labels: ['a'] } }))
-      .build();
-    const exported = field.extensions.properties;
-    (exported['ex:details'] as { labels: string[] }).labels.push('outside');
-    expect(field.extensions.properties).toEqual({ 'ex:details': { labels: ['a'] } });
+  it('protects collection contents and cyclic graph ownership', () => {
     const value = { label: 'original' };
     const input = { map: new Map([['key', value]]), set: new Set([value]), self: null as unknown };
     input.self = input;
@@ -386,9 +378,6 @@ describe('immutable model ownership', () => {
     expect(() => frozenContainer.removeIri('a')).toThrow(TypeError);
     expect(() => StoredForm.recordNulls(frozenContainer, ['@value'])).toThrow(TypeError);
     expect(() => StoredValueRequirements.record(frozenContainer, 'a', ['@value'])).toThrow(TypeError);
-
-    const ext = new SchemaExtensions({ ex: 'https://example.org/' }, { 'ex:big': ExactDecimal.forValue('9007199254740993') });
-    expect(ExactDecimal.isExact(ext.properties['ex:big'])).toBe(true);
 
     const view = orderedView({ '2': 'two', b: 'b', '1': 'one' } as Record<string, string>, ['b', '2', '1']);
     expect(Object.keys(view)).toEqual(['b', '2', '1']);

@@ -11,7 +11,6 @@ import {
   InstanceValidator,
   JsonNode,
   ModelDrafts,
-  SchemaExtensions,
   ValueConstraintDatatype,
 } from '../src';
 import { SchemaArtifactValidator } from '../src/schema';
@@ -124,9 +123,8 @@ describe('schema artifacts', () => {
       .build();
     return annotated ? built.withChanges({ annotations: annotations() }) : built;
   };
-  const template = (rootAnnotated: boolean, childAnnotated: boolean, extensions: SchemaExtensions | null = null) => {
+  const template = (rootAnnotated: boolean, childAnnotated: boolean) => {
     const builder = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('A study');
-    if (extensions !== null) builder.withExtensions(extensions);
     const child = element(childAnnotated);
     const built = builder.addChild(child, child.createDeploymentBuilder('Address').withIri('https://example.org/address').build()).build();
     return rootAnnotated ? built.withChanges({ annotations: annotations() }) : built;
@@ -147,16 +145,14 @@ describe('schema artifacts', () => {
     expect(findingsOf(plain)).toEqual([]);
   });
 
-  test('the term follows the extension prefixes, and neither reader takes it for one', () => {
-    const extensions = new SchemaExtensions({ ex: 'https://example.org/ns#' }, { 'ex:note': 'kept' });
-    const json = write(template(true, false, extensions));
-    expect(Object.keys(json['@context']).slice(-2)).toEqual(['ex', '_annotations']);
+  test('the term drops when annotations are removed and does not leak into YAML', () => {
+    const json = write(template(true, false));
+    expect(Object.keys(json['@context']).at(-1)).toBe('_annotations');
     const read = jsonReaders.getTemplateReader().readFromObject(json as JsonNode).template;
     expect(write(read)).toEqual(json);
     // Without the annotations the term goes, so the reader held it nowhere else.
     const stripped = write(read.withChanges({ annotations: null }));
     expect(stripped['@context']).not.toHaveProperty('_annotations');
-    expect(stripped['@context'].ex).toBe('https://example.org/ns#');
     const yaml = yamlWriters.getTemplateWriter().getAsYamlString(read);
     expect(yaml).not.toContain('@nest');
     expect(yaml).not.toMatch(/^\s+_annotations:/m);

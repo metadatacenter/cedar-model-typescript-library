@@ -79,7 +79,7 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
       templateUI[CedarModel.footer] = template.footer;
     }
 
-    const rendering = template.extensions.applyJson({
+    const rendering: JsonNode = {
       [JsonSchema.atId]: this.atomicWriter.write(template.at_id),
       [JsonSchema.atType]: this.atomicWriter.write(CedarArtifactType.TEMPLATE),
       [JsonSchema.atContext]: this.macroContext(template),
@@ -104,7 +104,7 @@ export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
       ),
       ...this.macroSchemaIdentifier(template),
       [CedarModel.schema]: this.atomicWriter.write(ArtifactSchema.CURRENT),
-    });
+    };
     return this.nestAnnotations(rendering, template);
   }
 }

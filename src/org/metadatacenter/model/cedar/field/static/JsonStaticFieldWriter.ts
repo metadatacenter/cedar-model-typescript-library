@@ -41,7 +41,7 @@ export class JsonStaticFieldWriter extends JsonTemplateFieldWriterInternal {
   override getAsJsonNode(field: StaticImageField, childInfo: AbstractChildDeploymentInfo = ChildDeploymentInfo.empty()): JsonNode {
     const uiObject: JsonNode = this.buildUIObject(field);
     if (childInfo.hidden || field.hidden) (uiObject[CedarModel.ui] as JsonNode)[CedarModel.Ui.hidden] = true;
-    const rendering = field.extensions.applyJson({
+    const rendering: JsonNode = {
       [JsonSchema.atId]: this.atomicWriter.write(field.at_id),
       [JsonSchema.atType]: this.atomicWriter.write(field.cedarArtifactType),
       [JsonSchema.atContext]: this.macroContext(field),
@@ -60,7 +60,7 @@ export class JsonStaticFieldWriter extends JsonTemplateFieldWriterInternal {
       [JsonSchema.schemaVersion]: this.atomicWriter.write(field.schema_schemaVersion),
       [TemplateProperty.additionalProperties]: this.atomicWriter.write(AdditionalProperties.FALSE),
       [CedarModel.schema]: this.atomicWriter.write(ArtifactSchema.CURRENT),
-    });
+    };
     return this.nestAnnotations(rendering, field);
   }
 

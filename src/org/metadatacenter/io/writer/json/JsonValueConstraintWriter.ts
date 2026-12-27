@@ -116,7 +116,7 @@ export class JsonValueConstraintWriter extends JsonAbstractArtifactWriter {
       schemaIdentifier[JsonSchema.schemaIdentifier] = constraint.schema_identifier;
     }
 
-    const rendering = constraint.extensions.applyJson({
+    const rendering: JsonNode = {
       [JsonSchema.atId]: this.atomicWriter.write(constraint.at_id),
       [JsonSchema.atType]: this.atomicWriter.write(constraint.cedarArtifactType),
       [JsonSchema.atContext]: context,
@@ -130,7 +130,7 @@ export class JsonValueConstraintWriter extends JsonAbstractArtifactWriter {
       [JsonSchema.schemaVersion]: this.atomicWriter.write(SchemaVersion.EXTENDED),
       ...schemaIdentifier,
       [CedarModel.valueConstraints]: vcNode,
-    });
+    };
     return this.nestAnnotations(rendering, constraint);
   }
 }

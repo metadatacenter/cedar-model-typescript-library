@@ -1,5 +1,4 @@
 import { finishModel, ModelCopies, ModelDrafts, mutable } from '../ModelCopies';
-import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { AbstractArtifact } from '../AbstractArtifact';
 import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { CedarArtifactId } from '../types/cedar-types/CedarArtifactId';
@@ -9,7 +8,6 @@ import { PavVersion } from '../types/wrapped-types/PavVersion';
 import { BiboStatus } from '../types/wrapped-types/BiboStatus';
 import { NullableString } from '../types/basic-types/NullableString';
 import { Language } from '../types/wrapped-types/Language';
-import { SchemaExtensions } from '../SchemaExtensions';
 import { Annotations } from '../annotation/Annotations';
 import { AnnotationAtId } from '../annotation/AnnotationAtId';
 import { AnnotationAtValue } from '../annotation/AnnotationAtValue';
@@ -60,7 +58,6 @@ export class ValueConstraint extends AbstractArtifact {
   public readonly skos_prefLabel: NullableString = null;
   public readonly skos_altLabel: ReadonlyArray<string> | null = null;
   public readonly language: Language = Language.NULL;
-  public readonly extensions: SchemaExtensions = ModelDrafts.create(() => new SchemaExtensions());
   public readonly rules: ValueConstraintRules = ModelDrafts.create(
     () => new ValueConstraintRules({ datatype: ValueConstraintDatatype.STRING }),
   );
@@ -74,13 +71,6 @@ export class ValueConstraint extends AbstractArtifact {
   /** Internal empty draft factory for builders and readers. */
   public static buildEmpty(): ValueConstraint {
     return finishModel(ModelDrafts.create(() => new ValueConstraint()));
-  }
-
-  /** Standalone definitions allow extra namespaces, but their top-level property vocabulary is closed. */
-  public static assertExtensions(extensions: SchemaExtensions): void {
-    if (Object.keys(extensions.properties).length)
-      throw new Error('A standalone definition permits context prefixes but no extension properties.');
-    for (const [name, iri] of Object.entries(extensions.prefixes)) IdentifierPolicy.assertIdentifier(iri, name);
   }
 
   /** Typed value-constraint identity when `@id` is present, or `CedarValueConstraintId.NULL`. */
@@ -130,7 +120,6 @@ export class ValueConstraint extends AbstractArtifact {
       stringArraysEqual(this.skos_altLabel, other.skos_altLabel) &&
       this.language.getValue() === other.language.getValue() &&
       annotationsEqual(this.annotations, other.annotations) &&
-      JSON.stringify(this.extensions.prefixes) === JSON.stringify(other.extensions.prefixes) &&
       this.rules.equals(other.rules)
     );
   }

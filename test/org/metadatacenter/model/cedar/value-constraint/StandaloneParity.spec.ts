@@ -3,7 +3,6 @@ import {
   CedarReaders,
   CedarWriters,
   JsonNode,
-  SchemaExtensions,
   ValueConstraintDatatype,
 } from '../../../../../../src/index';
 import { SchemaArtifactValidator } from '../../../../../../src/schema';
@@ -26,27 +25,13 @@ function definition(): JsonNode {
 }
 
 describe('standalone definition parity', () => {
-  test('an extension prefix survives the JSON and full YAML round trips', () => {
-    const source = definition();
-    (source['@context'] as JsonNode).sample = 'https://example.org/sample/';
-    expect(SchemaArtifactValidator.validate(source).canSave).toBe(true);
-    const model = jsonReader.readFromObject(source).valueConstraint;
-    expect(jsonWriter.getAsJsonNode(model)['@context']).toEqual(source['@context']);
-    const yaml = yamlWriter.getAsYamlString(model, false);
-    expect(jsonWriter.getAsJsonNode(yamlReader.readFromString(yaml).valueConstraint)['@context']).toEqual(source['@context']);
-  });
-
-  test('builders and readers only accept prefixes from a standalone extension block', () => {
+  test('rejects custom context prefixes and extensions on standalone definitions', () => {
     const prefixes = { sample: 'https://example.org/sample/' };
     const properties = { 'sample:note': 'unsupported' };
-    const builder = CedarBuilders.valueConstraintBuilder().withSchemaName('Example').withDatatype(ValueConstraintDatatype.STRING);
-    const standard = builder.build();
-    const extended = builder.withExtensions(new SchemaExtensions(prefixes)).build();
-    expect(extended.equals(standard)).toBe(false);
-    expect(extended.equals(extended.clone())).toBe(true);
-    expect(() => builder.withExtensions(new SchemaExtensions(prefixes, properties))).toThrow('extension properties');
-    const node = { ...definition(), '@context': { ...(definition()['@context'] as JsonNode), ...prefixes }, ...properties };
-    expect(() => jsonReader.readFromObject(node)).toThrow('Unexpected key');
+    const withPrefix = { ...definition(), '@context': { ...(definition()['@context'] as JsonNode), ...prefixes } };
+    expect(() => jsonReader.readFromObject(withPrefix)).toThrow('Invalid context prefix');
+    const withProperty = { ...withPrefix, ...properties };
+    expect(() => jsonReader.readFromObject(withProperty)).toThrow('Unexpected key');
     expect(() =>
       yamlReader.readFromObject({
         type: 'value-constraint',
@@ -55,10 +40,10 @@ describe('standalone definition parity', () => {
         datatype: 'xsd:string',
         extensions: { prefixes, properties },
       }),
-    ).toThrow('extension properties');
+    ).toThrow(/extensions/);
   });
 
-  test('rejects top-level @nest, invalid extension namespaces and shadowed prefixes', () => {
+  test('rejects top-level @nest, invalid context namespaces and shadowed prefixes', () => {
     const source = definition();
     const context = source['@context'] as JsonNode;
     for (const invalid of [

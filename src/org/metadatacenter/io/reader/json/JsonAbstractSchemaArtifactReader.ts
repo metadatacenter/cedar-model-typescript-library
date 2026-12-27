@@ -1,5 +1,4 @@
-import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
-import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
+import { mutable } from '../../../model/cedar/ModelCopies';
 import { JsonReaderBehavior } from '../../../behavior/JsonReaderBehavior';
 import { AbstractSchemaArtifact, internalNameFor, SchemaArtifactKind } from '../../../model/cedar/AbstractSchemaArtifact';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -60,7 +59,6 @@ export abstract class JsonAbstractSchemaArtifactReader extends JsonAbstractArtif
 
   protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode): void {
     JsonAbstractSchemaArtifactReader.TEXT_KEYS.forEach((key) => ReaderUtil.getText(sourceObject, key));
-    mutable(container).extensions = ModelDrafts.create(() => SchemaExtensions.fromJson(sourceObject));
     super.readNonReportableAttributes(container, sourceObject);
     // `title` is composed from the name, not read: it names the JSON Schema constraining instances
     // of the artifact and says nothing an author decided. Reading whatever a document supplied let

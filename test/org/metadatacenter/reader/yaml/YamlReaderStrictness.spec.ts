@@ -529,36 +529,21 @@ describe('null, an empty mapping and an empty list are refused anywhere in a sch
       /null is not a valid value at \/children\[0\]\/minLength;/,
     ],
     [
-      'an extensions key where no artifact is',
-      () => readTemplate(template(child('    configuration:\n      extensions: {}\n'))),
-      /empty mapping \(\{\}\) is not a valid value at \/children\[0\]\/configuration\/extensions;/,
+      'an extensions block on a template',
+      () => readTemplate(template('extensions: null\n')),
+      /null is not a valid value at \/extensions;/,
+    ],
+    [
+      'an empty extensions block on a field',
+      () => readField(field('text-field', 'extensions: {}\n')),
+      /empty mapping \(\{\}\) is not a valid value at \/extensions;/,
+    ],
+    [
+      'a populated extensions block on a template',
+      () => readTemplate(template('extensions:\n  prefixes:\n    ex: "https://example.org/"\n')),
+      /extensions/,
     ],
   ])('refuses %s', (_label: string, read: () => unknown, refusal: RegExp) => {
     expect(read).toThrow(refusal);
-  });
-
-  // Java makes one exception. An artifact's extensions are opaque JSON, in which null and empty values
-  // are values, and the extension reader holds the block to its own rules.
-  const extensions = `extensions:\n  prefixes:\n    ex: "https://example.org/"\n  properties:\n    ex:none: null\n    ex:map: {}\n    ex:list: []\n`;
-  const kept = { 'ex:none': null, 'ex:map': {}, 'ex:list': [] };
-
-  test('keeps null and empty values in the extensions of a template, an element and a field', () => {
-    expect(readTemplate(template(extensions)).extensions.properties).toEqual(kept);
-    const element = `type: "element"\nname: "E"\nid: "https://repo.metadatacenter.org/template-elements/e1"\nmodelVersion: "1.6.0"\n`;
-    expect(readElement(element + extensions).extensions.properties).toEqual(kept);
-    expect(readField(field('text-field', extensions)).extensions.properties).toEqual(kept);
-  });
-
-  test("keeps them in a child's extensions, and in empty prefixes and properties", () => {
-    const indented = extensions.replace(/^/gm, '    ').trimEnd() + '\n';
-    const template1 = readTemplate(template(child(indented)));
-    expect(template1.getChild('C')?.extensions.properties).toEqual(kept);
-    const empty = readTemplate(template('extensions:\n  prefixes: {}\n  properties: {}\n'));
-    expect(empty.extensions.isEmpty).toBe(true);
-  });
-
-  test('refuses an extensions block that is null or empty, as Java does', () => {
-    expect(() => readTemplate(template('extensions: null\n'))).toThrow('extensions requires prefixes and properties objects');
-    expect(() => readField(field('text-field', 'extensions: {}\n'))).toThrow('extensions requires prefixes and properties objects');
   });
 });

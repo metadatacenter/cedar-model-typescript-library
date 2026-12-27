@@ -7,7 +7,6 @@ import { PavVersion } from '../types/wrapped-types/PavVersion';
 import { BiboStatus } from '../types/wrapped-types/BiboStatus';
 import { SchemaVersion, SchemaVersionValues } from '../types/wrapped-types/SchemaVersion';
 import { Language } from '../types/wrapped-types/Language';
-import { SchemaExtensions } from '../SchemaExtensions';
 import { Annotations } from '../annotation/Annotations';
 import { NumberType } from '../types/wrapped-types/NumberType';
 import { TemporalType } from '../types/wrapped-types/TemporalType';
@@ -46,7 +45,6 @@ export class ValueConstraintBuilder {
   private skos_prefLabel: string | null = null;
   private skos_altLabel: Array<string> | null = null;
   private language: Language = Language.NULL;
-  private extensions: SchemaExtensions = ModelDrafts.create(() => new SchemaExtensions());
   private annotations: Annotations | null = null;
 
   private granularity: string | null = null;
@@ -202,12 +200,6 @@ export class ValueConstraintBuilder {
 
   public withLanguage(language: Language | string | null): this {
     this.language = language instanceof Language ? language : Language.forValue(language);
-    return this;
-  }
-
-  public withExtensions(extensions: SchemaExtensions): this {
-    ValueConstraint.assertExtensions(extensions);
-    this.extensions = ModelCopies.snapshot(extensions);
     return this;
   }
 
@@ -387,7 +379,6 @@ export class ValueConstraintBuilder {
     m.skos_prefLabel = this.skos_prefLabel;
     m.skos_altLabel = this.skos_altLabel;
     m.language = this.language;
-    m.extensions = this.extensions;
     m.annotations = this.annotations;
     m.rules = rules;
 

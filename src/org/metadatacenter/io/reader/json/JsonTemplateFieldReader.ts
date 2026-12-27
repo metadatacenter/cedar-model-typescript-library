@@ -296,7 +296,6 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     }
     JsonObjectComparator.compareBothWays(parsingResult, blueprintAtContext, topContextNode, path.add(JsonSchema.atContext), this.behavior, [
       JsonSchema.atLanguage,
-      ...Object.keys(field.extensions.prefixes),
       ...JsonArtifactShape.admittedContextEntries(
         topContextNode,
         field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD ? 'static' : 'field',

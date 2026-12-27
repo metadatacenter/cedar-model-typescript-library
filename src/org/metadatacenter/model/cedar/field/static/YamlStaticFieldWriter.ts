@@ -40,7 +40,7 @@ export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
     isCompact: boolean = false,
     isDocumentRoot: boolean = true,
   ): JsonNode {
-    return field.extensions.applyYaml({
+    return {
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
       ...this.macroSchemaIdentifier(field),
@@ -54,6 +54,6 @@ export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
       ...this.macroAnnotations(field),
       // What a child says of its display is written by the parent, into that child's `configuration`.
       ...(_childInfo.hasParent() ? {} : { ...this.macroStandaloneFieldFlags(field), ...this.expandSizeForYAML(field) }),
-    });
+    };
   }
 }

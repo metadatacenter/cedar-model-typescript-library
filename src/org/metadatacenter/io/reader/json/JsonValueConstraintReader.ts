@@ -13,7 +13,6 @@ import { SchemaVersion, SchemaVersionValues } from '../../../model/cedar/types/w
 import { PavVersion } from '../../../model/cedar/types/wrapped-types/PavVersion';
 import { BiboStatus } from '../../../model/cedar/types/wrapped-types/BiboStatus';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
-import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
 import { JsonArtifactParsingResult } from '../../../model/cedar/util/compare/JsonArtifactParsingResult';
 import { JsonObjectComparator } from '../../../model/cedar/util/compare/JsonObjectComparator';
 import { JsonTemplateFieldContentDynamic } from '../../../model/cedar/util/serialization/JsonTemplateFieldContentDynamic';
@@ -111,7 +110,6 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
 
     const parsingResult = new JsonArtifactParsingResult();
     const artifact = ModelDrafts.create(() => ValueConstraint.buildEmpty());
-    const extensions = ModelDrafts.create(() => SchemaExtensions.fromJson(sourceObject));
 
     for (const key of Object.keys(sourceObject)) {
       if (!ALLOWED_ROOT_KEYS.has(key)) {
@@ -130,8 +128,6 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
 
     super.readNonReportableAttributes(artifact, sourceObject);
     const m = mutable(artifact);
-    ValueConstraint.assertExtensions(extensions);
-    m.extensions = extensions;
     m.schema_schemaVersion = SchemaVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.schemaVersion));
     m.pav_version = PavVersion.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavVersion));
     m.bibo_status = BiboStatus.forJsonStatus(
@@ -159,11 +155,10 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     if (topContextNode === null || typeof topContextNode !== 'object' || Array.isArray(topContextNode)) {
       throw new Error(`A value constraint has a JSON-LD @context object at ${path.add(JsonSchema.atContext).toPointer()}.`);
     }
-    const namespaces = artifact.extensions.prefixes;
     for (const [key, value] of Object.entries(topContextNode)) {
       const expected = JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM[key];
       if (typeof expected === 'string' && value !== expected) throw new Error(`Cannot redefine a CEDAR prefix: ${key}`);
-      if (expected === undefined && key !== JsonSchema.atLanguage && key !== CedarModel.annotations && !Object.hasOwn(namespaces, key))
+      if (expected === undefined && key !== JsonSchema.atLanguage && key !== CedarModel.annotations)
         throw new Error(`Invalid context prefix: ${key}`);
     }
     JsonObjectComparator.compareBothWays(
@@ -172,7 +167,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       topContextNode,
       path.add(JsonSchema.atContext),
       this.behavior,
-      [JsonSchema.atLanguage, ...Object.keys(namespaces), ...JsonArtifactShape.annotationNesting(topContextNode, path)],
+      [JsonSchema.atLanguage, ...JsonArtifactShape.annotationNesting(topContextNode, path)],
     );
     m.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
 

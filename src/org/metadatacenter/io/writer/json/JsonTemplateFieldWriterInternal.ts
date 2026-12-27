@@ -153,7 +153,7 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
     const valueConstraintRefNode: JsonNode =
       field.valueConstraintRef !== null ? { [CedarModel.valueConstraintRef]: field.valueConstraintRef.toJsonNode() } : JsonNode.getEmpty();
 
-    const rendering = field.extensions.applyJson({
+    const rendering: JsonNode = {
       [JsonSchema.atId]: this.atomicWriter.write(field.at_id),
       [JsonSchema.atType]: this.atomicWriter.write(field.cedarArtifactType),
       [JsonSchema.atContext]: this.macroContext(field),
@@ -178,7 +178,7 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
       ...this.macroSchemaIdentifier(field),
       [CedarModel.schema]: this.atomicWriter.write(ArtifactSchema.CURRENT),
       ...valueConstraintRefNode,
-    });
+    };
     return this.nestAnnotations(rendering, field);
   }
 

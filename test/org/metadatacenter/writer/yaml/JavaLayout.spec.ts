@@ -8,9 +8,9 @@ import {
   Iri,
   ModelDrafts,
   NumberType,
-  SchemaExtensions,
   TemplateField,
 } from '../../../../../src';
+import { SimpleYamlSerializer } from '../../../../../src/org/metadatacenter/io/writer/yaml/SimpleYamlSerializer';
 
 // The expected text is what the Java library writes for the same field.
 const writers = CedarWriters.yaml().getStrict();
@@ -95,42 +95,32 @@ describe('YAML is laid out as the Java library lays it out', () => {
     // An annotation key is an absolute IRI, which holds no line break, so it is written as a quoted key.
     const annotations = ModelDrafts.create(() => new Annotations());
     annotations.add(new AnnotationAtValue('https://example.org/terms/note', 'c'));
-    const field = CedarBuilders.textFieldBuilder()
-      .withSchemaName('F')
-      .withExtensions(
-        new SchemaExtensions({ ex: 'https://example.org/ns#' }, { 'ex:note': { '': 1, 'a\nb': { value: 'c' }, 'a\u2028b': ['c', 'd'] } }),
-      )
-      .build()
-      .withChanges({ annotations });
+    const field = CedarBuilders.textFieldBuilder().withSchemaName('F').build().withChanges({ annotations });
     expect(yamlOf(field)).toBe(
+      lines('type: text-field', 'name: "F"', 'annotations:', '  "https://example.org/terms/note":', '    value: "c"'),
+    );
+    expect(
+      SimpleYamlSerializer.serialize({
+        note: { '': 1, 'a\nb': { value: 'c' }, 'a\u2028b': ['c', 'd'] },
+      }),
+    ).toBe(
       lines(
-        'type: text-field',
-        'name: "F"',
-        'annotations:',
-        '  "https://example.org/terms/note":',
-        '    value: "c"',
-        'extensions:',
-        '  prefixes:',
-        '    ex: "https://example.org/ns#"',
-        '  properties:',
-        '    "ex:note":',
-        '      ? ""',
-        '      : 1',
-        '      ? "a\\nb"',
-        '      : value: "c"',
-        '      ? "a\\Lb"',
-        '      :   - "c"',
-        '          - "d"',
+        'note:',
+        '  ? ""',
+        '  : 1',
+        '  ? "a\\nb"',
+        '  : value: "c"',
+        '  ? "a\\Lb"',
+        '  :   - "c"',
+        '      - "d"',
       ),
     );
   });
 
   test('a list held directly by a list is indented by four columns', () => {
-    const field = CedarBuilders.textFieldBuilder()
-      .withSchemaName('F')
-      .withExtensions(new SchemaExtensions({ ex: 'https://example.org/ns#' }, { 'ex:note': [[1, [2, 3]], []] }))
-      .build();
-    expect(yamlOf(field)).toContain(lines('    "ex:note":', '      -   - 1', '          -   - 2', '              - 3', '      - []'));
+    expect(SimpleYamlSerializer.serialize({ note: [[1, [2, 3]], []] })).toBe(
+      lines('note:', '  -   - 1', '      -   - 2', '          - 3', '  - []'),
+    );
   });
 });
 

@@ -14,7 +14,6 @@ import { SchemaVersion, SchemaVersionValues } from '../../../model/cedar/types/w
 import { PavVersion } from '../../../model/cedar/types/wrapped-types/PavVersion';
 import { BiboStatus } from '../../../model/cedar/types/wrapped-types/BiboStatus';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
-import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
@@ -66,8 +65,6 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       this.assertMetadata(tracked, topPath);
 
       const m = mutable(artifact);
-      m.extensions = ModelDrafts.create(() => SchemaExtensions.fromYaml(tracked));
-      ValueConstraint.assertExtensions(artifact.extensions);
 
       YamlValueConstraintReader.refuseEmptyIdentifier(tracked);
       const rawId = ReaderUtil.getString(tracked, YamlKeys.id);

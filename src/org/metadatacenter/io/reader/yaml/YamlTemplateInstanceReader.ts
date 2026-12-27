@@ -167,6 +167,9 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   private parseContainer(node: JsonNode, path: string, rootReservedKeys: ReadonlySet<string> | null = null): InstanceDataContainer {
     const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.types = YamlTemplateInstanceReader.readTypes(node, path);
+    // An element may have a user-defined attribute group called annotations.
+    const element = rootReservedKeys !== YamlTemplateInstanceReader.RESERVED_KEYS;
+    if (element) this.readAnnotationMap(container, node, path, '_annotations');
 
     // A child is a mapping, or a list of mappings for a repeated child, as Java's reader requires.
     const childrenPath = `${path}/${YamlKeys.children}`;
@@ -215,7 +218,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     const iriOrder: string[] = [];
     YamlKeyTracking.untracked(() => YamlTemplateInstanceReader.keysOf(node)).forEach((key) => {
       const reserved = rootReservedKeys ?? YamlTemplateInstanceReader.ELEMENT_RESERVED_KEYS;
-      if (reserved.has(key)) {
+      if (reserved.has(key) || (element && key === '_annotations')) {
         return;
       }
       const avNode: unknown = YamlKeyTracking.untracked(() => node[key]);

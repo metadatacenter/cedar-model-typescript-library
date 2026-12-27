@@ -111,6 +111,17 @@ mapping. Annotation entries follow the existing CEDAR meta-schema: an IRI object
 value object, with no extra properties. These declarations are platform metadata, not child fields.
 Older templates without the declarations remain readable; writing them adds the declarations.
 
+Annotation predicates must be absolute IRIs. A bare prefix and local name such as
+`rdfs:comment` is ambiguous without a prefix declaration. Use its full IRI instead.
+A nonempty annotation map requires `"_annotations": "@nest"` in the same object's JSON-LD
+context. Writers regenerate the term from the annotations. Readers accept older documents
+without it so an editor can correct them.
+
+In YAML, templates and template instances use `annotations`. An element occurrence uses
+`_annotations` because `annotations` is already a legal attribute group in that position.
+Both represent a map from predicate IRIs to a single `id` or `value`. A template must permit
+the annotation and context entries before an annotated occurrence can be saved.
+
 Existing JavaScript `number` inputs keep the decimal spelling Java gives the same double. Raw JSON/YAML
 and numeric-string builder inputs preserve exact decimal values, including integers beyond 2^53.
 `NumericValue` is a `number` or immutable `ExactDecimal`; use `NumericPolicy.compare` for comparisons,

@@ -243,9 +243,7 @@ describe('ValueConstraintRules: construction, validation, cloning, and equality'
     ['maxLength', 2147483648],
   ])('refuses %s = %p', (key, value) => {
     const init = { datatype: ValueConstraintDatatype.STRING, [key]: value } as ValueConstraintRulesInit;
-    expect(() => new ValueConstraintRules(init)).toThrow(
-      `${key} must be a nonnegative integer at _valueConstraints/${key}.`,
-    );
+    expect(() => new ValueConstraintRules(init)).toThrow(`${key} must be a nonnegative integer at _valueConstraints/${key}.`);
   });
 
   it('refuses inverted lengths but accepts equal lengths', () => {
@@ -316,8 +314,20 @@ describe('ValueConstraintRules: construction, validation, cloning, and equality'
   });
 
   it('distinguishes rules by each property', () => {
-    const base = new ValueConstraintRules({ datatype: ValueConstraintDatatype.DECIMAL, minValue: v(0), maxValue: v(10), decimalPlaces: 1, unit: '%' });
-    const same = new ValueConstraintRules({ datatype: ValueConstraintDatatype.DECIMAL, minValue: v(0), maxValue: v(10), decimalPlaces: 1, unit: '%' });
+    const base = new ValueConstraintRules({
+      datatype: ValueConstraintDatatype.DECIMAL,
+      minValue: v(0),
+      maxValue: v(10),
+      decimalPlaces: 1,
+      unit: '%',
+    });
+    const same = new ValueConstraintRules({
+      datatype: ValueConstraintDatatype.DECIMAL,
+      minValue: v(0),
+      maxValue: v(10),
+      decimalPlaces: 1,
+      unit: '%',
+    });
     expect(base.equals(same)).toBe(true);
     const variants: ValueConstraintRules[] = [
       new ValueConstraintRules({ datatype: ValueConstraintDatatype.DOUBLE, minValue: v(0), maxValue: v(10), decimalPlaces: 1, unit: '%' }),
@@ -325,7 +335,13 @@ describe('ValueConstraintRules: construction, validation, cloning, and equality'
       new ValueConstraintRules({ datatype: ValueConstraintDatatype.DECIMAL, maxValue: v(10), decimalPlaces: 1, unit: '%' }),
       new ValueConstraintRules({ datatype: ValueConstraintDatatype.DECIMAL, minValue: v(0), maxValue: v(11), decimalPlaces: 1, unit: '%' }),
       new ValueConstraintRules({ datatype: ValueConstraintDatatype.DECIMAL, minValue: v(0), maxValue: v(10), decimalPlaces: 2, unit: '%' }),
-      new ValueConstraintRules({ datatype: ValueConstraintDatatype.DECIMAL, minValue: v(0), maxValue: v(10), decimalPlaces: 1, unit: 'mm' }),
+      new ValueConstraintRules({
+        datatype: ValueConstraintDatatype.DECIMAL,
+        minValue: v(0),
+        maxValue: v(10),
+        decimalPlaces: 1,
+        unit: 'mm',
+      }),
     ];
     for (const variant of variants) {
       expect(base.equals(variant)).toBe(false);
@@ -408,7 +424,11 @@ describe('ValueConstraintBuilder', () => {
   it('accepts status as model, YAML spelling, or JSON spelling', () => {
     const jsonStatus = textJson()['bibo:status'];
     expect(typeof jsonStatus).toBe('string');
-    expect(textBuilder().withStatus(jsonStatus as string).build().bibo_status).toBe(BiboStatus.PUBLISHED);
+    expect(
+      textBuilder()
+        .withStatus(jsonStatus as string)
+        .build().bibo_status,
+    ).toBe(BiboStatus.PUBLISHED);
     expect(textBuilder().withStatus('published').build().bibo_status).toBe(BiboStatus.PUBLISHED);
     expect(textBuilder().withStatus('draft').build().bibo_status).toBe(BiboStatus.DRAFT);
     expect(textBuilder().withStatus(BiboStatus.DRAFT).build().isPublished()).toBe(false);
@@ -525,7 +545,11 @@ describe('ValueConstraintReference parsing', () => {
   });
 
   it.each<[string, Record<string, unknown>, string | RegExp]>([
-    ['extra key', { id: TEXT_VC_ID, version: '1.0.0', note: 'x' }, 'Unexpected key "note" in value constraint reference at "constraint/note".'],
+    [
+      'extra key',
+      { id: TEXT_VC_ID, version: '1.0.0', note: 'x' },
+      'Unexpected key "note" in value constraint reference at "constraint/note".',
+    ],
     ['missing id', { version: '1.0.0' }, 'Missing "id" in value constraint reference at "constraint/id".'],
     ['null id', { id: null, version: '1.0.0' }, 'Missing "id" in value constraint reference at "constraint/id".'],
     ['missing version', { id: TEXT_VC_ID }, 'Missing "version" in value constraint reference at "constraint/version".'],
@@ -533,7 +557,11 @@ describe('ValueConstraintReference parsing', () => {
     ['numeric id', { id: 5, version: '1.0.0' }, 'Value constraint reference "id" must be a string at "constraint/id".'],
     ['numeric version', { id: TEXT_VC_ID, version: 1 }, /must be a scalar version string at "constraint\/version"/],
     ['map version', { id: TEXT_VC_ID, version: { id: '1.0.0' } }, /must be a scalar version string/],
-    ['empty version', { id: TEXT_VC_ID, version: '' }, 'Value constraint reference requires a non-empty scalar version at "constraint/version".'],
+    [
+      'empty version',
+      { id: TEXT_VC_ID, version: '' },
+      'Value constraint reference requires a non-empty scalar version at "constraint/version".',
+    ],
     ['latest version', { id: TEXT_VC_ID, version: 'latest' }, /Invalid value constraint reference version at "constraint\/version"/],
     ['field id', { id: FIELD_ID, version: '1.0.0' }, /value-constraints|constraint\/id/],
   ])('refuses %s', (_label, node, message) => {
@@ -570,7 +598,9 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
 
     const numeric = jsonWriter.getAsJsonNode(numericBuilder().build());
     expect(vcOf(numeric)).toEqual({ datatype: 'xsd:decimal', unit: '%', minValue: 0, maxValue: 100, decimalPlaces: 1 });
-    const bare = jsonWriter.getAsJsonNode(numericBuilder().withUnit(null).withMinValue(null).withMaxValue(null).withDecimalPlaces(null).build());
+    const bare = jsonWriter.getAsJsonNode(
+      numericBuilder().withUnit(null).withMinValue(null).withMaxValue(null).withDecimalPlaces(null).build(),
+    );
     expect(vcOf(bare)).toEqual({ datatype: 'xsd:decimal' });
 
     const emptyIdentifier = jsonWriter.getAsJsonNode(textBuilder().withSchemaIdentifier('').build());
@@ -631,7 +661,9 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
     expect(rules.datatype).toBe(ValueConstraintDatatype.STRING);
     expect(rules.regex).toBe('');
     vcOf(node).datatype = 'XSD:STRING';
-    expect(() => jsonReader.readFromObject(node)).toThrow('Unsupported value constraint datatype "XSD:STRING" at "/_valueConstraints/datatype".');
+    expect(() => jsonReader.readFromObject(node)).toThrow(
+      'Unsupported value constraint datatype "XSD:STRING" at "/_valueConstraints/datatype".',
+    );
   });
 
   it.each([[[]], [null], ['text'], [5]])('refuses a non-object document %p', (input) => {
@@ -641,9 +673,17 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
   it.each<[string, (node: JsonNode) => void, string | RegExp]>([
     ['missing @type', (n) => delete n['@type'], /Unexpected value constraint JSON-LD @type undefined/],
     ['null @type', (n) => (n['@type'] = null), /Unexpected value constraint JSON-LD @type null/],
-    ['field @type', (n) => (n['@type'] = 'https://schema.metadatacenter.org/core/TemplateField'), /Unexpected value constraint JSON-LD @type/],
+    [
+      'field @type',
+      (n) => (n['@type'] = 'https://schema.metadatacenter.org/core/TemplateField'),
+      /Unexpected value constraint JSON-LD @type/,
+    ],
     ['two @types', (n) => (n['@type'] = [n['@type'], n['@type']]), /Unexpected value constraint JSON-LD @type \[/],
-    ['missing schemaVersion', (n) => delete n['schema:schemaVersion'], /requires model version 1\.7\.0, got none at \/schema:schemaVersion/],
+    [
+      'missing schemaVersion',
+      (n) => delete n['schema:schemaVersion'],
+      /requires model version 1\.7\.0, got none at \/schema:schemaVersion/,
+    ],
     ['null schemaVersion', (n) => (n['schema:schemaVersion'] = null), /got none/],
     ['numeric schemaVersion', (n) => (n['schema:schemaVersion'] = 17), /requires model version 1\.7\.0, got 17/],
     ['missing name', (n) => delete n['schema:name'], 'A value constraint must have a non-empty schema:name at /.'],
@@ -658,8 +698,16 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
     ['missing rules', (n) => delete n._valueConstraints, 'Missing or invalid _valueConstraints object at /_valueConstraints.'],
     ['null rules', (n) => (n._valueConstraints = null), /Missing or invalid _valueConstraints object/],
     ['array rules', (n) => (n._valueConstraints = []), /Missing or invalid _valueConstraints object/],
-    ['unsupported datatype', (n) => (vcOf(n).datatype = 'xsd:anyURI'), 'Unsupported value constraint datatype "xsd:anyURI" at "/_valueConstraints/datatype".'],
-    ['numeric datatype value', (n) => (vcOf(n).datatype = 1), 'Missing or invalid value constraint datatype at "/_valueConstraints/datatype".'],
+    [
+      'unsupported datatype',
+      (n) => (vcOf(n).datatype = 'xsd:anyURI'),
+      'Unsupported value constraint datatype "xsd:anyURI" at "/_valueConstraints/datatype".',
+    ],
+    [
+      'numeric datatype value',
+      (n) => (vcOf(n).datatype = 1),
+      'Missing or invalid value constraint datatype at "/_valueConstraints/datatype".',
+    ],
     ['numeric key on text', (n) => (vcOf(n).unit = '%'), 'Unexpected key "unit" in value constraint rules at /_valueConstraints/unit.'],
     ['coded key on text', (n) => (vcOf(n).values = []), /Unexpected key "values" in value constraint rules/],
     ['legacy numberType', (n) => (vcOf(n).numberType = 'xsd:int'), /Unexpected key "numberType"/],
@@ -690,7 +738,9 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
     ] as const) {
       const node = structuredClone(jsonWriter.getAsJsonNode(def));
       vcOf(node)[key] = value;
-      expect(() => jsonReader.readFromObject(node)).toThrow(`Unexpected key "${key}" in value constraint rules at /_valueConstraints/${key}.`);
+      expect(() => jsonReader.readFromObject(node)).toThrow(
+        `Unexpected key "${key}" in value constraint rules at /_valueConstraints/${key}.`,
+      );
     }
   });
 });
@@ -760,7 +810,9 @@ describe('YamlValueConstraintWriter', () => {
       maxValue: 100,
       decimalPlaces: 1,
     });
-    const bare = yamlWriter.getYamlAsJsonNode(numericBuilder().withUnit(null).withMinValue(null).withMaxValue(null).withDecimalPlaces(null).build());
+    const bare = yamlWriter.getYamlAsJsonNode(
+      numericBuilder().withUnit(null).withMinValue(null).withMaxValue(null).withDecimalPlaces(null).build(),
+    );
     for (const key of ['unit', 'minValue', 'maxValue', 'decimalPlaces', 'minLength', 'values']) {
       expect(Object.hasOwn(bare, key)).toBe(false);
     }
@@ -781,8 +833,9 @@ describe('YamlValueConstraintReader', () => {
   });
 
   it('applies defaults for compact documents without id, status, version, or model version', () => {
-    const def = compactReader.readFromString(yamlDoc({ id: null, status: null, version: null, modelVersion: null, description: null }))
-      .valueConstraint;
+    const def = compactReader.readFromString(
+      yamlDoc({ id: null, status: null, version: null, modelVersion: null, description: null }),
+    ).valueConstraint;
     expect(def.at_id).toBe(CedarArtifactId.NULL);
     expect(def.bibo_status).toBe(BiboStatus.DRAFT);
     expect(def.pav_version).toBe(PavVersion.DEFAULT);
@@ -822,7 +875,12 @@ describe('YamlValueConstraintReader', () => {
 
   it.each<[string, Record<string, string | null>, string[], string | RegExp]>([
     ['missing type', { type: null }, [], 'No type present. A value constraint states its type, "value-constraint".'],
-    ['field type', { type: 'text-field' }, [], /Invalid artifact type "text-field" at \/type\. A value constraint has the type "value-constraint"\./],
+    [
+      'field type',
+      { type: 'text-field' },
+      [],
+      /Invalid artifact type "text-field" at \/type\. A value constraint has the type "value-constraint"\./,
+    ],
     ['numeric type', { type: '5' }, [], 'Expected a string at /type.'],
     ['missing modelVersion', { modelVersion: null }, [], /No modelVersion present/],
     ['old modelVersion', { modelVersion: '1.6.0' }, [], /Invalid modelVersion "1\.6\.0" at \/modelVersion/],
@@ -850,7 +908,12 @@ describe('YamlValueConstraintReader', () => {
     ['empty alternate label', {}, ['altLabels:', '  - Code', '  - ""'], 'Expected a non-empty string at /altLabels[1].'],
     ['empty alternate list', { altLabels: '[]' }, [], /An empty list \(\[\]\) is not a valid value at \/altLabels/],
     ['empty annotations', { annotations: '{}' }, [], /An empty mapping \(\{\}\) is not a valid value at \/annotations/],
-    ['exclude on a string definition', {}, ['exclude:', '  - https://example.org/x'], '"exclude" is permitted only on an IRI value constraint at /exclude.'],
+    [
+      'exclude on a string definition',
+      {},
+      ['exclude:', '  - https://example.org/x'],
+      '"exclude" is permitted only on an IRI value constraint at /exclude.',
+    ],
   ])('refuses %s', (_label, overrides, extraLines, message) => {
     expect(() => yamlReader.readFromString(yamlDoc(overrides, extraLines))).toThrow(message);
   });
@@ -863,7 +926,15 @@ describe('YamlValueConstraintReader', () => {
     ['negative decimalPlaces', { decimalPlaces: '-1' }, /decimalPlaces/],
     ['inverted range', { minValue: '10', maxValue: '5' }, /Minimum value/],
   ])('refuses numeric document with %s', (_label, overrides, message) => {
-    const base = { datatype: 'xsd:decimal', minLength: null, maxLength: null, unit: '"%"', minValue: '0', maxValue: '100', decimalPlaces: '1' };
+    const base = {
+      datatype: 'xsd:decimal',
+      minLength: null,
+      maxLength: null,
+      unit: '"%"',
+      minValue: '0',
+      maxValue: '100',
+      decimalPlaces: '1',
+    };
     expect(yamlReader.readFromString(yamlDoc(base)).valueConstraint.rules.decimalPlaces).toBe(1);
     expect(() => yamlReader.readFromString(yamlDoc({ ...base, ...overrides }))).toThrow(message);
   });
@@ -901,10 +972,22 @@ describe('YamlValueConstraintReader', () => {
       expect(a.equals(link('https://example.org/annotations/a'))).toBe(true);
     });
 
+    const note = 'https://example.org/terms/note';
     it.each<[string, string[], string | RegExp]>([
-      ['a scalar annotation', ['  note: text'], 'Expected map value for annotation at /annotations/note'],
-      ['an annotation without value or id', ['  note:', '    other: x'], 'Annotation must have either a value or id at /annotations/note'],
-      ['a numeric literal', ['  note:', '    value: 5'], 'Expected a string at /annotations/note/value.'],
+      ['a scalar annotation', [`  ${note}: text`], `Expected map value for annotation at /annotations/${note}`],
+      [
+        'an annotation without value or id',
+        [`  ${note}:`, '    other: x'],
+        `Annotation must have either a value or id at /annotations/${note}`,
+      ],
+      ['a numeric literal', [`  ${note}:`, '    value: 5'], `Expected a string at /annotations/${note}/value.`],
+      ['a bare annotation key', ['  note:', '    value: hello'], 'An annotation key must be an absolute IRI at /annotations/note'],
+      [
+        'a relative annotation key',
+        ['  terms/note:', '    value: hello'],
+        'An annotation key must be an absolute IRI at /annotations/terms/note',
+      ],
+      ['an annotation key with a space', ['  "https://example.org/a b":', '    value: hello'], /An annotation key must be an absolute IRI/],
     ])('refuses %s', (_label, lines, message) => {
       expect(() => withAnnotations(...lines)).toThrow(message);
     });

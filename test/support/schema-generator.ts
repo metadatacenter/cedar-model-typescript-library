@@ -165,9 +165,8 @@ type Changes = { -readonly [K in 'language' | 'pav_previousVersion' | 'annotatio
 function annotations(decisions: Decisions, expected: Expectations): Annotations {
   const held: JsonNode = {};
   const result = ModelDrafts.create(() => new Annotations());
-  for (const text of decisions.several(() => decisions.text())) {
-    // A template may not hold an annotation whose name has a line break.
-    const name = text.replace(/[\n\r\u0085\u2028\u2029]/g, '_');
+  // An annotation's name is the property it states, an absolute IRI.
+  for (const name of decisions.several(() => decisions.iri())) {
     if (decisions.chance(2)) {
       const value = decisions.text();
       result.add(new AnnotationAtValue(name, value));
@@ -179,6 +178,8 @@ function annotations(decisions: Decisions, expected: Expectations): Annotations 
     }
   }
   expected.own('_annotations', held);
+  // The writer nests the annotations it writes into the artifact.
+  expected.own('@context', '_annotations', '@nest');
   return result;
 }
 

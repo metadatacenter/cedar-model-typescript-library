@@ -450,6 +450,9 @@ describe('classes and annotations a model holds', () => {
    * holds it, and the server refuses it.
    */
   const CLASS = 'https://example.org/classes/Probe';
+  const SOURCE = 'https://example.org/terms/source';
+  const LABEL = 'https://example.org/terms/label';
+  const COUNT = 'https://example.org/terms/count';
   const element = (types: string[]) => {
     let container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_city', new InstanceDataStringAtom('Palo Alto'));
@@ -482,9 +485,14 @@ describe('classes and annotations a model holds', () => {
     expect(
       built(
         { root: [CLASS], addr: [CLASS], items: [CLASS] },
-        annotations(new AnnotationAtId('source', CLASS), new AnnotationAtValue('label', 'text')),
+        annotations(new AnnotationAtId(SOURCE, CLASS), new AnnotationAtValue(LABEL, 'text')),
       ),
     ).toEqual([]);
+  });
+
+  test.each(['source', 'terms/source', 'https://example.org/a b', ''])('refuses the annotation key %j before it is held', (key) => {
+    expect(() => new AnnotationAtId(key, CLASS)).toThrow(/An annotation key must be an absolute IRI/);
+    expect(() => new AnnotationAtValue(key, 'text')).toThrow(/An annotation key must be an absolute IRI/);
   });
 
   test.each<[string, { root?: string[]; addr?: string[]; items?: string[] }, string]>([
@@ -497,12 +505,15 @@ describe('classes and annotations a model holds', () => {
   });
 
   test("refuses an annotation's relative IRI", () => {
-    expect(built({}, annotations(new AnnotationAtId('source', 'Probe')))).toEqual([['valueShape', '/_annotations/source/@id']]);
+    expect(() => new AnnotationAtId(SOURCE, 'Probe')).toThrow(/absolute IRI/);
+    const relative = Object.assign(Object.create(AnnotationAtId.prototype), { name: SOURCE, id: 'Probe' });
+    expect(built({}, annotations(relative))).toEqual([['valueShape', '/_annotations/https:~1~1example.org~1terms~1source/@id']]);
   });
 
   test('refuses a literal annotation that is not a string', () => {
     // The types do not prevent a JavaScript caller from holding a number here.
-    const literal = new AnnotationAtValue('count', 5 as unknown as string);
-    expect(built({}, annotations(literal))).toEqual([['valueShape', '/_annotations/count/@value']]);
+    expect(() => new AnnotationAtValue(COUNT, 5 as unknown as string)).toThrow(/must be a string/);
+    const literal = Object.assign(Object.create(AnnotationAtValue.prototype), { name: COUNT, value: 5 });
+    expect(built({}, annotations(literal))).toEqual([['valueShape', '/_annotations/https:~1~1example.org~1terms~1count/@value']]);
   });
 });

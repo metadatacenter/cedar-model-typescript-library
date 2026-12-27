@@ -230,21 +230,33 @@ test('reports invalid nested pav:derivedFrom with the exact JSON pointer', () =>
 // The Java validator's verdicts, measured. Java's dot stops at U+0085 and JavaScript's does not. Java's \s
 // matches ASCII whitespace alone, so a no-break space may stand in a link's address.
 describe('the meta-schema patterns mean what they mean in Java', () => {
-  test.each([
-    ['a b', true],
-    ['a\u000bb', true],
-    ['', false],
-    ['a\nb', false],
-    ['a\r', false],
-    ['a\u0085b', false],
-    ['\u0085', false],
-    ['a\u2028b', false],
-    ['a\u2029b', false],
-  ])('a template annotation named %j can be saved: %s', (name, valid) => {
+  // The meta-schema's name pattern takes some of these names, but an annotation key is an absolute IRI,
+  // which none of them is, so the server refuses every one.
+  test.each(['a b', 'a\u000bb', '', 'a\nb', 'a\r', 'a\u0085b', '\u0085', 'a\u2028b', 'a\u2029b'])(
+    'a template annotation named %j cannot be saved',
+    (name) => {
+      const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+      const json: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
+      json['@context']._annotations = '@nest';
+      json._annotations = { [name]: { '@value': 'value' } };
+      const report = SchemaArtifactValidator.structure(json);
+      expect(report.canSave).toBe(false);
+      expect(report.findings).toContainEqual(
+        expect.objectContaining({
+          code: 'valueShape',
+          path: `/_annotations/${name}`,
+          message: 'An annotation key must be an absolute IRI.',
+        }),
+      );
+    },
+  );
+
+  test('a template annotation keyed by an absolute IRI and nested by its @context can be saved', () => {
     const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
     const json: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
-    json._annotations = { [name]: { '@value': 'value' } };
-    expect(SchemaArtifactValidator.structure(json).canSave).toBe(valid);
+    json['@context']._annotations = '@nest';
+    json._annotations = { 'https://example.org/a': { '@value': 'value' } };
+    expect(SchemaArtifactValidator.structure(json).canSave).toBe(true);
   });
 
   test.each([

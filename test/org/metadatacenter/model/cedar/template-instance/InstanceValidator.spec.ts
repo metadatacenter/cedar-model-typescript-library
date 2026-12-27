@@ -596,7 +596,14 @@ describe("an instance's own @type and annotations", () => {
   const canSave = (source: object, options = {}, declareAnnotations = true) =>
     InstanceValidator.validateReport(read(source), template, stored(declareAnnotations), options).canSave;
   const CLASS = 'https://example.org/classes/Probe';
-  const annotated = (annotations: unknown) => ({ ...complete(), _annotations: annotations });
+  /** An instance carrying `annotations`, whose `@context` nests them as a stored instance must. */
+  const ABSENT = Symbol('absent');
+  const annotated = (annotations: unknown, nest: unknown = '@nest') => {
+    const document: any = complete();
+    const context: any = { ...document['@context'] };
+    if (nest !== ABSENT) context._annotations = nest;
+    return { ...document, '@context': context, _annotations: annotations };
+  };
 
   it('takes a class, or a list of distinct classes', () => {
     expect(canSave({ ...complete(), '@type': CLASS })).toBe(true);
@@ -634,15 +641,37 @@ describe("an instance's own @type and annotations", () => {
   });
 
   it('refuses an annotation the schema does not admit, as stored', () => {
-    expect(canSave(annotated({ [CLASS]: { '@id': CLASS, '@value': 'text' } }))).toBe(false);
-    expect(canSave(annotated({ [CLASS]: { '@id': CLASS, 'rdfs:label': 'text' } }))).toBe(false);
-    expect(canSave(annotated({ '': { '@value': 'text' } }))).toBe(false);
     expect(canSave(annotated({ [CLASS]: { '@id': CLASS } }), {}, false)).toBe(false);
   });
 
-  it('judges the annotations the writer writes with asWritten', () => {
-    expect(canSave(annotated({ [CLASS]: { '@id': CLASS, 'rdfs:label': 'text' } }), { asWritten: true })).toBe(true);
-    expect(canSave(annotated({ '': { '@value': 'text' } }), { asWritten: true })).toBe(false);
+  it('refuses ambiguous annotations before a write can discard their extra members', () => {
+    for (const extra of [{ '@value': 'text' }, { 'rdfs:label': 'text' }]) {
+      const source = annotated({ [CLASS]: { '@id': CLASS, ...extra } });
+      expect(() => read(source)).toThrow(/exactly one.*@id or @value/);
+    }
+  });
+
+  it('refuses stored annotations whose @context does not map _annotations to @nest', () => {
+    const findings = (source: object, options = {}) =>
+      InstanceValidator.validateReport(read(source), template, stored(), options).findings.map((f) => [f.code, f.path, f.message]);
+    const finding = ['valueShape', '/@context/_annotations', '@context must map _annotations to @nest when _annotations is present.'];
+    expect(findings(annotated({ [CLASS]: { '@id': CLASS } }, ABSENT))).toEqual([finding]);
+    for (const nest of [ABSENT, '@id', '@set', null]) {
+      // A wrong value is also outside what the template's @context admits, which reports at the same path.
+      const refused = findings(annotated({ [CLASS]: { '@id': CLASS } }, nest));
+      expect(refused.map(([code, path]) => [code, path])).toEqual([['valueShape', '/@context/_annotations']]);
+      expect(canSave(annotated({ [CLASS]: { '@id': CLASS } }, nest))).toBe(false);
+      // The writer always nests the annotations it writes, so the written form passes.
+      expect(canSave(annotated({ [CLASS]: { '@id': CLASS } }, nest), { asWritten: true })).toBe(true);
+    }
+    expect(findings(annotated({ [CLASS]: { '@id': CLASS } }))).toEqual([]);
+    // An empty object asks for no nesting, with or without the term.
+    expect(canSave(annotated({}, ABSENT))).toBe(true);
+    expect(canSave(annotated({}))).toBe(true);
+  });
+
+  it.each(['', 'note', 'terms/note', 'https://example.org/a b'])('refuses to read the annotation key %j', (key) => {
+    expect(() => read(annotated({ [key]: { '@value': 'text' } }))).toThrow(/An annotation key must be an absolute IRI/);
   });
 
   it('reads only an absolute class and annotation IRI, and only a string literal', () => {

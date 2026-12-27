@@ -26,6 +26,7 @@ import { AttributeValueNamePolicy } from '../../../model/cedar/template-instance
 import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
+import { JsonAnnotationsWriter } from './JsonAnnotationsWriter';
 
 export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
   private constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
@@ -43,10 +44,31 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     return { [JsonSchema.atType]: types.length === 1 ? types[0] : [...types] } as JsonNode;
   }
 
+  /**
+   * The terms an instance's `@context` lists before its property IRIs: the standard ones and, where the
+   * instance has annotations, `"_annotations": "@nest"` right after them, where Java's renderer writes it.
+   */
+  public static leadingContextKeys(instance: TemplateInstance): string[] {
+    const keys = Object.keys(JsonTemplateInstanceContent.CONTEXT_VERBATIM);
+    return JsonAnnotationsWriter.writes(instance.annotations) ? [...keys, JsonAnnotationsWriter.NEST_TERM] : keys;
+  }
+
+  /**
+   * A container's property IRIs, in their recorded order. `_annotations` is never one: the writer states
+   * its nesting term from the annotations the instance holds, so a term a reader or a host left among the
+   * IRIs is neither written twice nor written for annotations that are gone.
+   */
+  private static propertyIris(dataContainer: InstanceDataContainer): string[] {
+    return StoredForm.keysInOrder(dataContainer.iris).filter((key) => key !== JsonAnnotationsWriter.NEST_TERM);
+  }
+
   private buildContext(instance: TemplateInstance): JsonNode {
     const context = JsonTemplateInstanceContent.createContext();
+    if (JsonAnnotationsWriter.writes(instance.annotations)) {
+      context[JsonAnnotationsWriter.NEST_TERM] = JsonAnnotationsWriter.NEST;
+    }
 
-    StoredForm.keysInOrder(instance.dataContainer.iris).forEach((key) => {
+    JsonTemplateInstanceWriter.propertyIris(instance.dataContainer).forEach((key) => {
       context[key] = instance.dataContainer.iris[key];
     });
 
@@ -118,7 +140,11 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     JsonTemplateInstanceWriter.placeChildren(dataContainer, children, into);
 
     const atContext: JsonNode = JsonNode.getEmpty();
-    StoredForm.keysInOrder(dataContainer.iris).forEach((key) => {
+    if (!isDocumentRoot && JsonAnnotationsWriter.writes(dataContainer.annotations)) {
+      atContext[JsonAnnotationsWriter.NEST_TERM] = JsonAnnotationsWriter.NEST;
+      into[CedarModel.annotations] = JsonAnnotationsWriter.annotationsNode(dataContainer.annotations);
+    }
+    JsonTemplateInstanceWriter.propertyIris(dataContainer).forEach((key) => {
       atContext[key] = dataContainer.iris[key];
     });
     into[JsonSchema.atContext] = atContext;
@@ -283,7 +309,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       this.getAsJsonNode(instance),
       instance.dataContainer,
       indent,
-      Object.keys(JsonTemplateInstanceContent.CONTEXT_VERBATIM),
+      JsonTemplateInstanceWriter.leadingContextKeys(instance),
     );
   }
 

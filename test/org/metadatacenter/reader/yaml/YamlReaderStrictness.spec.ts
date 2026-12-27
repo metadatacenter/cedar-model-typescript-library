@@ -170,11 +170,13 @@ describe("an instance's metadata is held to the Java reader's rules", () => {
     ['a boolean', 'true'],
     ['a mapping', '{text: "A note"}'],
   ])('an annotation value that is %s is refused', (_label: string, value: string) => {
-    expect(() => named(`annotations:\n  note:\n    value: ${value}\n`)).toThrow(/Expected a string at \/annotations\/note\/value/);
+    expect(() => named(`annotations:\n  urn:example:note:\n    value: ${value}\n`)).toThrow(
+      /Expected a string at \/annotations\/urn:example:note\/value/,
+    );
   });
 
   test('an annotation value written as a quoted number is read as the string', () => {
-    const annotation = named('annotations:\n  note:\n    value: "42"\n').instance.annotations?.get('note');
+    const annotation = named('annotations:\n  urn:example:note:\n    value: "42"\n').instance.annotations?.get('urn:example:note');
     expect(annotation).toBeInstanceOf(AnnotationAtValue);
     expect((annotation as AnnotationAtValue).getAtValue()).toBe('42');
   });
@@ -182,18 +184,23 @@ describe("an instance's metadata is held to the Java reader's rules", () => {
   // An annotation's IRI is held to the rule of the instance's other identifiers. A number, an empty
   // string and a string that is no IRI were kept and written to JSON as the annotation's @id.
   test.each([
-    ['a number', '42', /Invalid URI at "annotations\/note\/id": expected a string/],
-    ['an empty string', '""', /An empty string is not a URI at "annotations\/note\/id"/],
-    ['not an IRI', '"a note"', /Invalid URI\/IRI at "annotations\/note\/id": unescaped space/],
+    ['a number', '42', /Invalid URI at "annotations\/urn:example:note\/id": expected a string/],
+    ['an empty string', '""', /An empty string is not a URI at "annotations\/urn:example:note\/id"/],
+    ['not an IRI', '"a note"', /Invalid URI\/IRI at "annotations\/urn:example:note\/id": unescaped space/],
   ])('an annotation id that is %s is refused', (_label: string, id: string, refusal: RegExp) => {
-    expect(() => named(`annotations:\n  note:\n    id: ${id}\n`)).toThrow(refusal);
+    expect(() => named(`annotations:\n  urn:example:note:\n    id: ${id}\n`)).toThrow(refusal);
   });
 
   test('an annotation that states a literal and an IRI is refused for the IRI, as Java refuses it', () => {
     // An annotation is a literal or an IRI. The literal is read, and the IRI beside it is no key of the form.
-    expect(() => named('annotations:\n  note:\n    value: "A note"\n    id: "https://example.org/note"\n')).toThrow(
-      'Unknown key "id" at /annotations/note/id',
+    expect(() => named('annotations:\n  urn:example:note:\n    value: "A note"\n    id: "https://example.org/note"\n')).toThrow(
+      'Unknown key "id" at /annotations/urn:example:note/id',
     );
+  });
+
+  // An annotation's key is the property it states, so it is an absolute IRI, as the Java reader requires.
+  test.each(['note', 'terms/note', '"https://example.org/a b"', '"#note"'])('an annotation keyed %s is refused', (key: string) => {
+    expect(() => named(`annotations:\n  ${key}:\n    value: "A note"\n`)).toThrow(/An annotation key must be an absolute IRI/);
   });
 
   // schema:description is never null: the empty string is the only spelling of no description.
@@ -332,9 +339,26 @@ modelVersion: "1.6.0"
       ['a status that is a number', 'status', '42', /Expected a string at \/status/],
       ['annotations that are not a mapping', 'annotations', '42', /Expected a mapping at \/annotations\./],
       ['an empty annotations block', 'annotations', '{}', /empty mapping \(\{\}\) is not a valid value at \/annotations/],
-      ['an annotation value that is a number', 'annotations', '{note: {value: 42}}', /Expected a string at \/annotations\/note\/value/],
-      ['an annotation id that is a number', 'annotations', '{note: {id: 42}}', /Invalid URI at "annotations\/note\/id": expected a string/],
-      ['an empty annotation id', 'annotations', '{note: {id: ""}}', /An empty string is not a URI at "annotations\/note\/id"/],
+      [
+        'an annotation value that is a number',
+        'annotations',
+        '{"urn:example:note": {value: 42}}',
+        /Expected a string at \/annotations\/urn:example:note\/value/,
+      ],
+      [
+        'an annotation id that is a number',
+        'annotations',
+        '{"urn:example:note": {id: 42}}',
+        /Invalid URI at "annotations\/urn:example:note\/id": expected a string/,
+      ],
+      [
+        'an empty annotation id',
+        'annotations',
+        '{"urn:example:note": {id: ""}}',
+        /An empty string is not a URI at "annotations\/urn:example:note\/id"/,
+      ],
+      ['an annotation key that is not an IRI', 'annotations', '{note: {value: "A note"}}', /An annotation key must be an absolute IRI/],
+      ['a relative annotation key', 'annotations', '{"terms/note": {value: "A note"}}', /An annotation key must be an absolute IRI/],
     ])('refuses %s', (_label: string, key: string, value: string | undefined, refusal: RegExp) => {
       expect(() => read(stating(yaml, key, value))).toThrow(refusal);
     });
@@ -347,15 +371,15 @@ createdBy: "https://metadatacenter.org/users/u1"
 modifiedBy: "https://metadatacenter.org/users/u2"
 createdOn: "2024-01-01T10:00:00-07:00"
 annotations:
-  note: {value: "A note"}
-  link: {id: "https://example.org/a"}
+  urn:example:note: {value: "A note"}
+  https://example.org/terms/link: {id: "https://example.org/a"}
 `;
       const artifact = read(yaml + metadata);
       expect(artifact.schema_identifier).toBe('S1');
       expect(artifact.pav_createdBy.getValue()).toBe('https://metadatacenter.org/users/u1');
       expect(artifact.oslc_modifiedBy.getValue()).toBe('https://metadatacenter.org/users/u2');
-      expect(artifact.annotations?.get('note')).toBeInstanceOf(AnnotationAtValue);
-      expect(artifact.annotations?.get('link')).toBeInstanceOf(AnnotationAtId);
+      expect(artifact.annotations?.get('urn:example:note')).toBeInstanceOf(AnnotationAtValue);
+      expect(artifact.annotations?.get('https://example.org/terms/link')).toBeInstanceOf(AnnotationAtId);
     });
 
     // Java's reader reads an empty status as none, and the artifact at the top takes the default.
@@ -364,8 +388,8 @@ annotations:
     });
 
     test('an annotation that states a literal and an IRI is refused for the IRI', () => {
-      expect(() => read(stating(yaml, 'annotations', '{note: {value: "A note", id: "https://example.org/a"}}'))).toThrow(
-        'Unknown key "id" at /annotations/note/id',
+      expect(() => read(stating(yaml, 'annotations', '{"urn:example:note": {value: "A note", id: "https://example.org/a"}}'))).toThrow(
+        'Unknown key "id" at /annotations/urn:example:note/id',
       );
     });
 
@@ -403,7 +427,8 @@ annotations:
   test.each([
     ['name: 42', /Expected a string at \/children\/Study Name\/name/],
     ['createdBy: ""', /An empty string is not a URI at "children\/Study Name\/createdBy"/],
-    ['annotations: {note: {id: 42}}', /Invalid URI at "children\/Study Name\/annotations\/note\/id"/],
+    ['annotations: {"urn:example:note": {id: 42}}', /Invalid URI at "children\/Study Name\/annotations\/urn:example:note\/id"/],
+    ['annotations: {note: {value: "A note"}}', /An annotation key must be an absolute IRI at \/?children\/Study Name\/annotations\/note/],
     ['status: "bogus"', /Invalid status "bogus" at \/children\/Study Name\/status/],
   ])('a child stating %s is refused', (metadata: string, refusal: RegExp) => {
     const key = metadata.slice(0, metadata.indexOf(':'));

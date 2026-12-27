@@ -25,6 +25,7 @@ import { readIncludeInactive } from '../../../model/cedar/field/dynamic/controll
 import { ReaderUtil } from '../ReaderUtil';
 import { JsonAbstractArtifactReader } from './JsonAbstractArtifactReader';
 import { JsonValueConstraintReaderResult } from './JsonValueConstraintReaderResult';
+import { JsonArtifactShape } from './JsonArtifactShape';
 
 const ALLOWED_ROOT_KEYS: ReadonlySet<string> = new Set([
   JsonSchema.atId,
@@ -162,7 +163,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     for (const [key, value] of Object.entries(topContextNode)) {
       const expected = JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM[key];
       if (typeof expected === 'string' && value !== expected) throw new Error(`Cannot redefine a CEDAR prefix: ${key}`);
-      if (expected === undefined && key !== JsonSchema.atLanguage && key !== '_annotations' && !Object.hasOwn(namespaces, key))
+      if (expected === undefined && key !== JsonSchema.atLanguage && key !== CedarModel.annotations && !Object.hasOwn(namespaces, key))
         throw new Error(`Invalid context prefix: ${key}`);
     }
     JsonObjectComparator.compareBothWays(
@@ -171,14 +172,14 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       topContextNode,
       path.add(JsonSchema.atContext),
       this.behavior,
-      [JsonSchema.atLanguage, ...Object.keys(namespaces)],
+      [JsonSchema.atLanguage, ...Object.keys(namespaces), ...JsonArtifactShape.annotationNesting(topContextNode, path)],
     );
     m.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
 
     // Read and strictly validate _valueConstraints
     m.rules = this.readRules(sourceObject, path);
 
-    this.readAnnotations(artifact, sourceObject);
+    this.readAnnotations(artifact, sourceObject, path);
 
     return new JsonValueConstraintReaderResult(artifact, parsingResult, sourceObject);
   }

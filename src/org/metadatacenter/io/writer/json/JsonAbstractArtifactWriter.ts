@@ -113,4 +113,9 @@ export abstract class JsonAbstractArtifactWriter extends AbstractArtifactWriter 
   protected macroAnnotations(artifact: AbstractArtifact): JsonNode {
     return this.annotationsWriter.write(artifact.annotations);
   }
+
+  /** The rendering of a schema artifact or value constraint, its `@context` nesting its annotations. */
+  protected nestAnnotations(rendering: JsonNode, artifact: AbstractArtifact): JsonNode {
+    return JsonAnnotationsWriter.nestInSchemaContext(rendering, artifact.annotations);
+  }
 }

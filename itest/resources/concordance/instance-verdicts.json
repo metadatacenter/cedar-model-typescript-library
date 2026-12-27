@@ -631,6 +631,11 @@
         "@id": "https://example.org/classes/Probe"
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -670,6 +675,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -850,6 +865,7 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
+      "_annotations": "@nest",
       "Multiple Choice Element": "https://schema.metadatacenter.org/properties/7239ab8a-76c7-46f8-8a67-dd98ff3196bd",
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
@@ -884,6 +900,11 @@
         "@value": "Probe"
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -923,6 +944,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -1103,6 +1134,7 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
+      "_annotations": "@nest",
       "Multiple Choice Element": "https://schema.metadatacenter.org/properties/7239ab8a-76c7-46f8-8a67-dd98ff3196bd",
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },
@@ -1137,6 +1169,11 @@
         "@value": 5
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -1176,6 +1213,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -1277,6 +1324,11 @@
         "@value": true
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -1316,6 +1368,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -1417,6 +1479,11 @@
         "@value": null
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -1456,6 +1523,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -1557,6 +1634,11 @@
         "@id": null
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -1596,6 +1678,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -1676,7 +1768,7 @@
    "javaErrors": [
     "/_annotations/https:~1~1example.org~1properties~1Probe/@id: null found, string expected",
     "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid",
-    "object instance has properties which are not allowed by the schema: ['@id']"
+    "An annotation's @id must be an absolute IRI"
    ],
    "javaLocations": [
     "/_annotations/https:~1~1example.org~1properties~1Probe",
@@ -1698,6 +1790,11 @@
       "value": {
        "https://example.org/properties/Probe": {}
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -1737,6 +1834,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -1815,7 +1922,8 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 2 are valid with indexes '0, 1'"
+    "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 2 are valid with indexes '0, 1'",
+    "An annotation must contain exactly one of @id or @value"
    ],
    "javaLocations": [
     "/_annotations/https:~1~1example.org~1properties~1Probe"
@@ -1839,6 +1947,11 @@
         "@value": "Probe"
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -1878,6 +1991,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -1957,132 +2080,15 @@
    "javaValid": false,
    "javaErrors": [
     "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid",
-    "object instance has properties which are not allowed by the schema: ['@id']",
-    "object instance has properties which are not allowed by the schema: ['@value']"
+    "An annotation must contain exactly one of @id or @value",
+    "object instance has properties which are not allowed by the schema: ['@id']"
    ],
    "javaLocations": [
     "/_annotations/https:~1~1example.org~1properties~1Probe",
     "/_annotations/https:~1~1example.org~1properties~1Probe/@id",
     "/_annotations/https:~1~1example.org~1properties~1Probe/@value"
    ],
-   "written": {
-    "document": {
-     "@id": null,
-     "schema:name": "Corpus instance",
-     "schema:description": "",
-     "Multiple Choice Element": [
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 1"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 2"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 3"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 4"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 5"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": null
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      }
-     ],
-     "Multiple Choice Standalone": {
-      "@value": "Option 1"
-     },
-     "@context": {
-      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-      "xsd": "http://www.w3.org/2001/XMLSchema#",
-      "pav": "http://purl.org/pav/",
-      "schema": "http://schema.org/",
-      "oslc": "http://open-services.net/ns/core#",
-      "skos": "http://www.w3.org/2004/02/skos/core#",
-      "rdfs:label": {
-       "@type": "xsd:string"
-      },
-      "schema:isBasedOn": {
-       "@type": "@id"
-      },
-      "schema:name": {
-       "@type": "xsd:string"
-      },
-      "schema:description": {
-       "@type": "xsd:string"
-      },
-      "pav:derivedFrom": {
-       "@type": "@id"
-      },
-      "pav:createdOn": {
-       "@type": "xsd:dateTime"
-      },
-      "pav:createdBy": {
-       "@type": "@id"
-      },
-      "pav:lastUpdatedOn": {
-       "@type": "xsd:dateTime"
-      },
-      "oslc:modifiedBy": {
-       "@type": "@id"
-      },
-      "skos:notation": {
-       "@type": "xsd:string"
-      },
-      "Multiple Choice Element": "https://schema.metadatacenter.org/properties/7239ab8a-76c7-46f8-8a67-dd98ff3196bd",
-      "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
-     },
-     "_annotations": {
-      "https://example.org/properties/Probe": {
-       "@value": "Probe"
-      }
-     },
-     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "pav:createdOn": null,
-     "pav:createdBy": null,
-     "pav:lastUpdatedOn": null,
-     "oslc:modifiedBy": null
-    },
-    "javaValid": true,
-    "javaErrors": []
-   }
+   "written": null
   },
   {
    "id": "cee-suite/008#annotation-extra-key",
@@ -2101,6 +2107,11 @@
         "rdfs:label": "Probe"
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -2140,6 +2151,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -2219,132 +2240,15 @@
    "javaValid": false,
    "javaErrors": [
     "/_annotations/https:~1~1example.org~1properties~1Probe: must be valid to one and only one schema, but 0 are valid",
-    "object instance has properties which are not allowed by the schema: ['@id']",
-    "object instance has properties which are not allowed by the schema: ['rdfs:label']"
+    "An annotation must contain exactly one of @id or @value",
+    "object instance has properties which are not allowed by the schema: ['@id']"
    ],
    "javaLocations": [
     "/_annotations/https:~1~1example.org~1properties~1Probe",
     "/_annotations/https:~1~1example.org~1properties~1Probe/@id",
     "/_annotations/https:~1~1example.org~1properties~1Probe/rdfs:label"
    ],
-   "written": {
-    "document": {
-     "@id": null,
-     "schema:name": "Corpus instance",
-     "schema:description": "",
-     "Multiple Choice Element": [
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 1"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 2"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 3"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 4"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 5"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": null
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      }
-     ],
-     "Multiple Choice Standalone": {
-      "@value": "Option 1"
-     },
-     "@context": {
-      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-      "xsd": "http://www.w3.org/2001/XMLSchema#",
-      "pav": "http://purl.org/pav/",
-      "schema": "http://schema.org/",
-      "oslc": "http://open-services.net/ns/core#",
-      "skos": "http://www.w3.org/2004/02/skos/core#",
-      "rdfs:label": {
-       "@type": "xsd:string"
-      },
-      "schema:isBasedOn": {
-       "@type": "@id"
-      },
-      "schema:name": {
-       "@type": "xsd:string"
-      },
-      "schema:description": {
-       "@type": "xsd:string"
-      },
-      "pav:derivedFrom": {
-       "@type": "@id"
-      },
-      "pav:createdOn": {
-       "@type": "xsd:dateTime"
-      },
-      "pav:createdBy": {
-       "@type": "@id"
-      },
-      "pav:lastUpdatedOn": {
-       "@type": "xsd:dateTime"
-      },
-      "oslc:modifiedBy": {
-       "@type": "@id"
-      },
-      "skos:notation": {
-       "@type": "xsd:string"
-      },
-      "Multiple Choice Element": "https://schema.metadatacenter.org/properties/7239ab8a-76c7-46f8-8a67-dd98ff3196bd",
-      "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
-     },
-     "_annotations": {
-      "https://example.org/properties/Probe": {
-       "@id": "https://example.org/classes/Probe"
-      }
-     },
-     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "pav:createdOn": null,
-     "pav:createdBy": null,
-     "pav:lastUpdatedOn": null,
-     "oslc:modifiedBy": null
-    },
-    "javaValid": true,
-    "javaErrors": []
-   }
+   "written": null
   },
   {
    "id": "cee-suite/008#annotation-relative-iri",
@@ -2362,6 +2266,11 @@
         "@id": "Probe"
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -2401,6 +2310,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -2487,7 +2406,7 @@
    "written": null
   },
   {
-   "id": "cee-suite/008#annotation-blank-key",
+   "id": "cee-suite/008#annotation-bare-key",
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
@@ -2498,10 +2417,15 @@
       "op": "add",
       "path": "/_annotations",
       "value": {
-       "": {
+       "Probe": {
         "@value": "Probe"
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -2541,6 +2465,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -2619,134 +2553,15 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "object instance has properties which are not allowed by the schema: ['']"
+    "An annotation key must be an absolute IRI"
    ],
    "javaLocations": [
-    "/_annotations"
+    "/_annotations/Probe"
    ],
-   "written": {
-    "document": {
-     "@id": null,
-     "schema:name": "Corpus instance",
-     "schema:description": "",
-     "Multiple Choice Element": [
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 1"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 2"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 3"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 4"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": "Option 5"
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      },
-      {
-       "@id": null,
-       "Multiple Choice in Element": {
-        "@value": null
-       },
-       "@context": {
-        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
-       }
-      }
-     ],
-     "Multiple Choice Standalone": {
-      "@value": "Option 1"
-     },
-     "@context": {
-      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-      "xsd": "http://www.w3.org/2001/XMLSchema#",
-      "pav": "http://purl.org/pav/",
-      "schema": "http://schema.org/",
-      "oslc": "http://open-services.net/ns/core#",
-      "skos": "http://www.w3.org/2004/02/skos/core#",
-      "rdfs:label": {
-       "@type": "xsd:string"
-      },
-      "schema:isBasedOn": {
-       "@type": "@id"
-      },
-      "schema:name": {
-       "@type": "xsd:string"
-      },
-      "schema:description": {
-       "@type": "xsd:string"
-      },
-      "pav:derivedFrom": {
-       "@type": "@id"
-      },
-      "pav:createdOn": {
-       "@type": "xsd:dateTime"
-      },
-      "pav:createdBy": {
-       "@type": "@id"
-      },
-      "pav:lastUpdatedOn": {
-       "@type": "xsd:dateTime"
-      },
-      "oslc:modifiedBy": {
-       "@type": "@id"
-      },
-      "skos:notation": {
-       "@type": "xsd:string"
-      },
-      "Multiple Choice Element": "https://schema.metadatacenter.org/properties/7239ab8a-76c7-46f8-8a67-dd98ff3196bd",
-      "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
-     },
-     "_annotations": {
-      "": {
-       "@value": "Probe"
-      }
-     },
-     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
-     "pav:createdOn": null,
-     "pav:createdBy": null,
-     "pav:lastUpdatedOn": null,
-     "oslc:modifiedBy": null
-    },
-    "javaValid": false,
-    "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['']"
-    ]
-   }
+   "written": null
   },
   {
-   "id": "cee-suite/008#annotation-not-object",
+   "id": "cee-suite/008#annotation-blank-key",
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
@@ -2757,8 +2572,15 @@
       "op": "add",
       "path": "/_annotations",
       "value": {
-       "https://example.org/properties/Probe": "Probe"
+       "": {
+        "@value": "Probe"
+       }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -2798,6 +2620,171 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/0/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/1/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000002"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/2/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/3/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/4/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/5/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "An annotation key must be an absolute IRI",
+    "object instance has properties which are not allowed by the schema: ['']"
+   ],
+   "javaLocations": [
+    "/_annotations",
+    "/_annotations/"
+   ],
+   "written": null
+  },
+  {
+   "id": "cee-suite/008#annotation-not-object",
+   "instance": "cee-suite/008/instance-008.json",
+   "template": "cee-suite/008/template-008.json",
+   "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
+   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/_annotations",
+      "value": {
+       "https://example.org/properties/Probe": "Probe"
+      }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
+     }
+    ],
+    "template": [
+     {
+      "op": "add",
+      "path": "/properties/_annotations",
+      "value": {
+       "type": "object",
+       "patternProperties": {
+        "^.+$": {
+         "oneOf": [
+          {
+           "type": "object",
+           "properties": {
+            "@id": {
+             "type": "string",
+             "format": "uri"
+            }
+           },
+           "additionalProperties": false
+          },
+          {
+           "type": "object",
+           "properties": {
+            "@value": {
+             "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+             ]
+            }
+           },
+           "additionalProperties": false
+          }
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -2936,6 +2923,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -3141,6 +3138,11 @@
       "op": "add",
       "path": "/_annotations",
       "value": []
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ],
     "template": [
@@ -3180,6 +3182,16 @@
         }
        },
        "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
       }
      }
     ]
@@ -3258,12 +3270,281 @@
    ],
    "javaValid": false,
    "javaErrors": [
-    "/_annotations: array found, object expected"
+    "/_annotations: array found, object expected",
+    "Annotations must be an object"
    ],
    "javaLocations": [
     "/_annotations"
    ],
    "written": null
+  },
+  {
+   "id": "cee-suite/008#annotation-without-nest",
+   "instance": "cee-suite/008/instance-008.json",
+   "template": "cee-suite/008/template-008.json",
+   "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
+   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/_annotations",
+      "value": {
+       "https://example.org/properties/Probe": {
+        "@id": "https://example.org/classes/Probe"
+       }
+      }
+     }
+    ],
+    "template": [
+     {
+      "op": "add",
+      "path": "/properties/_annotations",
+      "value": {
+       "type": "object",
+       "patternProperties": {
+        "^.+$": {
+         "oneOf": [
+          {
+           "type": "object",
+           "properties": {
+            "@id": {
+             "type": "string",
+             "format": "uri"
+            }
+           },
+           "additionalProperties": false
+          },
+          {
+           "type": "object",
+           "properties": {
+            "@value": {
+             "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+             ]
+            }
+           },
+           "additionalProperties": false
+          }
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     {
+      "op": "add",
+      "path": "/properties/@context/properties/_annotations",
+      "value": {
+       "type": "string",
+       "enum": [
+        "@nest"
+       ]
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/0/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/1/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000002"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/2/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/3/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/4/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "add",
+     "path": "/Multiple Choice Element/5/@id",
+     "value": "https://repo.metadatacenter.org/template-element-instances/00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "@context must map _annotations to @nest when _annotations is present"
+   ],
+   "javaLocations": [
+    "/@context/_annotations"
+   ],
+   "written": {
+    "document": {
+     "@id": null,
+     "schema:name": "Corpus instance",
+     "schema:description": "",
+     "Multiple Choice Element": [
+      {
+       "@id": null,
+       "Multiple Choice in Element": {
+        "@value": "Option 1"
+       },
+       "@context": {
+        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
+       }
+      },
+      {
+       "@id": null,
+       "Multiple Choice in Element": {
+        "@value": "Option 2"
+       },
+       "@context": {
+        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
+       }
+      },
+      {
+       "@id": null,
+       "Multiple Choice in Element": {
+        "@value": "Option 3"
+       },
+       "@context": {
+        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
+       }
+      },
+      {
+       "@id": null,
+       "Multiple Choice in Element": {
+        "@value": "Option 4"
+       },
+       "@context": {
+        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
+       }
+      },
+      {
+       "@id": null,
+       "Multiple Choice in Element": {
+        "@value": "Option 5"
+       },
+       "@context": {
+        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
+       }
+      },
+      {
+       "@id": null,
+       "Multiple Choice in Element": {
+        "@value": null
+       },
+       "@context": {
+        "Multiple Choice in Element": "https://schema.metadatacenter.org/properties/fe6f601d-ae89-447b-a7c7-78f080c472af"
+       }
+      }
+     ],
+     "Multiple Choice Standalone": {
+      "@value": "Option 1"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "_annotations": "@nest",
+      "Multiple Choice Element": "https://schema.metadatacenter.org/properties/7239ab8a-76c7-46f8-8a67-dd98ff3196bd",
+      "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
+     },
+     "_annotations": {
+      "https://example.org/properties/Probe": {
+       "@id": "https://example.org/classes/Probe"
+      }
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a1bcf67e-b497-43ab-bebb-32f8cfb11a4a",
+     "pav:createdOn": null,
+     "pav:createdBy": null,
+     "pav:lastUpdatedOn": null,
+     "oslc:modifiedBy": null
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
   },
   {
    "id": "cee-suite/008#annotation-undeclared",
@@ -3281,6 +3562,11 @@
         "@id": "https://example.org/classes/Probe"
        }
       }
+     },
+     {
+      "op": "add",
+      "path": "/@context/_annotations",
+      "value": "@nest"
      }
     ]
    },
@@ -3466,6 +3752,7 @@
       "skos:notation": {
        "@type": "xsd:string"
       },
+      "_annotations": "@nest",
       "Multiple Choice Element": "https://schema.metadatacenter.org/properties/7239ab8a-76c7-46f8-8a67-dd98ff3196bd",
       "Multiple Choice Standalone": "https://schema.metadatacenter.org/properties/f20f5e4e-f65b-4ee9-9ee8-d332f17cbc43"
      },

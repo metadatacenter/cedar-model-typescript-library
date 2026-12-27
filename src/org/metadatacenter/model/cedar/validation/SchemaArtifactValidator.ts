@@ -1,3 +1,4 @@
+import { Annotations } from '../annotation/Annotations';
 import { DurationPolicy, durationKeys } from '../../../policy/DurationPolicy';
 import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
@@ -251,6 +252,7 @@ export class SchemaArtifactValidator {
       this.childKeys(node, kind, '', findings);
     }
     this.derivedFrom(node, [], findings);
+    this.annotations(node, '', false, findings);
     this.iriDefaults(node, '', findings);
     this.inactiveTerms(node, '', findings);
     this.compositions(node, '', findings);
@@ -525,6 +527,33 @@ export class SchemaArtifactValidator {
         this.derivedFrom(item, segments, findings);
         segments.pop();
       }
+    }
+  }
+
+  /**
+   * The annotations of every node that carries them, at any depth, as Java's `CedarValidator` judges
+   * them in `collectAnnotationErrors`. Each key is the absolute IRI of the property it states, and a
+   * node with annotations nests them with `"_annotations": "@nest"` in its own `@context`, without which
+   * a JSON-LD processor drops them. A `properties` object holds JSON Schema declarations, so its
+   * `_annotations` declares the annotations of an instance and carries none.
+   */
+  private static annotations(node: unknown, path: string, declarations: boolean, findings: ValidationFinding[]): void {
+    if (Array.isArray(node)) {
+      node.forEach((item, index) => this.annotations(item, ValidationPolicy.child(path, index), false, findings));
+      return;
+    }
+    if (!object(node)) return;
+    const annotations = declarations ? undefined : node._annotations;
+    if (annotations !== undefined) {
+      for (const [segments, message] of Annotations.jsonErrors(annotations))
+        this.refuse(findings, path + '/_annotations' + ValidationPolicy.pointer(segments), message);
+      const context = node['@context'];
+      if (object(annotations) && Object.keys(annotations).length > 0 && (!object(context) || context._annotations !== '@nest'))
+        this.refuse(findings, path + '/@context/_annotations', '@context must map _annotations to @nest when _annotations is present.');
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key === '_annotations' || key === '@context') continue;
+      this.annotations(child, ValidationPolicy.child(path, key), !declarations && key === 'properties', findings);
     }
   }
 

@@ -92,12 +92,29 @@ export class JsonArtifactShape {
    * except one that begins with a prefix they fix, and leave a static field's context open. Java reads
    * the same entries, refuses text that is no IRI in any of them, and writes none back.
    */
-  static admittedContextEntries(context: JsonNode, kind: 'container' | 'field' | 'static'): string[] {
-    return Object.keys(context).filter((key) => {
-      const value: unknown = context[key];
-      if (typeof value === 'string' && !IdentifierPolicy.matchesUriFormat(value)) return false;
-      return kind === 'static' || (typeof value === 'string' && CONTEXT_NAMES[kind].test(key));
-    });
+  static admittedContextEntries(context: JsonNode, kind: 'container' | 'field' | 'static', path: JsonPath): string[] {
+    return [
+      ...Object.keys(context).filter((key) => {
+        if (key === CedarModel.annotations) return false;
+        const value: unknown = context[key];
+        if (typeof value === 'string' && !IdentifierPolicy.matchesUriFormat(value)) return false;
+        return kind === 'static' || (typeof value === 'string' && CONTEXT_NAMES[kind].test(key));
+      }),
+      ...JsonArtifactShape.annotationNesting(context, path),
+    ];
+  }
+
+  /**
+   * `_annotations` where a `@context` maps it to `@nest`, which is how every writer nests an artifact's
+   * annotations into the artifact, and which the meta-schemas declare. The term binds no prefix and maps
+   * no child, and the writers state it again from the annotations the artifact holds. Any other value
+   * conflicts with the reserved term, even in the legacy reader.
+   */
+  static annotationNesting(context: JsonNode | null, path: JsonPath): string[] {
+    if (!context || !Object.hasOwn(context, CedarModel.annotations)) return [];
+    if (context[CedarModel.annotations] !== '@nest')
+      throw new Error(`_annotations must map to @nest at ${path.add(JsonSchema.atContext, CedarModel.annotations).toPointer()}`);
+    return [CedarModel.annotations];
   }
 
   /**

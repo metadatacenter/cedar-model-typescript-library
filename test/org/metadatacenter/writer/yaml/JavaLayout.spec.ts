@@ -92,11 +92,14 @@ describe('YAML is laid out as the Java library lays it out', () => {
   });
 
   test('a key that is empty or holds a line break is written as an explicit key', () => {
+    // An annotation key is an absolute IRI, which holds no line break, so it is written as a quoted key.
     const annotations = ModelDrafts.create(() => new Annotations());
-    annotations.add(new AnnotationAtValue('a\nb', 'c'));
+    annotations.add(new AnnotationAtValue('https://example.org/terms/note', 'c'));
     const field = CedarBuilders.textFieldBuilder()
       .withSchemaName('F')
-      .withExtensions(new SchemaExtensions({ ex: 'https://example.org/ns#' }, { 'ex:note': { '': 1, 'a\u2028b': ['c', 'd'] } }))
+      .withExtensions(
+        new SchemaExtensions({ ex: 'https://example.org/ns#' }, { 'ex:note': { '': 1, 'a\nb': { value: 'c' }, 'a\u2028b': ['c', 'd'] } }),
+      )
       .build()
       .withChanges({ annotations });
     expect(yamlOf(field)).toBe(
@@ -104,8 +107,8 @@ describe('YAML is laid out as the Java library lays it out', () => {
         'type: text-field',
         'name: "F"',
         'annotations:',
-        '  ? "a\\nb"',
-        '  : value: "c"',
+        '  "https://example.org/terms/note":',
+        '    value: "c"',
         'extensions:',
         '  prefixes:',
         '    ex: "https://example.org/ns#"',
@@ -113,6 +116,8 @@ describe('YAML is laid out as the Java library lays it out', () => {
         '    "ex:note":',
         '      ? ""',
         '      : 1',
+        '      ? "a\\nb"',
+        '      : value: "c"',
         '      ? "a\\Lb"',
         '      :   - "c"',
         '          - "d"',

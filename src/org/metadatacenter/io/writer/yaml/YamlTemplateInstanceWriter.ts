@@ -157,8 +157,10 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       unpackedAttributeValueGroups,
       isDocumentRoot ? rootReservedKeys : ReservedNames.yamlKeys('element'),
     );
+    // Keep the key "annotations" available for a user-defined attribute group.
+    const annotations = this.annotationsWriter.write(dataContainer.annotations)[YamlKeys.annotations];
     // Emit element metadata before attribute groups, including elements with no ordinary children.
-    if (!isDocumentRoot && (JsonNode.hasEntries(into) || JsonNode.hasEntries(attributes) || JsonNode.hasEntries(types))) {
+    if (!isDocumentRoot && (annotations || JsonNode.hasEntries(into) || JsonNode.hasEntries(attributes) || JsonNode.hasEntries(types))) {
       if (!Object.hasOwn(into, YamlKeys.children)) {
         into[YamlKeys.type] = ELEMENT_INSTANCE_TYPE;
       }
@@ -167,6 +169,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       }
       Object.assign(into, types);
     }
+    if (annotations) into['_annotations'] = annotations;
     const written = Object.keys(into);
     Object.assign(into, attributes);
     return orderedView(into, [...written, ...attributeOrder]);

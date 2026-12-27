@@ -17,6 +17,7 @@ import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 import { Annotations } from '../../../model/cedar/annotation/Annotations';
 import { AnnotationAtId } from '../../../model/cedar/annotation/AnnotationAtId';
 import { AnnotationAtValue } from '../../../model/cedar/annotation/AnnotationAtValue';
+import { assertAnnotationKey } from '../../../model/cedar/annotation/Annotation';
 import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { ReaderUtil } from '../ReaderUtil';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -309,10 +310,10 @@ export abstract class YamlAbstractArtifactReader {
   }
 
   /**
-   * An artifact's annotations: a mapping of names, each to a literal `value` or an IRI `id`. Both are
-   * held to the Java reader's rules — the literal is a string, and the IRI is held to the rule of
-   * every other identifier here — and where an annotation states both, the literal is read, as Java
-   * reads it.
+   * An artifact's annotations: a mapping of property IRIs, each to a literal `value` or an IRI `id`.
+   * All three are held to the Java reader's rules — the key is an absolute IRI, the literal is a
+   * string, and the IRI is held to the rule of every other identifier here — and where an annotation
+   * states both, the literal is read, as Java reads it.
    */
   protected readAnnotations(
     artifact: AbstractArtifact,
@@ -320,16 +321,19 @@ export abstract class YamlAbstractArtifactReader {
     _parsingResult: YamlArtifactParsingResult,
     topPath: JsonPath,
   ) {
+    this.readAnnotationMap(artifact, artifactSourceObject, topPath.toPointer(), YamlKeys.annotations);
+  }
+
+  protected readAnnotationMap(artifact: Pick<AbstractArtifact, 'annotations'>, node: JsonNode, parent: string, key: string) {
+    if (!Object.hasOwn(node, key)) return;
     const annotations = ModelDrafts.create(() => new Annotations());
-    if (!Object.hasOwn(artifactSourceObject, YamlKeys.annotations)) {
-      return;
-    }
-    const path = `${topPath.toPointer()}/${YamlKeys.annotations}`;
-    const annotationsNode: unknown = artifactSourceObject[YamlKeys.annotations];
+    const path = `${parent}/${key}`;
+    const annotationsNode: unknown = node[key];
     if (!YamlAbstractArtifactReader.isMapping(annotationsNode)) {
       throw new Error(`Expected a mapping at ${path}.`);
     }
     Object.keys(annotationsNode).forEach((name: string) => {
+      assertAnnotationKey(name, `${path}/${name}`);
       const annotationNode: unknown = annotationsNode[name];
       if (!YamlAbstractArtifactReader.isMapping(annotationNode)) {
         throw new Error(`Expected map value for annotation at ${path}/${name}`);

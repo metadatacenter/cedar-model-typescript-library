@@ -149,7 +149,7 @@ describe('immutable model ownership', () => {
     const atom = new InstanceDataStringAtom('Value');
     expect(() => Object.assign(atom, { value: 'Changed' })).toThrow(TypeError);
     expect(() => new InstanceDataContainer().setValue('Answer', atom)).toThrow(TypeError);
-    expect(() => new Annotations().add(new AnnotationAtValue('note', 'value'))).toThrow(TypeError);
+    expect(() => new Annotations().add(new AnnotationAtValue('https://example.org/terms/note', 'value'))).toThrow(TypeError);
     expect(Object.isFrozen(Template.buildEmptyWithNullValues())).toBe(true);
     expect(Object.isFrozen(TemplateInstance.buildEmptyWithNullValues())).toBe(true);
     expect(Object.isFrozen(ChildDeploymentInfo.empty())).toBe(true);
@@ -248,11 +248,7 @@ describe('immutable model ownership', () => {
     expect(Object.isFrozen(strAtom)).toBe(true);
 
     const rawEl = { a: { '@type': ['https://example.org/T'] } };
-    const jsonEl = JsonTemplateInstanceReader.getStrict().readElementInstanceData(
-      rawEl,
-      new JsonPath(),
-      new JsonArtifactParsingResult(),
-    );
+    const jsonEl = JsonTemplateInstanceReader.getStrict().readElementInstanceData(rawEl, new JsonPath(), new JsonArtifactParsingResult());
     expect(Object.isFrozen(jsonEl)).toBe(true);
     expect((jsonEl.values.a as InstanceDataEmptyAtom).discarded).not.toBe(rawEl.a);
 

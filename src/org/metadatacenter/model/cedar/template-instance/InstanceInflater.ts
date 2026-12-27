@@ -25,6 +25,7 @@ import { StoredValueRequirements } from '../StoredValueRequirements';
 import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
 import { InstanceDataAttributeValueFieldName } from './InstanceDataAttributeValueFieldName';
 import { JsonTemplateInstanceContent } from '../util/serialization/JsonTemplateInstanceContent';
+import { CedarModel } from '../constants/CedarModel';
 
 /**
  * The refusal to complete an instance that disagrees with its template about what a child is, such as a
@@ -110,9 +111,12 @@ export class InstanceInflater {
 
   private static copyContainer(container: InstanceDataContainer): InstanceDataContainer {
     const copy = ModelDrafts.create(() => new InstanceDataContainer());
+    mutable(copy).annotations = container.annotations;
     copy.id = container.id;
     copy.types = [...container.types];
-    const iriOrder = StoredForm.keysInOrder(container.iris);
+    // `_annotations` nests annotations and maps no child. The writer states it from the instance's
+    // annotations, never from the IRIs, so the completed copy holds only the IRIs the writer writes.
+    const iriOrder = StoredForm.keysInOrder(container.iris).filter((name) => name !== CedarModel.annotations);
     iriOrder.forEach((name) => copy.setIri(name, container.iris[name]));
     StoredForm.recordKeyOrder(copy.iris, iriOrder);
     const valueOrder = StoredForm.keysInOrder(container.values);

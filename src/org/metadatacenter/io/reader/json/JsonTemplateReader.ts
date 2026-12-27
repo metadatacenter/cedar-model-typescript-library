@@ -69,7 +69,7 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     this.readNonReportableAttributes(template, templateSourceObject);
     applySchemaReaderDefaults(template, templateSourceObject, topPath, 'json');
     this.readReportableAttributes(template, templateSourceObject, parsingResult, topPath);
-    this.readAnnotations(template, templateSourceObject);
+    this.readAnnotations(template, templateSourceObject, topPath);
     this.readInstanceTypeSpecification(template, templateSourceObject, parsingResult);
     this.readAndValidateChildrenInfo(template, templateSourceObject, parsingResult, topPath);
     JsonArtifactShape.assertBindingVersion(templateSourceObject, topPath, template.requiresExtendedModelVersion(), this.lenient);

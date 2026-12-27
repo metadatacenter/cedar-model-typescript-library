@@ -267,7 +267,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
     this.readNonReportableAttributes(field, fieldSourceObject);
     applySchemaReaderDefaults(field, fieldSourceObject, path, 'json');
     this.readReportableAttributes(field, fieldSourceObject, parsingResult, path);
-    this.readAnnotations(field, fieldSourceObject);
+    this.readAnnotations(field, fieldSourceObject, path);
     return new JsonTemplateFieldReaderResult(field, parsingResult, fieldSourceObject);
   }
 
@@ -300,6 +300,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       ...JsonArtifactShape.admittedContextEntries(
         topContextNode,
         field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD ? 'static' : 'field',
+        path,
       ),
     ]);
 

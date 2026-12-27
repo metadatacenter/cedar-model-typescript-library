@@ -279,3 +279,74 @@ describe('the meta-schema patterns mean what they mean in Java', () => {
     expect(SchemaArtifactValidator.structure(json, 'field').canSave).toBe(valid);
   });
 });
+
+describe('closes top-level additionalProperties and custom @context prefixes', () => {
+  test('rejects undeclared top-level keys and custom @context prefixes across all schema artifact kinds', () => {
+    const template: any = source();
+    template.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(template, 'template').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/unexpectedKey', code: 'schema.additionalProperties' })]),
+    );
+    delete template.unexpectedKey;
+    template['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(template, 'template').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/@context/openminds', code: 'schema.additionalProperties' })]),
+    );
+
+    const element: any = structuredClone(
+      writers
+        .getTemplateElementWriter()
+        .getAsJsonNode(CedarBuilders.templateElementBuilder().withSchemaName('Sample').withDescription('Schema').build()),
+    );
+    element.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(element, 'element').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/unexpectedKey', code: 'schema.additionalProperties' })]),
+    );
+    delete element.unexpectedKey;
+    element['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(element, 'element').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/@context/openminds', code: 'schema.additionalProperties' })]),
+    );
+
+    const literalModel = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+    const literalField: any = structuredClone(writers.getFieldWriterForField(literalModel).getAsJsonNode(literalModel));
+    literalField.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(literalField, 'field').canSave).toBe(false);
+    delete literalField.unexpectedKey;
+    literalField['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(literalField, 'field').canSave).toBe(false);
+
+    const iriModel = CedarBuilders.linkFieldBuilder().withSchemaName('Link').withDescription('Schema').build();
+    const iriField: any = structuredClone(writers.getFieldWriterForField(iriModel).getAsJsonNode(iriModel));
+    iriField.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(iriField, 'field').canSave).toBe(false);
+    delete iriField.unexpectedKey;
+    iriField['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(iriField, 'field').canSave).toBe(false);
+
+    const staticModel = CedarBuilders.sectionBreakFieldBuilder().withSchemaName('Break').withDescription('Schema').build();
+    const staticField: any = structuredClone(writers.getFieldWriterForField(staticModel).getAsJsonNode(staticModel));
+    staticField.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(staticField, 'field').canSave).toBe(false);
+    delete staticField.unexpectedKey;
+    staticField['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(staticField, 'field').canSave).toBe(false);
+
+    const attrModel = CedarBuilders.attributeValueFieldBuilder().withSchemaName('Attrs').withDescription('Schema').build();
+    const templateWithNested = CedarBuilders.templateBuilder()
+      .withSchemaName('Study')
+      .withDescription('Schema')
+      .addChild(attrModel, attrModel.createDeploymentBuilder('Attrs').build())
+      .addChild(literalModel, literalModel.createDeploymentBuilder('Many').withMultiInstance(true).build())
+      .build();
+    const withNested: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(templateWithNested));
+    expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(true);
+
+    withNested.properties.Attrs.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(false);
+    delete withNested.properties.Attrs.unexpectedKey;
+
+    withNested.properties.Many.unexpectedWrapperKey = 'x';
+    expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(false);
+  });
+});

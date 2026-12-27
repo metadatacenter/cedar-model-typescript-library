@@ -150,6 +150,32 @@ test('a nested language error reports only the applicable field schema, not ever
   ]);
 });
 
+// The meta-schemas take any string here. Java's reader refuses one that is not an IRI reference, and the
+// server applies the reader to every write.
+test('a malformed language cannot be saved, wherever the artifact states it', () => {
+  const text = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+  const element = CedarBuilders.templateElementBuilder().withSchemaName('Part').withDescription('Schema').build();
+  const part = element.withChild(text, text.createDeploymentBuilder('Value').build());
+  const template = CedarBuilders.templateBuilder()
+    .withSchemaName('Study')
+    .withDescription('Schema')
+    .build()
+    .withChild(part, part.createDeploymentBuilder('Part').build());
+  const stated = (language: string) => {
+    const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
+    const places = [artifact, artifact.properties.Part, artifact.properties.Part.properties.Value];
+    for (const place of places) place['@context']['@language'] = language;
+    return SchemaArtifactValidator.structure(artifact);
+  };
+  expect(stated('a b').findings.map(({ path }) => path)).toEqual([
+    '/@context/@language',
+    '/properties/Part/@context/@language',
+    '/properties/Part/properties/Value/@context/@language',
+  ]);
+  for (const language of ['a b', 'en ', 'a\u00a0b']) expect(stated(language).canSave).toBe(false);
+  for (const language of ['en', 'en-GB', 'zh-Hant-TW']) expect(stated(language)).toMatchObject({ canSave: true, findings: [] });
+});
+
 test('a literal field must declare a value slot, @value or the @id a controlled term holds', () => {
   const model = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
   const slotless: any = structuredClone(writers.getFieldWriterForField(model).getAsJsonNode(model));

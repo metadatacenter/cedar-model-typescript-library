@@ -261,7 +261,10 @@ export class SchemaArtifactValidator {
     if (kind === 'value-constraint') {
       if (typeof node['@id'] === 'string' && !this.constraintId(node['@id']))
         this.refuse(findings, '/@id', 'Expected a value-constraint identifier.');
-    } else this.bindingVersions(node, '', findings);
+    } else {
+      this.languages(node, '', findings);
+      this.bindingVersions(node, '', findings);
+    }
   }
 
   /** Reuse the field policies for the same rules in standalone definitions. */
@@ -640,6 +643,25 @@ export class SchemaArtifactValidator {
       require(constraints.defaultValue.termUri, path + '/_valueConstraints/defaultValue/termUri', "A default value's termUri");
     for (const [key, child] of this.children(node))
       this.identifiers(child, ValidationPolicy.child(path + '/properties', key), false, findings);
+  }
+
+  /**
+   * The language each template, element and field states in its `@context`. The meta-schemas take any
+   * string. Java's reader takes every string in a `@context` as an IRI reference, so the server refuses
+   * a language that is not one, such as `a b`.
+   */
+  private static languages(declared: unknown, path: string, findings: ValidationFinding[]): void {
+    const node = definition(declared);
+    if (node === null) return;
+    if (node !== declared) path += '/items';
+    const language = object(node['@context']) ? node['@context']['@language'] : undefined;
+    if (typeof language === 'string')
+      try {
+        IdentifierPolicy.assertIri(language, '@language');
+      } catch {
+        this.refuse(findings, path + '/@context/@language', 'The language must be a language tag, such as en.');
+      }
+    for (const [key, child] of this.children(node)) this.languages(child, ValidationPolicy.child(path + '/properties', key), findings);
   }
 
   /**

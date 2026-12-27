@@ -28,8 +28,8 @@ const KINDS = {
 
 /** The further names the meta-schemas let a `@context` bind, spelled as their `patternProperties` spell them. */
 const CONTEXT_NAMES = {
-  container: /^(?!(schema|xsd|pav|oslc|bibo|_annotations|\$))[^.]+$/,
-  field: /^(?!(schema|xsd|pav|oslc|skos|_annotations|\$))[^.]+$/,
+  container: /^(?!(schema|xsd|pav|oslc|bibo|_annotations|@language|\$))[^.]+$/,
+  field: /^(?!(schema|xsd|pav|oslc|skos|_annotations|@language|\$))[^.]+$/,
 } as const;
 
 /**

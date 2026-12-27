@@ -144,9 +144,9 @@ test('a nested language error reports only the applicable field schema, not ever
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
   template = template.withChild(field, field.createDeploymentBuilder('Value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
-  artifact.properties.Value['@context']['@language'] = 'a b';
+  artifact.properties.Value['@context']['@language'] = 42;
   expect(SchemaArtifactValidator.structure(artifact).findings).toEqual([
-    expect.objectContaining({ path: '/properties/Value/@context/@language', code: 'schema.format' }),
+    expect.objectContaining({ path: '/properties/Value/@context/@language', code: 'schema.type' }),
   ]);
 });
 

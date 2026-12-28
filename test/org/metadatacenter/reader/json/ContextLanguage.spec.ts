@@ -1,4 +1,5 @@
 import { CedarBuilders, CedarReaders, CedarWriters, JsonNode } from '../../../../../src';
+import { SchemaArtifactValidator } from '../../../../../src/schema';
 
 /**
  * The language a schema artifact's `@context` states, read as the Java library reads it.
@@ -12,16 +13,19 @@ const field = CedarBuilders.textFieldBuilder()
   .withAtId('https://repo.metadatacenter.org/template-fields/00000000-0000-0000-0000-000000000001')
   .withSchemaName('Sample')
   .withSchemaDescription('d')
+  .withDescription('Schema definition')
   .build();
 const element = CedarBuilders.templateElementBuilder()
   .withAtId('https://repo.metadatacenter.org/template-elements/00000000-0000-0000-0000-000000000002')
   .withSchemaName('Group')
   .withSchemaDescription('d')
+  .withDescription('Schema definition')
   .build();
 const template = CedarBuilders.templateBuilder()
   .withAtId('https://repo.metadatacenter.org/templates/00000000-0000-0000-0000-000000000000')
   .withSchemaName('Samples')
   .withSchemaDescription('d')
+  .withDescription('Schema definition')
   .build();
 
 const json = CedarWriters.json().getStrict();
@@ -69,4 +73,18 @@ describe.each(Object.keys(KINDS))('a %s', (kind) => {
   ])('reads a language stated as %s as none', (_what, language) => {
     expect(Object.hasOwn(readBack(stating(write(), language))['@context'] as JsonNode, '@language')).toBe(false);
   });
+
+  test.each(['en', 'hu-HU', 'zh-Hans-CN', 'es-419'])('meta-schema accepts valid @context/@language %s', (language) => {
+    const summary = SchemaArtifactValidator.validate(stating(write(), language));
+    expect(summary).toMatchObject({ canSave: true, findings: [] });
+  });
+
+  test.each(['a b', '', '123', 'en_US', 'en-', '-en', 'http://example.org'])(
+    'meta-schema refuses invalid @context/@language %s',
+    (language) => {
+      const summary = SchemaArtifactValidator.validate(stating(write(), language));
+      expect(summary.canSave).toBe(false);
+      expect(summary.findings.some((finding) => finding.path === '/@context/@language')).toBe(true);
+    },
+  );
 });

@@ -1,14 +1,14 @@
 {
   "repository": "cedar-model-validation-library",
-  "revision": "59e402a30f6a80a1d263d9d5db7f8336841f4451",
+  "revision": "90d31d63a0bce164072ddbd87b6120ad2a6386b8",
   "modified": false,
   "hashes": {
-    "template-meta-schema.json": "30d49c2d5aab157b5ff35c8e7b5212450aad7c9d0276030a324168648ea7484e",
-    "element-meta-schema.json": "9f57a5ce9db3acd1e9b3918e6985568118fe3f66945d254b564ff7ab6c8c0527",
-    "literal-field-meta-schema.json": "ee86ff2bd7668550dadcec28c7ce4690b5b9f23d9adf281593561a11c9e20d8b",
-    "iri-field-meta-schema.json": "23fdcc3b68f772182dca23ceeba1fa2187e0586fcbd77a479c424004710bf33f",
-    "static-field-meta-schema.json": "6e7a451b8d08876668b32cb13e9ac8dfb46ebd06cce0ac148a1fbf7779f451f4",
-    "multi-instance-field-meta-schema.json": "82e0d3202570d7ff213a616c39aa739576ccdec97ef242a14f9fd9cc1b537383",
-    "value-constraint-meta-schema.json": "46cfe2e4131245c903e016a09f4e39e001b6f3eba9a9d521b41a197a0c6695e6"
+    "template-meta-schema.json": "afdaa21087a99fcb7584ffadc7f5125312b57eb7a674ac2fde401186f4df3e71",
+    "element-meta-schema.json": "aa6999c25c625c5f5c698129c3e2b97d744c67a48041267de783ed2325e708ae",
+    "literal-field-meta-schema.json": "035b115506be2515bd4e7e6222c3b65674344511ab6811e6a685121b726d6c4d",
+    "iri-field-meta-schema.json": "9a60da07a3a191c95b497ccbce5d7ebb8229d2275f47b008efbb36eb877a743f",
+    "static-field-meta-schema.json": "e127aa788570bfba41e658e19f2df514910ef879bb8e2d5f3f04183ac4fa957b",
+    "multi-instance-field-meta-schema.json": "b64d985fde93ed92d0038692eed4cc30d57a25f8ba3a18f03b0914a35a9a3000",
+    "value-constraint-meta-schema.json": "0a1de04f0354aa698be231c7b75cf7177fd88d43169e0d5bb7128ac407be9ccc"
   }
 }

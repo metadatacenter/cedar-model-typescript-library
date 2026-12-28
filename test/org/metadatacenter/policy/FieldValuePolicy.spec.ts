@@ -48,6 +48,16 @@ describe('raw field-value boundaries', () => {
     expect(codes(FieldValuePolicy.validateNode(text, { 'rdfs:label': 'Label only' }))).toEqual(['valueShape']);
   });
 
+  test.each(['radio', 'list'])('a label cannot stand in for a null %s literal', (inputType) => {
+    const field = { _ui: { inputType }, _valueConstraints: { literals: [{ label: 'Personal' }] } };
+    const bad = FieldValuePolicy.validateNode(field, { '@value': null, 'rdfs:label': 'Personal' }, '/Creator/0/Choice');
+    expect(bad).toEqual([expect.objectContaining({ code: 'valueShape', category: 'structural', path: '/Creator/0/Choice/rdfs:label' })]);
+    expect(ValidationPolicy.summarize(bad).canSave).toBe(false);
+    expect(FieldValuePolicy.validateNode(field, { '@value': null })).toEqual([]);
+    expect(FieldValuePolicy.validateNode(field, { '@value': 'Personal' })).toEqual([]);
+    expect(FieldValuePolicy.validateNode(iri, { '@id': 'https://example.org/term', 'rdfs:label': 'Personal' })).toEqual([]);
+  });
+
   test('keeps a literal field distinct from an IRI field', () => {
     expect(codes(FieldValuePolicy.validateNode(text, { '@id': 'urn:term', '@value': 'text' }))).toEqual(['valueShape']);
     expect(codes(FieldValuePolicy.validateNode(iri, { '@id': 'urn:term', '@value': 'text' }))).toEqual(['valueShape']);

@@ -327,6 +327,9 @@ export class FieldValuePolicy {
       return out;
     }
     const value = atom['@value'];
+    const label = atom['rdfs:label'];
+    if (value === null && typeof label === 'string' && label !== '' && declares('rdfs:label'))
+      add('valueShape', 'rdfs:label', 'A label cannot supply a missing literal. Set @value or remove rdfs:label.');
     if (field._ui?.inputType === 'boolean') {
       // A typed blank carries its datatype too, so a stated type is always checked.
       if ((value !== null || Object.hasOwn(atom, '@type')) && !BooleanPolicy.isDatatype(atom['@type']))

@@ -328,7 +328,19 @@ export class FieldValuePolicy {
     }
     const value = atom['@value'];
     const label = atom['rdfs:label'];
-    if (value === null && typeof label === 'string' && label !== '' && declares('rdfs:label'))
+    if (value !== null) {
+      if (typeof label === 'string') add('valueShape', 'rdfs:label', 'A literal cannot carry a resource label.');
+      const language = atom['@language'];
+      if (
+        Object.hasOwn(atom, '@language') &&
+        (Object.hasOwn(atom, '@type') || typeof language !== 'string' || !/^[a-zA-Z]+(-[a-zA-Z0-9]+)*$/.test(language))
+      )
+        add('valueShape', '@language', 'Use a language tag without a datatype.');
+      const datatype = atom['@type'];
+      if (Object.hasOwn(atom, '@type') && (typeof datatype !== 'string' || !IdentifierPolicy.isValid(datatype)))
+        add('valueShape', '@type', 'A datatype must be an absolute IRI.');
+    }
+    if (value === null && Object.hasOwn(atom, 'rdfs:label') && declares('rdfs:label'))
       add('valueShape', 'rdfs:label', 'A label cannot supply a missing literal. Set @value or remove rdfs:label.');
     if (field._ui?.inputType === 'boolean') {
       // A typed blank carries its datatype too, so a stated type is always checked.

@@ -281,7 +281,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         Object.fromEntries(
           Object.keys(atContext)
             .filter(
-              (key) => Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) || key === JsonTemplateInstanceReader.NEST_TERM,
+              (key) =>
+                typeof atContext[key] !== 'string' ||
+                Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) ||
+                key === JsonTemplateInstanceReader.NEST_TERM,
             )
             .map((key) => [key, atContext[key]]),
         ),
@@ -515,6 +518,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     }
     if (JsonTemplateInstanceReader.isValueNode(sourceObject)) {
       const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject, path.toPointer());
+      // A singleton datatype list and the spelling of a native number can normalize to
+      // strings. Keep their JSON shape when judging the stored document.
+      if (Array.isArray(sourceObject[JsonSchema.atType]) || typeof sourceObject[JsonSchema.atValue] === 'number')
+        StoredForm.recordMembers(atom, { ...sourceObject });
       JsonTemplateInstanceReader.reportNullIri(atom, path, parsingResult);
       return atom;
     }
@@ -647,6 +654,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
 
   private packAttributeValues(dataContainer: InstanceDataContainer) {
     const values = dataContainer.values;
+    const missing: string[] = [];
     const newAttributeValues: InstanceDataAttributeValueField[] = [];
     Object.keys(values).forEach((key) => {
       const value: InstanceDataAtomType = values[key];
@@ -682,7 +690,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
                 const avValue: InstanceDataStringAtom = values[avName] as InstanceDataStringAtom;
                 avField.addValue(avName, avValue);
                 names.push(avName);
-              }
+              } else missing.push(avName);
             }
           });
           // The list states the attributes' order, which the field's map of them keeps only by record.
@@ -691,6 +699,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       }
     });
 
+    if (missing.length) StoredForm.recordMissingAttributes(dataContainer, missing);
     newAttributeValues.forEach((avField: InstanceDataAttributeValueField, _index: number) => {
       const avName: string | null = avField.name;
       if (avName !== null) {

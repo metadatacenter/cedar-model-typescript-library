@@ -471,7 +471,7 @@ describe('judged against the stored template', () => {
     expect(InstanceValidator.validateReport(instance, template, written(), { asWritten: true }).canSave).toBe(true);
   });
 
-  it('admits an undeclared literal where the stored container admits further literals', () => {
+  it('rejects an unowned literal even when an older schema admits it', () => {
     const extra = { ...complete(), _extra: { '@value': 'more' } };
     expect(judge(extra, written()).canSave).toBe(false);
     const stored = {
@@ -483,7 +483,7 @@ describe('judged against the stored template', () => {
         additionalProperties: false,
       },
     };
-    expect(judge(extra, stored).canSave).toBe(true);
+    expect(judge(extra, stored).canSave).toBe(false);
     expect(judge({ ...complete(), _extra: { '@id': 'https://example.org/a' } }, stored).canSave).toBe(false);
   });
 });

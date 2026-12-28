@@ -29,14 +29,31 @@ export class StoredForm {
   private static readonly contextTerms = new WeakMap<object, { [key: string]: unknown }>();
   private static readonly members = new WeakMap<object, { [key: string]: unknown }>();
   private static readonly attributeNameConflicts = new WeakMap<object, readonly AttributeValueNameConflict[]>();
+  private static readonly missingAttributes = new WeakMap<object, readonly string[]>();
   private static readonly childOrders = new WeakMap<object, readonly string[]>();
   private static readonly keyOrders = new WeakMap<object, readonly string[]>();
 
   private constructor() {}
 
+  // Packing an attribute group into a value map cannot represent names with no sibling.
+  static recordMissingAttributes(container: object, names: readonly string[]): void {
+    mutable(container);
+    StoredForm.missingAttributes.set(container, names);
+  }
+
+  static missingAttributesOf(container: object): readonly string[] {
+    return StoredForm.missingAttributes.get(container) ?? [];
+  }
+
   /** Preserve reader evidence when publishing a detached snapshot or opening an editing draft. */
   static copyRecords(source: object, target: object, copy: <T>(value: T) => T): void {
-    for (const records of [StoredForm.nulls, StoredForm.keptNulls, StoredForm.childOrders, StoredForm.keyOrders]) {
+    for (const records of [
+      StoredForm.nulls,
+      StoredForm.keptNulls,
+      StoredForm.missingAttributes,
+      StoredForm.childOrders,
+      StoredForm.keyOrders,
+    ]) {
       const value = records.get(source);
       if (value !== undefined) records.set(target, copy(value));
     }

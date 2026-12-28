@@ -303,7 +303,10 @@ describe('a required entry that is no string', () => {
     delete context.additionalProperties;
     context.required = [...(context.required as Json[]), entry];
     expect(at(`/@context/${name}`, stored(), document)).toEqual(['missingProperty']);
-    expect(findings({ ...stored(), '@context': { ...CONTEXT, [name]: 'https://example.org/probe' } }, document)).toEqual([]);
+    const stated = { ...stored(), '@context': { ...CONTEXT, [name]: 'https://example.org/probe' } };
+    expect(at(`/@context/${name}`, stated, document)).toEqual(['valueShape']);
+    member(context, 'properties')[name] = { type: 'string' };
+    expect(findings(stated, document)).toEqual([]);
   });
 
   test("in the container's schema, a number requires the child its digits name", () => {
@@ -366,11 +369,11 @@ describe('a child the template does not declare', () => {
   };
 
   test.each<[string, Json | undefined, Json, string[]]>([
-    ['is admitted where additionalProperties is absent', undefined, { '@value': 'more' }, []],
-    ['is admitted where additionalProperties is true', true, { '@value': 'more' }, []],
-    ['is admitted where additionalProperties is the empty schema', {}, [{ '@value': 'more' }], []],
+    ['is refused even where additionalProperties is absent', undefined, { '@value': 'more' }, ['valueShape']],
+    ['is refused even where additionalProperties is true', true, { '@value': 'more' }, ['valueShape']],
+    ['is refused even where additionalProperties is the empty schema', {}, [{ '@value': 'more' }], ['valueShape']],
     ['is refused where additionalProperties is false', false, { '@value': 'more' }, ['valueShape']],
-    ['is admitted where the additionalProperties schema admits its value', LITERAL, { '@value': 'more' }, []],
+    ['is refused even where the additionalProperties schema admits its value', LITERAL, { '@value': 'more' }, ['valueShape']],
     ['is refused where the additionalProperties schema refuses its value', LITERAL, { '@id': 'https://example.org/a' }, ['valueShape']],
     ['is refused as a list where the additionalProperties schema describes one value', LITERAL, [{ '@value': 'more' }], ['valueShape']],
   ])('%s', (_title, additional, value, codes) => {

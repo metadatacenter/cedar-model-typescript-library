@@ -263,7 +263,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     parsingResult: JsonArtifactParsingResult,
     path: JsonPath,
   ): ContainerArtifactChildrenInfo {
-    // Generate final child info, based on the order and content of _ui/order. Disregard candidates not present in _ui/order with an error
+    // Preserve omitted children after the explicit order. validatePropertiesVsOrder reports the defect.
     const finalChildrenInfo = ModelDrafts.create(() => new ContainerArtifactChildrenInfo());
     for (const key of elementUIOrder) {
       const candidate = candidateChildrenInfo.get(key);
@@ -282,6 +282,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
         );
       }
     }
+    for (const child of candidateChildrenInfo.children) if (!finalChildrenInfo.has(child.name)) finalChildrenInfo.add(child);
     return finalChildrenInfo;
   }
 

@@ -3644,10 +3644,12 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "Undeclared answer or attribute without a group",
     "object has missing required properties (['@value'])",
     "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']"
    ],
    "javaLocations": [
+    "/_annotations",
     "/_annotations/@value",
     "/_annotations/https:~1~1example.org~1properties~1Probe"
    ],
@@ -3769,6 +3771,7 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "Undeclared answer or attribute without a group",
      "object has missing required properties (['@value'])",
      "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']"
     ]
@@ -12222,6 +12225,7 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "Undeclared answer or attribute without a group",
     "object instance has properties which are not allowed by the schema: ['Probe']"
    ],
    "javaLocations": [
@@ -12286,6 +12290,7 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "Undeclared answer or attribute without a group",
      "object instance has properties which are not allowed by the schema: ['Probe']"
     ]
    }
@@ -12374,9 +12379,13 @@
      "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
     }
    ],
-   "javaValid": true,
-   "javaErrors": [],
-   "javaLocations": [],
+   "javaValid": false,
+   "javaErrors": [
+    "Undeclared answer or attribute without a group"
+   ],
+   "javaLocations": [
+    "/Probe"
+   ],
    "written": {
     "document": {
      "@id": null,
@@ -12434,8 +12443,10 @@
      "pav:lastUpdatedOn": null,
      "oslc:modifiedBy": null
     },
-    "javaValid": true,
-    "javaErrors": []
+    "javaValid": false,
+    "javaErrors": [
+     "Undeclared answer or attribute without a group"
+    ]
    }
   },
   {
@@ -12524,10 +12535,12 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "Undeclared answer or attribute without a group",
     "object has missing required properties (['@value'])",
     "object instance has properties which are not allowed by the schema: ['@id']"
    ],
    "javaLocations": [
+    "/Probe",
     "/Probe/@id",
     "/Probe/@value"
    ],
@@ -12590,6 +12603,7 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "Undeclared answer or attribute without a group",
      "object has missing required properties (['@value'])",
      "object instance has properties which are not allowed by the schema: ['@id']"
     ]
@@ -12778,6 +12792,7 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "Mapping names no declared child or attribute",
     "object instance has properties which are not allowed by the schema: ['Probe']"
    ],
    "javaLocations": [
@@ -12840,6 +12855,7 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "Mapping names no declared child or attribute",
      "object instance has properties which are not allowed by the schema: ['Probe']"
     ]
    }
@@ -12900,9 +12916,13 @@
      "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
     }
    ],
-   "javaValid": true,
-   "javaErrors": [],
-   "javaLocations": [],
+   "javaValid": false,
+   "javaErrors": [
+    "A populated answer requires a property IRI"
+   ],
+   "javaLocations": [
+    "/@context/Untitled"
+   ],
    "written": {
     "document": {
      "@id": null,
@@ -19068,9 +19088,9 @@
    "templateSha256": "cde0a52904bf2b0941d43abeb234457620a549c3fdb05d470b0a9849da7c95fa",
    "javaValid": false,
    "javaErrors": [
-    "object has missing required properties (['Element'])",
-    "object has missing required properties (['Element1'])",
-    "object instance has properties which are not allowed by the schema: ['Element as Multi']"
+    "Undeclared answer or attribute without a group",
+    "Undeclared answer or attribute without a group",
+    "object has missing required properties (['Element'])"
    ],
    "javaLocations": [
     "/Element",
@@ -19188,8 +19208,9 @@
     },
     "javaValid": false,
     "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['Element as Multi']",
-     "object instance has properties which are not allowed by the schema: ['Element as Single']"
+     "Undeclared answer or attribute without a group",
+     "Undeclared answer or attribute without a group",
+     "object instance has properties which are not allowed by the schema: ['Element as Multi']"
     ]
    }
   },
@@ -19201,9 +19222,9 @@
    "templateSha256": "cde0a52904bf2b0941d43abeb234457620a549c3fdb05d470b0a9849da7c95fa",
    "javaValid": false,
    "javaErrors": [
-    "object has missing required properties (['Element'])",
-    "object has missing required properties (['Element1'])",
-    "object instance has properties which are not allowed by the schema: ['Element as Multi']"
+    "Undeclared answer or attribute without a group",
+    "Undeclared answer or attribute without a group",
+    "object has missing required properties (['Element'])"
    ],
    "javaLocations": [
     "/Element",
@@ -19326,8 +19347,9 @@
     },
     "javaValid": false,
     "javaErrors": [
-     "object instance has properties which are not allowed by the schema: ['Element as Multi']",
-     "object instance has properties which are not allowed by the schema: ['Element as Single']"
+     "Undeclared answer or attribute without a group",
+     "Undeclared answer or attribute without a group",
+     "object instance has properties which are not allowed by the schema: ['Element as Multi']"
     ]
    }
   },
@@ -19337,9 +19359,13 @@
    "template": "instances/024/template-024.json",
    "instanceSha256": "b42eb52311275ac8565dc52a2575466ee6b9247cd207d791cd786d6203c2c5ea",
    "templateSha256": "8fddb47a4ce6c0d3698fad13b78c15b1abf05a670b50f1b8ce53d185bc335373",
-   "javaValid": true,
-   "javaErrors": [],
-   "javaLocations": [],
+   "javaValid": false,
+   "javaErrors": [
+    "Use a language tag without a datatype."
+   ],
+   "javaLocations": [
+    "/Note/@language"
+   ],
    "written": {
     "document": {
      "@id": "https://repo.metadatacenter.org/template-instances/3b8e1f6d-2a9c-4e70-8d15-7c4a0b9e2f61",
@@ -19437,8 +19463,10 @@
      "pav:lastUpdatedOn": "2026-11-16T12:30:00-08:00",
      "oslc:modifiedBy": "https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c95"
     },
-    "javaValid": true,
-    "javaErrors": []
+    "javaValid": false,
+    "javaErrors": [
+     "Use a language tag without a datatype."
+    ]
    }
   },
   {
@@ -19447,9 +19475,13 @@
    "template": "instances/025/template-025.json",
    "instanceSha256": "2c81b3377f8126d1eb702904802bb21176ec806f02b387794081456d52ddee02",
    "templateSha256": "8fddb47a4ce6c0d3698fad13b78c15b1abf05a670b50f1b8ce53d185bc335373",
-   "javaValid": true,
-   "javaErrors": [],
-   "javaLocations": [],
+   "javaValid": false,
+   "javaErrors": [
+    "Use a language tag without a datatype."
+   ],
+   "javaLocations": [
+    "/Note/@language"
+   ],
    "written": {
     "document": {
      "@id": "https://repo.metadatacenter.org/template-instances/8d2c4f7a-5e1b-4a93-9c60-3f7b1e8a2d45",
@@ -19561,8 +19593,10 @@
      "pav:lastUpdatedOn": "2026-11-16T12:30:00-08:00",
      "oslc:modifiedBy": "https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c95"
     },
-    "javaValid": true,
-    "javaErrors": []
+    "javaValid": false,
+    "javaErrors": [
+     "Use a language tag without a datatype."
+    ]
    }
   }
  ]

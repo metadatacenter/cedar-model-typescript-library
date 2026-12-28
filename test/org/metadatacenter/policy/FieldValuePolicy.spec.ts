@@ -114,7 +114,7 @@ describe('raw field-value boundaries', () => {
 
   test('recognizes full datatype IRIs without accepting an unrelated populated datatype', () => {
     expect(FieldValuePolicy.validateNode(numeric, { '@type': 'http://www.w3.org/2001/XMLSchema#int', '@value': '12' })).toEqual([]);
-    expect(codes(FieldValuePolicy.validateNode(numeric, { '@type': ['xsd:int'], '@value': '12' }))).toEqual(['valueType']);
+    expect(codes(FieldValuePolicy.validateNode(numeric, { '@type': ['xsd:int'], '@value': '12' }))).toEqual(['valueShape', 'valueType']);
   });
 });
 

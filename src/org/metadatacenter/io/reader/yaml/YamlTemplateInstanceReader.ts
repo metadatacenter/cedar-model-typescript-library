@@ -303,6 +303,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       throw new Error(`Expected a string, number or boolean at ${path}/${YamlKeys.value}.`);
     }
     DESCRIPTION_KEYS.forEach((key) => YamlTemplateInstanceReader.assertText(node, key, path));
+    // A null language would otherwise disappear before the save policy sees the literal.
+    if (isLiteral && node[YamlKeys.language] === null) throw new Error(`Expected a language tag at ${path}/language.`);
   }
 
   /**

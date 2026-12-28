@@ -158,6 +158,17 @@ export class JsonTemplateReader extends JsonContainerArtifactReader {
     }
     if (!ReaderUtil.states(templateProperties, CedarModel.annotations)) delete blueprint[CedarModel.annotations];
     const sourceContextProperties = ReaderUtil.getNode(ReaderUtil.getNode(templateProperties, JsonSchema.atContext), JsonSchema.properties);
+    // Before term schemas were closed, writers omitted both keywords. The instance validator
+    // still checks the exact term definitions, even against a template written by those versions.
+    const terms = ReaderUtil.getNode(ReaderUtil.getNode(blueprint, JsonSchema.atContext), JsonSchema.properties);
+    for (const [name, term] of Object.entries(terms) as [string, JsonNode][]) {
+      if (term.type !== 'object') continue;
+      const declared = ReaderUtil.getNode(sourceContextProperties, name);
+      if (declared && !Object.hasOwn(declared, 'required') && !Object.hasOwn(declared, 'additionalProperties')) {
+        delete term.required;
+        delete term.additionalProperties;
+      }
+    }
     if (!ReaderUtil.states(sourceContextProperties, CedarModel.annotations)) {
       delete ReaderUtil.getNode(ReaderUtil.getNode(blueprint, JsonSchema.atContext), JsonSchema.properties)[CedarModel.annotations];
     }

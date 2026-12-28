@@ -476,12 +476,46 @@ describe('template instances', () => {
     expect(written.Address['@context']._annotations).toBe('@nest');
     const text = instanceWriter.getAsJsonString(read(source));
     expect(Object.keys(JSON.parse(text).Address['@context'])).toEqual(['_annotations', 'City']);
-    expect(canSave(source, { asWritten: true })).toBe(canSave(written));
+    expect(canSave(written)).toBe(true);
+    expect(canSave(source, { asWritten: true })).toBe(true);
     for (const compact of [false, true]) {
       const yaml = yamlWriters.getTemplateInstanceWriter().getAsYamlString(read(source), compact);
       expect(yaml).not.toContain('@nest');
       const restored = yamlReaders.getTemplateInstanceReader().readFromString(yaml).instance;
       expect(write(restored).Address._annotations).toEqual(source.Address._annotations);
+    }
+  });
+
+  test('a stored schema cannot hide a populated child or redefine a standard term', () => {
+    const record = read(document(false));
+    const accepts = (schema: Node) => InstanceValidator.validateReport(record, template, schema, { verbatim: true }).canSave;
+    const schema: Node = structuredClone(storedTemplate);
+    expect(InstanceValidator.validateReport(record, template, schema).canSave).toBe(true);
+    schema._ui.order = ['Address'];
+    expect(InstanceValidator.validateReport(record, template, schema).canSave).toBe(false);
+    schema._ui.order = ['Title', 'Address'];
+    schema.properties['@context'].properties['schema:name'].properties['@type'].pattern = '^other$';
+    expect(InstanceValidator.validateReport(record, template, schema).canSave).toBe(false);
+    expect(accepts(schema)).toBe(false);
+  });
+
+  test('full and compact YAML preserve occurrence annotations and validate the restored record', () => {
+    const source = document(true);
+    source.Address._annotations = { 'urn:note': { '@value': 'local' } };
+    source.Address['@context']._annotations = '@nest';
+    for (const compact of [false, true]) {
+      const yaml = yamlWriters.getTemplateInstanceWriter().getAsYamlString(read(source), compact);
+      expect(yaml).toContain('_annotations:');
+      const reader = compact ? CedarReaders.yaml().getStrictForCompact() : yamlReaders;
+      const restored = reader.getTemplateInstanceReader().readFromString(yaml).instance;
+      expect(InstanceValidator.validateReport(restored, template, storedTemplate, { asWritten: true }).canSave).toBe(true);
+      const json = write(restored);
+      expect(json.Address._annotations).toEqual(source.Address._annotations);
+      expect(json.Address['@context']._annotations).toBe('@nest');
+      expect(json._annotations).toEqual(source._annotations);
+      expect(() =>
+        reader.getTemplateInstanceReader().readFromString(yaml.replace('value: "A title"', 'value: "A title"\n    language: null')),
+      ).toThrow();
     }
   });
 

@@ -471,8 +471,74 @@ export class SchemaArtifactValidator {
     findings.push(ValidationPolicy.finding('valueShape', path, message));
   }
 
+  private static readonly nonSerializing = new Set(['page-break', 'section-break', 'richtext', 'image', 'youtube', 'attribute-value']);
+  private static readonly rootContext = new Set([
+    'rdfs',
+    'xsd',
+    'pav',
+    'schema',
+    'oslc',
+    'skos',
+    '@language',
+    'schema:isBasedOn',
+    'schema:name',
+    'schema:description',
+    'rdfs:label',
+    'skos:notation',
+    'pav:createdOn',
+    'pav:createdBy',
+    'pav:lastUpdatedOn',
+    'oslc:modifiedBy',
+    'pav:derivedFrom',
+  ]);
+
   private static childKeys(container: ObjectNode, parent: AttributeValueFieldParent, path: string, findings: ValidationFinding[]): void {
-    for (const [key, , child] of this.children(container)) {
+    const children = this.children(container);
+    const keys = new Set(children.map(([name]) => name));
+    const ordinary = new Set(
+      children.filter(([, , child]) => !this.nonSerializing.has(text((child._ui as ObjectNode).inputType))).map(([name]) => name),
+    );
+    const dynamic = children.some(([, , child]) => (child._ui as ObjectNode).inputType === 'attribute-value');
+    const ui = object(container._ui) ? container._ui : {};
+    const matches = (names: unknown[], expected: Set<string>) =>
+      names.length === expected.size &&
+      new Set(names).size === expected.size &&
+      names.every((name) => typeof name === 'string' && expected.has(name));
+    if (!Array.isArray(ui.order) || !matches(ui.order, keys))
+      this.refuse(findings, path + '/_ui/order', 'Display order must list every child exactly once.');
+    for (const map of ['propertyLabels', 'propertyDescriptions']) {
+      const labels = ui[map];
+      if (object(labels))
+        for (const key of Object.keys(labels))
+          if (!keys.has(key)) this.refuse(findings, ValidationPolicy.child(path + '/_ui/' + map, key), 'Unknown child.');
+    }
+    const root = parent === 'template';
+    if (Array.isArray(container.required) && !matches(container.required.slice(root ? 9 : 2), ordinary))
+      this.refuse(findings, path + '/required', 'Required children must be exactly the data fields and elements.');
+    const properties = object(container.properties) ? container.properties : {};
+    const context = object(properties['@context']) ? properties['@context'] : {};
+    for (const node of [container, context])
+      if (dynamic ? !object(node.additionalProperties) : node.additionalProperties !== false)
+        this.refuse(
+          findings,
+          path + (node === container ? '' : '/properties/@context') + '/additionalProperties',
+          'Only a direct attribute-value parent admits dynamic properties.',
+        );
+    const mappings = object(context.properties) ? context.properties : {};
+    for (const key of Object.keys(mappings))
+      if (!keys.has(key) && key !== '_annotations' && !(root && this.rootContext.has(key)))
+        this.refuse(findings, ValidationPolicy.child(path + '/properties/@context/properties', key), 'Mapping names no child.');
+    if (Array.isArray(context.required))
+      for (const key of context.required)
+        if (typeof key === 'string' && !Object.hasOwn(mappings, key))
+          this.refuse(findings, path + '/properties/@context/required', 'Required context key has no declaration.');
+    const type = properties['@type'];
+    if (object(type) && Array.isArray(type.oneOf)) {
+      const [single, list] = type.oneOf;
+      if (JSON.stringify(single?.enum) !== JSON.stringify(list?.items?.enum))
+        this.refuse(findings, path + '/properties/@type', 'Both forms of @type must allow the same types.');
+    }
+    for (const [key, , child] of children) {
       const location = ValidationPolicy.child(path + '/properties', key);
       if (TextPolicy.isBlank(key)) this.refuse(findings, location, 'A child key must not be blank.');
       else if (ReservedNames.isReservedName(key)) this.refuse(findings, location, `Child key "${key}" is reserved for instance metadata.`);

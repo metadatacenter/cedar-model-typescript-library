@@ -182,7 +182,7 @@ export const YAML_ELEMENT_PARSE_DIVERGENCES: Readonly<Record<string, DiagnosticE
  * key the `properties` of an IRI-valued field it writes as one lacks. Each is one round-trip difference. The walk follows
  * `items` and `properties` and stops at a field, as `TermProvenancePolicy.declared` does.
  */
-export const addedProvenanceDeclarations = (node: unknown): number => {
+export const addedSchemaDeclarations = (node: unknown): number => {
   if (node === null || typeof node !== 'object' || Array.isArray(node)) return 0;
   const object = node as Record<string, unknown>;
   const inputType = (object._ui as Record<string, unknown> | undefined)?.inputType;
@@ -195,5 +195,32 @@ export const addedProvenanceDeclarations = (node: unknown): number => {
   if (object['@type'] === 'https://schema.metadatacenter.org/core/TemplateField') return 0;
   const properties = object.properties;
   const children = properties !== null && typeof properties === 'object' ? Object.values(properties) : [];
-  return addedProvenanceDeclarations(object.items) + children.reduce((sum: number, child) => sum + addedProvenanceDeclarations(child), 0);
+  let added = 0;
+  if (
+    ['https://schema.metadatacenter.org/core/Template', 'https://schema.metadatacenter.org/core/TemplateElement'].includes(
+      String(object['@type']),
+    )
+  ) {
+    const props = properties as Record<string, Record<string, unknown>>;
+    const terms = props['@context'].properties as Record<string, Record<string, unknown>>;
+    added += Number(!props._annotations) + Number(!terms._annotations);
+    if (object['@type'] === 'https://schema.metadatacenter.org/core/Template') {
+      for (const key of [
+        'rdfs:label',
+        'schema:name',
+        'schema:description',
+        'schema:isBasedOn',
+        'skos:notation',
+        'pav:createdOn',
+        'pav:createdBy',
+        'pav:lastUpdatedOn',
+        'oslc:modifiedBy',
+        'pav:derivedFrom',
+      ]) {
+        if (terms[key])
+          added += Number(!Object.hasOwn(terms[key], 'required')) + Number(!Object.hasOwn(terms[key], 'additionalProperties'));
+      }
+    }
+  }
+  return added + addedSchemaDeclarations(object.items) + children.reduce((sum: number, child) => sum + addedSchemaDeclarations(child), 0);
 };

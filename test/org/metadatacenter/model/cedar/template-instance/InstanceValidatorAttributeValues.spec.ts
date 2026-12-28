@@ -1,6 +1,7 @@
 import { ModelDrafts } from '../../../../../../src';
 import {
   CedarBuilders,
+  CedarReaders,
   CedarWriters,
   InstanceDataAttributeValueField,
   InstanceDataAttributeValueFieldName,
@@ -144,7 +145,12 @@ describe("an attribute-value field's value", () => {
   });
 
   test('may hold the attributes packed', () => {
-    expect(findings((root) => root.setValue('_extras', packed('_extras', { colour: 'blue' })))).toEqual([[], []]);
+    expect(
+      findings((root) => {
+        root.setIri('colour', 'https://example.org/colour');
+        root.setValue('_extras', packed('_extras', { colour: 'blue' }));
+      }),
+    ).toEqual([[], []]);
   });
 
   test('is refused where it is no list', () => {
@@ -253,4 +259,35 @@ describe("an attribute-value field's own key", () => {
     };
     expect(judge(change)).toContainEqual(['/isBasedOn', 'a unique, non-reserved attribute-value name']);
   });
+});
+
+describe('dynamic answers as stored', () => {
+  function document(): Record<string, any> {
+    const model = instance((root) => unpacked(root, '_extras', { colour: 'blue' }));
+    return JSON.parse(CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonString(model));
+  }
+
+  function accepts(raw: JsonNode): boolean {
+    const parsed = CedarReaders.json().getStrict().getTemplateInstanceReader().readFromObject(raw).instance;
+    return InstanceValidator.validateReport(parsed, template, stored()).canSave;
+  }
+
+  test('requires both the owning group and its sibling answer', () => {
+    const raw = document();
+    expect(accepts(raw)).toBe(true);
+    raw._extras = [];
+    expect(accepts(raw)).toBe(false);
+    raw._extras = ['colour'];
+    delete raw.colour;
+    expect(accepts(raw)).toBe(false);
+    raw._extras = [];
+    expect(accepts(raw)).toBe(false);
+  });
+
+  test.each([{}, [], { '@id': 'urn:other' }, { '@value': 'blue', '@type': 'relative' }, { '@value': 'blue', 'rdfs:label': 'Blue' }])(
+    'refuses a packed attribute outside the dynamic literal schema %j',
+    (answer) => {
+      expect(accepts({ ...document(), colour: answer })).toBe(false);
+    },
+  );
 });

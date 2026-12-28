@@ -415,7 +415,21 @@ export class InstanceValidator {
     const at = path.add(JsonSchema.atContext);
     // An IRI the container keeps replaces a stored term of the same name, as the writer writes it.
     const entries: Array<[string, unknown]> = Object.entries({ ...(terms ?? {}), ...container.iris });
+    const root = path.toPointer() === '';
     for (const [key, value] of entries) {
+      const standard = Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key);
+      const prefix = JsonTemplateInstanceContent.CONTEXT_VERBATIM[key];
+      if (typeof prefix === 'string' && (!root || !Object.hasOwn(declared, key)) && value !== prefix) {
+        result.addValidationFinding(ValidationPolicy.finding('valueShape', at.add(key).toPointer(), 'Cannot rebind a standard namespace.'));
+        continue;
+      }
+      if (
+        key === '@language' &&
+        Object.hasOwn(declared, key) &&
+        value !== null &&
+        (typeof value !== 'string' || !/^[a-zA-Z]+(-[a-zA-Z0-9]+)*$/.test(value))
+      )
+        result.addValidationFinding(ValidationPolicy.finding('valueShape', at.add(key).toPointer(), 'Expected a language tag.'));
       if (key === 'rdfs:label' || key === 'skos:notation') {
         const prefix = key.split(':')[0];
         if (!container.hasIri(prefix) && terms !== null && !Object.hasOwn(terms, prefix))
@@ -442,11 +456,7 @@ export class InstanceValidator {
         }
         continue;
       }
-      const unowned =
-        !attributeNames.has(key) &&
-        !Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) &&
-        key !== '@language' &&
-        key !== CedarModel.annotations;
+      const unowned = !attributeNames.has(key) && !standard;
       const additional = context.additionalProperties;
       const schema = InstanceValidator.object(additional);
       if (unowned || additional === false || (schema !== null && !InstanceValidator.conformsTo(schema, value))) {

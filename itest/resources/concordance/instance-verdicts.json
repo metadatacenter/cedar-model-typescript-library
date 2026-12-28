@@ -3644,11 +3644,12 @@
    ],
    "javaValid": false,
    "javaErrors": [
+    "Mapping names no declared child or attribute",
     "Undeclared answer or attribute without a group",
-    "object has missing required properties (['@value'])",
-    "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']"
+    "object has missing required properties (['@value'])"
    ],
    "javaLocations": [
+    "/@context/_annotations",
     "/_annotations",
     "/_annotations/@value",
     "/_annotations/https:~1~1example.org~1properties~1Probe"
@@ -3771,9 +3772,9 @@
     },
     "javaValid": false,
     "javaErrors": [
+     "Mapping names no declared child or attribute",
      "Undeclared answer or attribute without a group",
-     "object has missing required properties (['@value'])",
-     "object instance has properties which are not allowed by the schema: ['https://example.org/properties/Probe']"
+     "object has missing required properties (['@value'])"
     ]
    }
   },

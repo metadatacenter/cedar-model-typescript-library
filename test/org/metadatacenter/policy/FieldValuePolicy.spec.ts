@@ -73,6 +73,17 @@ describe('raw field-value boundaries', () => {
     expect(ValidationPolicy.summarize(findings)).toMatchObject({ canSave: true, isValid: false });
   });
 
+  test.each([{}, { '@id': 'urn:answer' }])('checks classes on a resource answer %j', (answer) => {
+    const field = { ...iri, properties: { ...iri.properties, '@type': { type: 'string', format: 'uri' } } };
+    for (const type of ['@id', 'relative', ['urn:class'], ['urn:class', 'relative']])
+      expect(codes(FieldValuePolicy.validateNode(field, { ...answer, '@type': type }))).toContain('valueShape');
+    expect(FieldValuePolicy.validateNode(field, { ...answer, '@type': 'urn:class' })).toEqual([]);
+    const legacy = { ...iri, properties: { ...iri.properties, '@type': { oneOf: [{ type: 'string' }, { type: 'array' }] } } };
+    expect(FieldValuePolicy.validateNode(legacy, { ...answer, '@type': ['urn:one', 'urn:two'] })).toEqual([]);
+    for (const type of [[], ['urn:one', '@id'], ['urn:one', 'urn:one']])
+      expect(codes(FieldValuePolicy.validateNode(legacy, { ...answer, '@type': type }))).toContain('valueShape');
+  });
+
   test.each([{ 'rdfs:label': null }, { 'rdfs:label': '' }, { '@type': 'urn:class' }, { '@type': 'urn:class', 'rdfs:label': null }])(
     'reads an IRI slot without @id as unfilled, whatever else it holds: %j',
     (node) => {

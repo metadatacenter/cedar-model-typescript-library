@@ -1,3 +1,4 @@
+import { JsonTemplateInstanceContent } from '../util/serialization/JsonTemplateInstanceContent';
 import { Annotations } from '../annotation/Annotations';
 import { DurationPolicy, durationKeys } from '../../../policy/DurationPolicy';
 import { BooleanPolicy } from '../../../policy/BooleanPolicy';
@@ -525,9 +526,15 @@ export class SchemaArtifactValidator {
           'Only a direct attribute-value parent admits dynamic properties.',
         );
     const mappings = object(context.properties) ? context.properties : {};
-    for (const key of Object.keys(mappings))
-      if (!keys.has(key) && key !== '_annotations' && !(root && this.rootContext.has(key)))
-        this.refuse(findings, ValidationPolicy.child(path + '/properties/@context/properties', key), 'Mapping names no child.');
+    for (const key of Object.keys(mappings)) {
+      const location = ValidationPolicy.child(path + '/properties/@context/properties', key);
+      const prefix = JsonTemplateInstanceContent.CONTEXT_VERBATIM[key];
+      const mapping = mappings[key];
+      if (!root && typeof prefix === 'string' && (!object(mapping) || !Array.isArray(mapping.enum) || mapping.enum[0] !== prefix))
+        this.refuse(findings, location, 'Cannot rebind a standard namespace.');
+      else if (!keys.has(key) && key !== '_annotations' && !(root && this.rootContext.has(key)))
+        this.refuse(findings, location, 'Mapping names no child.');
+    }
     if (Array.isArray(context.required))
       for (const key of context.required)
         if (typeof key === 'string' && !Object.hasOwn(mappings, key))

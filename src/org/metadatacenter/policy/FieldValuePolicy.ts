@@ -303,6 +303,18 @@ export class FieldValuePolicy {
       return out;
     }
     if (this.isIri(field)) {
+      // A resource class is an IRI even on an unanswered field. Older schemas can admit a list.
+      if (Object.hasOwn(atom, '@type') && declares('@type')) {
+        const type = atom['@type'];
+        const classes = Array.isArray(type) ? type : [type];
+        if (
+          (Array.isArray(type) && field.properties?.['@type']?.type === 'string') ||
+          !classes.length ||
+          new Set(classes).size !== classes.length ||
+          classes.some((value) => typeof value !== 'string' || !IdentifierPolicy.isValid(value))
+        )
+          add('valueShape', '@type', 'Expected absolute class IRIs in the form the field declares.');
+      }
       // No IRI field declares @value, so where the schema is closed even a null one is refused.
       if (Object.hasOwn(atom, '@value') && (atom['@value'] !== null || !declares('@value')))
         add('valueShape', '@value', 'An IRI field cannot contain a literal value.');

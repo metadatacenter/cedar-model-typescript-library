@@ -237,6 +237,17 @@ describe('the stored schema subset, as a @context entry meets it', () => {
 });
 
 describe("the @context's own schema", () => {
+  test.each(['xsd', 'rdfs', 'skos', 'pav', 'schema', 'oslc', '@language'])(
+    'an element with dynamic mappings cannot redefine %s',
+    (key) => {
+      const document = written();
+      member(document, 'properties', '_addr', 'properties', '@context').additionalProperties = { type: 'string', format: 'uri' };
+      const source = stored();
+      member(source, '_addr', '@context')[key] = 'https://example.org/redirect/';
+      expect(at('/_addr/@context/' + key, source, document, { verbatim: true })).toEqual(['valueShape']);
+    },
+  );
+
   /** The template with no schema for the `xsd` prefix, and `additionalProperties` as given. */
   const undeclared = (additional: Json | undefined) => {
     const document = written();

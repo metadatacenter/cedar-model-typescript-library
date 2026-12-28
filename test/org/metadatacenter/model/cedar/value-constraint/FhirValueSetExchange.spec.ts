@@ -284,14 +284,30 @@ describe('FHIR R4/R5 ValueSet Exchange (TypeScript)', () => {
     const fixtureDoc = JSON.parse(fs.readFileSync(path.join(dir, 'resolver-fixtures.json'), 'utf8')) as FixtureResolverDocument;
     const fixture = new FixtureFhirCodeSystemResolver(fixtureDoc);
 
+    let batchCalls = 0;
     const fetchResolver = new FetchFhirCodeSystemResolver('https://terminology.example.org', async (_url, init) => {
+      batchCalls += 1;
       const req = JSON.parse(init?.body ?? '{}');
+      if ((req.fhirToCedar?.length ?? 0) > 200 || (req.cedarToFhir?.length ?? 0) > 200) {
+        return { ok: false, status: 400, text: async () => 'too many items' };
+      }
       return { ok: true, status: 200, text: async () => JSON.stringify(fixture.resolveBatch(req)) };
     });
     const res = await fetchResolver.resolveBatch({
       fhirToCedar: [{ system: 'http://human-phenotype-ontology.org', version: '2025-05-06', code: 'HP:0001250' }],
     });
     expect(res.fhirToCedar?.[0]?.status).toBe('resolved');
+
+    const large = Array.from({ length: 250 }, () => ({
+      system: 'http://human-phenotype-ontology.org',
+      version: '2025-05-06',
+      code: 'HP:0001250',
+    }));
+    batchCalls = 0;
+    const chunked = await fetchResolver.resolveBatch({ fhirToCedar: large });
+    expect(batchCalls).toBe(2);
+    expect(chunked.fhirToCedar?.length).toBe(250);
+    expect(chunked.fhirToCedar?.[249]?.status).toBe('resolved');
 
     const failResolver = new FetchFhirCodeSystemResolver('https://terminology.example.org', async () => ({
       ok: false,

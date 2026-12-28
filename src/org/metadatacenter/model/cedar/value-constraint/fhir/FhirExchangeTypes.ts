@@ -167,6 +167,8 @@ export type FetchLike = (
  * `POST /code-systems/resolve` endpoint.
  */
 export class FetchFhirCodeSystemResolver implements FhirCodeSystemResolver {
+  public static readonly MAX_ITEMS_PER_DIRECTION = 200;
+
   private readonly endpoint: string;
   private readonly fetchImpl: FetchLike;
 
@@ -181,6 +183,45 @@ export class FetchFhirCodeSystemResolver implements FhirCodeSystemResolver {
   }
 
   public async resolveBatch(request: FhirResolveBatchRequest): Promise<FhirResolveBatchResponse> {
+    const fQueries = request.fhirToCedar;
+    const cQueries = request.cedarToFhir;
+    const fSize = fQueries?.length ?? 0;
+    const cSize = cQueries?.length ?? 0;
+    const limit = FetchFhirCodeSystemResolver.MAX_ITEMS_PER_DIRECTION;
+    if (fSize <= limit && cSize <= limit) {
+      return this.sendSingle(request);
+    }
+
+    let registryVersion: string | null | undefined;
+    const mergedF: FhirToCedarAnswer[] | undefined = fQueries ? [] : undefined;
+    const mergedC: CedarToFhirAnswer[] | undefined = cQueries ? [] : undefined;
+    const maxLen = Math.max(fSize, cSize);
+    for (let offset = 0; offset < maxLen; offset += limit) {
+      const fSlice = fQueries && offset < fSize ? fQueries.slice(offset, offset + limit) : undefined;
+      const cSlice = cQueries && offset < cSize ? cQueries.slice(offset, offset + limit) : undefined;
+      const chunkReq: FhirResolveBatchRequest = {
+        ...(fSlice ? { fhirToCedar: fSlice } : {}),
+        ...(cSlice ? { cedarToFhir: cSlice } : {}),
+      };
+      const part = await this.sendSingle(chunkReq);
+      if (registryVersion === undefined && part.registryVersion !== undefined) {
+        registryVersion = part.registryVersion;
+      }
+      if (mergedF && fSlice && part.fhirToCedar) {
+        mergedF.push(...part.fhirToCedar);
+      }
+      if (mergedC && cSlice && part.cedarToFhir) {
+        mergedC.push(...part.cedarToFhir);
+      }
+    }
+    return {
+      ...(registryVersion !== undefined ? { registryVersion } : {}),
+      ...(mergedF !== undefined ? { fhirToCedar: mergedF } : {}),
+      ...(mergedC !== undefined ? { cedarToFhir: mergedC } : {}),
+    };
+  }
+
+  private async sendSingle(request: FhirResolveBatchRequest): Promise<FhirResolveBatchResponse> {
     const response = await this.fetchImpl(this.endpoint, {
       method: 'POST',
       headers: {

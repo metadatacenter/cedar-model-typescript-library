@@ -17,13 +17,9 @@ import { AbstractContainerArtifact, TemplateElement } from '../../src';
  *   the trip regenerates them.
  * - `uiEntryFilled`: YAML has no place for an absent `_ui.propertyLabels` or
  *   `_ui.propertyDescriptions` entry, so the trip fills it from the child's own label or description.
- * - `instanceCompletion`: a YAML instance states neither an empty value nor a property IRI, and the
- *   instance is completed against its template on the way back. Empty content is dropped, or
- *   re-added where the stored instance omitted a child, an empty value takes its datatype from the
- *   template, and every `@context` property IRI is the template's. A property IRI counts as completed
- *   only where a child the template maps comes back with the template's IRI for it, or a key the
- *   template does not map, such as an attribute, comes back with none, since YAML carries no IRI;
- *   any other IRI, or a mapped child without its own, is a defect.
+ * - `instanceCompletion`: the template supplies empty slots and property IRIs for its declared
+ *   children. A dynamic attribute carries its own property IRI in YAML even when unanswered.
+ *   Its mapping cannot be recovered from the template, so losing one is always a defect.
  *   An element instance holding nothing but an identifier loses the identifier, since the element
  *   itself is dropped.
  * - `numberSpelling`: YAML writes a number in its shortest spelling, so a number can come back with
@@ -187,9 +183,7 @@ function walkInstance(
   record(out, at, direct, viaYaml, valueFamily(direct, viaYaml));
 }
 
-// A child's property IRI is the template's on the YAML path. An attribute's is the instance's own, which
-// the YAML form carries, so it has to survive, unless the attribute was dropped for holding nothing. Any
-// other `@context` entry has to survive too.
+// Only declared children take their property IRIs from a template.
 function compareContext(
   container: JsonObject,
   containerViaYaml: JsonObject,
@@ -205,8 +199,7 @@ function compareContext(
     const [x, y] = [context[key], contextViaYaml[key]];
     if (isDeepStrictEqual(x, y)) continue;
     if (attributes.has(key)) {
-      const dropped = y === undefined && !(key in containerViaYaml) && isEmptyContent(container[key]);
-      record(out, [...at, key], x, y, dropped ? 'instanceCompletion' : null);
+      record(out, [...at, key], x, y, null);
       continue;
     }
     // Completion gives each child the template maps exactly the template's IRI, and drops the IRI of
@@ -227,11 +220,11 @@ function attributeNames(container: JsonObject): string[] {
     });
 }
 
-// An attribute-value field lists the names of its attributes. One whose value is empty is dropped.
+// An attribute-value field lists the names of its attributes. Only unmapped empty values can be omitted.
 function compareAttributeNames(container: JsonObject, names: string[], namesViaYaml: string[], at: Segment[], out: TripDifference[]) {
   const dropped = names.filter((name) => !namesViaYaml.includes(name));
   const onlyEmptiesDropped =
-    dropped.every((name) => isEmptyValue(container[name])) &&
+    dropped.every((name) => isEmptyValue(container[name]) && !Object.hasOwn(container['@context'] ?? {}, name)) &&
     isDeepStrictEqual(
       names.filter((name) => !dropped.includes(name)),
       namesViaYaml,

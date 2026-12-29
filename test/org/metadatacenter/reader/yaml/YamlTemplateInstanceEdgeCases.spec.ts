@@ -180,6 +180,26 @@ describe('YAML instance edge cases', () => {
     expect((nested.values.first as InstanceDataStringAtom).value).toBe('one');
   });
 
+  test.each([false, true])('retains mapped unanswered attributes (compact=%s)', (compact) => {
+    const instance = ModelDrafts.copyOf(reader.readFromString(edgeCaseYaml).instance);
+    const group = ModelDrafts.create(() => new InstanceDataAttributeValueField('Extra'));
+    group.addValue('a', new InstanceDataStringAtom(null));
+    group.addValue('b', new InstanceDataTypedAtom(null, 'xsd:dateTime'));
+    instance.dataContainer.setValue('Extra', group);
+    instance.dataContainer.setIri('a', 'urn:test:a');
+    instance.dataContainer.setIri('b', 'urn:test:b');
+    const yaml = writer.getYamlAsJsonNode(instance, compact);
+    expect(yaml.Extra).toEqual({ a: { propertyIri: 'urn:test:a' }, b: { datatype: 'xsd:dateTime', propertyIri: 'urn:test:b' } });
+    const back = reader.readFromObject(yaml).instance;
+    const fields = (back.dataContainer.values.Extra as InstanceDataAttributeValueField).values;
+    expect(Object.keys(fields)).toEqual(['a', 'b']);
+    expect(fields.a).toBeInstanceOf(InstanceDataStringAtom);
+    expect(fields.b).toBeInstanceOf(InstanceDataTypedAtom);
+    expect((fields.a as InstanceDataStringAtom).value).toBeNull();
+    expect((fields.b as InstanceDataTypedAtom).value).toBeNull();
+    expect(writer.getYamlAsJsonNode(back, compact).Extra).toEqual(yaml.Extra);
+  });
+
   test('writes every supported atom, including a linked attribute, and omits empty values', () => {
     const instance = withEmptyValues(reader.readFromString(edgeCaseYaml).instance);
     const linkedAttributes = ModelDrafts.create(() => new InstanceDataAttributeValueField('_linkedAttributes'));

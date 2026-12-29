@@ -269,7 +269,12 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     if (!YamlTemplateInstanceReader.isMapping(node)) {
       throw new Error(`Expected a mapping for the attribute-value field at ${path}.`);
     }
-    return YamlTemplateInstanceReader.parseFieldValue(node, path);
+    // Only a named attribute can state its own IRI without an answer. Restore its required
+    // JSON literal value key while retaining the datatype that no template can supply.
+    const unanswered =
+      Object.hasOwn(node, YamlKeys.propertyIri) &&
+      YamlKeyTracking.untracked(() => Object.keys(node).every((key) => key === YamlKeys.propertyIri || key === YamlKeys.datatype));
+    return YamlTemplateInstanceReader.parseFieldValue(node, path, unanswered);
   }
 
   /**
@@ -352,8 +357,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   }
 
   /** A field's value, or an attribute's, which is read the same way. */
-  private static parseFieldValue(node: JsonNode, path: string): InstanceDataAtomType {
-    const atom = YamlTemplateInstanceReader.parseFieldValueWithoutNotation(node, path);
+  private static parseFieldValue(node: JsonNode, path: string, unansweredAttribute = false): InstanceDataAtomType {
+    const atom = YamlTemplateInstanceReader.parseFieldValueWithoutNotation(node, path, unansweredAttribute);
     if ('language' in atom) {
       mutable(atom).language = ReaderUtil.getString(node, YamlKeys.language);
     }
@@ -383,9 +388,9 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     return ReaderUtil.getTypes(node, YamlKeys.datatype)[0] ?? null;
   }
 
-  private static parseFieldValueWithoutNotation(node: JsonNode, path: string): InstanceDataAtomType {
+  private static parseFieldValueWithoutNotation(node: JsonNode, path: string, unansweredAttribute: boolean): InstanceDataAtomType {
     YamlTemplateInstanceReader.assertFieldValue(node, path);
-    if (Object.hasOwn(node, YamlKeys.value)) {
+    if (unansweredAttribute || Object.hasOwn(node, YamlKeys.value)) {
       const datatype = YamlTemplateInstanceReader.firstType(node);
       const label = ReaderUtil.getString(node, YamlKeys.label);
       // assertFieldValue already checked the native Boolean or blank. Other datatypes
@@ -394,7 +399,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       if (datatype !== null && BooleanPolicy.isDatatype(datatype) && (raw === null || typeof raw === 'boolean')) {
         return ModelDrafts.create(() => new InstanceDataBooleanAtom(raw, datatype, label));
       }
-      const value = YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
+      const value = unansweredAttribute ? null : YamlTemplateInstanceReader.readValue(node, YamlKeys.value);
       return datatype === null
         ? ModelDrafts.create(() => new InstanceDataStringAtom(value, label))
         : ModelDrafts.create(() => new InstanceDataTypedAtom(value, datatype, label));

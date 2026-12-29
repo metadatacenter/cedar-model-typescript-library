@@ -245,9 +245,13 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     if (atom instanceof InstanceDataContainer) {
       return null;
     }
-    const serialized = this.serializeCommonType(atom, false);
+    let serialized = this.serializeCommonType(atom, false);
     if (serialized === null || !JsonNode.hasEntries(serialized)) {
-      return null;
+      // A template cannot reconstruct a named attribute's IRI or its optional datatype.
+      if (!holder.hasIri(name) || !(atom instanceof InstanceDataStringAtom || atom instanceof InstanceDataTypedAtom)) {
+        return null;
+      }
+      serialized = atom instanceof InstanceDataTypedAtom ? YamlTemplateInstanceWriter.writtenTypes(atom) : JsonNode.getEmpty();
     }
     if (holder.hasIri(name)) {
       serialized[YamlKeys.propertyIri] = holder.iris[name];

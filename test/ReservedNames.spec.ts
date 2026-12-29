@@ -30,10 +30,10 @@ describe('ReservedNames', () => {
   });
 
   test('reserves nested and standalone metadata for an element group', () => {
-    for (const name of ['type', 'id', 'children', 'name', 'description', 'createdOn', 'schema:name']) {
+    for (const name of ['type', 'id', 'children', 'name', 'description', 'createdOn', 'annotations', 'schema:name']) {
       expect(ReservedNames.isReservedAttributeValueFieldName(name, 'element')).toBe(true);
     }
-    for (const name of ['annotations', 'derivedFrom', 'isBasedOn']) {
+    for (const name of ['derivedFrom', 'isBasedOn']) {
       expect(ReservedNames.isReservedAttributeValueFieldName(name, 'element')).toBe(false);
     }
   });
@@ -68,6 +68,11 @@ describe('reserved child names in the schema model', () => {
       CedarBuilders.templateElementBuilder()
         .addChild(...attributeValue('annotations'))
         .build(),
+    ).toThrow('reserved for CEDAR instance metadata');
+    expect(() =>
+      CedarBuilders.templateElementBuilder()
+        .addChild(...attributeValue('isBasedOn'))
+        .build(),
     ).not.toThrow();
   });
 
@@ -96,12 +101,18 @@ describe('reserved attribute-value field names in instances', () => {
     expect(result.parsingResult.wasSuccessful()).toBe(false);
   });
 
-  test('the JSON reader accepts an attribute-value group named annotations inside an element', () => {
-    const result = read({
+  test('the JSON reader refuses an attribute-value group named annotations inside an element, and accepts isBasedOn', () => {
+    const refused = read({
       'schema:name': 'Example',
       'schema:isBasedOn': 'https://example.org/t',
       Element: { '@context': {}, '@id': 'https://example.org/e', annotations: ['given'], given: { '@value': 'x' } },
     });
-    expect(result.parsingResult.wasSuccessful()).toBe(true);
+    expect(refused.parsingResult.wasSuccessful()).toBe(false);
+    const allowed = read({
+      'schema:name': 'Example',
+      'schema:isBasedOn': 'https://example.org/t',
+      Element: { '@context': {}, '@id': 'https://example.org/e', isBasedOn: ['given'], given: { '@value': 'x' } },
+    });
+    expect(allowed.parsingResult.wasSuccessful()).toBe(true);
   });
 });

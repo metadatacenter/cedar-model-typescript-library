@@ -505,7 +505,9 @@ describe('template instances', () => {
     source.Address['@context']._annotations = '@nest';
     for (const compact of [false, true]) {
       const yaml = yamlWriters.getTemplateInstanceWriter().getAsYamlString(read(source), compact);
-      expect(yaml).toContain('_annotations:');
+      expect(yaml).not.toContain('_annotations:');
+      expect(yaml).toMatch(/^ {4}annotations:/m);
+      expect(yaml.indexOf('    annotations:')).toBeLessThan(yaml.indexOf('    children:'));
       const reader = compact ? CedarReaders.yaml().getStrictForCompact() : yamlReaders;
       const restored = reader.getTemplateInstanceReader().readFromString(yaml).instance;
       expect(InstanceValidator.validateReport(restored, template, storedTemplate, { asWritten: true }).canSave).toBe(true);
@@ -516,6 +518,28 @@ describe('template instances', () => {
       expect(() =>
         reader.getTemplateInstanceReader().readFromString(yaml.replace('value: "A title"', 'value: "A title"\n    language: null')),
       ).toThrow();
+    }
+  });
+
+  test('standalone element instances use annotations in full and compact YAML', () => {
+    const source = {
+      '@context': { _annotations: '@nest', City: 'https://example.org/city', Color: 'urn:color' },
+      '@id': 'https://repo.metadatacenter.org/template-element-instances/el',
+      _annotations: { 'urn:note': { '@value': 'local' } },
+      City: { '@value': 'Stanford' },
+      Extra: ['Color'],
+      Color: { '@value': 'red' },
+    };
+    const instance = jsonReaders.getElementInstanceReader().readFromObject(source).instance;
+    for (const compact of [false, true]) {
+      const yaml = yamlWriters.getElementInstanceWriter().getAsYamlString(instance, compact);
+      expect(yaml).not.toContain('_annotations:');
+      expect(yaml).toMatch(/^annotations:/m);
+      expect(yaml.indexOf('\nExtra:')).toBeLessThan(yaml.indexOf('\nannotations:'));
+      const restored = yamlReaders.getElementInstanceReader().readFromString(yaml).instance;
+      const json = jsonWriters.getElementInstanceWriter().getAsJsonNode(restored) as Node;
+      expect(json._annotations).toEqual(source._annotations);
+      expect(json['@context']._annotations).toBe('@nest');
     }
   });
 

@@ -136,13 +136,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     // document keeps them, and an occurrence stating classes and nothing else is still written. The
     // root's are written beside its other metadata.
     const types = isDocumentRoot ? JsonNode.getEmpty() : YamlTemplateInstanceWriter.typesNode(dataContainer);
-    if (JsonNode.hasEntries(target)) {
-      if (this.hasId(dataContainer.id) && (!isCompact || isDocumentRoot)) {
-        into[YamlKeys.id] = dataContainer.id;
-      }
-      Object.assign(into, types);
-      into[YamlKeys.children] = orderedView(target, childOrder);
-    }
+    const annotations = this.annotationsWriter.write(dataContainer.annotations)[YamlKeys.annotations];
     const attributes = JsonNode.getEmpty();
     const attributeOrder = this.serializeAttributeValueFields(
       dataContainer,
@@ -150,26 +144,43 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       unpackedAttributeValueGroups,
       isDocumentRoot ? rootReservedKeys : ReservedNames.yamlKeys('element'),
     );
-    // Keep the key "annotations" available for a user-defined attribute group.
-    const annotations = this.annotationsWriter.write(dataContainer.annotations)[YamlKeys.annotations];
     // An empty element's original id is irreplaceable. Include the discriminator so
     // the reader can distinguish it from a link field even without children.
     const writeId = !isCompact && this.hasId(dataContainer.id);
-    if (
-      !isDocumentRoot &&
-      (writeId || annotations || JsonNode.hasEntries(into) || JsonNode.hasEntries(attributes) || JsonNode.hasEntries(types))
-    ) {
-      if (!Object.hasOwn(into, YamlKeys.children)) {
+    const hasChildren = JsonNode.hasEntries(target);
+    if (!isDocumentRoot) {
+      if (!writeId && !hasChildren && !JsonNode.hasEntries(attributes) && !JsonNode.hasEntries(types) && !annotations) {
+        return into;
+      }
+      if (!hasChildren) {
         into[YamlKeys.type] = ELEMENT_INSTANCE_TYPE;
       }
       if (writeId) {
         into[YamlKeys.id] = dataContainer.id;
       }
       Object.assign(into, types);
+      if (annotations) {
+        into[YamlKeys.annotations] = annotations;
+      }
+      if (hasChildren) {
+        into[YamlKeys.children] = orderedView(target, childOrder);
+      }
+      const written = Object.keys(into);
+      Object.assign(into, attributes);
+      return orderedView(into, [...written, ...attributeOrder]);
     }
-    if (annotations) into['_annotations'] = annotations;
+    if (hasChildren) {
+      if (this.hasId(dataContainer.id)) {
+        into[YamlKeys.id] = dataContainer.id;
+      }
+      into[YamlKeys.children] = orderedView(target, childOrder);
+    }
     const written = Object.keys(into);
     Object.assign(into, attributes);
+    if (annotations) {
+      into[YamlKeys.annotations] = annotations;
+      return orderedView(into, [...written, ...attributeOrder, YamlKeys.annotations]);
+    }
     return orderedView(into, [...written, ...attributeOrder]);
   }
 

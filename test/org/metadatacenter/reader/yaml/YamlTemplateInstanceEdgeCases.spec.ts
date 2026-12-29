@@ -120,20 +120,20 @@ describe('YAML instance edge cases', () => {
     const instance = ModelDrafts.copyOf(reader.readFromString('type: instance\nname: Test\nisBasedOn: urn:template').instance);
     let element = ModelDrafts.create(() => new InstanceDataContainer());
     element = ModelDrafts.assign(element, { id: 'urn:element' });
-    const group = ModelDrafts.create(() => new InstanceDataAttributeValueField('annotations'));
+    const group = ModelDrafts.create(() => new InstanceDataAttributeValueField('isBasedOn'));
     group.addValue('answer', new InstanceDataStringAtom('kept'));
-    element.setValue('annotations', group);
+    element.setValue('isBasedOn', group);
     instance.dataContainer.setValue('Element', element);
     const yaml = writer.getYamlAsJsonNode(instance, compact);
     const result = reader.readFromObject(yaml).instance.dataContainer.values.Element;
     expect(result).toBeInstanceOf(InstanceDataContainer);
     const container = result as InstanceDataContainer;
-    const actualGroup = container.values.annotations as InstanceDataAttributeValueField;
+    const actualGroup = container.values.isBasedOn as InstanceDataAttributeValueField;
     expect((actualGroup.values.answer as InstanceDataStringAtom).value).toBe('kept');
     if (!compact) expect(container.id).toBe('urn:element');
   });
 
-  test.each(['type', 'id', 'children'])('rejects nested metadata collision %s', (key) => {
+  test.each(['type', 'id', 'children', 'annotations'])('rejects nested metadata collision %s', (key) => {
     const instance = ModelDrafts.copyOf(reader.readFromString('type: instance\nname: Test\nisBasedOn: urn:template').instance);
     const element = ModelDrafts.create(() => new InstanceDataContainer());
     const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));

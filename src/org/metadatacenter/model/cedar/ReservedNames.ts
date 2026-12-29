@@ -61,7 +61,7 @@ export abstract class ReservedNames {
 
   /** The metadata keys of an element instance's YAML mapping when it is written inside its parent. */
   public static readonly NESTED_ELEMENT_INSTANCE_YAML_KEYS: ReadonlySet<string> = ModelCopies.snapshot(
-    new Set([YamlKeys.type, YamlKeys.id, YamlKeys.instanceType, YamlKeys.children]),
+    new Set([YamlKeys.type, YamlKeys.id, YamlKeys.instanceType, YamlKeys.children, YamlKeys.annotations]),
   );
 
   /** Keys of the standalone element-instance envelope (also includes every nested key). */
@@ -73,6 +73,7 @@ export abstract class ReservedNames {
       YamlKeys.id,
       YamlKeys.instanceType,
       YamlKeys.children,
+      YamlKeys.annotations,
       YamlKeys.createdOn,
       YamlKeys.createdBy,
       YamlKeys.modifiedOn,

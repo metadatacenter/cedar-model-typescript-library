@@ -292,8 +292,8 @@ export class FhirValueSetImporter {
       return buildResult(null, options.fhirVersion, losses, codeMappingsById, droppedMetadata, diagnostics, false, false);
     }
 
-    const values: ValueConstraintCodedEntry[] = [];
-    const exclude: ValueConstraintCodedEntry[] = [];
+    let values: ValueConstraintCodedEntry[] = [];
+    let exclude: ValueConstraintCodedEntry[] = [];
     const flags = { needsCodeMapping: false, lossy: false };
 
     for (const g of includeGroups) {
@@ -302,6 +302,8 @@ export class FhirValueSetImporter {
     for (const g of excludeGroups) {
       materializeGroup(g, answers, exclude, exclude, strictUnheldPins, losses, codeMappingsById, diagnostics, flags);
     }
+    values = deduplicateOperands(values, 'include', '/compose/include', diagnostics);
+    exclude = deduplicateOperands(exclude, 'exclude', '/compose/exclude', diagnostics);
 
     if (hasError(diagnostics) || values.length === 0) {
       if (!hasError(diagnostics)) {
@@ -970,6 +972,56 @@ function firstSubValue(sub: Record<string, unknown>): string | null {
 function recordCodeMapping(map: Map<string, Record<string, unknown>>, cm: Record<string, unknown>): void {
   const id = typeof cm.id === 'string' ? cm.id : JSON.stringify(cm);
   if (!map.has(id)) map.set(id, { ...cm });
+}
+
+function deduplicateOperands(
+  operands: ValueConstraintCodedEntry[],
+  section: string,
+  pointer: string,
+  diagnostics: FhirExchangeDiagnostic[],
+): ValueConstraintCodedEntry[] {
+  if (operands.length <= 1) return operands;
+  const seen = new Set<string>();
+  const unique: ValueConstraintCodedEntry[] = [];
+  let removed = 0;
+  for (const op of operands) {
+    const key = operandKey(op);
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(op);
+    } else {
+      removed += 1;
+    }
+  }
+  if (removed > 0) {
+    diagnostics.push({
+      severity: 'info',
+      code: 'duplicateOperandDeduplicated',
+      path: pointer,
+      message: `Removed ${removed} duplicate coded operand${removed === 1 ? '' : 's'} in compose.${section} to satisfy CEDAR uniqueItems.`,
+    });
+  }
+  return unique;
+}
+
+function operandKey(operand: ValueConstraintCodedEntry): string {
+  if (operand instanceof ControlledTermClass) {
+    return `class|${operand.sourceSystem ?? ''}|${operand.source}|${operand.uri.getValue() ?? ''}|${operand.version?.id ?? ''}`;
+  }
+  if (operand instanceof ControlledTermBranch) {
+    return `branch|${operand.sourceSystem ?? ''}|${operand.acronym}|${operand.uri.getValue() ?? ''}|${operand.maxDepth}|${operand.effectiveOperator}|${operand.version?.id ?? ''}`;
+  }
+  if (operand instanceof ControlledTermOntology) {
+    return `ontology|${operand.sourceSystem ?? ''}|${operand.acronym}|${operand.iri?.getValue() ?? ''}|${operand.version?.id ?? ''}`;
+  }
+  if (operand instanceof ValueConstraintCodedReference) {
+    return `reference|${operand.id}|${operand.version}`;
+  }
+  if (operand instanceof ValueConstraintCodedIntersection) {
+    const parts = operand.of.map((a) => operandKey(a)).sort();
+    return `intersection|[${parts.join(',')}]`;
+  }
+  return String(operand);
 }
 
 function hasError(diagnostics: ReadonlyArray<FhirExchangeDiagnostic>): boolean {

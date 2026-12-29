@@ -1,5 +1,4 @@
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import { loadFhirExchange } from './fhir-exchange-fixtures';
 import {
   BiboStatus,
   BioportalTermType,
@@ -24,10 +23,6 @@ import { ControlledTermOntology } from '../../../../../../src/org/metadatacenter
 import { ControlledTermClass } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
 import type { BranchOperator } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
-import type { FixtureResolverDocument } from '../../../../../../src';
-
-// Use the same checked-in contract on a developer machine and in an isolated CI checkout.
-const exchangeDir = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/contracts/fhir/exchange');
 
 function buildCedarFromFixture(n: Record<string, unknown>): ValueConstraint {
   const b = ValueConstraintBuilder.create()
@@ -102,16 +97,11 @@ function firstVersionId(artifact: ValueConstraint): string {
 }
 
 describe('FHIR R4/R5 ValueSet Exchange (TypeScript)', () => {
-  test('all 18 shared contract cases match specification and model 1.7.0', async () => {
-    expect(fs.existsSync(exchangeDir)).toBe(true);
-
-    const fixtureDoc = JSON.parse(fs.readFileSync(path.join(exchangeDir, 'resolver-fixtures.json'), 'utf8')) as FixtureResolverDocument;
+  test('all reviewed FHIR exchange cases match the specification and model 1.7.0', async () => {
+    const { cases, fixtureDoc } = loadFhirExchange();
     const resolver = new FixtureFhirCodeSystemResolver(fixtureDoc);
     const importer = new FhirValueSetImporter(resolver, resolver);
     const exporter = new FhirValueSetExporter(resolver, resolver);
-
-    const cases = JSON.parse(fs.readFileSync(path.join(exchangeDir, 'cases.json'), 'utf8')) as Array<Record<string, unknown>>;
-    expect(cases.length).toBeGreaterThanOrEqual(18);
 
     const jsonWriter = CedarWriters.json().getStrict().getValueConstraintWriter();
     const jsonReader = CedarReaders.json().getStrict().getValueConstraintReader();
@@ -271,7 +261,7 @@ describe('FHIR R4/R5 ValueSet Exchange (TypeScript)', () => {
   });
 
   test('FetchFhirCodeSystemResolver and malformed input edge cases', async () => {
-    const fixtureDoc = JSON.parse(fs.readFileSync(path.join(exchangeDir, 'resolver-fixtures.json'), 'utf8')) as FixtureResolverDocument;
+    const { fixtureDoc } = loadFhirExchange();
     const fixture = new FixtureFhirCodeSystemResolver(fixtureDoc);
 
     let batchCalls = 0;

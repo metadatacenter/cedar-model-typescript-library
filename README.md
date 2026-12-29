@@ -209,7 +209,7 @@ existing URI rules.
 
 ## Building
 
-Use Node 24.24.0, which `.nvmrc` and CI both specify:
+Use Node 26.15.1, which `.nvmrc` and CI both specify:
 
 ```shell
 nvm use

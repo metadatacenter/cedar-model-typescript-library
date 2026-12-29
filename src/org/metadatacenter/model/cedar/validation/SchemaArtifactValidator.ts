@@ -1,3 +1,5 @@
+import { JsonTemplateInstanceContent } from '../util/serialization/JsonTemplateInstanceContent';
+import { Annotations } from '../annotation/Annotations';
 import { DurationPolicy, durationKeys } from '../../../policy/DurationPolicy';
 import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { TemporalDefaultPolicy } from '../../../policy/TemporalDefaultPolicy';
@@ -251,6 +253,7 @@ export class SchemaArtifactValidator {
       this.childKeys(node, kind, '', findings);
     }
     this.derivedFrom(node, [], findings);
+    this.annotations(node, '', false, findings);
     this.iriDefaults(node, '', findings);
     this.inactiveTerms(node, '', findings);
     this.compositions(node, '', findings);
@@ -259,7 +262,9 @@ export class SchemaArtifactValidator {
     if (kind === 'value-constraint') {
       if (typeof node['@id'] === 'string' && !this.constraintId(node['@id']))
         this.refuse(findings, '/@id', 'Expected a value-constraint identifier.');
-    } else this.bindingVersions(node, '', findings);
+    } else {
+      this.bindingVersions(node, '', findings);
+    }
   }
 
   /** Reuse the field policies for the same rules in standalone definitions. */
@@ -467,8 +472,80 @@ export class SchemaArtifactValidator {
     findings.push(ValidationPolicy.finding('valueShape', path, message));
   }
 
+  private static readonly nonSerializing = new Set(['page-break', 'section-break', 'richtext', 'image', 'youtube', 'attribute-value']);
+  private static readonly rootContext = new Set([
+    'rdfs',
+    'xsd',
+    'pav',
+    'schema',
+    'oslc',
+    'skos',
+    '@language',
+    'schema:isBasedOn',
+    'schema:name',
+    'schema:description',
+    'rdfs:label',
+    'skos:notation',
+    'pav:createdOn',
+    'pav:createdBy',
+    'pav:lastUpdatedOn',
+    'oslc:modifiedBy',
+    'pav:derivedFrom',
+  ]);
+
   private static childKeys(container: ObjectNode, parent: AttributeValueFieldParent, path: string, findings: ValidationFinding[]): void {
-    for (const [key, , child] of this.children(container)) {
+    const children = this.children(container);
+    const keys = new Set(children.map(([name]) => name));
+    const ordinary = new Set(
+      children.filter(([, , child]) => !this.nonSerializing.has(text((child._ui as ObjectNode).inputType))).map(([name]) => name),
+    );
+    const dynamic = children.some(([, , child]) => (child._ui as ObjectNode).inputType === 'attribute-value');
+    const ui = object(container._ui) ? container._ui : {};
+    const matches = (names: unknown[], expected: Set<string>) =>
+      names.length === expected.size &&
+      new Set(names).size === expected.size &&
+      names.every((name) => typeof name === 'string' && expected.has(name));
+    if (!Array.isArray(ui.order) || !matches(ui.order, keys))
+      this.refuse(findings, path + '/_ui/order', 'Display order must list every child exactly once.');
+    for (const map of ['propertyLabels', 'propertyDescriptions']) {
+      const labels = ui[map];
+      if (object(labels))
+        for (const key of Object.keys(labels))
+          if (!keys.has(key)) this.refuse(findings, ValidationPolicy.child(path + '/_ui/' + map, key), 'Unknown child.');
+    }
+    const root = parent === 'template';
+    if (Array.isArray(container.required) && !matches(container.required.slice(root ? 9 : 2), ordinary))
+      this.refuse(findings, path + '/required', 'Required children must be exactly the data fields and elements.');
+    const properties = object(container.properties) ? container.properties : {};
+    const context = object(properties['@context']) ? properties['@context'] : {};
+    for (const node of [container, context])
+      if (dynamic ? !object(node.additionalProperties) : node.additionalProperties !== false)
+        this.refuse(
+          findings,
+          path + (node === container ? '' : '/properties/@context') + '/additionalProperties',
+          'Only a direct attribute-value parent admits dynamic properties.',
+        );
+    const mappings = object(context.properties) ? context.properties : {};
+    for (const key of Object.keys(mappings)) {
+      const location = ValidationPolicy.child(path + '/properties/@context/properties', key);
+      const prefix = JsonTemplateInstanceContent.CONTEXT_VERBATIM[key];
+      const mapping = mappings[key];
+      if (!root && typeof prefix === 'string' && (!object(mapping) || !Array.isArray(mapping.enum) || mapping.enum[0] !== prefix))
+        this.refuse(findings, location, 'Cannot rebind a standard namespace.');
+      else if (!keys.has(key) && key !== '_annotations' && !(root && this.rootContext.has(key)))
+        this.refuse(findings, location, 'Mapping names no child.');
+    }
+    if (Array.isArray(context.required))
+      for (const key of context.required)
+        if (typeof key === 'string' && !Object.hasOwn(mappings, key))
+          this.refuse(findings, path + '/properties/@context/required', 'Required context key has no declaration.');
+    const type = properties['@type'];
+    if (object(type) && Array.isArray(type.oneOf)) {
+      const [single, list] = type.oneOf;
+      if (JSON.stringify(single?.enum) !== JSON.stringify(list?.items?.enum))
+        this.refuse(findings, path + '/properties/@type', 'Both forms of @type must allow the same types.');
+    }
+    for (const [key, , child] of children) {
       const location = ValidationPolicy.child(path + '/properties', key);
       if (TextPolicy.isBlank(key)) this.refuse(findings, location, 'A child key must not be blank.');
       else if (ReservedNames.isReservedName(key)) this.refuse(findings, location, `Child key "${key}" is reserved for instance metadata.`);
@@ -525,6 +602,33 @@ export class SchemaArtifactValidator {
         this.derivedFrom(item, segments, findings);
         segments.pop();
       }
+    }
+  }
+
+  /**
+   * The annotations of every node that carries them, at any depth, as Java's `CedarValidator` judges
+   * them in `collectAnnotationErrors`. Each key is the absolute IRI of the property it states, and a
+   * node with annotations nests them with `"_annotations": "@nest"` in its own `@context`, without which
+   * a JSON-LD processor drops them. A `properties` object holds JSON Schema declarations, so its
+   * `_annotations` declares the annotations of an instance and carries none.
+   */
+  private static annotations(node: unknown, path: string, declarations: boolean, findings: ValidationFinding[]): void {
+    if (Array.isArray(node)) {
+      node.forEach((item, index) => this.annotations(item, ValidationPolicy.child(path, index), false, findings));
+      return;
+    }
+    if (!object(node)) return;
+    const annotations = declarations ? undefined : node._annotations;
+    if (annotations !== undefined) {
+      for (const [segments, message] of Annotations.jsonErrors(annotations))
+        this.refuse(findings, path + '/_annotations' + ValidationPolicy.pointer(segments), message);
+      const context = node['@context'];
+      if (object(annotations) && Object.keys(annotations).length > 0 && (!object(context) || context._annotations !== '@nest'))
+        this.refuse(findings, path + '/@context/_annotations', '@context must map _annotations to @nest when _annotations is present.');
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key === '_annotations' || key === '@context') continue;
+      this.annotations(child, ValidationPolicy.child(path, key), !declarations && key === 'properties', findings);
     }
   }
 

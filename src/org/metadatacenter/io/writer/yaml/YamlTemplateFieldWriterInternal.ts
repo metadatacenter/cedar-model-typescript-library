@@ -33,7 +33,7 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     const constraintObject: JsonNode =
       field.valueConstraintRef !== null ? { [YamlKeys.constraint]: field.valueConstraintRef.toJsonNode() } : JsonNode.getEmpty();
 
-    return field.extensions.applyYaml({
+    return {
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
       ...constraintObject,
@@ -44,7 +44,7 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
       ...this.macroAnnotations(field),
       ...this.macroStandaloneFieldFlags(field),
       ...this.macroValueRecommendation(field),
-    });
+    };
   }
 
   public getYamlAsJsonNode(field: TemplateField): JsonNode;
@@ -73,7 +73,7 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     const constraintObject: JsonNode =
       field.valueConstraintRef !== null ? { [YamlKeys.constraint]: field.valueConstraintRef.toJsonNode() } : JsonNode.getEmpty();
 
-    return field.extensions.applyYaml({
+    return {
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
       ...constraintObject,
@@ -89,7 +89,7 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
       ...this.macroAnnotations(field),
       ...(isDocumentRoot ? this.macroStandaloneFieldFlags(field) : {}),
       ...this.macroValueRecommendation(field),
-    });
+    };
   }
 
   protected expandUINodeForYAML(_field: TemplateField): JsonNode {

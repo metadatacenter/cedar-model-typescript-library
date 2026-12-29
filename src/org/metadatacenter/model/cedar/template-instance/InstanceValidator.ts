@@ -1,3 +1,4 @@
+import { Annotations } from '../annotation/Annotations';
 import { ModelDrafts } from '../ModelCopies';
 import { TemplateInstance } from './TemplateInstance';
 import { InstanceDataContainer } from './InstanceDataContainer';
@@ -120,11 +121,28 @@ export class InstanceValidator {
         throw error;
       }
     }
-    InstanceValidator.validateContainer(judged.dataContainer, template, new JsonPath(), result, InstanceValidator.object(stored), options);
+    // The writer gives the root the standard terms and, where the instance has annotations, the term
+    // that nests them, so an instance judged as written is judged with both.
+    const writtenRootTerms: JsonNode = JsonAnnotationsWriter.writes(instance.annotations)
+      ? { ...JsonTemplateInstanceContent.CONTEXT_VERBATIM, [JsonAnnotationsWriter.NEST_TERM]: JsonAnnotationsWriter.NEST }
+      : JsonTemplateInstanceContent.CONTEXT_VERBATIM;
+    InstanceValidator.validateContainer(
+      judged.dataContainer,
+      template,
+      new JsonPath(),
+      result,
+      InstanceValidator.object(stored),
+      options,
+      writtenRootTerms,
+    );
     const members = options.asWritten === true ? null : StoredForm.membersOf(instance.dataContainer);
     const annotations =
       members !== null ? members[CedarModel.annotations] : (JsonAnnotationsWriter.annotationsNode(instance.annotations) ?? undefined);
     InstanceValidator.validateOwnTerm(CedarModel.annotations, annotations, InstanceValidator.object(stored), new JsonPath(), result);
+    // As stored, the document's own `@context` must nest them. The writer always does.
+    if (members !== null) {
+      InstanceValidator.validateAnnotationNesting(annotations, StoredForm.contextTermsOf(instance.dataContainer), new JsonPath(), result);
+    }
     if (options.verbatim !== true || options.asWritten === true) {
       const derivedFrom = members !== null ? members[JsonSchema.pavDerivedFrom] : instance.pav_derivedFrom.getValue();
       InstanceValidator.validateIdentifier(JsonSchema.pavDerivedFrom, derivedFrom, new JsonPath(), result);
@@ -157,6 +175,30 @@ export class InstanceValidator {
     return this.validate(instance, template, stored, options).getValidationReport();
   }
 
+  /**
+   * A node's annotations are nested into it by `"_annotations": "@nest"` in its own `@context`, as the
+   * server's validator requires wherever a node carries any: without the term a JSON-LD processor drops
+   * them. `terms` is what the stored `@context` held of the standard terms and that one, or null where
+   * the document stated no `@context`.
+   */
+  private static validateAnnotationNesting(
+    annotations: unknown,
+    terms: { [key: string]: unknown } | null,
+    path: JsonPath,
+    result: JsonArtifactParsingResult,
+  ): void {
+    const node = InstanceValidator.object(annotations);
+    if (node === null || Object.keys(node).length === 0) return;
+    if (terms?.[JsonAnnotationsWriter.NEST_TERM] === JsonAnnotationsWriter.NEST) return;
+    result.addValidationFinding(
+      ValidationPolicy.finding(
+        'valueShape',
+        path.add(JsonSchema.atContext, CedarModel.annotations).toPointer(),
+        '@context must map _annotations to @nest when _annotations is present.',
+      ),
+    );
+  }
+
   private static validateContainer(
     container: InstanceDataContainer,
     template: AbstractContainerArtifact,
@@ -164,6 +206,8 @@ export class InstanceValidator {
     result: JsonArtifactParsingResult,
     stored: JsonNode | null,
     options: InstanceValidationOptions,
+    writtenRootTerms: JsonNode = JsonTemplateInstanceContent.CONTEXT_VERBATIM,
+    inherited: Record<string, string> = {},
   ): void {
     const info = template.getChildrenInfo();
     const attributeNames = new Set(
@@ -171,8 +215,13 @@ export class InstanceValidator {
         .filter(([group]) => info.get(group)?.uiInputType === UiInputType.ATTRIBUTE_VALUE)
         .flatMap(([, names]) => names),
     );
+    const order = InstanceValidator.object(stored?._ui)?.order;
     for (const name of Object.keys(container.values)) {
-      if (info.get(name) === null && !attributeNames.has(name) && !InstanceValidator.admitsUndeclared(stored, container.values[name])) {
+      if (info.get(name) !== null && Array.isArray(order) && !order.includes(name))
+        result.addValidationFinding(
+          ValidationPolicy.finding('valueShape', path.add(name).toPointer(), 'Answer is missing from the template display order.'),
+        );
+      if (info.get(name) === null && !attributeNames.has(name)) {
         result.addValidationFinding(
           ValidationPolicy.finding('valueShape', path.add(name).toPointer(), 'The template does not declare this property.'),
         );
@@ -218,12 +267,68 @@ export class InstanceValidator {
     }
 
     const context = InstanceValidator.object(InstanceValidator.object(stored?.properties)?.[JsonSchema.atContext]);
+    const mappings = { ...inherited, ...container.iris };
     if (context !== null) {
+      if (options.asWritten !== true)
+        for (const key of StoredForm.missingAttributesOf(container))
+          result.addValidationFinding(
+            ValidationPolicy.finding('valueShape', path.add(key).toPointer(), 'An attribute name requires a sibling value.'),
+          );
+      const requireMapping = (key: string, value: InstanceDataAtomType) => {
+        if (!Object.hasOwn(mappings, key) && InstanceValidator.requiredNames(context).includes(key)) return; // validateContext reports it.
+        const values = Array.isArray(value) ? value : [value];
+        if (
+          values.some((item) => !InstanceValidator.isEmpty(item)) &&
+          (!Object.hasOwn(mappings, key) || !IdentifierPolicy.isValid(mappings[key]))
+        )
+          result.addValidationFinding(
+            ValidationPolicy.finding('valueShape', path.add('@context', key).toPointer(), 'A populated answer requires a property IRI.'),
+          );
+      };
+      for (const [name, value] of Object.entries(container.values)) {
+        if (value instanceof InstanceDataAttributeValueField) {
+          // The server assigns IRIs to new attributes before validating an ordinary editor save.
+          const dynamic = InstanceValidator.object(stored?.additionalProperties);
+          for (const [key, atom] of Object.entries(value.values)) {
+            if (options.asWritten !== true || Object.hasOwn(mappings, key)) requireMapping(key, atom);
+            const node =
+              Array.isArray(atom) || atom instanceof InstanceDataContainer
+                ? null
+                : options.asWritten === true
+                  ? JsonTemplateInstanceWriter.writeValueNode(atom)
+                  : InstanceValidator.asStored(atom);
+            const type = node?.['@type'];
+            if (
+              node === null ||
+              (dynamic !== null && !InstanceValidator.conformsTo(dynamic, node)) ||
+              (typeof type === 'string' && !IdentifierPolicy.isValid(type))
+            )
+              result.addValidationFinding(
+                ValidationPolicy.finding(
+                  'valueShape',
+                  path.add(key).toPointer(),
+                  'Expected an attribute literal with an optional absolute datatype IRI.',
+                ),
+              );
+          }
+        } else if (info.get(name) !== null && info.get(name)?.uiInputType !== UiInputType.ATTRIBUTE_VALUE) requireMapping(name, value);
+      }
       // The writer supplies the standard terms at the root. Below it, and over them at the root, it
       // writes the IRIs the container keeps, standard prefixes the document stated among them.
-      const written = path.toPointer() === '' ? JsonTemplateInstanceContent.CONTEXT_VERBATIM : JsonNode.getEmpty();
+      const written = path.toPointer() === '' ? writtenRootTerms : JsonNode.getEmpty();
+      if (path.toPointer() !== '' && JsonAnnotationsWriter.writes(container.annotations))
+        written[JsonAnnotationsWriter.NEST_TERM] = JsonAnnotationsWriter.NEST;
       const terms = options.asWritten === true ? written : StoredForm.contextTermsOf(container);
-      InstanceValidator.validateContext(container, context, terms, path, result);
+      InstanceValidator.validateContext(container, context, terms, attributeNames, path, result);
+      const origin = StoredForm.membersOf(container)?.['pav:derivedFrom'];
+      if (origin != null && terms !== null && !Object.hasOwn(terms, 'pav:derivedFrom'))
+        result.addValidationFinding(
+          ValidationPolicy.finding(
+            'valueShape',
+            path.add('@context', 'pav:derivedFrom').toPointer(),
+            'Missing IRI coercion for pav:derivedFrom.',
+          ),
+        );
     }
 
     if (options.verbatim === true && options.asWritten !== true) {
@@ -235,6 +340,15 @@ export class InstanceValidator {
         InstanceValidator.validateIdentifier(JsonSchema.pavDerivedFrom, members[JsonSchema.pavDerivedFrom], path, result);
     }
     InstanceValidator.validateOwnTerm(JsonSchema.atType, InstanceValidator.statedTypes(container, options), stored, path, result);
+    if (path.toPointer() !== '') {
+      const members = options.asWritten === true ? null : StoredForm.membersOf(container);
+      const annotations =
+        members !== null ? members[CedarModel.annotations] : (JsonAnnotationsWriter.annotationsNode(container.annotations) ?? undefined);
+      if (annotations !== undefined) {
+        InstanceValidator.validateOwnTerm(CedarModel.annotations, annotations, stored, path, result);
+        if (members !== null) InstanceValidator.validateAnnotationNesting(annotations, StoredForm.contextTermsOf(container), path, result);
+      }
+    }
 
     for (const name of InstanceValidator.requiredChildren(info, stored)) {
       if (!Object.hasOwn(container.values, name)) {
@@ -274,6 +388,7 @@ export class InstanceValidator {
         result,
         InstanceValidator.object(InstanceValidator.object(stored?.properties)?.[name]),
         options,
+        mappings,
       );
     }
   }
@@ -292,6 +407,7 @@ export class InstanceValidator {
     container: InstanceDataContainer,
     context: JsonNode,
     terms: { [key: string]: unknown } | null,
+    attributeNames: ReadonlySet<string>,
     path: JsonPath,
     result: JsonArtifactParsingResult,
   ): void {
@@ -299,19 +415,51 @@ export class InstanceValidator {
     const at = path.add(JsonSchema.atContext);
     // An IRI the container keeps replaces a stored term of the same name, as the writer writes it.
     const entries: Array<[string, unknown]> = Object.entries({ ...(terms ?? {}), ...container.iris });
+    const root = path.toPointer() === '';
     for (const [key, value] of entries) {
+      const standard = Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key);
+      const prefix = JsonTemplateInstanceContent.CONTEXT_VERBATIM[key];
+      if (typeof prefix === 'string' && (!root || !Object.hasOwn(declared, key)) && value !== prefix) {
+        result.addValidationFinding(ValidationPolicy.finding('valueShape', at.add(key).toPointer(), 'Cannot rebind a standard namespace.'));
+        continue;
+      }
+      if (
+        key === '@language' &&
+        Object.hasOwn(declared, key) &&
+        value !== null &&
+        (typeof value !== 'string' || !/^[a-zA-Z]+(-[a-zA-Z0-9]+)*$/.test(value))
+      )
+        result.addValidationFinding(ValidationPolicy.finding('valueShape', at.add(key).toPointer(), 'Expected a language tag.'));
+      if (key === 'rdfs:label' || key === 'skos:notation') {
+        const prefix = key.split(':')[0];
+        if (!container.hasIri(prefix) && terms !== null && !Object.hasOwn(terms, prefix))
+          result.addValidationFinding(
+            ValidationPolicy.finding('valueShape', at.add(prefix).toPointer(), 'A compact term requires its prefix.'),
+          );
+      }
       const term = InstanceValidator.object(declared[key]);
       if (term !== null) {
-        if (!InstanceValidator.conformsTo(term, value)) {
+        const expected = InstanceValidator.object(JsonTemplateInstanceContent.CONTEXT_VERBATIM[key]);
+        const actual = InstanceValidator.object(value);
+        const type = InstanceValidator.object(InstanceValidator.object(term.properties)?.['@type']);
+        if (
+          (expected !== null &&
+            (actual === null ||
+              Object.keys(actual).length !== 1 ||
+              actual['@type'] !== expected['@type'] ||
+              (type !== null && Object.keys(type).some((name) => name !== 'type' && name !== 'enum')))) ||
+          !InstanceValidator.conformsTo(term, value)
+        ) {
           result.addValidationFinding(
             ValidationPolicy.finding('valueShape', at.add(key).toPointer(), "The template's @context gives this property another value."),
           );
         }
         continue;
       }
+      const unowned = !attributeNames.has(key) && !standard;
       const additional = context.additionalProperties;
       const schema = InstanceValidator.object(additional);
-      if (additional === false || (schema !== null && !InstanceValidator.conformsTo(schema, value))) {
+      if (unowned || additional === false || (schema !== null && !InstanceValidator.conformsTo(schema, value))) {
         result.addValidationFinding(
           ValidationPolicy.finding('valueShape', at.add(key).toPointer(), "The template's @context does not declare this property."),
         );
@@ -341,7 +489,8 @@ export class InstanceValidator {
 
   /**
    * What the model cannot read in a `@type` or `_annotations`, wherever the schema would admit it: each
-   * class and each annotation's IRI is an absolute IRI, and a literal annotation is a string.
+   * class, each annotation's key and each annotation's IRI is an absolute IRI, and a literal annotation
+   * is a string.
    */
   private static unreadableOwnTerms(name: string, value: unknown): Array<[string[], string]> {
     const found: Array<[string[], string]> = [];
@@ -352,17 +501,7 @@ export class InstanceValidator {
         }
       });
     }
-    const annotations = name === CedarModel.annotations ? InstanceValidator.object(value) : null;
-    for (const [key, annotation] of Object.entries(annotations ?? {})) {
-      const node = InstanceValidator.object(annotation);
-      if (node === null) continue;
-      if (typeof node[JsonSchema.atId] === 'string' && !IdentifierPolicy.isValid(node[JsonSchema.atId] as string)) {
-        found.push([[key, JsonSchema.atId], "An annotation's @id must be an absolute IRI."]);
-      }
-      if (Object.hasOwn(node, JsonSchema.atValue) && typeof node[JsonSchema.atValue] !== 'string') {
-        found.push([[key, JsonSchema.atValue], "An annotation's @value must be a string."]);
-      }
-    }
+    if (name === CedarModel.annotations) return Annotations.jsonErrors(value);
     return found;
   }
 
@@ -447,7 +586,13 @@ export class InstanceValidator {
     }
   }
 
-  private static readonly ROOT_IDENTIFIERS: readonly string[] = [JsonSchema.atId, JsonSchema.schemaIsBasedOn, JsonSchema.pavDerivedFrom];
+  private static readonly ROOT_IDENTIFIERS: readonly string[] = [
+    JsonSchema.atId,
+    JsonSchema.schemaIsBasedOn,
+    JsonSchema.pavDerivedFrom,
+    'pav:createdBy',
+    'oslc:modifiedBy',
+  ];
   private static readonly OCCURRENCE_IDENTIFIERS: readonly string[] = [JsonSchema.atId, JsonSchema.pavDerivedFrom];
 
   /**
@@ -558,27 +703,6 @@ export class InstanceValidator {
     return InstanceValidator.requiredNames(stored).filter((name) => !ReservedNames.isReservedName(name));
   }
 
-  /**
-   * Whether a container's stored schema admits a key it does not declare. JSON
-   * Schema admits one unless `additionalProperties` is false, and holds it to
-   * that schema where it is one. Older templates admit further literal values
-   * this way without having an attribute-value child.
-   */
-  private static admitsUndeclared(stored: JsonNode | null, value: InstanceDataAtomType): boolean {
-    if (stored === null) return false;
-    const additional = stored.additionalProperties;
-    if (additional === undefined || additional === true) return true;
-    const schema = InstanceValidator.object(additional);
-    if (schema === null) return false;
-    if (Object.keys(schema).length === 0) return true;
-    if (Array.isArray(value) || value instanceof InstanceDataContainer) return false;
-    const node =
-      value instanceof InstanceDataEmptyAtom && value.hasDiscardedContent()
-        ? (value.discarded as JsonNode)
-        : JsonTemplateInstanceWriter.writeValueNode(value);
-    return node !== null && FieldValuePolicy.validateNode(schema as ValidationField, node).length === 0;
-  }
-
   /** The field's schema, with the properties its value must and may carry taken from the stored one. */
   private static withStoredShape(field: ValidationField, stored: JsonNode | null): ValidationField {
     if (stored === null) return field;
@@ -641,6 +765,7 @@ export class InstanceValidator {
     result: JsonArtifactParsingResult,
     stored: JsonNode | null,
     options: InstanceValidationOptions,
+    mappings: Record<string, string>,
   ): void {
     const isMulti = childInfo?.isMultiInAnyWay() ?? false;
 
@@ -676,11 +801,13 @@ export class InstanceValidator {
     if (values !== null) {
       InstanceValidator.validateCardinality(values, childInfo, path, result);
       const items = InstanceValidator.object(stored?.items) ?? stored;
-      values.forEach((item, index) => InstanceValidator.validateItem(item, child, childInfo, path.add(index), result, items, options));
+      values.forEach((item, index) =>
+        InstanceValidator.validateItem(item, child, childInfo, path.add(index), result, items, options, mappings),
+      );
       return;
     }
 
-    InstanceValidator.validateItem(value, child, childInfo, path, result, stored, options);
+    InstanceValidator.validateItem(value, child, childInfo, path, result, stored, options, mappings);
   }
 
   private static validateCardinality(
@@ -709,10 +836,11 @@ export class InstanceValidator {
     result: JsonArtifactParsingResult,
     stored: JsonNode | null,
     options: InstanceValidationOptions,
+    mappings: Record<string, string>,
   ): void {
     if (child instanceof TemplateElement) {
       if (value instanceof InstanceDataContainer) {
-        InstanceValidator.validateContainer(value, child, path, result, stored, options);
+        InstanceValidator.validateContainer(value, child, path, result, stored, options, undefined, mappings);
       } else if (InstanceValidator.isEmpty(value)) {
         /**
          * An element written as `{}`. The reader classifies that as an empty
@@ -725,7 +853,7 @@ export class InstanceValidator {
         const empty = ModelDrafts.create(() => new InstanceDataContainer());
         // As stored, the element's own object held nothing, its @context and @id included.
         StoredForm.recordMembers(empty, {});
-        InstanceValidator.validateContainer(empty, child, path, result, stored, options);
+        InstanceValidator.validateContainer(empty, child, path, result, stored, options, undefined, mappings);
       } else {
         result.addBlueprintComparisonError(
           new ComparisonError(LOCATION, ComparisonErrorType.VALUE_MISMATCH, path, 'an element', 'a field value'),
@@ -805,6 +933,10 @@ export class InstanceValidator {
    * require.
    */
   private static asStored(value: InstanceDataAtomType): JsonNode | null {
+    if (value !== null && typeof value === 'object') {
+      const original = StoredForm.membersOf(value);
+      if (original !== null && !(value instanceof InstanceDataContainer)) return original as JsonNode;
+    }
     if (value instanceof InstanceDataEmptyAtom && value.hasDiscardedContent()) return value.discarded as JsonNode;
     const node = JsonTemplateInstanceWriter.writeValueNode(value);
     if (node === null || value === null || typeof value !== 'object') return node;

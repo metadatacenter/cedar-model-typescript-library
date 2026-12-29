@@ -8,6 +8,18 @@ const instancesTestFolderPath = 'cedar-test-artifacts/artifacts/instances';
 const elementInstancesTestFolderPath = 'cedar-test-artifacts/artifacts/element-instances';
 const ceeSuiteTestFolderPath = 'cedar-test-artifacts/artifacts/cee-suite';
 
+/**
+ * The numbered fields and templates both libraries refuse to read, by the words of the refusal. Their
+ * fixtures are historical, are kept as they were written, and are never regenerated. The Java library
+ * lists the same ones in its corpus-expected-rejections.json.
+ *
+ *  - field 001 states the default 'default value' and the pattern 'regex'.
+ *  - template 008 states the default 'Default Value', whose second capital its field's pattern forbids.
+ *  - template 020 states the default 'Option 11', which is none of the four options its field offers.
+ */
+const refusedFields = { 1: 'The default value does not match the field pattern' };
+const refusedTemplates = { 8: 'The default value does not match the field pattern', 20: 'Not one of the permitted choices.' };
+
 async function generateTestCases() {
   let fieldTestNumbers = [];
   let elementTestNumbers = [];
@@ -19,7 +31,8 @@ async function generateTestCases() {
   const subfoldersInFields = await fs.readdir(fieldsTestFolderPath, { withFileTypes: true });
   for (const dirent of subfoldersInFields) {
     if (dirent.isDirectory()) {
-      fieldTestNumbers.push(parseInt(dirent.name, 10));
+      const number = parseInt(dirent.name, 10);
+      if (!(number in refusedFields)) fieldTestNumbers.push(number);
     }
   }
 
@@ -33,7 +46,8 @@ async function generateTestCases() {
   const subfoldersInTemplates = await fs.readdir(templatesTestFolderPath, { withFileTypes: true });
   for (const dirent of subfoldersInTemplates) {
     if (dirent.isDirectory()) {
-      templateTestNumbers.push(parseInt(dirent.name, 10));
+      const number = parseInt(dirent.name, 10);
+      if (!(number in refusedTemplates)) templateTestNumbers.push(number);
     }
   }
 
@@ -89,6 +103,8 @@ async function generateTestCases() {
     `export const fieldTestNumbers: number[] = ${numberArrayToString(fieldTestNumbers)};\n` +
     `export const elementTestNumbers: number[] = ${numberArrayToString(elementTestNumbers)};\n` +
     `export const templateTestNumbers: number[] = ${numberArrayToString(templateTestNumbers)};\n` +
+    `export const refusedFields: Readonly<Record<number, string>> = ${JSON.stringify(refusedFields)};\n` +
+    `export const refusedTemplates: Readonly<Record<number, string>> = ${JSON.stringify(refusedTemplates)};\n` +
     `export const instanceTestNumbers: number[] = ${numberArrayToString(instanceTestNumbers)};\n` +
     `export const elementInstanceTestNumbers: number[] = ${numberArrayToString(elementInstanceTestNumbers)};\n` +
     `export const ceeSuiteTestMap = ${ceeJsonString};\n`;

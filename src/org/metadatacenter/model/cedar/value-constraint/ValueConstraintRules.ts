@@ -241,13 +241,9 @@ export class ValueConstraintRules {
         throw new Error(`Minimum length exceeds maximum length at ${prefix}_valueConstraints/maxLength.`);
       }
       if (rules.regex !== null && rules.regex !== '') {
-        const findings = FieldValuePolicy.validateConfiguration({
-          _ui: { inputType: 'textfield' },
-          _valueConstraints: { regex: rules.regex },
-        });
-        const blocking = findings.find((finding) => ValidationPolicy.blocksSave(finding, 'template'));
-        if (blocking !== undefined) {
-          throw new Error(`Invalid regex "${rules.regex}" at ${prefix}_valueConstraints/regex: ${blocking.message}`);
+        const failure = FieldValuePolicy.patternFailure(rules.regex);
+        if (failure !== null) {
+          throw new Error(`Invalid regex "${rules.regex}" at ${prefix}_valueConstraints/regex: ${failure.message}`);
         }
       }
       return;

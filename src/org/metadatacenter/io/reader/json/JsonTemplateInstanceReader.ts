@@ -53,6 +53,9 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     [CedarModel.annotations]: true,
   };
 
+  /** The `@context` term that nests an instance's `_annotations` into it. It maps no child. */
+  private static readonly NEST_TERM = CedarModel.annotations;
+
   private constructor(behavior: JsonReaderBehavior) {
     super(behavior);
   }
@@ -155,7 +158,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     parsingResult: JsonArtifactParsingResult,
   ): void {
     mutable(instance).dataContainer = this.readInstanceContainer(sourceObject, path, parsingResult);
-    this.readAnnotations(instance, sourceObject);
+    this.readAnnotations(instance, sourceObject, path);
   }
 
   /**
@@ -181,6 +184,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     parent: AttributeValueFieldParent = 'element',
   ): InstanceDataContainer {
     const ret: InstanceDataContainer = ModelDrafts.create(() => new InstanceDataContainer());
+    if (parent === 'element') this.readAnnotations(ret, sourceObject, path);
     Object.keys(sourceObject).forEach((key) => {
       if (!this.isKnownKey(key)) {
         const content: JsonNode = ReaderUtil.getNode(sourceObject, key);
@@ -270,11 +274,18 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       : null;
     if (atContextNode !== null) {
       const atContext = atContextNode;
+      // The standard terms as stored, and the term that nests `_annotations`, so a validator judges the
+      // stored document: one whose annotations its `@context` does not nest is not the one the writer writes.
       StoredForm.recordContextTerms(
         ret,
         Object.fromEntries(
           Object.keys(atContext)
-            .filter((key) => Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key))
+            .filter(
+              (key) =>
+                typeof atContext[key] !== 'string' ||
+                Object.hasOwn(JsonTemplateInstanceContent.CONTEXT_VERBATIM, key) ||
+                key === JsonTemplateInstanceReader.NEST_TERM,
+            )
             .map((key) => [key, atContext[key]]),
         ),
       );
@@ -283,9 +294,11 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       // attribute the instance names and a child that carries no data all keep their mapping. So does a
       // standard prefix, such as `pav`, which an element occurrence's `@context` may state and the Java
       // writer writes again. A standard term's type declaration, such as that of `pav:createdOn`, is
-      // no IRI, and the Java reader keeps only text.
+      // no IRI, and the Java reader keeps only text. Nor is `"_annotations": "@nest"`: the writer states
+      // it from the annotations the instance holds, so keeping it here would write it for annotations
+      // that are gone.
       Object.keys(atContext).forEach((key: string) => {
-        if (typeof atContext[key] !== 'string') {
+        if (typeof atContext[key] !== 'string' || key === JsonTemplateInstanceReader.NEST_TERM) {
           return;
         }
         ret.setIri(key, atContext[key]);
@@ -505,6 +518,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     }
     if (JsonTemplateInstanceReader.isValueNode(sourceObject)) {
       const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject, path.toPointer());
+      // A singleton datatype list and the spelling of a native number can normalize to
+      // strings. Keep their JSON shape when judging the stored document.
+      if (Array.isArray(sourceObject[JsonSchema.atType]) || typeof sourceObject[JsonSchema.atValue] === 'number')
+        StoredForm.recordMembers(atom, { ...sourceObject });
       JsonTemplateInstanceReader.reportNullIri(atom, path, parsingResult);
       return atom;
     }
@@ -637,6 +654,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
 
   private packAttributeValues(dataContainer: InstanceDataContainer) {
     const values = dataContainer.values;
+    const missing: string[] = [];
     const newAttributeValues: InstanceDataAttributeValueField[] = [];
     Object.keys(values).forEach((key) => {
       const value: InstanceDataAtomType = values[key];
@@ -672,7 +690,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
                 const avValue: InstanceDataStringAtom = values[avName] as InstanceDataStringAtom;
                 avField.addValue(avName, avValue);
                 names.push(avName);
-              }
+              } else missing.push(avName);
             }
           });
           // The list states the attributes' order, which the field's map of them keeps only by record.
@@ -681,6 +699,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       }
     });
 
+    if (missing.length) StoredForm.recordMissingAttributes(dataContainer, missing);
     newAttributeValues.forEach((avField: InstanceDataAttributeValueField, _index: number) => {
       const avName: string | null = avField.name;
       if (avName !== null) {

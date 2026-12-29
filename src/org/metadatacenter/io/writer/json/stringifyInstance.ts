@@ -31,7 +31,7 @@ export function stringifyInstance(
     const result = { ...node };
     const context = result[JsonSchema.atContext];
     if (context !== null && typeof context === 'object' && !Array.isArray(context)) {
-      result[JsonSchema.atContext] = orderedView(context, [...leading, ...StoredForm.keysInOrder(container.iris)]);
+      result[JsonSchema.atContext] = orderedView(context, [...leading, '_annotations', ...StoredForm.keysInOrder(container.iris)]);
     }
     const groups = new Map<string, string[]>();
     for (const [key, atom] of Object.entries(container.values)) {

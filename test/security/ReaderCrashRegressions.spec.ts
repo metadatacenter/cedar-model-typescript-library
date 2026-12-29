@@ -27,7 +27,7 @@ const artifacts = join(__dirname, '..', '..', 'cedar-test-artifacts', 'artifacts
 const corpus = (relative: string): JsonNode => JSON.parse(readFileSync(join(artifacts, relative), 'utf8')) as JsonNode;
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-const textField = corpus('fields/001/field-001-generated-ts-model-lib.json');
+const textField = corpus('fields/004/field-004-generated-ts-model-lib.json');
 const listField = corpus('fields/010/field-010-generated-ts-model-lib.json');
 const element = corpus('elements/002/element-002-generated-ts-model-lib.json');
 const template = corpus('templates/001/template-001-generated-ts-model-lib.json');

@@ -1,5 +1,4 @@
-import { ModelCopies, mutable, ModelDrafts } from './ModelCopies';
-import { SchemaExtensions } from './SchemaExtensions';
+import { mutable } from './ModelCopies';
 import { internalNameFor, SchemaArtifactKind } from './AbstractSchemaArtifact';
 import { CedarArtifactType } from './types/cedar-types/CedarArtifactType';
 import { IsoDate } from './types/wrapped-types/IsoDate';
@@ -20,12 +19,6 @@ export abstract class AbstractArtifactBuilder {
   protected pav_createdBy: CedarUser = CedarUser.NULL;
   protected pav_lastUpdatedOn: IsoDate = IsoDate.NULL;
   protected oslc_modifiedBy: CedarUser = CedarUser.NULL;
-  protected extensions: SchemaExtensions = ModelDrafts.create(() => new SchemaExtensions());
-
-  public withExtensions(extensions: SchemaExtensions): this {
-    this.extensions = ModelCopies.snapshot(extensions);
-    return this;
-  }
 
   protected pav_version: PavVersion = PavVersion.DEFAULT;
   protected bibo_status: BiboStatus = BiboStatus.DRAFT;
@@ -145,7 +138,6 @@ export abstract class AbstractArtifactBuilder {
     mutable(artifact).pav_lastUpdatedOn = this.pav_lastUpdatedOn;
     mutable(artifact).oslc_modifiedBy = this.oslc_modifiedBy;
 
-    mutable(artifact).extensions = this.extensions;
     mutable(artifact).pav_version = this.pav_version;
     mutable(artifact).bibo_status = this.bibo_status;
 

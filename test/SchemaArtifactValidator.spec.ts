@@ -144,10 +144,36 @@ test('a nested language error reports only the applicable field schema, not ever
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
   template = template.withChild(field, field.createDeploymentBuilder('Value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
-  artifact.properties.Value['@context']['@language'] = 'a b';
+  artifact.properties.Value['@context']['@language'] = 42;
   expect(SchemaArtifactValidator.structure(artifact).findings).toEqual([
-    expect.objectContaining({ path: '/properties/Value/@context/@language', code: 'schema.format' }),
+    expect.objectContaining({ path: '/properties/Value/@context/@language', code: 'schema.type' }),
   ]);
+});
+
+// The meta-schemas take any string here. Java's reader refuses one that is not an IRI reference, and the
+// server applies the reader to every write.
+test('a malformed language cannot be saved, wherever the artifact states it', () => {
+  const text = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+  const element = CedarBuilders.templateElementBuilder().withSchemaName('Part').withDescription('Schema').build();
+  const part = element.withChild(text, text.createDeploymentBuilder('Value').build());
+  const template = CedarBuilders.templateBuilder()
+    .withSchemaName('Study')
+    .withDescription('Schema')
+    .build()
+    .withChild(part, part.createDeploymentBuilder('Part').build());
+  const stated = (language: string) => {
+    const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
+    const places = [artifact, artifact.properties.Part, artifact.properties.Part.properties.Value];
+    for (const place of places) place['@context']['@language'] = language;
+    return SchemaArtifactValidator.structure(artifact);
+  };
+  expect(stated('a b').findings.map(({ path }) => path)).toEqual([
+    '/@context/@language',
+    '/properties/Part/@context/@language',
+    '/properties/Part/properties/Value/@context/@language',
+  ]);
+  for (const language of ['a b', 'en ', 'a\u00a0b']) expect(stated(language).canSave).toBe(false);
+  for (const language of ['en', 'en-GB', 'zh-Hant-TW']) expect(stated(language)).toMatchObject({ canSave: true, findings: [] });
 });
 
 test('a literal field must declare a value slot, @value or the @id a controlled term holds', () => {
@@ -230,21 +256,33 @@ test('reports invalid nested pav:derivedFrom with the exact JSON pointer', () =>
 // The Java validator's verdicts, measured. Java's dot stops at U+0085 and JavaScript's does not. Java's \s
 // matches ASCII whitespace alone, so a no-break space may stand in a link's address.
 describe('the meta-schema patterns mean what they mean in Java', () => {
-  test.each([
-    ['a b', true],
-    ['a\u000bb', true],
-    ['', false],
-    ['a\nb', false],
-    ['a\r', false],
-    ['a\u0085b', false],
-    ['\u0085', false],
-    ['a\u2028b', false],
-    ['a\u2029b', false],
-  ])('a template annotation named %j can be saved: %s', (name, valid) => {
+  // The meta-schema's name pattern takes some of these names, but an annotation key is an absolute IRI,
+  // which none of them is, so the server refuses every one.
+  test.each(['a b', 'a\u000bb', '', 'a\nb', 'a\r', 'a\u0085b', '\u0085', 'a\u2028b', 'a\u2029b'])(
+    'a template annotation named %j cannot be saved',
+    (name) => {
+      const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
+      const json: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
+      json['@context']._annotations = '@nest';
+      json._annotations = { [name]: { '@value': 'value' } };
+      const report = SchemaArtifactValidator.structure(json);
+      expect(report.canSave).toBe(false);
+      expect(report.findings).toContainEqual(
+        expect.objectContaining({
+          code: 'valueShape',
+          path: `/_annotations/${name}`,
+          message: 'An annotation key must be an absolute IRI.',
+        }),
+      );
+    },
+  );
+
+  test('a template annotation keyed by an absolute IRI and nested by its @context can be saved', () => {
     const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
     const json: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
-    json._annotations = { [name]: { '@value': 'value' } };
-    expect(SchemaArtifactValidator.structure(json).canSave).toBe(valid);
+    json['@context']._annotations = '@nest';
+    json._annotations = { 'https://example.org/a': { '@value': 'value' } };
+    expect(SchemaArtifactValidator.structure(json).canSave).toBe(true);
   });
 
   test.each([
@@ -265,5 +303,76 @@ describe('the meta-schema patterns mean what they mean in Java', () => {
     const json: any = structuredClone(writers.getFieldWriterForField(field).getAsJsonNode(field));
     json._valueConstraints.ontologies[0].links = { landingPage };
     expect(SchemaArtifactValidator.structure(json, 'field').canSave).toBe(valid);
+  });
+});
+
+describe('closes top-level additionalProperties and custom @context prefixes', () => {
+  test('rejects undeclared top-level keys and custom @context prefixes across all schema artifact kinds', () => {
+    const template: any = source();
+    template.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(template, 'template').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/unexpectedKey', code: 'schema.additionalProperties' })]),
+    );
+    delete template.unexpectedKey;
+    template['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(template, 'template').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/@context/openminds', code: 'schema.additionalProperties' })]),
+    );
+
+    const element: any = structuredClone(
+      writers
+        .getTemplateElementWriter()
+        .getAsJsonNode(CedarBuilders.templateElementBuilder().withSchemaName('Sample').withDescription('Schema').build()),
+    );
+    element.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(element, 'element').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/unexpectedKey', code: 'schema.additionalProperties' })]),
+    );
+    delete element.unexpectedKey;
+    element['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(element, 'element').findings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: '/@context/openminds', code: 'schema.additionalProperties' })]),
+    );
+
+    const literalModel = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
+    const literalField: any = structuredClone(writers.getFieldWriterForField(literalModel).getAsJsonNode(literalModel));
+    literalField.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(literalField, 'field').canSave).toBe(false);
+    delete literalField.unexpectedKey;
+    literalField['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(literalField, 'field').canSave).toBe(false);
+
+    const iriModel = CedarBuilders.linkFieldBuilder().withSchemaName('Link').withDescription('Schema').build();
+    const iriField: any = structuredClone(writers.getFieldWriterForField(iriModel).getAsJsonNode(iriModel));
+    iriField.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(iriField, 'field').canSave).toBe(false);
+    delete iriField.unexpectedKey;
+    iriField['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(iriField, 'field').canSave).toBe(false);
+
+    const staticModel = CedarBuilders.sectionBreakFieldBuilder().withSchemaName('Break').withDescription('Schema').build();
+    const staticField: any = structuredClone(writers.getFieldWriterForField(staticModel).getAsJsonNode(staticModel));
+    staticField.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(staticField, 'field').canSave).toBe(false);
+    delete staticField.unexpectedKey;
+    staticField['@context'].openminds = 'https://openminds.om-i.org/vocab/';
+    expect(SchemaArtifactValidator.structure(staticField, 'field').canSave).toBe(false);
+
+    const attrModel = CedarBuilders.attributeValueFieldBuilder().withSchemaName('Attrs').withDescription('Schema').build();
+    const templateWithNested = CedarBuilders.templateBuilder()
+      .withSchemaName('Study')
+      .withDescription('Schema')
+      .addChild(attrModel, attrModel.createDeploymentBuilder('Attrs').build())
+      .addChild(literalModel, literalModel.createDeploymentBuilder('Many').withMultiInstance(true).build())
+      .build();
+    const withNested: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(templateWithNested));
+    expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(true);
+
+    withNested.properties.Attrs.unexpectedKey = 'x';
+    expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(false);
+    delete withNested.properties.Attrs.unexpectedKey;
+
+    withNested.properties.Many.unexpectedWrapperKey = 'x';
+    expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(false);
   });
 });

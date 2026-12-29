@@ -1,3 +1,4 @@
+import { JsonTemplateContent } from './JsonTemplateContent';
 import { ReaderUtil } from '../../../../io/reader/ReaderUtil';
 import { JsonNode } from '../../types/basic-types/JsonNode';
 
@@ -10,7 +11,7 @@ export class JsonTemplateElementContent {
   public static PROPERTIES_PARTIAL: JsonNode = {
     '@context': {
       type: 'object',
-      properties: {},
+      properties: { _annotations: { type: 'string', enum: ['@nest'] } },
       required: [],
       additionalProperties: false,
     },
@@ -39,6 +40,7 @@ export class JsonTemplateElementContent {
         },
       ],
     },
+    _annotations: JsonTemplateContent.ANNOTATIONS,
   };
 
   /**

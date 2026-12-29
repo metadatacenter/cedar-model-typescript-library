@@ -13,6 +13,7 @@ import { JsonTemplateFieldTypeSpecificReader } from '../../../../../io/reader/js
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { TemporalFieldImpl } from './TemporalFieldImpl';
 import { TemporalDefaultValueValidator } from './TemporalDefaultValueValidator';
+import { DefaultValueSerialization } from '../../DefaultValueSerialization';
 
 export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -31,8 +32,6 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
       const granularity = Object.hasOwn(uiNode, CedarModel.temporalGranularity) ? uiNode[CedarModel.temporalGranularity] : null;
       if (migrated) {
         const raw = { _ui: uiNode, _valueConstraints: vc };
-        if (Object.hasOwn(vc, 'defaultValue') && typeof vc.defaultValue !== 'string')
-          throw new Error('Expected a temporal default string.');
         const error = FieldValuePolicy.validateConfiguration(raw)[0];
         if (error) throw new Error(error.message);
 
@@ -54,7 +53,7 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
       if (temporalType !== null) {
         mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
       }
-      mutable(field.valueConstraints).defaultValue = ReaderUtil.getString(valueConstraints, CedarModel.defaultValue);
+      mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
       TemporalDefaultValueValidator.assertField(field);
     }
     return field;

@@ -61,11 +61,20 @@ describe('value object edge cases', () => {
 
   test('annotations return stored values and a clear result for unknown names', () => {
     const annotations = ModelDrafts.create(() => new Annotations());
-    const annotation = new AnnotationAtValue('study', 'CEDAR');
+    const annotation = new AnnotationAtValue('https://example.org/terms/study', 'CEDAR');
     annotations.add(annotation);
 
-    expect(annotations.get('study')).toBe(annotation);
+    expect(annotations.get('https://example.org/terms/study')).toBe(annotation);
     expect(annotations.get('missing')).toBeNull();
+  });
+
+  test('annotations refuse a key that is not an absolute IRI, however it is added', () => {
+    const annotations = ModelDrafts.create(() => new Annotations());
+    // The constructors refuse it, and so does the collection, for a caller that bypasses them.
+    const forged = { getName: () => 'study' } as unknown as AnnotationAtValue;
+    expect(() => new AnnotationAtValue('study', 'CEDAR')).toThrow('An annotation key must be an absolute IRI at /_annotations/study');
+    expect(() => annotations.add(forged)).toThrow('An annotation key must be an absolute IRI at /_annotations/study');
+    expect(annotations.getSize()).toBe(0);
   });
 
   test('YAML parsing results distinguish warnings, errors, and merged results', () => {

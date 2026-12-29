@@ -1,6 +1,15 @@
 import { ReaderUtil } from '../../../../io/reader/ReaderUtil';
 import { JsonNode } from '../../types/basic-types/JsonNode';
 
+function termDefinition(datatype: string): JsonNode {
+  return {
+    type: 'object',
+    properties: { '@type': { type: 'string', enum: [datatype] } },
+    required: ['@type'],
+    additionalProperties: false,
+  };
+}
+
 export class JsonTemplateContent {
   public static readonly ANNOTATIONS: JsonNode = {
     type: 'object',
@@ -82,96 +91,16 @@ export class JsonTemplateContent {
           format: 'uri',
           enum: ['http://www.w3.org/2004/02/skos/core#'],
         },
-        'rdfs:label': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['xsd:string'],
-            },
-          },
-        },
-        'schema:isBasedOn': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['@id'],
-            },
-          },
-        },
-        'schema:name': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['xsd:string'],
-            },
-          },
-        },
-        'schema:description': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['xsd:string'],
-            },
-          },
-        },
-        'pav:derivedFrom': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['@id'],
-            },
-          },
-        },
-        'pav:createdOn': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['xsd:dateTime'],
-            },
-          },
-        },
-        'pav:createdBy': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['@id'],
-            },
-          },
-        },
-        'pav:lastUpdatedOn': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['xsd:dateTime'],
-            },
-          },
-        },
-        'oslc:modifiedBy': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['@id'],
-            },
-          },
-        },
-        'skos:notation': {
-          type: 'object',
-          properties: {
-            '@type': {
-              type: 'string',
-              enum: ['xsd:string'],
-            },
-          },
-        },
+        'rdfs:label': termDefinition('xsd:string'),
+        'schema:isBasedOn': termDefinition('@id'),
+        'schema:name': termDefinition('xsd:string'),
+        'schema:description': termDefinition('xsd:string'),
+        'pav:derivedFrom': termDefinition('@id'),
+        'pav:createdOn': termDefinition('xsd:dateTime'),
+        'pav:createdBy': termDefinition('@id'),
+        'pav:lastUpdatedOn': termDefinition('xsd:dateTime'),
+        'oslc:modifiedBy': termDefinition('@id'),
+        'skos:notation': termDefinition('xsd:string'),
       },
       required: [
         'xsd',

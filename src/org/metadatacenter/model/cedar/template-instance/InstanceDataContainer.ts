@@ -1,4 +1,5 @@
 import { finishModel, mutable } from '../ModelCopies';
+import type { Annotations } from '../annotation/Annotations';
 import { ReservedNames } from '../ReservedNames';
 import { InstanceDataAtomType } from './InstanceDataAtomType';
 
@@ -16,6 +17,8 @@ import { InstanceDataAtomType } from './InstanceDataAtomType';
  * So removal is a method, and the getters stay for reading.
  */
 export class InstanceDataContainer {
+  /** An element occurrence's annotations. A template instance holds its own on the envelope. */
+  public readonly annotations: Annotations | null = null;
   private _id: string | null = null;
   private _types: string[] = [];
   private _values: { [key: string]: InstanceDataAtomType };

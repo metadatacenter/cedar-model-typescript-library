@@ -14,6 +14,7 @@ import { Annotations } from '../../../model/cedar/annotation/Annotations';
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
 import { AnnotationAtId } from '../../../model/cedar/annotation/AnnotationAtId';
 import { AnnotationAtValue } from '../../../model/cedar/annotation/AnnotationAtValue';
+import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 
 export abstract class JsonAbstractArtifactReader {
   /**
@@ -74,34 +75,24 @@ export abstract class JsonAbstractArtifactReader {
     return raw;
   }
 
-  protected readAnnotations(artifact: AbstractArtifact, artifactSourceObject: JsonNode) {
+  protected readAnnotations(artifact: Pick<AbstractArtifact, 'annotations'>, artifactSourceObject: JsonNode, path: JsonPath) {
+    if (!Object.hasOwn(artifactSourceObject, CedarModel.annotations)) return;
+    const node = artifactSourceObject[CedarModel.annotations];
+    const first = Annotations.jsonErrors(node)[0];
+    if (first) {
+      const [segments, message] = first;
+      throw new Error(`${message.slice(0, -1)} at ${path.add(CedarModel.annotations, ...segments).toPointer()}`);
+    }
     const annotations = ModelDrafts.create(() => new Annotations());
-    const annotationsNode: JsonNode | null = ReaderUtil.getNodeOrNull(artifactSourceObject, CedarModel.annotations);
-    if (annotationsNode !== null) {
-      if (typeof annotationsNode !== 'object' || Array.isArray(annotationsNode)) {
-        throw new Error('The annotations must be an object at /_annotations');
-      }
-      // As Java's model reads them: a value stating @value is a literal, which is a string, and one
-      // stating only @id an IRI, which is absolute.
-      Object.keys(annotationsNode).forEach((key) => {
-        const raw = annotationsNode[key];
-        if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-          throw new Error(`Value of annotation must be an object at /_annotations/${key}`);
-        }
-        const annotationNode: JsonNode = ReaderUtil.getNode(annotationsNode, key);
-        if (Object.hasOwn(annotationNode, JsonSchema.atValue)) {
-          const atValue: unknown = annotationNode[JsonSchema.atValue];
-          if (typeof atValue !== 'string') throw new Error(`The @value of an annotation must be a string at /_annotations/${key}`);
-          annotations.add(ModelDrafts.create(() => new AnnotationAtValue(key, atValue)));
-        } else if (Object.hasOwn(annotationNode, JsonSchema.atId)) {
-          const atId: unknown = annotationNode[JsonSchema.atId];
-          if (typeof atId !== 'string') throw new Error(`The @id of an annotation must be an IRI at /_annotations/${key}`);
-          ReaderUtil.assertIdentifier(atId, `/_annotations/${key}/@id`);
-          annotations.add(ModelDrafts.create(() => new AnnotationAtId(key, atId)));
-        } else {
-          throw new Error(`Value of annotation must contain an @id or @value at /_annotations/${key}`);
-        }
-      });
+    for (const [key, body] of Object.entries(node as JsonNode)) {
+      const entry = body as JsonNode;
+      annotations.add(
+        ModelDrafts.create(() =>
+          Object.hasOwn(entry, JsonSchema.atId)
+            ? new AnnotationAtId(key, entry[JsonSchema.atId] as string)
+            : new AnnotationAtValue(key, entry[JsonSchema.atValue] as string),
+        ),
+      );
     }
     if (annotations.getSize() > 0) {
       mutable(artifact).annotations = annotations;

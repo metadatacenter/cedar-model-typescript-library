@@ -10,6 +10,7 @@ import { ReaderUtil } from '../ReaderUtil';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { ListOption } from '../../../model/cedar/field/dynamic/list/ListOption';
 import { DefaultValueSerialization } from '../../../model/cedar/field/DefaultValueSerialization';
+import { ChoiceDefaultValueValidator } from '../../../model/cedar/field/ChoiceDefaultValueValidator';
 
 export abstract class YamlTemplateFieldTypeSpecificReader {
   public read(
@@ -42,5 +43,6 @@ export abstract class YamlTemplateFieldTypeSpecificReader {
         }
       });
     }
+    ChoiceDefaultValueValidator.assertValid(field.valueConstraints);
   }
 }

@@ -78,6 +78,5 @@ test.each(Object.keys(prefixes))('refuses to rebind the %s namespace through a c
   template = template.withChild(field, placement);
   element = element.withChild(field, placement);
   expect(() => writers.getTemplateWriter().getAsJsonNode(template)).toThrow('conflicts with its JSON-LD namespace');
-  const local: any = writers.getTemplateElementWriter().getAsJsonNode(element);
-  expect(local.properties['@context'].properties[name].enum).toEqual(['https://example.org/rebound']);
+  expect(() => writers.getTemplateElementWriter().getAsJsonNode(element)).toThrow('conflicts with its JSON-LD namespace');
 });

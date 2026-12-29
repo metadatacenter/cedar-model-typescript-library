@@ -10,6 +10,7 @@ import { JsonTemplateFieldTypeSpecificReader } from '../../../../../io/reader/js
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { RadioFieldImpl } from './RadioFieldImpl';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
+import { ChoiceDefaultValueValidator } from '../../ChoiceDefaultValueValidator';
 
 export class JsonFieldReaderRadio extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -37,6 +38,7 @@ export class JsonFieldReaderRadio extends JsonTemplateFieldTypeSpecificReader {
         });
       }
     }
+    ChoiceDefaultValueValidator.assertValid(field.valueConstraints);
     return field;
   }
 }

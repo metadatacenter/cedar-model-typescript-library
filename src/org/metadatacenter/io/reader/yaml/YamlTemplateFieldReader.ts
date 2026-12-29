@@ -45,6 +45,7 @@ import { YamlFieldReaderExtDoi } from '../../../model/cedar/field/dynamic/ext-do
 import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
 import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
+import { FieldRulesValidator } from '../../../model/cedar/field/FieldRulesValidator';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
 import { ValueConstraintReference } from '../../../model/cedar/value-constraint/ValueConstraintReference';
 import { SchemaVersion } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
@@ -161,6 +162,9 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
       // Java's reader refuses an integer datatype that states decimal places.
       if (!this.behavior.useWarningForKnownIssues() && field instanceof NumericFieldImpl && !field.isUnresolvedValueConstraint()) {
         NumericDefaultValueValidator.assertDecimalPlacesFitDatatype(field.valueConstraints, path.add(YamlKeys.decimalPlaces).toPointer());
+      }
+      if (!this.behavior.useWarningForKnownIssues() && !field.hasValueConstraintRef()) {
+        FieldRulesValidator.assertYaml(field, fieldSourceObject, path);
       }
       this.assertSchemaMetadata(fieldSourceObject, path);
       this.assertBindingVersion(fieldSourceObject, path, field.hasValueConstraintRef());

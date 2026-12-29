@@ -110,6 +110,9 @@ export class JsonObjectComparator {
         allKeys.forEach((key) => {
           const newPath = currentPath.add(key);
           if (!states(obj1, key)) {
+            if (key === CedarModel.annotations && acceptDiffKeys.includes(key)) {
+              return;
+            }
             if (
               behavior.useWarningForKnownIssues() &&
               (newPath.endsIn(JsonSchema.properties, JsonSchema.atLanguage) || JsonObjectComparator.isKnownProductionVariation(newPath))

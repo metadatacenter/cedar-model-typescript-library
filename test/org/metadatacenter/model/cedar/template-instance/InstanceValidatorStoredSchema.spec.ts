@@ -237,6 +237,17 @@ describe('the stored schema subset, as a @context entry meets it', () => {
 });
 
 describe("the @context's own schema", () => {
+  test.each(['xsd', 'rdfs', 'skos', 'pav', 'schema', 'oslc', '@language'])(
+    'an element with dynamic mappings cannot redefine %s',
+    (key) => {
+      const document = written();
+      member(document, 'properties', '_addr', 'properties', '@context').additionalProperties = { type: 'string', format: 'uri' };
+      const source = stored();
+      member(source, '_addr', '@context')[key] = 'https://example.org/redirect/';
+      expect(at('/_addr/@context/' + key, source, document, { verbatim: true })).toEqual(['valueShape']);
+    },
+  );
+
   /** The template with no schema for the `xsd` prefix, and `additionalProperties` as given. */
   const undeclared = (additional: Json | undefined) => {
     const document = written();
@@ -303,7 +314,10 @@ describe('a required entry that is no string', () => {
     delete context.additionalProperties;
     context.required = [...(context.required as Json[]), entry];
     expect(at(`/@context/${name}`, stored(), document)).toEqual(['missingProperty']);
-    expect(findings({ ...stored(), '@context': { ...CONTEXT, [name]: 'https://example.org/probe' } }, document)).toEqual([]);
+    const stated = { ...stored(), '@context': { ...CONTEXT, [name]: 'https://example.org/probe' } };
+    expect(at(`/@context/${name}`, stated, document)).toEqual(['valueShape']);
+    member(context, 'properties')[name] = { type: 'string' };
+    expect(findings(stated, document)).toEqual([]);
   });
 
   test("in the container's schema, a number requires the child its digits name", () => {
@@ -366,11 +380,11 @@ describe('a child the template does not declare', () => {
   };
 
   test.each<[string, Json | undefined, Json, string[]]>([
-    ['is admitted where additionalProperties is absent', undefined, { '@value': 'more' }, []],
-    ['is admitted where additionalProperties is true', true, { '@value': 'more' }, []],
-    ['is admitted where additionalProperties is the empty schema', {}, [{ '@value': 'more' }], []],
+    ['is refused even where additionalProperties is absent', undefined, { '@value': 'more' }, ['valueShape']],
+    ['is refused even where additionalProperties is true', true, { '@value': 'more' }, ['valueShape']],
+    ['is refused even where additionalProperties is the empty schema', {}, [{ '@value': 'more' }], ['valueShape']],
     ['is refused where additionalProperties is false', false, { '@value': 'more' }, ['valueShape']],
-    ['is admitted where the additionalProperties schema admits its value', LITERAL, { '@value': 'more' }, []],
+    ['is refused even where the additionalProperties schema admits its value', LITERAL, { '@value': 'more' }, ['valueShape']],
     ['is refused where the additionalProperties schema refuses its value', LITERAL, { '@id': 'https://example.org/a' }, ['valueShape']],
     ['is refused as a list where the additionalProperties schema describes one value', LITERAL, [{ '@value': 'more' }], ['valueShape']],
   ])('%s', (_title, additional, value, codes) => {
@@ -450,6 +464,9 @@ describe('classes and annotations a model holds', () => {
    * holds it, and the server refuses it.
    */
   const CLASS = 'https://example.org/classes/Probe';
+  const SOURCE = 'https://example.org/terms/source';
+  const LABEL = 'https://example.org/terms/label';
+  const COUNT = 'https://example.org/terms/count';
   const element = (types: string[]) => {
     let container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue('_city', new InstanceDataStringAtom('Palo Alto'));
@@ -482,9 +499,14 @@ describe('classes and annotations a model holds', () => {
     expect(
       built(
         { root: [CLASS], addr: [CLASS], items: [CLASS] },
-        annotations(new AnnotationAtId('source', CLASS), new AnnotationAtValue('label', 'text')),
+        annotations(new AnnotationAtId(SOURCE, CLASS), new AnnotationAtValue(LABEL, 'text')),
       ),
     ).toEqual([]);
+  });
+
+  test.each(['source', 'terms/source', 'https://example.org/a b', ''])('refuses the annotation key %j before it is held', (key) => {
+    expect(() => new AnnotationAtId(key, CLASS)).toThrow(/An annotation key must be an absolute IRI/);
+    expect(() => new AnnotationAtValue(key, 'text')).toThrow(/An annotation key must be an absolute IRI/);
   });
 
   test.each<[string, { root?: string[]; addr?: string[]; items?: string[] }, string]>([
@@ -497,12 +519,15 @@ describe('classes and annotations a model holds', () => {
   });
 
   test("refuses an annotation's relative IRI", () => {
-    expect(built({}, annotations(new AnnotationAtId('source', 'Probe')))).toEqual([['valueShape', '/_annotations/source/@id']]);
+    expect(() => new AnnotationAtId(SOURCE, 'Probe')).toThrow(/absolute IRI/);
+    const relative = Object.assign(Object.create(AnnotationAtId.prototype), { name: SOURCE, id: 'Probe' });
+    expect(built({}, annotations(relative))).toEqual([['valueShape', '/_annotations/https:~1~1example.org~1terms~1source/@id']]);
   });
 
   test('refuses a literal annotation that is not a string', () => {
     // The types do not prevent a JavaScript caller from holding a number here.
-    const literal = new AnnotationAtValue('count', 5 as unknown as string);
-    expect(built({}, annotations(literal))).toEqual([['valueShape', '/_annotations/count/@value']]);
+    expect(() => new AnnotationAtValue(COUNT, 5 as unknown as string)).toThrow(/must be a string/);
+    const literal = Object.assign(Object.create(AnnotationAtValue.prototype), { name: COUNT, value: 5 });
+    expect(built({}, annotations(literal))).toEqual([['valueShape', '/_annotations/https:~1~1example.org~1terms~1count/@value']]);
   });
 });

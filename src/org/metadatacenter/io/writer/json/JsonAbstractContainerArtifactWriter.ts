@@ -29,7 +29,7 @@ export abstract class JsonAbstractContainerArtifactWriter extends JsonAbstractAr
         ) {
           throw new Error(`Property IRI for child '${name}' conflicts with its JSON-LD namespace`);
         }
-        result[name] = ReaderUtil.deepClone(prefix);
+        result[name] = Object.hasOwn(contextProperties, name) ? ReaderUtil.deepClone(prefix) : mapping;
       } else result[name] = mapping;
     }
     return result;

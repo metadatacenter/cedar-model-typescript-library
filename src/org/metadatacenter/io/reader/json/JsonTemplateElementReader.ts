@@ -70,7 +70,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     this.readNonReportableAttributes(element, elementSourceObject);
     applySchemaReaderDefaults(element, elementSourceObject, topPath, 'json');
     this.readReportableAttributes(element, elementSourceObject, parsingResult, topPath);
-    this.readAnnotations(element, elementSourceObject);
+    this.readAnnotations(element, elementSourceObject, topPath);
     this.readInstanceTypeSpecification(element, elementSourceObject, parsingResult);
     this.readAndValidateChildrenInfo(element, elementSourceObject, parsingResult, topPath);
     JsonArtifactShape.assertBindingVersion(elementSourceObject, topPath, element.requiresExtendedModelVersion(), this.lenient);
@@ -164,6 +164,11 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     if (pCRequired != null && pCRequired.length == 0) {
       ReaderUtil.deleteNodeKey(atContext, JsonSchema.required);
     }
+    // Older element definitions predate the optional occurrence annotation and its local mapping.
+    if (!ReaderUtil.states(elementProperties, CedarModel.annotations)) delete blueprint[CedarModel.annotations];
+    const mappings = ReaderUtil.getNode(ReaderUtil.getNode(elementProperties, JsonSchema.atContext), JsonSchema.properties);
+    if (!ReaderUtil.states(mappings, CedarModel.annotations))
+      delete ReaderUtil.getNode(atContext, JsonSchema.properties)[CedarModel.annotations];
     JsonTemplateElementContent.acceptEitherIdTyping(blueprint, elementProperties);
     this.acceptAllowedContextAdditionalProperties(blueprint, elementProperties, parsingResult, path);
     JsonObjectComparator.compareToLeft(parsingResult, blueprint, elementProperties, path.add(JsonSchema.properties), this.behavior);

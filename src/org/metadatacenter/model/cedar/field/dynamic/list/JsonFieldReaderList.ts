@@ -11,6 +11,7 @@ import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { MultipleChoiceListFieldImpl } from '../list-multiple-choice/MultipleChoiceListFieldImpl';
 import { SingleChoiceListFieldImpl } from '../list-single-choice/SingleChoiceListFieldImpl';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
+import { ChoiceDefaultValueValidator } from '../../ChoiceDefaultValueValidator';
 
 export class JsonFieldReaderList extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -48,6 +49,7 @@ export class JsonFieldReaderList extends JsonTemplateFieldTypeSpecificReader {
         });
       }
     }
+    ChoiceDefaultValueValidator.assertValid(field.valueConstraints);
     return field;
   }
 }

@@ -386,7 +386,6 @@ export { Annotations } from './org/metadatacenter/model/cedar/annotation/Annotat
 export { AnnotationAtId } from './org/metadatacenter/model/cedar/annotation/AnnotationAtId';
 export { AnnotationAtValue } from './org/metadatacenter/model/cedar/annotation/AnnotationAtValue';
 
-export { SchemaExtensions } from './org/metadatacenter/model/cedar/SchemaExtensions';
 export type { AttributeValueFieldParent } from './org/metadatacenter/model/cedar/ReservedNames';
 
 export { TextPolicy } from './org/metadatacenter/policy/TextPolicy';
@@ -400,7 +399,7 @@ export { NumericPolicy, ExactDecimal, NumericValue, NumericInput } from './org/m
 export { JsonSourcePolicy } from './org/metadatacenter/policy/JsonSourcePolicy';
 export { YamlSourcePolicy } from './org/metadatacenter/io/reader/yaml/YamlSourcePolicy';
 
-export { RegexPolicy, RegexVerdict, RegexWorker, RegexPolicyOptions, REGEX_WORKER_SOURCE } from './org/metadatacenter/policy/RegexPolicy';
+export { RegexPolicy, RegexVerdict } from './org/metadatacenter/policy/RegexPolicy';
 
 export { RegexChecks } from './org/metadatacenter/policy/RegexChecks';
 
@@ -490,3 +489,38 @@ export { BooleanField, BooleanFieldBuilder };
 export { ValueConstraintsBooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/ValueConstraintsBooleanField';
 export { BooleanPolicy } from './org/metadatacenter/policy/BooleanPolicy';
 export { resolveYamlSchema } from './org/metadatacenter/io/reader/resolveYamlSchema';
+export {
+  FhirVersions,
+  parseFhirVersionToken,
+  fhirVersionSupportsDescendantLeaf,
+  CEDAR_SOURCE_PIN_EXTENSION_URL,
+  CEDAR_REFERENCE_EXTENSION_URL,
+  NONE_FHIR_VALUE_SET_REFERENCE_RESOLVER,
+  FetchFhirCodeSystemResolver,
+  normalizeLoincVersion,
+} from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirExchangeTypes';
+export type {
+  FhirVersion,
+  FhirExchangeFidelity,
+  FhirDiagnosticSeverity,
+  FhirExchangeDiagnostic,
+  PinPrecisionLossReason,
+  PinPrecisionLoss,
+  FhirExchangeReport,
+  FhirVersionTriple,
+  FhirToCedarQuery,
+  FhirToCedarAnswer,
+  CedarToFhirQuery,
+  CedarToFhirAnswer,
+  FhirResolveBatchRequest,
+  FhirResolveBatchResponse,
+  FhirCodeSystemResolver,
+  FhirValueSetReferenceResolver,
+  FetchLike,
+} from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirExchangeTypes';
+export { FixtureFhirCodeSystemResolver } from './org/metadatacenter/model/cedar/value-constraint/fhir/FixtureFhirCodeSystemResolver';
+export type { FixtureResolverDocument } from './org/metadatacenter/model/cedar/value-constraint/fhir/FixtureFhirCodeSystemResolver';
+export { FhirValueSetImporter } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetImporter';
+export type { FhirImportOptions, FhirImportResult } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetImporter';
+export { FhirValueSetExporter } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetExporter';
+export type { FhirExportOptions, FhirExportResult } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetExporter';

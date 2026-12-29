@@ -130,6 +130,6 @@ export class YamlValueConstraintWriter extends YamlAbstractArtifactWriter {
       this.macroAnnotations(constraint),
     );
 
-    return constraint.extensions.applyYaml(node);
+    return node;
   }
 }

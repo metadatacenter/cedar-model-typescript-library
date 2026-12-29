@@ -41,7 +41,7 @@ export class YamlTemplateElementWriter extends YamlAbstractContainerArtifactWrit
     if (children.length > 0) {
       template[YamlKeys.children] = children;
     }
-    return element.extensions.applyYaml(template);
+    return template;
   }
 
   public getAsYamlString(element: TemplateElement, isCompact: boolean = false): string {

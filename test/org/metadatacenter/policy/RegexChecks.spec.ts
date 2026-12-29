@@ -43,26 +43,6 @@ const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 const values = (from: number, to: number) => Array.from({ length: to - from }, (_, index) => `v${from + index}`);
 const aborted = (request: Request) => request.signal?.aborted === true;
 
-describe('input limits', () => {
-  test('refuse a pattern longer than 10,000 characters or a value longer than 1,000,000 without evaluating it', () => {
-    const { policy, checks } = setup();
-    const verdicts = checks.run(() => [
-      RegexChecks.inspect('a'.repeat(10001), 'a'),
-      RegexChecks.inspect('a'.repeat(10001)),
-      RegexChecks.inspect('a', 'a'.repeat(1000001)),
-      RegexChecks.inspect('a'.repeat(10000), 'a'),
-      RegexChecks.inspect('a', 'a'.repeat(1000000)),
-      RegexChecks.inspect('a'),
-    ]);
-    expect(verdicts).toEqual(['limit', 'limit', 'limit', 'pending', 'pending', 'pending']);
-    expect(policy.requests.map((request) => [request.pattern.length, request.value?.length ?? null])).toEqual([
-      [10000, 1],
-      [1, 1000000],
-      [1, null],
-    ]);
-  });
-});
-
 describe('a check', () => {
   test('outside a run is pending, even once settled', async () => {
     const { policy, checks } = setup();
@@ -146,23 +126,24 @@ describe('a run', () => {
 });
 
 describe('retained checks', () => {
-  test('number at most 1,024', () => {
+  test('number at most 1,024, and a check past them is answered at once', () => {
     const { policy, checks } = setup();
-    const verdicts = checks.run(() => [...values(0, 1025).map((value) => inspect(value)), inspect('v0')]);
+    const verdicts = checks.run(() => [...values(0, 1025).map((value) => inspect(value)), inspect('V'), inspect('v0')]);
     expect(verdicts.slice(0, 1024).every((verdict) => verdict === 'pending')).toBe(true);
-    expect(verdicts.slice(1024)).toEqual(['limit', 'pending']);
+    expect(verdicts.slice(1024)).toEqual(['mismatch', 'mismatch', 'pending']);
     expect(policy.requests).toHaveLength(1024);
   });
 
-  test('hold at most 4,000,000 key characters', () => {
+  test('hold at most 4,000,000 key characters, and a check past them is answered at once', () => {
     const { checks } = setup();
     // Each key, the JSON of [pattern, value], is exactly 1,000,000 characters.
     const large = (suffix: string) => 'x'.repeat(999991) + suffix;
     const verdicts = checks.run(() => [
       ...['0', '1', '2', '3'].map((suffix) => RegexChecks.inspect('a', large(suffix))),
-      RegexChecks.inspect('a', ''),
+      RegexChecks.inspect('a', 'a'),
+      RegexChecks.inspect('a'),
     ]);
-    expect(verdicts).toEqual(['pending', 'pending', 'pending', 'pending', 'limit']);
+    expect(verdicts).toEqual(['pending', 'pending', 'pending', 'pending', 'match', 'valid']);
   });
 
   test('free their characters when a run forgets them', () => {
@@ -172,41 +153,6 @@ describe('retained checks', () => {
     checks.run(() => null);
     const verdicts = checks.run(() => ['4', '5', '6', '7'].map((suffix) => RegexChecks.inspect('a', large(suffix))));
     expect(verdicts).toEqual(['pending', 'pending', 'pending', 'pending']);
-  });
-
-  test('a run refused capacity reports a change once it frees room', async () => {
-    const { checks, changes } = setup();
-    checks.run(() => values(0, 1024).map((value) => inspect(value)));
-    const verdicts = checks.run(() => values(1000, 1100).map((value) => inspect(value)));
-    expect(verdicts.filter((verdict) => verdict === 'limit')).toHaveLength(76);
-    await flush();
-    expect(changes()).toBe(1);
-    expect(checks.run(() => values(1000, 1100).map((value) => inspect(value))).every((verdict) => verdict === 'pending')).toBe(true);
-  });
-
-  test('a run refused capacity that frees nothing reports no change', async () => {
-    const { checks, changes } = setup();
-    checks.run(() => values(0, 1025).map((value) => inspect(value)));
-    checks.run(() => values(0, 1025).map((value) => inspect(value)));
-    await flush();
-    expect(changes()).toBe(0);
-  });
-
-  test('a run that frees room without being refused reports no change', async () => {
-    const { checks, changes } = setup();
-    checks.run(() => values(0, 10).map((value) => inspect(value)));
-    checks.run(() => values(0, 5).map((value) => inspect(value)));
-    await flush();
-    expect(changes()).toBe(0);
-  });
-
-  test('disposal before the change is reported suppresses it', async () => {
-    const { checks, changes } = setup();
-    checks.run(() => values(0, 1024).map((value) => inspect(value)));
-    checks.run(() => values(1000, 1100).map((value) => inspect(value)));
-    checks.dispose();
-    await flush();
-    expect(changes()).toBe(0);
   });
 });
 

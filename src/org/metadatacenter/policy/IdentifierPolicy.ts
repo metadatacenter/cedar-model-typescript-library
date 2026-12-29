@@ -10,6 +10,7 @@ const fastAbsoluteAsciiIri =
 
 // An authority whose host is a bracketed IPv6 address: user information, address, zone and port.
 const bracketedAuthority = /^(?:[^@[\]]*@)?\[([0-9A-Fa-f:.]+)(?:%[A-Za-z0-9_.]+)?\](?::\d*)?$/;
+const iriScheme = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const authorityOf = /^(?:[A-Za-z][A-Za-z0-9+.-]*:)?\/\/([^/?#]*)/;
 
 function isIpv6Address(text: string): boolean {
@@ -63,7 +64,7 @@ export abstract class IdentifierPolicy {
     }
     // A colon before any slash, query or fragment denotes a scheme in java.net.URI.
     const prefix = raw.split(/[/?#]/, 1)[0];
-    if (prefix.includes(':') && !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(raw)) {
+    if (prefix.includes(':') && !iriScheme.test(raw)) {
       throw new Error(`Invalid URI at "${key}": malformed scheme.`);
     }
   }
@@ -103,7 +104,7 @@ export abstract class IdentifierPolicy {
     // An IPv6 host may name its zone after a percent sign that escapes nothing.
     const escaped = raw.replace(/^([^/?#]*\/\/[^/?#%\]]*\[[0-9A-Fa-f:.]+)%(?=[A-Za-z0-9_.]+\])/, '$1');
     if (/%(?![0-9a-fA-F]{2})/.test(escaped)) throw new Error(`Invalid URI/IRI at "${key}": malformed percent escape.`);
-    const scheme = /^[A-Za-z][A-Za-z0-9+.-]*:/.exec(raw)?.[0] ?? '';
+    const scheme = iriScheme.exec(raw)?.[0] ?? '';
     const specific = raw.slice(scheme.length);
     if ((scheme && (!specific || specific.startsWith('#'))) || specific === '//') {
       throw new Error(`Invalid URI/IRI at "${key}": missing scheme-specific part or authority.`);
@@ -137,13 +138,9 @@ export abstract class IdentifierPolicy {
    */
   public static assertIdentifier(raw: string | null, key: string): void {
     if (raw === null) return;
-    if (typeof raw !== 'string') throw new Error(`Invalid URI at "${key}": expected a string.`);
-    if (raw === '') {
-      throw new Error(`An empty string is not a URI at "${key}"; write null or leave the key out where there is no value.`);
-    }
-    if (fastAbsoluteAsciiIri.test(raw)) return;
+    if (raw === '') this.assertFieldIri(raw, key);
     this.assertIri(raw, key);
-    if (!/^[A-Za-z][A-Za-z0-9+.-]*:/.test(raw)) {
+    if (!iriScheme.test(raw)) {
       throw new Error(`Invalid URI at "${key}": an identifier must be an absolute IRI.`);
     }
   }
@@ -155,14 +152,7 @@ export abstract class IdentifierPolicy {
    * needs more, an absolute identifier say, the validator asks for it separately.
    */
   public static matchesUriFormat(value: string): boolean {
-    if (typeof value !== 'string') return false;
-    if (value === '') return true;
-    try {
-      this.assertFieldIri(value, 'value');
-      return true;
-    } catch {
-      return false;
-    }
+    return value === '' || this.isValidFieldValue(value);
   }
 
   public static isValid(value: string): boolean {
@@ -173,6 +163,19 @@ export abstract class IdentifierPolicy {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * As in Java AnnotationPolicy, a bare scheme:word could be a CURIE. Accept slash-led
+   * hierarchical IRIs, URNs (including short ones) and recognizable opaque forms.
+   */
+  public static isValidAnnotationKey(value: string): boolean {
+    return (
+      this.isValid(value) &&
+      /^(?:https?:\/\/[^/?#]+|(?!https?:)[a-z][a-z0-9+.-]*:\/|urn:[^/?#]|mailto:[^@]+@.+|did:[a-z0-9]+:.+|doi:10\.[0-9]+\/.+|tag:[^,]+,[0-9]{4}[^:]*:.+|tel:\+[0-9]|data:[^,]*,)/i.test(
+        value,
+      )
+    );
   }
 
   /** Field values retain the RFC 3987 spelling, including Unicode spaces. */
@@ -191,7 +194,7 @@ export abstract class IdentifierPolicy {
    * URL is used only for that check: its normalized serialization is never stored.
    */
   public static isValidAuthoringIri(value: string, fieldValue = false): boolean {
-    if (!/^[A-Za-z][A-Za-z0-9+.-]*:/.test(value)) return false;
+    if (!iriScheme.test(value)) return false;
     if (!(fieldValue ? this.isValidFieldValue(value) : this.isValid(value))) return false;
     if (!/^https?:/i.test(value)) return true;
     if (!/^https?:\/\//i.test(value)) return false;

@@ -3,6 +3,7 @@ import { DurationPolicy, durationKeys } from './DurationPolicy';
 import { TemporalDefaultPolicy } from './TemporalDefaultPolicy';
 import { IdentifierPolicy } from './IdentifierPolicy';
 import { ExactDecimal, NumericInput, NumericPolicy } from './NumericPolicy';
+import { PatternMatcher } from './PatternMatcher';
 import { RegexChecks } from './RegexChecks';
 import { TextPolicy } from './TextPolicy';
 import { ValidationContext, ValidationFinding, ValidationPolicy } from './ValidationPolicy';
@@ -54,6 +55,16 @@ export class FieldValuePolicy {
   static isIri(field: ValidationField): boolean {
     const type = field._ui?.inputType;
     return type === 'link' || this.isAuthorityType(type) || Object.hasOwn(field.properties ?? {}, '@id');
+  }
+
+  /**
+   * Whether a field's default names a term, by its IRI and label. That is a text field whose value is an
+   * IRI, before any constraint restricts it to terms as well as after. Every other field takes a literal
+   * or a bare IRI, although the meta-schemas admit a term as the default of any of them.
+   */
+  static takesTermDefault(field: ValidationField): boolean {
+    const properties = field.properties ?? {};
+    return field._ui?.inputType === 'textfield' && Object.hasOwn(properties, '@id') && !Object.hasOwn(properties, '@value');
   }
 
   /**
@@ -292,6 +303,18 @@ export class FieldValuePolicy {
       return out;
     }
     if (this.isIri(field)) {
+      // A resource class is an IRI even on an unanswered field. Older schemas can admit a list.
+      if (Object.hasOwn(atom, '@type') && declares('@type')) {
+        const type = atom['@type'];
+        const classes = Array.isArray(type) ? type : [type];
+        if (
+          (Array.isArray(type) && field.properties?.['@type']?.type === 'string') ||
+          !classes.length ||
+          new Set(classes).size !== classes.length ||
+          classes.some((value) => typeof value !== 'string' || !IdentifierPolicy.isValid(value))
+        )
+          add('valueShape', '@type', 'Expected absolute class IRIs in the form the field declares.');
+      }
       // No IRI field declares @value, so where the schema is closed even a null one is refused.
       if (Object.hasOwn(atom, '@value') && (atom['@value'] !== null || !declares('@value')))
         add('valueShape', '@value', 'An IRI field cannot contain a literal value.');
@@ -316,6 +339,21 @@ export class FieldValuePolicy {
       return out;
     }
     const value = atom['@value'];
+    const label = atom['rdfs:label'];
+    if (value !== null) {
+      if (typeof label === 'string') add('valueShape', 'rdfs:label', 'A literal cannot carry a resource label.');
+      const language = atom['@language'];
+      if (
+        Object.hasOwn(atom, '@language') &&
+        (Object.hasOwn(atom, '@type') || typeof language !== 'string' || !/^[a-zA-Z]+(-[a-zA-Z0-9]+)*$/.test(language))
+      )
+        add('valueShape', '@language', 'Use a language tag without a datatype.');
+      const datatype = atom['@type'];
+      if (Object.hasOwn(atom, '@type') && (typeof datatype !== 'string' || !IdentifierPolicy.isValid(datatype)))
+        add('valueShape', '@type', 'A datatype must be an absolute IRI.');
+    }
+    if (value === null && Object.hasOwn(atom, 'rdfs:label') && declares('rdfs:label'))
+      add('valueShape', 'rdfs:label', 'A label cannot supply a missing literal. Set @value or remove rdfs:label.');
     if (field._ui?.inputType === 'boolean') {
       // A typed blank carries its datatype too, so a stated type is always checked.
       if ((value !== null || Object.hasOwn(atom, '@type')) && !BooleanPolicy.isDatatype(atom['@type']))
@@ -353,7 +391,10 @@ export class FieldValuePolicy {
     const value = c.defaultValue;
     if (value == null) return [];
     const at = path + '/_valueConstraints/defaultValue';
-    if (this.isControlled(field)) {
+    const term = typeof value === 'object' && Object.hasOwn(value, 'termUri');
+    if (term && !this.takesTermDefault(field))
+      return [ValidationPolicy.finding('valueShape', at, 'Only a controlled-term field takes a term as its default value.')];
+    if (term || this.isControlled(field)) {
       if (
         !value ||
         typeof value !== 'object' ||
@@ -369,23 +410,44 @@ export class FieldValuePolicy {
     return this.validate(field, value, at, 'template');
   }
 
-  /** Synchronous construction checks. Async regex/semantic coverage remains explicit in reports. */
+  /**
+   * The checks a field is built under. Semantic coverage remains explicit in reports.
+   *
+   * Java's builders refuse a field whose pattern is invalid, whose default does not match it, or whose
+   * pattern takes too much work. The pattern is therefore answered here at once rather than through
+   * `RegexChecks`, whose first answer to a new pattern is that it is pending.
+   */
   static assertConsistent(field: ValidationField): void {
     // Builder optionals use null; serialized definitions omit absent constraints.
-    const declared = {
-      ...field,
-      _valueConstraints: Object.fromEntries(Object.entries(field._valueConstraints ?? {}).filter(([, value]) => value != null)),
-    };
+    const constraints = field._valueConstraints ?? {};
+    const declared = { ...field, _valueConstraints: Object.fromEntries(Object.entries(constraints).filter(([, value]) => value != null)) };
     const findings = [...this.validateConfiguration(declared), ...this.validateDefault(declared)];
-    const failure = findings.find((f) => ValidationPolicy.blocksSave(f.code, 'template'));
+    const failure =
+      findings.find((f) => ValidationPolicy.blocksSave(f.code, 'template')) ??
+      this.patternFailure(constraints.regex, constraints.defaultValue);
     if (failure) throw new Error(`${failure.message} (${failure.path})`);
   }
 
+  /** Why no field can be built with this pattern and default, or null where one can. */
+  static patternFailure(regex: unknown, defaultValue: unknown = null): { message: string; path: string } | null {
+    if (typeof regex !== 'string' || regex === '') return null;
+    const path = '/_valueConstraints/regex';
+    switch (PatternMatcher.verdict(regex, typeof defaultValue === 'string' && defaultValue !== '' ? defaultValue : null)) {
+      case 'invalid':
+        return { message: 'The field pattern is invalid.', path };
+      case 'limit':
+        return { message: 'The field pattern takes too much work to check.', path };
+      case 'mismatch':
+        return { message: 'The default value does not match the field pattern.', path: '/_valueConstraints/defaultValue' };
+      default:
+        return null;
+    }
+  }
+
   /**
-   * A check that could not finish, from a work, length or capacity limit or an unavailable worker, is
-   * reported as Java reports one at its work limit: `regexEvaluation`, unavailable. Java may reach an
-   * answer the browser cannot, so the finding claims no verdict on the value. It never blocks a save,
-   * and the artifact is not valid while an applicable check is incomplete.
+   * A pattern that takes too much work is reported as Java reports it, as `regexEvaluation`, unavailable.
+   * The finding claims no verdict on the value. It never blocks a save, and the artifact is not valid
+   * while an applicable check is incomplete.
    */
   private static regex(pattern: string, value: string | null, path: string): ValidationFinding[] {
     const result = RegexChecks.inspect(pattern, value);

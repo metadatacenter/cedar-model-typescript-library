@@ -10,6 +10,7 @@ import { YamlKeys } from '../../../constants/YamlKeys';
 import { RadioFieldImpl } from './RadioFieldImpl';
 import { YamlArtifactParsingResult } from '../../../util/compare/YamlArtifactParsingResult';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
+import { ChoiceDefaultValueValidator } from '../../ChoiceDefaultValueValidator';
 
 export class YamlFieldReaderRadio extends YamlTemplateFieldTypeSpecificReader {
   override read(
@@ -36,6 +37,7 @@ export class YamlFieldReaderRadio extends YamlTemplateFieldTypeSpecificReader {
         }
       });
     }
+    ChoiceDefaultValueValidator.assertValid(field.valueConstraints);
     return field;
   }
 }

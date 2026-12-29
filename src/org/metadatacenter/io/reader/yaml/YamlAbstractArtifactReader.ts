@@ -2,7 +2,6 @@ import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { refuseEmptyYamlUri } from './YamlEmptyUri';
-import { SchemaExtensions } from '../../../model/cedar/SchemaExtensions';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
 import { internalNameFor, SchemaArtifactKind, AbstractSchemaArtifact } from '../../../model/cedar/AbstractSchemaArtifact';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -17,6 +16,7 @@ import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 import { Annotations } from '../../../model/cedar/annotation/Annotations';
 import { AnnotationAtId } from '../../../model/cedar/annotation/AnnotationAtId';
 import { AnnotationAtValue } from '../../../model/cedar/annotation/AnnotationAtValue';
+import { assertAnnotationKey } from '../../../model/cedar/annotation/Annotation';
 import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { ReaderUtil } from '../ReaderUtil';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -29,9 +29,6 @@ import { SchemaVersionValues } from '../../../model/cedar/types/wrapped-types/Sc
 
 /** The keys beside which a null value is the shape of a term chosen without a literal. */
 const LABEL_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.prefLabel, YamlKeys.notation];
-
-/** The key under which a schema artifact keeps its namespace-bound extensions, as `SchemaExtensions` reads it. */
-const EXTENSIONS = 'extensions';
 
 /** The statuses Java's reader takes. */
 const STATUSES: readonly string[] = BiboStatus.values().map((status) => status.getYamlValue() as string);
@@ -75,7 +72,6 @@ export abstract class YamlAbstractArtifactReader {
   }
 
   protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode): void {
-    mutable(container).extensions = ModelDrafts.create(() => SchemaExtensions.fromYaml(sourceObject));
     YamlAbstractArtifactReader.refuseEmptyIdentifier(sourceObject);
     mutable(container).at_id = CedarArtifactId.forValue(ReaderUtil.getString(sourceObject, YamlKeys.id));
     mutable(container).schema_name = ReaderUtil.getString(sourceObject, YamlKeys.name);
@@ -162,10 +158,8 @@ export abstract class YamlAbstractArtifactReader {
   /**
    * Refuse null, an empty mapping and an empty list anywhere in `node`, as Java's reader does. A value
    * that is not known is left out rather than written as one of them. Java's reader makes one
-   * exception for each kind of document, and so does this one. In an instance, it is a null `value`
-   * beside a label, a preferred label or a notation. In a schema document, it is the extensions block
-   * of a template, an element or a field. Its namespace-bound values are opaque JSON, in which null and
-   * empty values are values, and `SchemaExtensions` holds the block to its own rules.
+   * exception for an instance document: a null `value` beside a label, a preferred label or a notation
+   * (or beside a Boolean datatype).
    */
   protected static refuseNullAndEmptyValues(node: unknown, path: string, isInstance: boolean = false): void {
     // The walk checks values; it reads no key, so it counts none as used.
@@ -179,19 +173,12 @@ export abstract class YamlAbstractArtifactReader {
         YamlAbstractArtifactReader.refuseNullAndEmptyValuesWalk(entry, `${path}[${index}]`, isInstance);
       });
     } else if (YamlAbstractArtifactReader.isMapping(node)) {
-      const type = node[YamlKeys.type];
-      const artifactType = typeof type === 'string' ? YamlArtifactType.forValue(type) : YamlArtifactType.NULL;
-      const isSchemaArtifact =
-        artifactType.isTemplate() || artifactType.isElement() || artifactType.isField() || artifactType.isValueConstraint();
       for (const [key, value] of Object.entries(node)) {
         if (isInstance && key === YamlKeys.value && value === null && LABEL_KEYS.some((label) => typeof node[label] === 'string')) {
           continue;
         }
         // A Boolean question left unanswered is written `value: null` beside its datatype, a completed blank.
         if (isInstance && key === YamlKeys.value && value === null && BooleanPolicy.isDatatype(node[YamlKeys.datatype])) {
-          continue;
-        }
-        if (!isInstance && key === EXTENSIONS && isSchemaArtifact) {
           continue;
         }
         YamlAbstractArtifactReader.refuseNullOrEmpty(value, `${path}/${key}`);
@@ -309,10 +296,10 @@ export abstract class YamlAbstractArtifactReader {
   }
 
   /**
-   * An artifact's annotations: a mapping of names, each to a literal `value` or an IRI `id`. Both are
-   * held to the Java reader's rules — the literal is a string, and the IRI is held to the rule of
-   * every other identifier here — and where an annotation states both, the literal is read, as Java
-   * reads it.
+   * An artifact's annotations: a mapping of property IRIs, each to a literal `value` or an IRI `id`.
+   * All three are held to the Java reader's rules — the key is an absolute IRI, the literal is a
+   * string, and the IRI is held to the rule of every other identifier here — and where an annotation
+   * states both, the literal is read, as Java reads it.
    */
   protected readAnnotations(
     artifact: AbstractArtifact,
@@ -320,16 +307,19 @@ export abstract class YamlAbstractArtifactReader {
     _parsingResult: YamlArtifactParsingResult,
     topPath: JsonPath,
   ) {
+    this.readAnnotationMap(artifact, artifactSourceObject, topPath.toPointer(), YamlKeys.annotations);
+  }
+
+  protected readAnnotationMap(artifact: Pick<AbstractArtifact, 'annotations'>, node: JsonNode, parent: string, key: string) {
+    if (!Object.hasOwn(node, key)) return;
     const annotations = ModelDrafts.create(() => new Annotations());
-    if (!Object.hasOwn(artifactSourceObject, YamlKeys.annotations)) {
-      return;
-    }
-    const path = `${topPath.toPointer()}/${YamlKeys.annotations}`;
-    const annotationsNode: unknown = artifactSourceObject[YamlKeys.annotations];
+    const path = `${parent}/${key}`;
+    const annotationsNode: unknown = node[key];
     if (!YamlAbstractArtifactReader.isMapping(annotationsNode)) {
       throw new Error(`Expected a mapping at ${path}.`);
     }
     Object.keys(annotationsNode).forEach((name: string) => {
+      assertAnnotationKey(name, `${path}/${name}`);
       const annotationNode: unknown = annotationsNode[name];
       if (!YamlAbstractArtifactReader.isMapping(annotationNode)) {
         throw new Error(`Expected map value for annotation at ${path}/${name}`);

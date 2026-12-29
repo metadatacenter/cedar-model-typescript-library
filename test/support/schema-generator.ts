@@ -25,7 +25,6 @@ import {
   NumberType,
   NumericPolicy,
   ReservedNames,
-  SchemaExtensions,
   Template,
   TemplateElement,
   TemplateField,
@@ -165,9 +164,8 @@ type Changes = { -readonly [K in 'language' | 'pav_previousVersion' | 'annotatio
 function annotations(decisions: Decisions, expected: Expectations): Annotations {
   const held: JsonNode = {};
   const result = ModelDrafts.create(() => new Annotations());
-  for (const text of decisions.several(() => decisions.text())) {
-    // A template may not hold an annotation whose name has a line break.
-    const name = text.replace(/[\n\r\u0085\u2028\u2029]/g, '_');
+  // An annotation's name is the property it states, an absolute IRI.
+  for (const name of decisions.several(() => decisions.iri())) {
     if (decisions.chance(2)) {
       const value = decisions.text();
       result.add(new AnnotationAtValue(name, value));
@@ -179,22 +177,9 @@ function annotations(decisions: Decisions, expected: Expectations): Annotations 
     }
   }
   expected.own('_annotations', held);
+  // The writer nests the annotations it writes into the artifact.
+  expected.own('@context', '_annotations', '@nest');
   return result;
-}
-
-function extensionValue(decisions: Decisions, depth = 0): NonNullable<JsonNode[string]> {
-  switch (decisions.below(depth < 2 ? 5 : 3)) {
-    case 1:
-      return decisions.chance(2);
-    case 2:
-      return decisions.below(1000);
-    case 3:
-      return [extensionValue(decisions, depth + 1)];
-    case 4:
-      return { [decisions.chance(8) ? '' : decisions.text()]: extensionValue(decisions, depth + 1) };
-    default:
-      return decisions.text();
-  }
 }
 
 /** The settings of every template, element and field. */
@@ -245,13 +230,6 @@ function commonSettings(builder: AbstractArtifactBuilder, changes: Changes, expe
     },
     (d) => {
       changes.annotations = annotations(d, expected);
-    },
-    (d) => {
-      const properties: JsonNode = {};
-      for (const name of d.several(() => d.pick(['note', 'rank', 'a.b']))) properties[`ex:${name}`] = extensionValue(d);
-      builder.withExtensions(new SchemaExtensions({ ex: 'https://example.org/ns#' }, properties));
-      expected.own('@context', 'ex', 'https://example.org/ns#');
-      for (const name of ['note', 'rank', 'a.b']) expected.own(`ex:${name}`, properties[`ex:${name}`]);
     },
   ];
 }

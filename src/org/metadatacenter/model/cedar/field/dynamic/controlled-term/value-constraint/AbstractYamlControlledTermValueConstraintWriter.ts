@@ -37,6 +37,6 @@ export abstract class AbstractYamlControlledTermValueConstraintWriter extends Ya
       }
       entry[YamlKeys.version] = rendering;
     }
-    if (constraint.links !== null) entry.links = { ...constraint.links };
+    if (constraint.links !== null) entry[YamlKeys.Controlled.links] = { ...constraint.links };
   }
 }

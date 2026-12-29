@@ -88,7 +88,7 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
       ...this.macroProvenance(field, isCompact),
       ...this.macroAnnotations(field),
       ...(isDocumentRoot ? this.macroStandaloneFieldFlags(field) : {}),
-      ...this.macroValueRecommendation(field),
+      ...(isDocumentRoot ? this.macroValueRecommendation(field) : {}),
     };
   }
 

@@ -84,7 +84,8 @@ export class YamlValueConstraintWriter extends YamlAbstractArtifactWriter {
       const rules = constraint.rules.durationRules();
       for (const k of durationKeys) if (rules[k] != null) node[k] = rules[k];
     } else if (constraint.rules.datatype.isTemporal()) {
-      for (const key of ['granularity', 'timezoneEnabled'] as const) if (constraint.rules[key] != null) node[key] = constraint.rules[key];
+      if (constraint.rules.granularity != null) node[YamlKeys.granularity] = constraint.rules.granularity;
+      if (constraint.rules.timezoneEnabled != null) node[YamlKeys.timezoneEnabled] = constraint.rules.timezoneEnabled;
     } else if (constraint.rules.datatype.isText()) {
       if (constraint.rules.minLength !== null) {
         node[YamlKeys.minLength] = constraint.rules.minLength;

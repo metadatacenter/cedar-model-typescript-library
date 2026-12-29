@@ -46,18 +46,25 @@ const cases: Array<[string, any]> = [
   ['numeric default value', base(CedarBuilders.numericFieldBuilder()).withNumberType(NumberType.DECIMAL).withDefaultValue(42.5).build()],
   [
     'temporal date',
-    base(CedarBuilders.temporalFieldBuilder()).withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY).build(),
+    base(CedarBuilders.temporalFieldBuilder())
+      .withConstraintRules()
+      .withTemporalType(TemporalType.DATE)
+      .withTemporalGranularity(TemporalGranularity.DAY)
+      .build(),
   ],
   [
     'temporal time',
     base(CedarBuilders.temporalFieldBuilder())
+      .withConstraintRules()
       .withTemporalType(TemporalType.TIME)
       .withTemporalGranularity(TemporalGranularity.MINUTE)
+      .withTimezoneEnabled(false)
       .build(),
   ],
   [
     'temporal datetime with timezone',
     base(CedarBuilders.temporalFieldBuilder())
+      .withConstraintRules()
       .withTemporalType(TemporalType.DATETIME)
       .withTemporalGranularity(TemporalGranularity.SECOND)
       .withTimezoneEnabled(true)

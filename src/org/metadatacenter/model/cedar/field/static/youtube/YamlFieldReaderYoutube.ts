@@ -13,12 +13,14 @@ export class YamlFieldReaderYoutube extends YamlTemplateFieldTypeSpecificReader 
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): StaticYoutubeField {
     const field = StaticYoutubeFieldImpl.buildEmpty();
     field.videoId = ReaderUtil.getString(fieldSourceObject, YamlKeys.content);
-    field.width = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.width);
-    field.height = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.height);
+    if (path.getLastComponent() === null) {
+      field.width = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.width);
+      field.height = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.height);
+    }
     return field;
   }
 }

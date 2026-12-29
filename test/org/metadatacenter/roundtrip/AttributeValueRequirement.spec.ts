@@ -80,20 +80,21 @@ describe('a requirement on an attribute-value field', () => {
     expect(json['required']).not.toContain('Attribute');
   });
 
-  test('is not honoured when an older document declares one', () => {
+  test('is refused when a YAML document declares one', () => {
     const template = templateWith(attributeValueField(), 'Attribute');
-    /*
-     * The shape a document written before this change carries: the key under the
-     * child's own `configuration:` block, which is where every other child keeps
-     * it and where this one used to.
-     */
-    const yaml = asYaml(template).replace(
+    const withRequired = asYaml(template).replace(
       /^(\s+)- key: "Attribute"\n((?:\1  .*\n)*?)\1  configuration:$/m,
-      '$1- key: "Attribute"\n$2$1  configuration:\n$1    required: true\n$1    recommended: true',
+      '$1- key: "Attribute"\n$2$1  configuration:\n$1    required: true',
     );
-    expect(yaml).toContain('required: true');
+    const withRecommended = asYaml(template).replace(
+      /^(\s+)- key: "Attribute"\n((?:\1  .*\n)*?)\1  configuration:$/m,
+      '$1- key: "Attribute"\n$2$1  configuration:\n$1    recommended: true',
+    );
+    expect(withRequired).toContain('required: true');
+    expect(withRecommended).toContain('recommended: true');
 
-    expect(requirementOf(readYaml(yaml), 'Attribute')).toEqual({ required: false, recommended: false });
+    expect(() => readYaml(withRequired)).toThrow(/Unknown key "required"/);
+    expect(() => readYaml(withRecommended)).toThrow(/Unknown key "recommended"/);
   });
 
   test('is not written for a deployment assembled without the builder', () => {

@@ -47,7 +47,7 @@ const SHARED_ENTRY_KEYS: ReadonlyArray<string> = [
   YamlKeys.Controlled.sourceSystem,
   YamlKeys.Controlled.sourceIri,
   YamlKeys.version,
-  'links',
+  YamlKeys.Controlled.links,
 ];
 
 const ALLOWED_KEYS_BY_TYPE: Record<string, ReadonlySet<string>> = {
@@ -257,9 +257,9 @@ export class ValueConstraintCodedEntryCodec {
   }
 
   private static readFlat(entry: JsonNode, rawType: string, entryPath: JsonPath, format: 'json' | 'yaml'): ValueConstraintCodedEntry {
-    if (rawType === YamlValues.Controlled.ontology && Object.hasOwn(entry, YamlKeys.Controlled.exclusions)) {
+    if (rawType === YamlValues.Controlled.ontology && Object.hasOwn(entry, 'exclusions')) {
       throw new Error(
-        `Per-ontology "exclusions" are retired on standalone value constraints at ${entryPath.add(YamlKeys.Controlled.exclusions).toPointer()}. Use the top-level "exclude" list.`,
+        `Per-ontology "exclusions" are retired on standalone value constraints at ${entryPath.add('exclusions').toPointer()}. Use the top-level "exclude" list.`,
       );
     }
     if (format === 'json') {

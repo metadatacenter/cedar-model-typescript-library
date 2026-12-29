@@ -347,7 +347,10 @@ function temporalExamples(type: TemporalType): [TemporalGranularity, string][] {
 }
 
 function temporalField(expected: Expectations): FieldType {
-  const builder = CedarBuilders.temporalFieldBuilder().withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY);
+  const builder = CedarBuilders.temporalFieldBuilder()
+    .withConstraintRules()
+    .withTemporalType(TemporalType.DATE)
+    .withTemporalGranularity(TemporalGranularity.DAY);
   return {
     builder,
     settings: [
@@ -358,13 +361,13 @@ function temporalField(expected: Expectations): FieldType {
         const format = timed ? d.optional(2, () => d.pick(TimeFormat.values())) : null;
         const zoned = timed && d.chance(2);
         const value = d.optional(2, () => example + (zoned ? d.pick(['', 'Z', '-08:00']) : ''));
-        builder.withTemporalType(type).withTemporalGranularity(granularity).withDefaultValue(value);
-        builder.withInputTimeFormat(format ?? TimeFormat.NULL).withTimezoneEnabled(zoned);
+        builder.withConstraintRules().withTemporalType(type).withTemporalGranularity(granularity).withDefaultValue(value);
+        builder.withInputTimeFormat(format ?? TimeFormat.NULL).withTimezoneEnabled(timed ? zoned : null);
         expected.own('_valueConstraints', 'temporalType', type.getValue());
         expected.own('_valueConstraints', 'defaultValue', value ?? undefined);
-        expected.own('_ui', 'temporalGranularity', granularity.getValue());
+        expected.own('_valueConstraints', 'temporalGranularity', granularity.getValue());
+        expected.own('_valueConstraints', 'timezoneEnabled', timed ? zoned : undefined);
         expected.own('_ui', 'inputTimeFormat', format?.getValue() ?? undefined);
-        expected.own('_ui', 'timezoneEnabled', timed ? zoned : undefined);
       },
     ],
   };
@@ -423,9 +426,9 @@ function controlledTermField(expected: Expectations): FieldType {
       }),
     };
   };
-  const exclusions = (d: Decisions) => d.optional(3, () => d.several(() => d.iri()));
+  // Per-source exclusions are retired from YAML; JSON-only exclusions are tested directly in ValueConstraint.spec.ts.
   const ontology: Setting = (d) => {
-    const [acronym, name, shared, excluded] = [d.text(), d.text(), source(d), exclusions(d)];
+    const [acronym, name, shared] = [d.text(), d.text(), source(d)];
     const [uri, numTerms] = [d.optional(2, () => d.iri()), d.optional(3, () => d.below(100))];
     builder.addOntology(
       new ControlledTermOntologyBuilder()
@@ -437,10 +440,9 @@ function controlledTermField(expected: Expectations): FieldType {
         .withSourceSystem(shared.system)
         .withVersion(shared.version)
         .withLinks(shared.links)
-        .withExclusions(excluded)
         .build(),
     );
-    hold('ontologies', { ...present({ acronym, name, uri, numTerms, exclusions: excluded }), ...shared.json });
+    hold('ontologies', { ...present({ acronym, name, uri, numTerms }), ...shared.json });
   };
   // A controlled-term field with no source is a text field in the document.
   ontology(new Decisions(0));
@@ -449,7 +451,7 @@ function controlledTermField(expected: Expectations): FieldType {
     settings: [
       ontology,
       (d) => {
-        const [uri, name, shared, excluded] = [d.iri(), d.text(), source(d), exclusions(d)];
+        const [uri, name, shared] = [d.iri(), d.text(), source(d)];
         const [vsCollection, numTerms] = [d.pick(['CADSR-VS', d.iri()]), d.optional(3, () => d.below(100))];
         builder.addValueSet(
           new ControlledTermValueSetBuilder()
@@ -461,10 +463,9 @@ function controlledTermField(expected: Expectations): FieldType {
             .withSourceSystem(shared.system)
             .withVersion(shared.version)
             .withLinks(shared.links)
-            .withExclusions(excluded)
             .build(),
         );
-        hold('valueSets', { ...present({ uri, name, vsCollection, numTerms, exclusions: excluded }), ...shared.json });
+        hold('valueSets', { ...present({ uri, name, vsCollection, numTerms }), ...shared.json });
       },
       (d) => {
         const [uri, label, prefLabel, acronym, shared] = [d.iri(), d.text(), d.text(), d.text(), source(d)];

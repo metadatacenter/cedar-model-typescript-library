@@ -26,8 +26,11 @@ import { AbstractContainerArtifact, TemplateElement } from '../../src';
  *   the same value written another way: a decimal bound stored as `5.0` comes back as `5`. The two
  *   are equal as decimals. A JavaScript number keeps no spelling, so this library writes `5.0` as
  *   `5` on both paths and its own trip does not show the family. Java's does.
+ * - `temporalRules`: reading temporal YAML produces the current `_valueConstraints` temporal rules
+ *   profile, moving legacy `_ui.temporalGranularity` and `_ui.timezoneEnabled` into
+ *   `_valueConstraints` with identical values.
  */
-export type TripFamily = 'schemaText' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling';
+export type TripFamily = 'schemaText' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling' | 'temporalRules';
 
 export interface TripDifference {
   path: string;
@@ -78,7 +81,7 @@ export const isEmptyContent = (value: unknown): boolean => {
 
 export function compareSchemaTrip(direct: unknown, viaYaml: unknown): TripDifference[] {
   const out: TripDifference[] = [];
-  walkSchema(direct, viaYaml, [], out);
+  walkSchema(direct, viaYaml, null, null, [], out);
   return out;
 }
 
@@ -103,7 +106,14 @@ function record(out: TripDifference[], at: Segment[], direct: unknown, viaYaml: 
   out.push({ path: pointer(at), direct, viaYaml, family });
 }
 
-function schemaFamily(parent: JsonObject, at: Segment[], direct: unknown, viaYaml: unknown): TripFamily | null {
+function schemaFamily(
+  parent: JsonObject,
+  fieldDirect: JsonObject | null,
+  fieldViaYaml: JsonObject | null,
+  at: Segment[],
+  direct: unknown,
+  viaYaml: unknown,
+): TripFamily | null {
   const key = at[at.length - 1];
   if ('$schema' in parent && (key === 'title' || key === 'description') && isString(direct) && isString(viaYaml)) {
     return 'schemaText';
@@ -111,23 +121,57 @@ function schemaFamily(parent: JsonObject, at: Segment[], direct: unknown, viaYam
   if (endsWith(at, ['_ui', 'propertyLabels', '*']) || endsWith(at, ['_ui', 'propertyDescriptions', '*'])) {
     return direct === undefined && isString(viaYaml) ? 'uiEntryFilled' : null;
   }
+  if (
+    fieldDirect !== null &&
+    fieldViaYaml !== null &&
+    isObject(fieldDirect['_ui']) &&
+    isObject(fieldViaYaml['_ui']) &&
+    fieldDirect['_ui']['inputType'] === 'temporal' &&
+    fieldViaYaml['_ui']['inputType'] === 'temporal' &&
+    isObject(fieldViaYaml['_valueConstraints']) &&
+    typeof key === 'string'
+  ) {
+    if (
+      (endsWith(at, ['_ui', 'temporalGranularity']) || endsWith(at, ['_ui', 'timezoneEnabled'])) &&
+      direct !== undefined &&
+      viaYaml === undefined &&
+      isDeepStrictEqual(direct, fieldViaYaml['_valueConstraints'][key])
+    ) {
+      return 'temporalRules';
+    }
+    if (
+      (endsWith(at, ['_valueConstraints', 'temporalGranularity']) || endsWith(at, ['_valueConstraints', 'timezoneEnabled'])) &&
+      direct === undefined &&
+      viaYaml !== undefined &&
+      isDeepStrictEqual(viaYaml, fieldDirect['_ui'][key])
+    ) {
+      return 'temporalRules';
+    }
+  }
   return null;
 }
 
-function walkSchema(direct: unknown, viaYaml: unknown, at: Segment[], out: TripDifference[]) {
+function walkSchema(
+  direct: unknown,
+  viaYaml: unknown,
+  parentDirect: JsonObject | null,
+  parentViaYaml: JsonObject | null,
+  at: Segment[],
+  out: TripDifference[],
+) {
   if (isDeepStrictEqual(direct, viaYaml)) return;
   if (isObject(direct) && isObject(viaYaml)) {
     for (const key of keysOf(direct, viaYaml)) {
       const here = [...at, key];
       if (isDeepStrictEqual(direct[key], viaYaml[key])) continue;
-      const family = schemaFamily(direct, here, direct[key], viaYaml[key]);
+      const family = schemaFamily(direct, parentDirect, parentViaYaml, here, direct[key], viaYaml[key]);
       if (family) record(out, here, direct[key], viaYaml[key], family);
-      else walkSchema(direct[key], viaYaml[key], here, out);
+      else walkSchema(direct[key], viaYaml[key], direct, viaYaml, here, out);
     }
     return;
   }
   if (Array.isArray(direct) && Array.isArray(viaYaml) && direct.length === viaYaml.length) {
-    direct.forEach((item, i) => walkSchema(item, viaYaml[i], [...at, i], out));
+    direct.forEach((item, i) => walkSchema(item, viaYaml[i], null, null, [...at, i], out));
     return;
   }
   record(out, at, direct, viaYaml, valueFamily(direct, viaYaml));

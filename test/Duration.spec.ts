@@ -219,24 +219,20 @@ test.each([
   const writer = yw.getFieldWriterForField(date);
   const reader = CedarReaders.yaml().getStrictForCompact().getTemplateFieldReader();
   for (const text of [writer.getAsYamlString(date), writer.getAsYamlString(date, true), writer.getAsMinimalYamlString(date)]) {
-    expect(text).toContain('temporalRules: true');
+    expect(text).not.toContain('temporalRules:');
     expect(text).toContain('granularity: ' + precision.getValue());
     expect(text).not.toMatch(/timezoneEnabled:|inputTimeZone:/);
     const restored = json(reader.readFromString(text).field);
     expect(restored['schema:schemaVersion']).toBe('1.6.0');
     expect(restored._valueConstraints).toEqual(node._valueConstraints);
     expect(restored._ui).toEqual(node._ui);
-
-    const legacy = reader.readFromString(text.replace('temporalRules: true', '')).field;
-    expect(json(legacy)._ui).toMatchObject({ temporalGranularity: precision.getValue() });
-    expect(writer.getAsYamlString(legacy)).not.toContain('temporalRules:');
   }
 });
-test('temporalRules only identifies inline rules without timezone', () => {
+test('retired temporalRules key is refused in YAML', () => {
   const reader = CedarReaders.yaml().getStrictForCompact().getTemplateFieldReader();
   const field = 'type: temporal-field\nname: Date\n';
   const inline = field + 'datatype: xsd:date\ngranularity: day\n';
-  for (const extra of ['false', '"true"', 'true\ninputTimeZone: false', 'true\ntimezoneEnabled: false']) {
+  for (const extra of ['true', 'false', '"true"']) {
     expect(() => reader.readFromString(inline + 'temporalRules: ' + extra)).toThrow(/temporalRules/);
   }
   const bound = field + `constraint:\n  id: ${id}\n  version: 1.0.0\n`;
@@ -268,10 +264,8 @@ test('migrated clocks retain false, reject conflicts and keep clock display loca
   const text = yw.getFieldWriterForField(field).getAsYamlString(field);
   expect(text).toContain('timezoneEnabled: false');
   expect(text).not.toContain('temporalRules:');
-  expect(() => yr.getTemplateFieldReader().readFromString(text + 'inputTimeZone: true\n')).toThrow(/timezoneEnabled.*inputTimeZone/);
-  expect(json(yr.getTemplateFieldReader().readFromString(text + 'inputTimeZone: false\n').field)._valueConstraints).toEqual(
-    node._valueConstraints,
-  );
+  expect(() => yr.getTemplateFieldReader().readFromString(text + 'inputTimeZone: true\n')).toThrow(/inputTimeZone/);
+  expect(() => yr.getTemplateFieldReader().readFromString(text + 'inputTimeZone: false\n')).toThrow(/inputTimeZone/);
 });
 test('rebind checks padded defaults without changing the old revision', () => {
   const old = definition('xsd:time').withVersion('0.9.0').build();
@@ -352,11 +346,10 @@ describe.each(['JSON', 'YAML'])('%s clock edits', (format) => {
     );
     const edited = read(ModelCopies.withChanges(field, { temporalGranularity: TemporalGranularity.MINUTE, timezoneEnabled: false }));
     const wire = json(edited);
-    expect(wire[current ? '_valueConstraints' : '_ui']).toMatchObject({ temporalGranularity: 'minute', timezoneEnabled: false });
-    expect(wire[current ? '_ui' : '_valueConstraints']).not.toHaveProperty('timezoneEnabled');
-    expect(yw.getFieldWriterForField(edited).getAsYamlString(edited)).toContain(
-      current ? 'timezoneEnabled: false' : 'inputTimeZone: false',
-    );
+    const inConstraints = format === 'YAML' || current;
+    expect(wire[inConstraints ? '_valueConstraints' : '_ui']).toMatchObject({ temporalGranularity: 'minute', timezoneEnabled: false });
+    expect(wire[inConstraints ? '_ui' : '_valueConstraints']).not.toHaveProperty('timezoneEnabled');
+    expect(yw.getFieldWriterForField(edited).getAsYamlString(edited)).toContain('timezoneEnabled: false');
     expect(findings(field, '14:35:12Z')).toEqual([]);
     expect(findings(edited, '14:35:00')).toEqual([]);
     expect(findings(edited, '14:35:12')).toContain('temporalGranularity');

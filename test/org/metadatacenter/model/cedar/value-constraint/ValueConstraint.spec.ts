@@ -1135,12 +1135,19 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(asObjectArray(fieldValueConstraints(inlineJson1).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
 
       const inlineFromJson = jsonReaders.getTemplateFieldReader().readFromObject(inlineJson1).field;
-      const inlineYaml = yamlWriters.getFieldWriterForField(inlineFromJson).getAsYamlString(inlineFromJson);
-      const inlineFromYaml = yamlReaders.getTemplateFieldReader().readFromString(inlineYaml).field;
-      const inlineJson2 = jsonWriters.getFieldWriterForField(inlineFromYaml).getAsJsonNode(inlineFromYaml);
+      const inlineJson2 = jsonWriters.getFieldWriterForField(inlineFromJson).getAsJsonNode(inlineFromJson);
       expect(asObjectArray(fieldValueConstraints(inlineJson2).ontologies, 'ontologies')[0].exclusions).toEqual(ontologyExclusions);
       expect(asObjectArray(fieldValueConstraints(inlineJson2).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
       expect(inlineJson2['schema:schemaVersion']).toBe('1.6.0');
+
+      // Per-source exclusions are retired from YAML: YAML omits them on write and refuses them on read.
+      const inlineYaml = yamlWriters.getFieldWriterForField(inlineFromJson).getAsYamlString(inlineFromJson);
+      expect(inlineYaml).not.toContain('exclusions:');
+      expect(() =>
+        yamlReaders
+          .getTemplateFieldReader()
+          .readFromString(inlineYaml.replace('sourceAcronym: "SYN"', 'sourceAcronym: "SYN"\n    exclusions:\n      - "https://example.org/ontology/cell#Cell1"')),
+      ).toThrow(/exclusions/);
 
       // 2. A standalone definition states no per-ontology exclusions. Its field-wide exclude removes the same terms.
       const excludedClass = (uri: string) =>

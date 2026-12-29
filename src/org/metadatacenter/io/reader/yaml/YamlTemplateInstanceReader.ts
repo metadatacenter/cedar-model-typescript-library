@@ -277,27 +277,37 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   }
 
   /**
-   * Hold a field's value to what Java's reader takes: an id or a value but not both, at most one
-   * datatype and that an IRI, a literal that is a string, number or boolean, and text for the label,
-   * notation, preferred label and language.
+   * Hold a field's value to what Java's reader takes: an id or a value but not both, `datatype`
+   * on literal values and `instanceType` on resource/non-literal values, a literal that is a
+   * string, number or boolean, and text for the label, notation, preferred label and language.
    */
-  private static assertFieldValue(node: JsonNode, path: string): void {
+  private static assertFieldValue(node: JsonNode, path: string, unansweredAttribute: boolean): void {
     if (Object.hasOwn(node, YamlKeys.id) && Object.hasOwn(node, YamlKeys.value)) {
       throw new Error('A field cannot contain both id and value.');
     }
+    const isLiteralNode = unansweredAttribute || Object.hasOwn(node, YamlKeys.value);
+    const typeKey = isLiteralNode ? YamlKeys.datatype : YamlKeys.instanceType;
+    const wrongTypeKey = isLiteralNode ? YamlKeys.instanceType : YamlKeys.datatype;
+    if (YamlKeyTracking.untracked(() => Object.hasOwn(node, wrongTypeKey))) {
+      throw new Error(
+        isLiteralNode
+          ? `A literal value uses ${YamlKeys.datatype}, not ${YamlKeys.instanceType} at ${path}/${wrongTypeKey}.`
+          : `A resource value uses ${YamlKeys.instanceType}, not ${YamlKeys.datatype} at ${path}/${wrongTypeKey}.`,
+      );
+    }
     // One type is written as a string and several as a list, as in Java's reader and in the JSON form.
     // An empty list is refused with every other empty value, before this point.
-    const datatypes: unknown = node[YamlKeys.datatype];
-    BooleanPolicy.assertLiteral(node, datatypes, node[YamlKeys.value], `${path}/${YamlKeys.value}`);
-    if (Array.isArray(datatypes)) {
-      datatypes.forEach((entry: unknown) => {
-        if (typeof entry !== 'string') throw new Error(`Each datatype must be a string at ${path}/${YamlKeys.datatype}.`);
-        if (entry === '') throw new Error(`Invalid datatype "" at ${path}/${YamlKeys.datatype}.`);
-        ReaderUtil.assertIri(entry, YamlKeys.datatype);
+    const statedTypes: unknown = node[typeKey];
+    BooleanPolicy.assertLiteral(node, statedTypes, node[YamlKeys.value], `${path}/${YamlKeys.value}`);
+    if (Array.isArray(statedTypes)) {
+      statedTypes.forEach((entry: unknown) => {
+        if (typeof entry !== 'string') throw new Error(`Each ${typeKey} must be a string at ${path}/${typeKey}.`);
+        if (entry === '') throw new Error(`Invalid ${typeKey} "" at ${path}/${typeKey}.`);
+        ReaderUtil.assertIri(entry, typeKey);
       });
     } else {
-      YamlTemplateInstanceReader.assertText(node, YamlKeys.datatype, path);
-      ReaderUtil.assertIri(ReaderUtil.getString(node, YamlKeys.datatype), YamlKeys.datatype);
+      YamlTemplateInstanceReader.assertText(node, typeKey, path);
+      ReaderUtil.assertIri(ReaderUtil.getString(node, typeKey), typeKey);
     }
     YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
     ReaderUtil.assertFieldIri(Object.hasOwn(node, YamlKeys.id) ? (node[YamlKeys.id] as string | null) : null, YamlKeys.id);
@@ -367,7 +377,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     if ('notation' in atom && !(atom instanceof InstanceDataNotationAtom)) {
       mutable(atom).notation = ReaderUtil.getString(node, YamlKeys.notation);
     }
-    const types = ReaderUtil.getTypes(node, YamlKeys.datatype);
+    const typeKey = unansweredAttribute || Object.hasOwn(node, YamlKeys.value) ? YamlKeys.datatype : YamlKeys.instanceType;
+    const types = ReaderUtil.getTypes(node, typeKey);
     if ('typeList' in atom && types.length > 1) mutable(atom).typeList = types;
     // A Boolean answer holds its datatype and value alone, which `assertFieldValue` has checked, so the
     // provenance keys are asked of every other value, after its language, as the Java reader asks them.
@@ -382,15 +393,15 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     return atom;
   }
 
-  /** The first datatype a value states, which the atom holds as its type. Every one is kept as its type list. */
-  private static firstType(node: JsonNode): string | null {
-    return ReaderUtil.getTypes(node, YamlKeys.datatype)[0] ?? null;
+  /** The first type a value states, which the atom holds as its type. Every one is kept as its type list. */
+  private static firstType(node: JsonNode, key: string): string | null {
+    return ReaderUtil.getTypes(node, key)[0] ?? null;
   }
 
   private static parseFieldValueWithoutNotation(node: JsonNode, path: string, unansweredAttribute: boolean): InstanceDataAtomType {
-    YamlTemplateInstanceReader.assertFieldValue(node, path);
+    YamlTemplateInstanceReader.assertFieldValue(node, path, unansweredAttribute);
     if (unansweredAttribute || Object.hasOwn(node, YamlKeys.value)) {
-      const datatype = YamlTemplateInstanceReader.firstType(node);
+      const datatype = YamlTemplateInstanceReader.firstType(node, YamlKeys.datatype);
       const label = ReaderUtil.getString(node, YamlKeys.label);
       // assertFieldValue already checked the native Boolean or blank. Other datatypes
       // retain the original YAML scalar spelling under the existing text policy.
@@ -406,18 +417,20 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     if (Object.hasOwn(node, YamlKeys.id)) {
       const id = ReaderUtil.getString(node, YamlKeys.id);
       const label = ReaderUtil.getString(node, YamlKeys.label);
-      const datatype = YamlTemplateInstanceReader.firstType(node);
+      const instanceType = YamlTemplateInstanceReader.firstType(node, YamlKeys.instanceType);
       return label === null
-        ? ModelDrafts.create(() => InstanceDataLinkAtom.fromParsedNode(id, datatype))
-        : ModelDrafts.create(() => InstanceDataControlledAtom.fromParsedNode(id, label, datatype));
+        ? ModelDrafts.create(() => InstanceDataLinkAtom.fromParsedNode(id, instanceType))
+        : ModelDrafts.create(() => InstanceDataControlledAtom.fromParsedNode(id, label, instanceType));
     }
     const label = ReaderUtil.getString(node, YamlKeys.label);
     if (label !== null) {
-      return ModelDrafts.create(() => new InstanceDataLabelAtom(label, YamlTemplateInstanceReader.firstType(node)));
+      return ModelDrafts.create(() => new InstanceDataLabelAtom(label, YamlTemplateInstanceReader.firstType(node, YamlKeys.instanceType)));
     }
     const notation = ReaderUtil.getString(node, YamlKeys.notation);
     if (notation !== null) {
-      return ModelDrafts.create(() => new InstanceDataNotationAtom(notation, YamlTemplateInstanceReader.firstType(node)));
+      return ModelDrafts.create(
+        () => new InstanceDataNotationAtom(notation, YamlTemplateInstanceReader.firstType(node, YamlKeys.instanceType)),
+      );
     }
     // An unfilled value may still state a preferred label or a language, which Java's reader keeps.
     if (ReaderUtil.getString(node, YamlKeys.prefLabel) !== null || ReaderUtil.getString(node, YamlKeys.language) !== null) {

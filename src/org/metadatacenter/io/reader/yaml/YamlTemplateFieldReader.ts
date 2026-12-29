@@ -61,7 +61,10 @@ const BINDABLE_YAML_FIELD_TYPES: ReadonlySet<YamlArtifactType> = new Set([
 
 // Legacy temporal references retain their precision and zone. Resolution checks ownership.
 const FORBIDDEN_INLINE_KEYS_WHEN_BOUND: ReadonlyMap<YamlArtifactType, ReadonlyArray<string>> = new Map([
-  [YamlArtifactType.DURATION, [YamlKeys.datatype, 'minValue', 'maxValue', 'coarsestGranularity', 'finestGranularity']],
+  [
+    YamlArtifactType.DURATION,
+    [YamlKeys.datatype, YamlKeys.minValue, YamlKeys.maxValue, YamlKeys.coarsestGranularity, YamlKeys.finestGranularity],
+  ],
   [YamlArtifactType.BOOLEAN, [YamlKeys.datatype]],
   [YamlArtifactType.TEMPORAL, [YamlKeys.datatype]],
   [YamlArtifactType.TEXTFIELD, [YamlKeys.datatype, YamlKeys.minLength, YamlKeys.maxLength, YamlKeys.regex]],
@@ -187,29 +190,21 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
     super.readNonReportableAttributes(field, fieldSourceObject);
     mutable(field).skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
     mutable(field).skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject);
-    // A field's own presentation settings sit among its keys, and a child's may also sit in its
-    // configuration, as in Java's reader. A configuration is what a parent says of its child,
-    // whether it is required or recommended among it, so a field written on its own has none and
-    // is neither, and a document stating one for it is refused.
-    const configuration: JsonNode = isDocumentRoot ? JsonNode.getEmpty() : ReaderUtil.getNode(fieldSourceObject, YamlKeys.configuration);
+    // A standalone field carries its own presentation settings at top level; a nested child carries
+    // them exclusively inside `configuration`, matching Java's reader. Each setting is read only for
+    // field types that support it.
+    const uiSource: JsonNode = isDocumentRoot ? fieldSourceObject : ReaderUtil.getNode(fieldSourceObject, YamlKeys.configuration);
     if (field instanceof ControlledTermFieldImpl || field instanceof TextFieldImpl) {
-      mutable(field).valueRecommendationEnabled = ReaderUtil.getBoolean(fieldSourceObject, YamlKeys.valueRecommendation);
+      mutable(field).valueRecommendationEnabled = ReaderUtil.getBoolean(uiSource, YamlKeys.valueRecommendation);
     }
-    mutable(field).hidden = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.hidden);
-    mutable(field).continuePreviousLine = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.continuePreviousLine);
-    mutable(field).requiredValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.required);
-    mutable(field).recommendedValue =
-      !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.recommended);
-  }
-
-  /**
-   * A flag the document may state in its `configuration` block or at the field's own level. Both
-   * are read, and where both state it the `configuration` block's is taken, as in Java's reader.
-   */
-  private static readFlag(configuration: JsonNode, fieldSourceObject: JsonNode, key: string): boolean {
-    const configured = ReaderUtil.getBoolean(configuration, key);
-    const own = ReaderUtil.getBoolean(fieldSourceObject, key);
-    return Object.hasOwn(configuration, key) ? configured : own;
+    mutable(field).hidden = ReaderUtil.getBoolean(uiSource, YamlKeys.hidden);
+    if (!field.cedarFieldType.isStaticField) {
+      mutable(field).continuePreviousLine = ReaderUtil.getBoolean(uiSource, YamlKeys.continuePreviousLine);
+    }
+    if (!isDocumentRoot && field.cedarFieldType.recordsRequirement) {
+      mutable(field).requiredValue = ReaderUtil.getBoolean(uiSource, YamlKeys.required);
+      mutable(field).recommendedValue = ReaderUtil.getBoolean(uiSource, YamlKeys.recommended);
+    }
   }
 
   private static readFieldSpecificAttributes(

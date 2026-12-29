@@ -55,8 +55,23 @@ describe('Strict instance values and canonical long keys', () => {
     const yamlField = Object.entries({ ...field })
       .map(([key, value]) => `    ${key === '@value' ? 'value' : key === '@id' ? 'id' : 'label'}: ${JSON.stringify(value)}\n`)
       .join('');
-    const fromYaml = writer.getAsJsonNode(yaml(`    datatype:\n      - "${first}"\n      - "${second}"\n${yamlField}`).instance) as any;
+    const typeKey = '@value' in field ? 'datatype' : 'instanceType';
+    const fromYaml = writer.getAsJsonNode(yaml(`    ${typeKey}:\n      - "${first}"\n      - "${second}"\n${yamlField}`).instance) as any;
     expect(fromYaml.field).toEqual({ ...field, '@type': [first, second] });
+  });
+  test('refuses datatype on resource answers and instanceType on literal answers', () => {
+    expect(() => yaml(`    datatype: "${first}"\n    id: "https://example.org/term"\n`)).toThrow(
+      /A resource value uses instanceType, not datatype/,
+    );
+    expect(() => yaml(`    datatype: "${first}"\n    label: "Cardiac Valve Injury"\n`)).toThrow(
+      /A resource value uses instanceType, not datatype/,
+    );
+    expect(() => yaml(`    datatype: "${first}"\n    notation: "C100069"\n`)).toThrow(
+      /A resource value uses instanceType, not datatype/,
+    );
+    expect(() => yaml(`    instanceType: "${first}"\n    value: "hello"\n`)).toThrow(
+      /A literal value uses datatype, not instanceType/,
+    );
   });
   test('holds the first of several types as the value type, and every one as its type list', () => {
     const instance = json({ 'skos:notation': 'C100069', '@type': [first, second] }).instance as any;

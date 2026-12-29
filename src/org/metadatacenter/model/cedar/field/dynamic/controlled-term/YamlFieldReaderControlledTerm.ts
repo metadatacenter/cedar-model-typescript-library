@@ -64,8 +64,8 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       }
       const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
       if (defaultNode !== null) {
-        refuseEmptyYamlUri(defaultNode, YamlKeys.value, YamlKeys.value, true);
-        const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.value);
+        refuseEmptyYamlUri(defaultNode, YamlKeys.id, YamlKeys.id, true);
+        const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.id);
         const label: unknown = Object.hasOwn(defaultNode, YamlKeys.label) ? defaultNode[YamlKeys.label] : undefined;
         if (typeof label !== 'string' || label === '') {
           throw new Error(`A controlled-term default must state a ${YamlKeys.label} that is a string and not empty.`);
@@ -101,8 +101,8 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
 
     const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
     if (defaultNode !== null) {
-      refuseEmptyYamlUri(defaultNode, YamlKeys.value, YamlKeys.value, true);
-      const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.value);
+      refuseEmptyYamlUri(defaultNode, YamlKeys.id, YamlKeys.id, true);
+      const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.id);
       // A default names a term by its IRI and its label, and the Java reader requires both.
       const label: unknown = Object.hasOwn(defaultNode, YamlKeys.label) ? defaultNode[YamlKeys.label] : undefined;
       if (typeof label !== 'string' || label === '') {
@@ -114,17 +114,17 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     const actions: JsonNode[] = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.actions);
     actions.forEach((actionNode, index) => {
       refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
-      // The meta-schema requires an action's source IRI, which need not be an identifier: the legacy
+      // The meta-schema requires an action's source URI, which need not be an identifier: the legacy
       // editor writes "template" there for one of the template's own classes.
-      refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.sourceIri, YamlKeys.Controlled.sourceIri, true);
+      refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.sourceUri, YamlKeys.Controlled.sourceUri, true);
       const actionBuilder = new ControlledTermActionBuilder()
         .withAction(ControlledTermAction.forAction(Object.hasOwn(actionNode, YamlKeys.action) ? actionNode[YamlKeys.action] : undefined))
         .withSource(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.Controlled.sourceAcronym))
-        .withType(BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.type)))
+        .withType(BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.Controlled.termType)))
         .withTermUri(ReaderUtil.getIdentifierURI(actionNode, YamlKeys.Controlled.termIri))
         // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
         .withTo(YamlFieldReaderControlledTerm.readInteger(actionNode, YamlKeys.Controlled.to, path.add(YamlKeys.actions, index)))
-        .withSourceUri(ReaderUtil.getURI(actionNode, YamlKeys.Controlled.sourceIri));
+        .withSourceUri(ReaderUtil.getURI(actionNode, YamlKeys.Controlled.sourceUri));
       mutable(field.valueConstraints.actions).push(actionBuilder.build());
     });
     return field;
@@ -141,8 +141,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withAcronym(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
         .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceName))
         .withUri(this.ontologyUri(valueNode))
-        .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath))
-        .withExclusions(YamlFieldReaderControlledTerm.readExclusions(valueNode, entryPath));
+        .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath));
       this.readSourceAndVersion(valueNode, ontologyBuilder);
       mutable(field.valueConstraints.ontologies).push(ontologyBuilder.build());
     } else if (type === YamlValues.Controlled.class) {
@@ -182,8 +181,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         // is empty, which is a different thing and one the schema takes literally.
         .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath))
         .withVsCollection(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
-        .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel))
-        .withExclusions(YamlFieldReaderControlledTerm.readExclusions(valueNode, entryPath));
+        .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel));
       this.readSourceAndVersion(valueNode, valueSetBuilder);
       mutable(field.valueConstraints.valueSets).push(valueSetBuilder.build());
     }
@@ -221,23 +219,6 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     return ReaderUtil.getJavaIntOrNull(valueNode, key, entryPath, yamlNumberSpelling(valueNode, key));
   }
 
-  /** Per-source exclusion list on an ontology or value-set entry, preserving exact order. */
-  private static readExclusions(valueNode: JsonNode, entryPath: JsonPath): string[] {
-    if (!YamlKeyTracking.hasExtension(valueNode, YamlKeys.Controlled.exclusions)) {
-      return [];
-    }
-    const raw: unknown = valueNode[YamlKeys.Controlled.exclusions];
-    if (!Array.isArray(raw)) {
-      throw new Error(`Expected a list of strings at ${entryPath.add(YamlKeys.Controlled.exclusions).toPointer()}.`);
-    }
-    return raw.map((item: unknown, index: number) => {
-      if (typeof item !== 'string' || item === '') {
-        throw new Error(`Expected a non-empty string at ${entryPath.add(YamlKeys.Controlled.exclusions, index).toPointer()}.`);
-      }
-      return item;
-    });
-  }
-
   /**
    * The service address the entry states, held to the identifier rule as Java holds it, or null where it
    * states none. No address is derived from the acronym.
@@ -263,7 +244,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     builder.withSourceSystem(ReaderUtil.getString(valueNode, YamlKeys.Controlled.sourceSystem));
 
     builder.withVersion(this.readVersion(ReaderUtil.getNodeOrNull(valueNode, YamlKeys.version)));
-    builder.withLinks(readConstraintLinks(valueNode.links));
+    builder.withLinks(readConstraintLinks(valueNode[YamlKeys.Controlled.links]));
   }
 
   /**

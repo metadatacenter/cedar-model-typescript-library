@@ -261,9 +261,19 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
     ['a label alone', 'children: {F: {label: 42}}', /Expected a string at \/children\/F\/label\./],
     ['a label beside an id', 'children: {F: {id: "https://example.org/x", label: 42}}', /Expected a string at \/children\/F\/label\./],
     [
+      'an instanceType beside an id',
+      'children: {F: {id: "https://example.org/x", instanceType: 42}}',
+      /Expected a string at \/children\/F\/instanceType\./,
+    ],
+    [
       'a datatype beside an id',
-      'children: {F: {id: "https://example.org/x", datatype: 42}}',
-      /Expected a string at \/children\/F\/datatype\./,
+      'children: {F: {id: "https://example.org/x", datatype: "https://example.org/T"}}',
+      /A resource value uses instanceType, not datatype at \/children\/F\/datatype\./,
+    ],
+    [
+      'an instanceType beside a value',
+      'children: {F: {value: "x", instanceType: "https://example.org/T"}}',
+      /A literal value uses datatype, not instanceType at \/children\/F\/instanceType\./,
     ],
     ['a datatype that is not an IRI', 'children: {F: {value: x, datatype: "a b"}}', /Invalid URI\/IRI at "datatype"/],
   ])('%s that Java refuses', (_name, body, refusal) => {

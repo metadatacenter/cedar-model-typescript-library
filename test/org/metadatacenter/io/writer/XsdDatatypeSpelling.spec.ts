@@ -47,12 +47,15 @@ const fromJson = (type: string, shape: string, position: Position): TemplateInst
       F: { ...shapeFor(shape).json, '@type': type },
     }).instance;
 
+const yamlTypeKey = (shape: string): 'datatype' | 'instanceType' =>
+  shape === 'literal' || shape === 'nativeBoolean' ? 'datatype' : 'instanceType';
+
 const fromYaml = (type: string, shape: string, position: Position): TemplateInstance =>
   CedarYamlReaders.getStrict()
     .getTemplateInstanceReader()
     .readFromString(
       'type: instance\nname: Typed\nisBasedOn: "https://repo.metadatacenter.org/templates/t1"\n' +
-        `${position === 'field' ? 'children' : 'A'}:\n  F:\n    datatype: ${JSON.stringify(type)}\n` +
+        `${position === 'field' ? 'children' : 'A'}:\n  F:\n    ${yamlTypeKey(shape)}: ${JSON.stringify(type)}\n` +
         shapeFor(shape).yaml,
     ).instance;
 
@@ -66,7 +69,7 @@ const yamlDatatypeLine = (instance: TemplateInstance, compact: boolean): string 
     .getStrict()
     .getTemplateInstanceWriter()
     .getAsYamlString(instance, compact)
-    .match(/^ *datatype: .*$/m)?.[0]
+    .match(/^ *(datatype|instanceType): .*$/m)?.[0]
     .trim();
 
 /** The datatype as the JSON writer, the YAML writer and the compact YAML writer write it. */
@@ -91,12 +94,12 @@ describe('XSD datatype spelling in the instance writers', () => {
   // does, and not the other three. The last differs from xsd:dateTime only in case, and XSD names are
   // case-sensitive.
   const PREFIXED: [string, string, string][] = [
-    [XSD + 'string', 'xsd:string', 'datatype: xsd:string'],
-    [XSD + 'anyURI', 'xsd:anyURI', 'datatype: xsd:anyURI'],
-    [XSD + 'int', 'xsd:int', 'datatype: xsd:int'],
-    [XSD + 'integer', 'xsd:integer', 'datatype: "xsd:integer"'],
-    [XSD + 'nonNegativeInteger', 'xsd:nonNegativeInteger', 'datatype: "xsd:nonNegativeInteger"'],
-    [XSD + 'DateTime', 'xsd:DateTime', 'datatype: "xsd:DateTime"'],
+    [XSD + 'string', 'xsd:string', 'xsd:string'],
+    [XSD + 'anyURI', 'xsd:anyURI', 'xsd:anyURI'],
+    [XSD + 'int', 'xsd:int', 'xsd:int'],
+    [XSD + 'integer', 'xsd:integer', '"xsd:integer"'],
+    [XSD + 'nonNegativeInteger', 'xsd:nonNegativeInteger', '"xsd:nonNegativeInteger"'],
+    [XSD + 'DateTime', 'xsd:DateTime', '"xsd:DateTime"'],
   ];
 
   // The generic shapes include the text "42" and nonliteral nodes. None is a valid Boolean.
@@ -116,16 +119,25 @@ describe('XSD datatype spelling in the instance writers', () => {
 
   test.each(combinations(PREFIXED))(
     'writes %s as %s (YAML %s) on a %s %s read from %s',
-    (iri, prefixed, yamlLine, shape, position, format) => {
+    (iri, prefixed, yamlScalar, shape, position, format) => {
+      const key = yamlTypeKey(shape);
+      const scalar = key === 'datatype' ? yamlScalar : `"${prefixed}"`;
+      const yamlLine = `${key}: ${scalar}`;
       expect(written(READ[format](iri, shape, position))).toEqual({ json: prefixed, yaml: yamlLine, compact: yamlLine });
     },
   );
 
-  const ALREADY_PREFIXED = PREFIXED.map(([, prefixed, yamlLine]): [string, string] => [prefixed, yamlLine]);
+  const ALREADY_PREFIXED = PREFIXED.map(([, prefixed, yamlScalar]): [string, string] => [prefixed, yamlScalar]);
 
-  test.each(combinations(ALREADY_PREFIXED))('keeps %s (YAML %s) on a %s %s read from %s', (prefixed, yamlLine, shape, position, format) => {
-    expect(written(READ[format](prefixed, shape, position))).toEqual({ json: prefixed, yaml: yamlLine, compact: yamlLine });
-  });
+  test.each(combinations(ALREADY_PREFIXED))(
+    'keeps %s (YAML %s) on a %s %s read from %s',
+    (prefixed, yamlScalar, shape, position, format) => {
+      const key = yamlTypeKey(shape);
+      const scalar = key === 'datatype' ? yamlScalar : `"${prefixed}"`;
+      const yamlLine = `${key}: ${scalar}`;
+      expect(written(READ[format](prefixed, shape, position))).toEqual({ json: prefixed, yaml: yamlLine, compact: yamlLine });
+    },
+  );
 
   const AS_WRITTEN: [string][] = [
     // The namespace has no local name, and a bare xsd: is not an IRI.
@@ -138,7 +150,7 @@ describe('XSD datatype spelling in the instance writers', () => {
   ];
 
   test.each(combinations(AS_WRITTEN))('writes %s as it is on a %s %s read from %s', (iri, shape, position, format) => {
-    const yamlLine = `datatype: "${iri}"`;
+    const yamlLine = `${yamlTypeKey(shape)}: "${iri}"`;
     expect(written(READ[format](iri, shape, position))).toEqual({ json: iri, yaml: yamlLine, compact: yamlLine });
   });
 

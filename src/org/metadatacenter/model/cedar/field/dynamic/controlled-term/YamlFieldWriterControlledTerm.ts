@@ -29,7 +29,7 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
   override expandValueConstraintsNodeForYAML(vcNode: JsonNode, field: ControlledTermField, _childInfo: ChildDeploymentInfo): void {
     if (field.valueConstraints.defaultValue != null) {
       const defaultNode = {
-        [YamlKeys.value]: this.atomicWriter.write(field.valueConstraints.defaultValue.termUri),
+        [YamlKeys.id]: this.atomicWriter.write(field.valueConstraints.defaultValue.termUri),
         [YamlKeys.label]: field.valueConstraints.defaultValue.rdfsLabel,
       };
       vcNode[YamlKeys.default] = defaultNode;

@@ -31,16 +31,20 @@ const numeric = () =>
     .withNumberType(NumberType.INT)
     .withAtId('https://repo.metadatacenter.org/template-fields/n1')
     .build();
-const temporal = () =>
-  CedarBuilders.temporalFieldBuilder()
+const temporal = (forTime: boolean = false) =>
+  (forTime
+    ? CedarBuilders.temporalFieldBuilder()
+        .withTemporalType(TemporalType.TIME)
+        .withTemporalGranularity(TemporalGranularity.SECOND)
+        .withTimezoneEnabled(false)
+    : CedarBuilders.temporalFieldBuilder().withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY)
+  )
     .withSchemaName('When')
-    .withTemporalType(TemporalType.DATE)
-    .withTemporalGranularity(TemporalGranularity.DAY)
     .withAtId('https://repo.metadatacenter.org/template-fields/t1')
     .build();
 
 type Kind = 'numeric' | 'temporal';
-const KINDS: Record<Kind, { build: () => NumericField | TemporalField; key: string; refusal: string }> = {
+const KINDS: Record<Kind, { build: (forTime?: boolean) => NumericField | TemporalField; key: string; refusal: string }> = {
   numeric: { build: numeric, key: 'numberType', refusal: 'No numeric datatype constant' },
   temporal: { build: temporal, key: 'temporalType', refusal: 'No temporal datatype constant' },
 };
@@ -53,7 +57,7 @@ const datatypeOf = (field: TemplateChild | null): string | null => {
 /** The field, written as JSON with its datatype spelled as given, read back. */
 const viaJson = (kind: Kind, spelling: unknown, asChild: boolean): string | null => {
   const { build, key } = KINDS[kind];
-  const field = build();
+  const field = build(typeof spelling === 'string' && spelling.toLowerCase() === 'xsd:time');
   if (!asChild) {
     const json = CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field);
     (json._valueConstraints as Record<string, unknown>)[key] = spelling;
@@ -68,7 +72,7 @@ const viaJson = (kind: Kind, spelling: unknown, asChild: boolean): string | null
 
 /** The field, written as YAML with its datatype spelled as given, read back. */
 const viaYaml = (kind: Kind, spelling: string, asChild: boolean): string | null => {
-  const field = KINDS[kind].build();
+  const field = KINDS[kind].build(spelling.replace(/^"|"$/g, '').toLowerCase() === 'xsd:time');
   const respell = (yaml: string) => yaml.replace(/^(\s*)datatype: .*$/m, `$1datatype: ${spelling}`);
   if (!asChild) {
     const yaml = respell(CedarWriters.yaml().getStrict().getFieldWriterForField(field).getAsYamlString(field));

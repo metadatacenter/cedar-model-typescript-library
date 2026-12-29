@@ -45,6 +45,7 @@ describe('a temporal field that states nothing about a time zone', () => {
 
   it.each([false, true])('writes nothing to YAML (compact %s), and reads back as stating nothing', (compact) => {
     const yaml = yamlOf(field, compact);
+    expect(yaml).not.toContain('timezoneEnabled');
     expect(yaml).not.toContain('inputTimeZone');
     const back = fromYaml(yaml, compact);
     expect(back.timezoneEnabled).toBeNull();
@@ -57,10 +58,10 @@ describe.each([false, true])('a temporal field that states whether its values ca
 
   it.each([false, true])('states it in YAML (compact %s), and reads back as it was stated', (compact) => {
     const yaml = yamlOf(field, compact);
-    expect(yaml).toContain(`inputTimeZone: ${timezoneEnabled}`);
+    expect(yaml).toContain(`timezoneEnabled: ${timezoneEnabled}`);
     const back = fromYaml(yaml, compact);
     expect(back.timezoneEnabled).toBe(timezoneEnabled);
-    expect(jsonOf(back)._ui.timezoneEnabled).toBe(timezoneEnabled);
+    expect(jsonOf(back)._valueConstraints.timezoneEnabled).toBe(timezoneEnabled);
   });
 
   it('reads from JSON as it was stated', () => {

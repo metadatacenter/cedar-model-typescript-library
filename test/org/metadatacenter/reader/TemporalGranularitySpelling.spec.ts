@@ -24,12 +24,15 @@ import { TemporalFieldImpl } from '../../../../src/org/metadatacenter/model/ceda
  * key out, so a field read as one thing was written back as another. Java also refuses a temporal
  * field that states no granularity, and so do these readers. An input time format is optional.
  */
-const temporal = (): TemporalField =>
-  CedarBuilders.temporalFieldBuilder()
+const temporal = (dateOnly: boolean = false): TemporalField =>
+  (dateOnly
+    ? CedarBuilders.temporalFieldBuilder().withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY)
+    : CedarBuilders.temporalFieldBuilder()
+        .withTemporalType(TemporalType.DATETIME)
+        .withTemporalGranularity(TemporalGranularity.SECOND)
+        .withInputTimeFormat(TimeFormat.H12)
+  )
     .withSchemaName('When')
-    .withTemporalType(TemporalType.DATETIME)
-    .withTemporalGranularity(TemporalGranularity.SECOND)
-    .withInputTimeFormat(TimeFormat.H12)
     .withAtId('https://repo.metadatacenter.org/template-fields/t1')
     .build();
 const inTemplate = (field: TemporalField) =>
@@ -73,7 +76,8 @@ const respell = (yaml: string, key: Key, value: unknown): string => {
  * undefined, read back from `source`, standalone or as a child.
  */
 const readBack = (form: Form, key: Key, spelling: unknown, asChild: boolean, source: Source): string | null => {
-  const field = temporal();
+  const dateOnly = key === 'granularity' && (spelling === 'year' || spelling === 'month' || spelling === 'day');
+  const field = temporal(dateOnly);
   if (form === 'json') {
     const writers = CedarWriters.json().getStrict();
     if (!asChild) {

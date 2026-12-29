@@ -47,8 +47,9 @@ export class YamlKeys {
   static value: string = 'value';
 
   static granularity: string = 'granularity';
-  static temporalRules: string = 'temporalRules';
-  static inputTimeZone: string = 'inputTimeZone';
+  static timezoneEnabled: string = 'timezoneEnabled';
+  static coarsestGranularity: string = 'coarsestGranularity';
+  static finestGranularity: string = 'finestGranularity';
   static inputTimeFormat: string = 'inputTimeFormat';
 
   static header: string = 'header';
@@ -70,8 +71,6 @@ export class YamlKeys {
   static maxValue: string = 'maxValue';
   static decimalPlaces: string = 'decimalPlaces';
   static unit: string = 'unit';
-
-  static multipleChoice: string = 'multipleChoice';
 
   static values: string = 'values';
   static exclude: string = 'exclude';
@@ -117,7 +116,9 @@ export class YamlKeys {
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
-    static exclusions: string = 'exclusions';
+    static links: string = 'links';
+    static landingPage: string = 'landingPage';
+    static icon: string = 'icon';
 
     static to: string = 'to';
   };

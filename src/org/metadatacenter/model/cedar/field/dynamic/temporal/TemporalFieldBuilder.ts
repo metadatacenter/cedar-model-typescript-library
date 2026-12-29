@@ -8,7 +8,7 @@ import { ValueConstraint } from '../../../value-constraint/ValueConstraint';
 
 export interface TemporalFieldBuilder extends TemplateFieldBuilder {
   withConstraintRules(enabled?: boolean): TemporalFieldBuilder;
-  withTimezoneEnabled(timezoneEnabled: boolean): TemporalFieldBuilder;
+  withTimezoneEnabled(timezoneEnabled: boolean | null): TemporalFieldBuilder;
 
   withInputTimeFormat(inputTimeFormat: TimeFormat): TemporalFieldBuilder;
 

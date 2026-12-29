@@ -42,6 +42,28 @@ export const TRIP_FAMILIES: Readonly<Record<string, readonly TripFamily[]>> = {
     'cee-instance-085',
     'cee-instance-086',
   ]),
+  // Legacy temporal fields whose `_ui.temporalGranularity` / `_ui.timezoneEnabled` move into
+  // `_valueConstraints` when carried through YAML.
+  ...each('temporalRules', [
+    'field-003',
+    'template-010',
+    'template-029',
+    'template-035',
+    'template-038',
+    'cee-template-017',
+    'cee-template-018',
+    'cee-template-020',
+    'cee-template-043',
+    'cee-template-044',
+    'cee-template-045',
+    'cee-template-046',
+    'cee-template-048',
+    'cee-template-066',
+    'cee-template-070',
+    'cee-template-071',
+    'cee-template-073',
+    'cee-template-075',
+  ]),
 };
 
 /** Cases the comparison cannot run on, and why. */

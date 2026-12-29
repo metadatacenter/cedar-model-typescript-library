@@ -181,25 +181,13 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
     }
 
     if (datatype.isDuration() || datatype.isTemporal()) {
-      const clockTemporal = datatype === ValueConstraintDatatype.TIME || datatype === ValueConstraintDatatype.DATETIME;
-      const allowTimeZoneAlias = clockTemporal && Object.hasOwn(source, 'granularity');
-      const keys = datatype.isDuration()
-        ? durationKeys
-        : allowTimeZoneAlias
-          ? ['granularity', 'timezoneEnabled', 'inputTimeZone']
-          : ['granularity', 'timezoneEnabled'];
+      const keys = datatype.isDuration() ? durationKeys : [YamlKeys.granularity, YamlKeys.timezoneEnabled];
       const entries: Record<string, string | boolean> = {};
       for (const key of keys) {
         if (!Object.hasOwn(source, key)) continue;
         const value = source[key];
-        const canonical = key === 'inputTimeZone' ? 'timezoneEnabled' : key;
-        if (typeof value !== (canonical === 'timezoneEnabled' ? 'boolean' : 'string')) throw new Error('Invalid ' + key);
-        if (Object.hasOwn(entries, canonical) && entries[canonical] !== value)
-          throw new Error('Conflicting timezoneEnabled and inputTimeZone.');
-        entries[canonical] = value as string | boolean;
-      }
-      if (!datatype.isDuration() && !allowTimeZoneAlias && Object.hasOwn(source, 'inputTimeZone')) {
-        throw new Error(`Unexpected key "inputTimeZone" in value constraint rules at ${path.add('inputTimeZone').toPointer()}.`);
+        if (typeof value !== (key === YamlKeys.timezoneEnabled ? 'boolean' : 'string')) throw new Error('Invalid ' + key);
+        entries[key] = value as string | boolean;
       }
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, ...entries }));
     }

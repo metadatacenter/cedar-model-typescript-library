@@ -26,7 +26,7 @@ describe('linked-value datatypes match Java', () => {
     expect(direct.field).toEqual(field);
     expect(Object.keys(direct.field)).toEqual(Object.keys(field));
     const yaml = yamlWriter.getAsYamlString(instance);
-    expect(yaml).toContain('    datatype: "@id"\n    id: "https://example.org/term"');
+    expect(yaml).toContain('    instanceType: "@id"\n    id: "https://example.org/term"');
     for (const compact of [false, true]) {
       const rendered = yamlWriter.getAsYamlString(instance, compact);
       const readers = compact ? CedarYamlReaders.getStrictForCompact() : CedarYamlReaders.getStrict();

@@ -110,6 +110,7 @@ const withDeclaredDefault = (type: TypeUnderTest): TemplateField => {
       return builder.withDefaultValue(false).build();
     case 'temporal':
       return builder
+        .withConstraintRules()
         .withTemporalType(TemporalType.DATE)
         .withTemporalGranularity(TemporalGranularity.DAY)
         .withDefaultValue('2026-08-20')

@@ -314,5 +314,68 @@ describe('FHIR R4/R5 ValueSet Exchange (TypeScript)', () => {
     expect(parseFhirVersionToken('fhir-r4')).toBe('4.0.1');
     expect(parseFhirVersionToken('fhir-r5')).toBe('5.0.0');
     expect(parseFhirVersionToken('invalid')).toBeNull();
+
+    // Opt-in verifyUnheldLive accepts live-verified unpinned SNOMED CT (lossy) and rejects missing codes
+    const liveImporter = new FhirValueSetImporter({
+      resolveBatch: (req) => ({
+        registryVersion: 'test',
+        fhirToCedar: (req.fhirToCedar ?? []).map((q) =>
+          req.verifyUnheldLive && q.system === 'http://snomed.info/sct' && !q.version && q.code === '73211009'
+            ? {
+                status: 'resolvedUnheld',
+                canonicalSystem: 'http://snomed.info/sct',
+                code: '73211009',
+                sourceSystem: 'bioportal',
+                sourceAcronym: 'SNOMEDCT',
+                sourceIri: 'http://purl.bioontology.org/ontology/SNOMEDCT',
+                sourceHeld: false,
+                termIri: 'http://purl.bioontology.org/ontology/SNOMEDCT/73211009',
+                termLabel: 'Diabetes mellitus',
+                termVerified: true,
+                matchedBy: 'liveBioPortal',
+                reason: 'verifiedLiveBioPortal',
+                detail: 'Verified live against BioPortal (SNOMEDCT).',
+              }
+            : {
+                status: 'unmapped',
+                canonicalSystem: q.system,
+                code: q.code ?? null,
+                sourceSystem: 'bioportal',
+                sourceAcronym: 'SNOMEDCT',
+                sourceHeld: false,
+                termVerified: false,
+                reason: 'codeNotFoundInLiveSource',
+                detail: 'Not found live.',
+              },
+        ),
+      }),
+    });
+    const liveOk = await liveImporter.importObject(
+      {
+        resourceType: 'ValueSet',
+        url: 'https://example.org/vs/sct-live',
+        title: 'Live SCT',
+        status: 'active',
+        compose: { include: [{ system: 'http://snomed.info/sct', concept: [{ code: '73211009' }] }] },
+      },
+      { fhirVersion: FhirVersions.R4, verifyUnheldLive: true },
+    );
+    expect(liveOk.artifact).not.toBeNull();
+    expect(liveOk.report.fidelity).toBe('lossy');
+    expect(liveOk.report.diagnostics.some((d) => d.code === 'verifiedLiveBioPortal')).toBe(true);
+    expect((liveOk.artifact!.rules.values[0] as ControlledTermClass).label).toBe('Diabetes mellitus');
+
+    const liveBad = await liveImporter.importObject(
+      {
+        resourceType: 'ValueSet',
+        url: 'https://example.org/vs/sct-bad',
+        title: 'Bad SCT',
+        status: 'active',
+        compose: { include: [{ system: 'http://snomed.info/sct', concept: [{ code: '9999999999' }] }] },
+      },
+      { fhirVersion: FhirVersions.R4, verifyUnheldLive: true },
+    );
+    expect(liveBad.artifact).toBeNull();
+    expect(liveBad.report.diagnostics.some((d) => d.code === 'codeNotFoundInLiveSource')).toBe(true);
   });
 });

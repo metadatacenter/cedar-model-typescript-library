@@ -38,6 +38,7 @@ export interface FhirImportOptions {
   readonly fhirVersion: FhirVersion;
   readonly strictUnheldPins?: boolean;
   readonly normalizeSingleSystemIsNotA?: boolean;
+  readonly verifyUnheldLive?: boolean;
 }
 
 export interface FhirImportResult {
@@ -142,6 +143,7 @@ export class FhirValueSetImporter {
   public async importObject(raw: unknown, options: FhirImportOptions): Promise<FhirImportResult> {
     const strictUnheldPins = options.strictUnheldPins ?? true;
     const normalizeSingleSystemIsNotA = options.normalizeSingleSystemIsNotA ?? true;
+    const verifyUnheldLive = options.verifyUnheldLive ?? false;
     const diagnostics: FhirExchangeDiagnostic[] = [];
     const losses: PinPrecisionLoss[] = [];
     const droppedMetadata: string[] = [];
@@ -280,7 +282,13 @@ export class FhirValueSetImporter {
       return buildResult(null, options.fhirVersion, losses, codeMappingsById, droppedMetadata, diagnostics, false, false);
     }
 
-    const resp = queries.length === 0 ? { fhirToCedar: [] } : await this.codeSystemResolver.resolveBatch({ fhirToCedar: queries });
+    const resp =
+      queries.length === 0
+        ? { fhirToCedar: [] }
+        : await this.codeSystemResolver.resolveBatch({
+            fhirToCedar: queries,
+            ...(verifyUnheldLive ? { verifyUnheldLive: true } : {}),
+          });
     const answers = resp.fhirToCedar ?? [];
     if (answers.length !== queries.length) {
       diagnostics.push({
@@ -297,10 +305,10 @@ export class FhirValueSetImporter {
     const flags = { needsCodeMapping: false, lossy: false };
 
     for (const g of includeGroups) {
-      materializeGroup(g, answers, values, exclude, strictUnheldPins, losses, codeMappingsById, diagnostics, flags);
+      materializeGroup(g, answers, values, exclude, strictUnheldPins, verifyUnheldLive, losses, codeMappingsById, diagnostics, flags);
     }
     for (const g of excludeGroups) {
-      materializeGroup(g, answers, exclude, exclude, strictUnheldPins, losses, codeMappingsById, diagnostics, flags);
+      materializeGroup(g, answers, exclude, exclude, strictUnheldPins, verifyUnheldLive, losses, codeMappingsById, diagnostics, flags);
     }
     values = deduplicateOperands(values, 'include', '/compose/include', diagnostics);
     exclude = deduplicateOperands(exclude, 'exclude', '/compose/exclude', diagnostics);
@@ -695,6 +703,7 @@ function materializeGroup(
   targetList: ValueConstraintCodedEntry[],
   excludeList: ValueConstraintCodedEntry[],
   strictUnheldPins: boolean,
+  verifyUnheldLive: boolean,
   losses: PinPrecisionLoss[],
   codeMappingsById: Map<string, Record<string, unknown>>,
   diagnostics: FhirExchangeDiagnostic[],
@@ -704,8 +713,21 @@ function materializeGroup(
   if (g.normalizedIsNotA) {
     const sysAns = answers[g.systemQueryIndex]!;
     const termAns = answers[g.isNotAQueryIndex]!;
-    if (!checkAnswer(sysAns, g.pointer, pinned, strictUnheldPins, losses, codeMappingsById, diagnostics, flags)) return;
-    if (!checkAnswer(termAns, `${g.pointer}/filter/0`, pinned, strictUnheldPins, losses, codeMappingsById, diagnostics, flags)) return;
+    if (!checkAnswer(sysAns, g.pointer, pinned, strictUnheldPins, verifyUnheldLive, losses, codeMappingsById, diagnostics, flags)) return;
+    if (
+      !checkAnswer(
+        termAns,
+        `${g.pointer}/filter/0`,
+        pinned,
+        strictUnheldPins,
+        verifyUnheldLive,
+        losses,
+        codeMappingsById,
+        diagnostics,
+        flags,
+      )
+    )
+      return;
     targetList.push(toOntology(sysAns, g));
     excludeList.push(toBranch(termAns, g, BranchOperators.IS_A, g.isNotAValue));
     return;
@@ -714,7 +736,7 @@ function materializeGroup(
   if (g.concepts.length > 0) {
     for (const c of g.concepts) {
       const ans = answers[c.queryIndex]!;
-      if (!checkAnswer(ans, c.pointer, pinned, strictUnheldPins, losses, codeMappingsById, diagnostics, flags)) continue;
+      if (!checkAnswer(ans, c.pointer, pinned, strictUnheldPins, verifyUnheldLive, losses, codeMappingsById, diagnostics, flags)) continue;
       targetList.push(toClass(ans, g, c));
     }
     return;
@@ -723,13 +745,13 @@ function materializeGroup(
   const atoms: ValueConstraintAtomicCodedEntry[] = [];
   if (g.systemQueryIndex >= 0) {
     const ans = answers[g.systemQueryIndex]!;
-    if (checkAnswer(ans, g.pointer, pinned, strictUnheldPins, losses, codeMappingsById, diagnostics, flags)) {
+    if (checkAnswer(ans, g.pointer, pinned, strictUnheldPins, verifyUnheldLive, losses, codeMappingsById, diagnostics, flags)) {
       atoms.push(toOntology(ans, g));
     }
   }
   for (const f of g.filters) {
     const ans = answers[f.queryIndex]!;
-    if (checkAnswer(ans, f.pointer, pinned, strictUnheldPins, losses, codeMappingsById, diagnostics, flags)) {
+    if (checkAnswer(ans, f.pointer, pinned, strictUnheldPins, verifyUnheldLive, losses, codeMappingsById, diagnostics, flags)) {
       atoms.push(toBranch(ans, g, f.branchOperator, f.value));
     }
   }
@@ -749,6 +771,7 @@ function checkAnswer(
   pointer: string,
   pinned: boolean,
   strictUnheldPins: boolean,
+  verifyUnheldLive: boolean,
   losses: PinPrecisionLoss[],
   codeMappingsById: Map<string, Record<string, unknown>>,
   diagnostics: FhirExchangeDiagnostic[],
@@ -789,13 +812,22 @@ function checkAnswer(
 
   const reason = ans.reason ?? ans.status;
   const detail = ans.detail ?? `Resolution failed with status '${ans.status}'.`;
-  if (
-    (ans.status === 'resolvedUnheld' || ans.status === 'unheld') &&
-    !strictUnheldPins &&
+  const liveVerified =
+    ans.status === 'resolvedUnheld' &&
+    verifyUnheldLive &&
     !pinned &&
-    ans.sourceSystem &&
-    ans.sourceAcronym &&
-    (!ans.code || ans.termIri)
+    ans.termVerified === true &&
+    Boolean(ans.sourceSystem) &&
+    Boolean(ans.sourceAcronym) &&
+    (!ans.code || Boolean(ans.termIri));
+  if (
+    liveVerified ||
+    ((ans.status === 'resolvedUnheld' || ans.status === 'unheld') &&
+      !strictUnheldPins &&
+      !pinned &&
+      ans.sourceSystem &&
+      ans.sourceAcronym &&
+      (!ans.code || ans.termIri))
   ) {
     flags.lossy = true;
     diagnostics.push({ severity: 'warning', code: reason, path: pointer, message: detail });

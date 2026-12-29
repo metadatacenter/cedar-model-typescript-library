@@ -132,6 +132,7 @@ export interface CedarToFhirAnswer {
 export interface FhirResolveBatchRequest {
   readonly fhirToCedar?: ReadonlyArray<FhirToCedarQuery>;
   readonly cedarToFhir?: ReadonlyArray<CedarToFhirQuery>;
+  readonly verifyUnheldLive?: boolean;
 }
 
 export interface FhirResolveBatchResponse {
@@ -202,6 +203,7 @@ export class FetchFhirCodeSystemResolver implements FhirCodeSystemResolver {
       const chunkReq: FhirResolveBatchRequest = {
         ...(fSlice ? { fhirToCedar: fSlice } : {}),
         ...(cSlice ? { cedarToFhir: cSlice } : {}),
+        ...(request.verifyUnheldLive !== undefined ? { verifyUnheldLive: request.verifyUnheldLive } : {}),
       };
       const part = await this.sendSingle(chunkReq);
       if (registryVersion === undefined && part.registryVersion !== undefined) {

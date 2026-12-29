@@ -550,6 +550,7 @@ export class FhirValueSetImporter {
             parsedConcepts.push({ code, display: isRecord(cn) ? readText(cn, 'display') : null, queryIndex: idx, pointer: cPtr });
           }
         } else if (hasFilters && Array.isArray(filtersNode)) {
+          let handledConceptFilter = false;
           if (filtersNode.length === 1 && !hasValueSets && isRecord(filtersNode[0])) {
             const onlyFilter = filtersNode[0];
             const prop = readText(onlyFilter, 'property');
@@ -578,9 +579,32 @@ export class FhirValueSetImporter {
                   message: "Filter operator 'is-not-a' is only supported as a sole include filter on an unshared system.",
                 });
               }
+            } else if (prop === 'concept' && (op === '=' || op === 'in')) {
+              handledConceptFilter = true;
+              const filterCodes = parseConceptFilterCodes(op, val);
+              if (filterCodes.length === 0) {
+                diagnostics.push({
+                  severity: 'error',
+                  code: 'invalidCompose',
+                  path: `${groupPtr}/filter/0/value`,
+                  message: `Filter '${prop} ${op}' must specify at least one non-blank code.`,
+                });
+              } else {
+                for (const code of filterCodes) {
+                  const idx = queries.length;
+                  queries.push({ system: baseSystem, version: queryVersion, code, codeMapping: queryMapping });
+                  parsedConcepts.push({ code, display: null, queryIndex: idx, pointer: `${groupPtr}/filter/0` });
+                }
+                diagnostics.push({
+                  severity: 'info',
+                  code: 'normalizedConceptFilter',
+                  path: `${groupPtr}/filter/0`,
+                  message: `Normalized 'concept ${op}' filter into ${filterCodes.length} explicit class operand${filterCodes.length === 1 ? '' : 's'}.`,
+                });
+              }
             }
           }
-          if (!normalizedIsNotA) {
+          if (!normalizedIsNotA && !handledConceptFilter) {
             for (let f = 0; f < filtersNode.length; f++) {
               const fPtr = `${groupPtr}/filter/${f}`;
               const fn = filtersNode[f];
@@ -602,6 +626,15 @@ export class FhirValueSetImporter {
                   code: 'unsupportedFilterOperator',
                   path: `${fPtr}/op`,
                   message: 'Filter is missing an operator.',
+                });
+                continue;
+              }
+              if (op === '=' || op === 'in') {
+                diagnostics.push({
+                  severity: 'error',
+                  code: 'unsupportedConceptIntersection',
+                  path: `${fPtr}/op`,
+                  message: `Filter 'concept ${op}' cannot be combined with other filters or valueSet references in one group.`,
                 });
                 continue;
               }
@@ -881,6 +914,15 @@ function unsupportedResult(fhirVersion: FhirVersion, diagnostics: FhirExchangeDi
       diagnostics,
     },
   };
+}
+
+function parseConceptFilterCodes(op: string, value: string | null): string[] {
+  if (!value || value.trim().length === 0) return [];
+  if (op === '=') return [value.trim()];
+  return value
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
 }
 
 function fromFhirOperator(fhirOp: string): BranchOperator | null {

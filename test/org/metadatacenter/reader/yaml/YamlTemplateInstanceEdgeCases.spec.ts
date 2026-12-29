@@ -259,6 +259,28 @@ describe('YAML instance edge cases', () => {
     assertCanonical(output, '$');
   });
 
+  test('full YAML preserves an identified empty single element beneath an otherwise empty parent', () => {
+    const instance = reader.readFromString(`type: instance
+name: Study
+isBasedOn: "https://example.org/templates/study"
+children:
+  parent:
+    children:
+      child:
+        type: element-instance
+        id: "https://example.org/occurrences/child"
+      unset:
+        type: element-instance
+`).instance;
+    const full = writer.getAsYamlString(instance);
+    const restored = reader.readFromString(full).instance;
+    expect(writer.getYamlAsJsonNode(restored).children).toEqual({
+      parent: { children: { child: { type: 'element-instance', id: 'https://example.org/occurrences/child' } } },
+    });
+    expect(writer.getAsYamlString(restored)).toBe(full);
+    expect(writer.getYamlAsJsonNode(instance, true).children).toBeUndefined();
+  });
+
   test('an empty repeated element stub survives write, read, and write', () => {
     const repeatedElements = `type: "instance"
 name: "Repeated elements"

@@ -118,11 +118,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
             // appended-but-empty element therefore cannot disappear, while an
             // empty repeated field can. The discriminator is the same one the
             // Java YAML reader uses to distinguish this stub from a field.
-            const stub: JsonNode = { [YamlKeys.type]: ELEMENT_INSTANCE_TYPE };
-            if (!isCompact && this.hasId(arrayElement.id)) {
-              stub[YamlKeys.id] = arrayElement.id;
-            }
-            dataArray.push(stub);
+            dataArray.push({ [YamlKeys.type]: ELEMENT_INSTANCE_TYPE });
           }
         });
         if (dataArray.length > 0) {
@@ -136,9 +132,6 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       }
     });
 
-    // A container is meaningful only when it carries a child value or an
-    // attribute-value group. Its generated JSON-LD id alone is reconstructable
-    // from the template and would be ambiguous with a field in YAML.
     // The classes an occurrence states are its own data, not the repository's, so even a compact
     // document keeps them, and an occurrence stating classes and nothing else is still written. The
     // root's are written beside its other metadata.
@@ -159,12 +152,17 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     );
     // Keep the key "annotations" available for a user-defined attribute group.
     const annotations = this.annotationsWriter.write(dataContainer.annotations)[YamlKeys.annotations];
-    // Emit element metadata before attribute groups, including elements with no ordinary children.
-    if (!isDocumentRoot && (annotations || JsonNode.hasEntries(into) || JsonNode.hasEntries(attributes) || JsonNode.hasEntries(types))) {
+    // An empty element's original id is irreplaceable. Include the discriminator so
+    // the reader can distinguish it from a link field even without children.
+    const writeId = !isCompact && this.hasId(dataContainer.id);
+    if (
+      !isDocumentRoot &&
+      (writeId || annotations || JsonNode.hasEntries(into) || JsonNode.hasEntries(attributes) || JsonNode.hasEntries(types))
+    ) {
       if (!Object.hasOwn(into, YamlKeys.children)) {
         into[YamlKeys.type] = ELEMENT_INSTANCE_TYPE;
       }
-      if (!isCompact && this.hasId(dataContainer.id)) {
+      if (writeId) {
         into[YamlKeys.id] = dataContainer.id;
       }
       Object.assign(into, types);

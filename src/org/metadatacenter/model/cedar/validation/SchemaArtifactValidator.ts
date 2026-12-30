@@ -575,14 +575,25 @@ export class SchemaArtifactValidator {
     const context = object(container.properties) ? container.properties['@context'] : undefined;
     const mappings = object(context) && object(context.properties) ? context.properties : {};
     for (const [key, , child] of this.children(container)) {
+      const inputType = object(child._ui) ? text(child._ui.inputType) : '';
+      const requiresPropertyIri = !this.nonSerializing.has(inputType) && child['@type'] !== core + 'StaticTemplateField';
       const mapping = mappings[key];
-      for (const iri of object(mapping) && Array.isArray(mapping.enum) ? mapping.enum : [])
-        if (typeof iri === 'string' && !IdentifierPolicy.isValid(iri))
-          this.refuse(
-            findings,
-            ValidationPolicy.child(path + '/properties/@context/properties', key) + '/enum',
-            `The property IRI of child "${key}" must be an absolute IRI.`,
-          );
+      const iris = object(mapping) && Array.isArray(mapping.enum) ? mapping.enum : [];
+      if (iris.length > 0) {
+        for (const iri of iris)
+          if (typeof iri === 'string' && !IdentifierPolicy.isValid(iri))
+            this.refuse(
+              findings,
+              ValidationPolicy.child(path + '/properties/@context/properties', key) + '/enum',
+              `The property IRI of child "${key}" must be an absolute IRI.`,
+            );
+      } else if (requiresPropertyIri) {
+        this.refuse(
+          findings,
+          ValidationPolicy.child(path + '/properties/@context/properties', key),
+          `Child "${key}" requires a property IRI.`,
+        );
+      }
       this.propertyIris(child, ValidationPolicy.child(path + '/properties', key), findings);
     }
   }

@@ -634,14 +634,22 @@ describe('Temporal value constraints', () => {
       const element = CedarBuilders.templateElementBuilder()
         .withSchemaName('Specimen dates')
         .withSchemaDescription('Repeated group')
-        .addChild(boundCollection, boundCollection.createDeploymentBuilder('collected').withMultiInstance(true).withMinItems(1).build())
-        .addChild(inlineSibling, inlineSibling.createDeploymentBuilder('shipped').build())
+        .addChild(
+          boundCollection,
+          boundCollection
+            .createDeploymentBuilder('collected')
+            .withIri('https://example.org/properties/collected')
+            .withMultiInstance(true)
+            .withMinItems(1)
+            .build(),
+        )
+        .addChild(inlineSibling, inlineSibling.createDeploymentBuilder('shipped').withIri('https://example.org/properties/shipped').build())
         .build();
       const template = CedarBuilders.templateBuilder()
         .withSchemaName('Specimen timeline')
         .withSchemaDescription('Bound and inline temporal fields.')
-        .addChild(element, element.createDeploymentBuilder('dates').build())
-        .addChild(boundReceipt, boundReceipt.createDeploymentBuilder('received').build())
+        .addChild(element, element.createDeploymentBuilder('dates').withIri('https://example.org/properties/dates').build())
+        .addChild(boundReceipt, boundReceipt.createDeploymentBuilder('received').withIri('https://example.org/properties/received').build())
         .build();
 
       expect(ValueConstraintResolver.collectReferences(template)).toHaveLength(2);

@@ -732,10 +732,10 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         const builder = CedarBuilders.templateBuilder()
           .withSchemaName('Intake')
           .withSchemaDescription('Specimen intake')
-          .addChild(child, child.createDeploymentBuilder(key).build());
+          .addChild(child, child.createDeploymentBuilder(key).withIri(`https://example.org/properties/${key}`).build());
         if (duplicate) {
           const second = field(id, true);
-          builder.addChild(second, second.createDeploymentBuilder('another').build());
+          builder.addChild(second, second.createDeploymentBuilder('another').withIri('https://example.org/properties/another').build());
         }
         return builder.build();
       };
@@ -775,17 +775,33 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .withSchemaDescription('Repeated group')
         .addChild(
           repeatedBoundCollection,
-          repeatedBoundCollection.createDeploymentBuilder('collectionId').withMultiInstance(true).withMinItems(1).build(),
+          repeatedBoundCollection
+            .createDeploymentBuilder('collectionId')
+            .withIri('https://example.org/properties/collectionId')
+            .withMultiInstance(true)
+            .withMinItems(1)
+            .build(),
         )
-        .addChild(boundReceipt, boundReceipt.createDeploymentBuilder('receiptId').build())
-        .addChild(unboundSibling, unboundSibling.createDeploymentBuilder('notes').build())
+        .addChild(boundReceipt, boundReceipt.createDeploymentBuilder('receiptId').withIri('https://example.org/properties/receiptId').build())
+        .addChild(unboundSibling, unboundSibling.createDeploymentBuilder('notes').withIri('https://example.org/properties/notes').build())
         .build();
 
       const template = CedarBuilders.templateBuilder()
         .withSchemaName('Specimen protocol')
         .withSchemaDescription('Protocol with nested and repeated bound fields')
-        .addChild(nestedElement, nestedElement.createDeploymentBuilder('specimens').withMultiInstance(true).withMinItems(1).build())
-        .addChild(boundViability, boundViability.createDeploymentBuilder('viability').build())
+        .addChild(
+          nestedElement,
+          nestedElement
+            .createDeploymentBuilder('specimens')
+            .withIri('https://example.org/properties/specimens')
+            .withMultiInstance(true)
+            .withMinItems(1)
+            .build(),
+        )
+        .addChild(
+          boundViability,
+          boundViability.createDeploymentBuilder('viability').withIri('https://example.org/properties/viability').build(),
+        )
         .build();
 
       // Deduplicated lookup counter

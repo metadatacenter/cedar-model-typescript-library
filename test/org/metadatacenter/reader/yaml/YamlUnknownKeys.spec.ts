@@ -27,16 +27,21 @@ children:
     name: "Title"
     modelVersion: 1.6.0
     configuration:
+      propertyIri: "https://example.org/properties/title"
       required: true
   - key: "Block"
     type: element
     name: "Block"
     modelVersion: 1.6.0
+    configuration:
+      propertyIri: "https://example.org/properties/block"
     children:
       - key: "Inner"
         type: text-field
         name: "Inner"
         modelVersion: 1.6.0
+        configuration:
+          propertyIri: "https://example.org/properties/inner"
 `;
 
 const INSTANCE = `type: instance

@@ -85,6 +85,14 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
         if (yamlArtifactType.isField()) {
           // What a field's parent says of it. An element keeps none of these, as in Java's reader.
           const cedarFieldType: CedarFieldType = CedarFieldType.forYamlArtifactType(yamlArtifactType);
+          if (
+            !this.isCompact &&
+            !cedarFieldType.isStaticField &&
+            yamlArtifactType !== YamlArtifactType.ATTRIBUTE_VALUE &&
+            childDeploymentInfo.iri === null
+          ) {
+            throw new Error(`Missing ${YamlKeys.propertyIri} for child field "${name}" at ${path.add(YamlKeys.children, name).toString()}`);
+          }
           if (cedarFieldType.recordsRequirement) {
             childDeploymentInfo.requiredValue = ReaderUtil.getBoolean(configuration, YamlKeys.required);
             childDeploymentInfo.recommendedValue = ReaderUtil.getBoolean(configuration, YamlKeys.recommended);
@@ -146,6 +154,11 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
           const finalChildInfo = finalChildInfoBuilder.build();
           container.addChild(field, finalChildInfo);
         } else if (yamlArtifactType.isElement()) {
+          if (!this.isCompact && childDeploymentInfo.iri === null) {
+            throw new Error(
+              `Missing ${YamlKeys.propertyIri} for child element "${name}" at ${path.add(YamlKeys.children, name).toString()}`,
+            );
+          }
           const elementReadingResult = this.getElementReader().readFromObject(
             childNode,
             childDeploymentInfo,

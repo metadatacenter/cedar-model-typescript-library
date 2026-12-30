@@ -72,7 +72,7 @@ describe('a whitespace-only name', () => {
       return CedarBuilders.templateElementBuilder()
         .withSchemaName('E')
         .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-        .addChild(field, field.createDeploymentBuilder('F').build())
+        .addChild(field, field.createDeploymentBuilder('F').withIri('https://example.org/properties/f').build())
         .build();
     };
     const template = () => {
@@ -80,7 +80,7 @@ describe('a whitespace-only name', () => {
       return CedarBuilders.templateBuilder()
         .withSchemaName('T')
         .withAtId('https://repo.metadatacenter.org/templates/t1')
-        .addChild(holder, holder.createDeploymentBuilder('E').build())
+        .addChild(holder, holder.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
         .build();
     };
     const json = CedarWriters.json().getStrict();

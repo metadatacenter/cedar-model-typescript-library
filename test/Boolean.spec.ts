@@ -337,8 +337,8 @@ describe('reusable definition and binding', () => {
     const template = B.templateBuilder()
       .withAtId(templateId)
       .withSchemaName('Study')
-      .addChild(a, a.createDeploymentBuilder('frozen').withRequiredValue(true).build())
-      .addChild(b, b.createDeploymentBuilder('drafts').build())
+      .addChild(a, a.createDeploymentBuilder('frozen').withIri('https://example.org/properties/frozen').withRequiredValue(true).build())
+      .addChild(b, b.createDeploymentBuilder('drafts').withIri('https://example.org/properties/drafts').build())
       .build();
     const node = jw.getTemplateWriter().getAsJsonNode(template) as JsonNode;
     const props = node.properties as JsonNode;
@@ -353,7 +353,7 @@ describe('reusable definition and binding', () => {
     const template = B.templateBuilder()
       .withAtId(templateId)
       .withSchemaName('Study')
-      .addChild(f, f.createDeploymentBuilder('frozen').build())
+      .addChild(f, f.createDeploymentBuilder('frozen').withIri('https://example.org/properties/frozen').build())
       .build();
     expect((jw.getTemplateWriter().getAsJsonNode(template) as JsonNode)['schema:schemaVersion']).toBe('1.6.0');
   });
@@ -717,12 +717,12 @@ describe('full YAML import for Designer', () => {
     const field = boundField();
     const element = B.templateElementBuilder()
       .withSchemaName('Sample')
-      .addChild(field, field.createDeploymentBuilder('Frozen').build())
+      .addChild(field, field.createDeploymentBuilder('Frozen').withIri('https://example.org/properties/frozen').build())
       .build();
     const template = B.templateBuilder()
       .withSchemaName('Study')
-      .addChild(element, element.createDeploymentBuilder('Specimen').build())
-      .addChild(field, field.createDeploymentBuilder('Control').build())
+      .addChild(element, element.createDeploymentBuilder('Specimen').withIri('https://example.org/properties/specimen').build())
+      .addChild(field, field.createDeploymentBuilder('Control').withIri('https://example.org/properties/control').build())
       .build();
     const lookup = jest.fn(async () => definitionJson);
     const node = await resolveYamlSchema(yw.getTemplateWriter().getAsYamlString(template), lookup);

@@ -19,7 +19,7 @@ const template = (label: string | null) => {
     .withSchemaName('Lab identifier')
     .withSchemaDescription('The identifier the lab uses')
     .build();
-  const deployment = field.createDeploymentBuilder('lab_id');
+  const deployment = field.createDeploymentBuilder('lab_id').withIri('https://example.org/properties/lab_id');
   if (label !== null) {
     deployment.withLabel(label);
   }

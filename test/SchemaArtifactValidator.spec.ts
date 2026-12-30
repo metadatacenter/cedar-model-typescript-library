@@ -55,7 +55,7 @@ test('refuses non-JSON numbers and cycles without mutating the document', () => 
 test('checks original exact numbers without rounding the artifact', () => {
   let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
   const field = CedarBuilders.numericFieldBuilder().withSchemaName('Value').withDescription('Schema definition').build();
-  template = template.withChild(field, field.createDeploymentBuilder('Value').build());
+  template = template.withChild(field, field.createDeploymentBuilder('Value').withIri('https://example.org/properties/value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   const text = JsonSourcePolicy.stringify(artifact).replace('"requiredValue":false', '"requiredValue":false,"maxValue":9007199254740993.1');
   const exact = JsonSourcePolicy.parse(text);
@@ -73,7 +73,10 @@ test.each([2147483648, 9007199254740992, 1.5, -1])('refuses occurrence %s in bot
   let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
   template = template.withChild(
     field,
-    (field.createDeploymentBuilder('Value') as ChildDeploymentInfoAlwaysMultipleBuilder).withMaxItems(2147483647).build(),
+    (field.createDeploymentBuilder('Value') as ChildDeploymentInfoAlwaysMultipleBuilder)
+      .withIri('https://example.org/properties/value')
+      .withMaxItems(2147483647)
+      .build(),
   );
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   expect(SchemaArtifactValidator.structure(artifact).canSave).toBe(true);
@@ -85,7 +88,7 @@ test.each([2147483648, 9007199254740992, 1.5, -1])('refuses occurrence %s in bot
 test('runs raw default-value checks after structural validation', () => {
   let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema definition').build();
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema definition').build();
-  template = template.withChild(field, field.createDeploymentBuilder('Value').build());
+  template = template.withChild(field, field.createDeploymentBuilder('Value').withIri('https://example.org/properties/value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   Object.assign(artifact.properties.Value._valueConstraints, { minLength: 3, defaultValue: 'a' });
   expect(SchemaArtifactValidator.structure(artifact).canSave).toBe(true);
@@ -106,7 +109,9 @@ test('a duplicate ontology does not implicate the controlled default or require 
   const template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
   const artifact: any = writers
     .getTemplateWriter()
-    .getAsJsonNode(template.withChild(field, field.createDeploymentBuilder('Value').build()));
+    .getAsJsonNode(
+      template.withChild(field, field.createDeploymentBuilder('Value').withIri('https://example.org/properties/value').build()),
+    );
   const rules = artifact.properties.Value._valueConstraints;
   const ontology = { acronym: 'DOID', name: 'Disease Ontology', uri: 'https://data.bioontology.org/ontologies/DOID' };
   rules.ontologies = [ontology];
@@ -142,7 +147,7 @@ test('a malformed duration bound reports only the duration rule and still blocks
 test('a nested language error reports only the applicable field schema, not every oneOf alternative', () => {
   let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
   const field = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
-  template = template.withChild(field, field.createDeploymentBuilder('Value').build());
+  template = template.withChild(field, field.createDeploymentBuilder('Value').withIri('https://example.org/properties/value').build());
   const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
   artifact.properties.Value['@context']['@language'] = 42;
   expect(SchemaArtifactValidator.structure(artifact).findings).toEqual([
@@ -155,12 +160,12 @@ test('a nested language error reports only the applicable field schema, not ever
 test('a malformed language cannot be saved, wherever the artifact states it', () => {
   const text = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
   const element = CedarBuilders.templateElementBuilder().withSchemaName('Part').withDescription('Schema').build();
-  const part = element.withChild(text, text.createDeploymentBuilder('Value').build());
+  const part = element.withChild(text, text.createDeploymentBuilder('Value').withIri('https://example.org/properties/value').build());
   const template = CedarBuilders.templateBuilder()
     .withSchemaName('Study')
     .withDescription('Schema')
     .build()
-    .withChild(part, part.createDeploymentBuilder('Part').build());
+    .withChild(part, part.createDeploymentBuilder('Part').withIri('https://example.org/properties/part').build());
   const stated = (language: string) => {
     const artifact: any = writers.getTemplateWriter().getAsJsonNode(template);
     const places = [artifact, artifact.properties.Part, artifact.properties.Part.properties.Value];
@@ -211,7 +216,7 @@ test('a literal field must declare required and @value, while controlled-term te
 
   // Verify the same rules nested in an element and in a template.
   let element = CedarBuilders.templateElementBuilder().withSchemaName('Part').withDescription('Schema').build();
-  element = element.withChild(model, model.createDeploymentBuilder('Value').build());
+  element = element.withChild(model, model.createDeploymentBuilder('Value').withIri('https://example.org/properties/value').build());
   const elMissingReq: any = structuredClone(writers.getTemplateElementWriter().getAsJsonNode(element));
   delete elMissingReq.properties.Value.required;
   expect(SchemaArtifactValidator.structure(elMissingReq, 'element').canSave).toBe(false);
@@ -224,7 +229,7 @@ test('a literal field must declare required and @value, while controlled-term te
   expect(SchemaArtifactValidator.structure(elControlled, 'element').canSave).toBe(true);
 
   let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
-  template = template.withChild(model, model.createDeploymentBuilder('Value').build());
+  template = template.withChild(model, model.createDeploymentBuilder('Value').withIri('https://example.org/properties/value').build());
   const tplMissingReq: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
   delete tplMissingReq.properties.Value.required;
   expect(SchemaArtifactValidator.structure(tplMissingReq, 'template').canSave).toBe(false);
@@ -408,7 +413,10 @@ describe('closes top-level additionalProperties and custom @context prefixes', (
       .withSchemaName('Study')
       .withDescription('Schema')
       .addChild(attrModel, attrModel.createDeploymentBuilder('Attrs').build())
-      .addChild(literalModel, literalModel.createDeploymentBuilder('Many').withMultiInstance(true).build())
+      .addChild(
+        literalModel,
+        literalModel.createDeploymentBuilder('Many').withIri('https://example.org/properties/many').withMultiInstance(true).build(),
+      )
       .build();
     const withNested: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(templateWithNested));
     expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(true);
@@ -419,5 +427,62 @@ describe('closes top-level additionalProperties and custom @context prefixes', (
 
     withNested.properties.Many.unexpectedWrapperKey = 'x';
     expect(SchemaArtifactValidator.structure(withNested, 'template').canSave).toBe(false);
+  });
+});
+
+describe('requires absolute child property IRIs on ordinary fields and elements', () => {
+  test('refuses missing property IRI on ordinary child field, nested element, and standalone element child while exempting static and attribute-value children', () => {
+    const text = CedarBuilders.textFieldBuilder().withSchemaName('Title').withDescription('Schema').build();
+    const element = CedarBuilders.templateElementBuilder()
+      .withSchemaName('Address')
+      .withDescription('Schema')
+      .addChild(text, text.createDeploymentBuilder('Street').withIri('https://example.org/properties/street').build())
+      .build();
+    const staticField = CedarBuilders.sectionBreakFieldBuilder().withSchemaName('Section').withDescription('Schema').build();
+    const avField = CedarBuilders.attributeValueFieldBuilder().withSchemaName('Extra').withDescription('Schema').build();
+
+    const validTemplate = CedarBuilders.templateBuilder()
+      .withSchemaName('Study')
+      .withDescription('Schema')
+      .addChild(text, text.createDeploymentBuilder('Title').withIri('https://example.org/properties/title').build())
+      .addChild(element, element.createDeploymentBuilder('Address').withIri('https://example.org/properties/address').build())
+      .addChild(staticField, staticField.createDeploymentBuilder('Section').build())
+      .addChild(avField, avField.createDeploymentBuilder('Extra').build())
+      .build();
+    const validJson: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(validTemplate));
+    expect(SchemaArtifactValidator.structure(validJson, 'template')).toMatchObject({ canSave: true, findings: [] });
+
+    const missingFieldIri: any = structuredClone(validJson);
+    delete missingFieldIri.properties['@context'].properties.Title;
+    expect(SchemaArtifactValidator.structure(missingFieldIri, 'template').findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: '/properties/@context/properties/Title', code: 'valueShape' }),
+      ]),
+    );
+
+    const missingElementIri: any = structuredClone(validJson);
+    delete missingElementIri.properties['@context'].properties.Address;
+    expect(SchemaArtifactValidator.structure(missingElementIri, 'template').findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: '/properties/@context/properties/Address', code: 'valueShape' }),
+      ]),
+    );
+
+    const missingNestedIri: any = structuredClone(validJson);
+    delete missingNestedIri.properties.Address.properties['@context'].properties.Street;
+    expect(SchemaArtifactValidator.structure(missingNestedIri, 'template').findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: '/properties/Address/properties/@context/properties/Street', code: 'valueShape' }),
+      ]),
+    );
+
+    // Explicit attribute-value IRI is allowed if absolute and refused if relative.
+    const explicitAvValid: any = structuredClone(validJson);
+    explicitAvValid.properties['@context'].properties.Extra = { enum: ['https://example.org/properties/extra'] };
+    expect(SchemaArtifactValidator.structure(explicitAvValid, 'template').canSave).toBe(true);
+
+    const explicitAvInvalid: any = structuredClone(validJson);
+    explicitAvInvalid.properties['@context'].properties.Extra = { enum: ['relative/extra'] };
+    expect(SchemaArtifactValidator.structure(explicitAvInvalid, 'template').canSave).toBe(false);
   });
 });

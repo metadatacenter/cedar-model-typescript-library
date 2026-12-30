@@ -515,10 +515,19 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     const elementIRIMap: JsonNode = ReaderUtil.getNode(elementPropertiesContext, JsonSchema.properties);
     for (const childInfo of candidateChildrenInfo.children) {
       if (this.includeInIRIMapping(childInfo)) {
-        // A child the context does not map has no property IRI. The Java library reads it so, and
-        // this library's writer leaves the mapping out for a child whose IRI is null, which its
-        // strict reader then refused. A mapping that is present must still name exactly one IRI.
-        if (elementIRIMap === null || !Object.hasOwn(elementIRIMap, childInfo.name)) continue;
+        const isAttributeValue = childInfo.uiInputType === UiInputType.ATTRIBUTE_VALUE;
+        if (elementIRIMap === null || !Object.hasOwn(elementIRIMap, childInfo.name)) {
+          if (isAttributeValue) continue;
+          this.reportBlueprintDifference(
+            parsingResult,
+            new ComparisonError(
+              'jtr06',
+              ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT,
+              path.add(JsonSchema.properties, JsonSchema.atContext, JsonSchema.properties, childInfo.name, JsonSchema.enum, 0),
+            ),
+          );
+          continue;
+        }
         const iriEnum: JsonNode = ReaderUtil.getNode(elementIRIMap, childInfo.name);
         const iriList: Array<string> = ReaderUtil.getStringList(iriEnum, JsonSchema.enum);
         if (iriList === null || iriList.length != 1) {

@@ -22,6 +22,7 @@ const template: Template = CedarBuilders.templateBuilder()
     field,
     field
       .createDeploymentBuilder('sample')
+      .withIri('https://example.org/properties/sample')
       .withMultiInstance(true)
       .withMinItems(1)
       .withMaxItems(3)

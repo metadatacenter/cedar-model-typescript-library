@@ -14,10 +14,11 @@ for (const [name, factory, minItems] of [
 ] as const) {
   test(`${name} retains declared limits through YAML`, () => {
     const field = factory().withSchemaName('Value').build();
-    const deployment = (field.createDeploymentBuilder('Value') as ChildDeploymentInfoAlwaysMultipleBuilder)
+    const builder = (field.createDeploymentBuilder('Value') as ChildDeploymentInfoAlwaysMultipleBuilder)
       .withMinItems(minItems)
-      .withMaxItems(5)
-      .build();
+      .withMaxItems(5);
+    if (name !== 'attribute-value') builder.withIri('https://example.org/properties/value');
+    const deployment = builder.build();
     let template = CedarBuilders.templateBuilder().withSchemaName('Audit').build();
     template = template.withChild(field, deployment);
     const yaml = CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template);

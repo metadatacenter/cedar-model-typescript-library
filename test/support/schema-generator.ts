@@ -907,6 +907,9 @@ function finish(node: GeneratedNode): GeneratedArtifact {
   for (const { node: child, built } of children ?? []) {
     if (artifact instanceof TemplateField || built.artifact instanceof Template) throw new Error('A field has no children.');
     const deployment = built.artifact.createDeploymentBuilder(child.key).withLabel(child.key).withDescription('');
+    if (deployment instanceof AbstractDynamicChildDeploymentInfoBuilder && child.type !== 'attribute-value') {
+      deployment.withIri('https://example.org/properties/default');
+    }
     child.deployment.forEach((deploy) => deploy(deployment));
     artifact = artifact.withChild(built.artifact, deployment.build());
   }

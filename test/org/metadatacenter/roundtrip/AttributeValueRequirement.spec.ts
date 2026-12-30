@@ -34,8 +34,12 @@ const named = (builder: {
 /** A template of one child of this type, deployed under `key` and asked to be required. */
 const templateWith = (field: TemplateField, key: string): Template => {
   const deployment = field.createDeploymentBuilder(key) as unknown as {
+    withIri?(iri: string): unknown;
     withRequiredValue(value: boolean): { withRecommendedValue(value: boolean): { build(): never } };
   };
+  if (key !== 'Attribute' && typeof deployment.withIri === 'function') {
+    deployment.withIri(`https://example.org/properties/${key.toLowerCase()}`);
+  }
   const info = deployment.withRequiredValue(true).withRecommendedValue(true).build();
   return CedarBuilders.templateBuilder()
     .withSchemaName('Template')

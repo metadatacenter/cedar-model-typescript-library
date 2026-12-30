@@ -14,17 +14,23 @@ const textField = () => CedarBuilders.textFieldBuilder().withSchemaName('Text').
 const attributeValueField = () => CedarBuilders.attributeValueFieldBuilder().withSchemaName('Attributes').build();
 
 const templateJson = (child: TemplateChild): JsonNode => {
+  const name = child.schema_name ?? 'Child';
+  const deployment = child.createDeploymentBuilder(name);
+  if (name === 'Text' && 'withIri' in deployment) (deployment as { withIri(iri: string): unknown }).withIri('https://example.org/properties/text');
   const template = CedarBuilders.templateBuilder()
     .withSchemaName('Template')
-    .addChild(child, child.createDeploymentBuilder(child.schema_name ?? 'Child').build())
+    .addChild(child, deployment.build())
     .build();
   return JSON.parse(jsonWriter.getTemplateWriter().getAsJsonString(template));
 };
 
 const elementJson = (child: TemplateChild): JsonNode => {
+  const name = child.schema_name ?? 'Child';
+  const deployment = child.createDeploymentBuilder(name);
+  if (name === 'Text' && 'withIri' in deployment) (deployment as { withIri(iri: string): unknown }).withIri('https://example.org/properties/text');
   const element = CedarBuilders.templateElementBuilder()
     .withSchemaName('Element')
-    .addChild(child, child.createDeploymentBuilder(child.schema_name ?? 'Child').build())
+    .addChild(child, deployment.build())
     .build();
   return JSON.parse(jsonWriter.getTemplateElementWriter().getAsJsonString(element));
 };

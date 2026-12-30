@@ -63,7 +63,10 @@ const viaJson = (kind: Kind, spelling: unknown, asChild: boolean): string | null
     (json._valueConstraints as Record<string, unknown>)[key] = spelling;
     return datatypeOf(JsonTemplateFieldReader.getStrict().readFromObject(json).field);
   }
-  const template = CedarBuilders.templateBuilder().withSchemaName('T').addChild(field, field.createDeploymentBuilder('C').build()).build();
+  const template = CedarBuilders.templateBuilder()
+    .withSchemaName('T')
+    .addChild(field, field.createDeploymentBuilder('C').withIri('https://example.org/properties/c').build())
+    .build();
   const json = CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
   ((json.properties as Record<string, Record<string, Record<string, unknown>>>).C._valueConstraints as Record<string, unknown>)[key] =
     spelling;
@@ -78,7 +81,10 @@ const viaYaml = (kind: Kind, spelling: string, asChild: boolean): string | null 
     const yaml = respell(CedarWriters.yaml().getStrict().getFieldWriterForField(field).getAsYamlString(field));
     return datatypeOf(YamlTemplateFieldReader.getStrict().readFromString(yaml).field);
   }
-  const template = CedarBuilders.templateBuilder().withSchemaName('T').addChild(field, field.createDeploymentBuilder('C').build()).build();
+  const template = CedarBuilders.templateBuilder()
+    .withSchemaName('T')
+    .addChild(field, field.createDeploymentBuilder('C').withIri('https://example.org/properties/c').build())
+    .build();
   const yaml = respell(CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template));
   return datatypeOf(YamlTemplateReader.getStrict().readFromString(yaml).template.getChild('C'));
 };

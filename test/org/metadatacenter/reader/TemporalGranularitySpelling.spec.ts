@@ -36,7 +36,10 @@ const temporal = (dateOnly: boolean = false): TemporalField =>
     .withAtId('https://repo.metadatacenter.org/template-fields/t1')
     .build();
 const inTemplate = (field: TemporalField) =>
-  CedarBuilders.templateBuilder().withSchemaName('T').addChild(field, field.createDeploymentBuilder('C').build()).build();
+  CedarBuilders.templateBuilder()
+    .withSchemaName('T')
+    .addChild(field, field.createDeploymentBuilder('C').withIri('https://example.org/properties/c').build())
+    .build();
 
 type Key = 'granularity' | 'inputTimeFormat';
 const MISSING = 'A temporal field must have a granularity.';

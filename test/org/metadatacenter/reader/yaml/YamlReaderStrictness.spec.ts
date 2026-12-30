@@ -38,6 +38,8 @@ children:
     type: "text-field"
     name: "Study Name"
     modelVersion: "1.6.0"
+    configuration:
+      propertyIri: "https://example.org/properties/study-name"
 `;
 
 const compactTemplate = `type: "template"

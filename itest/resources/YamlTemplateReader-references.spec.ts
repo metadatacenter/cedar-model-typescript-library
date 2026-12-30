@@ -27,6 +27,11 @@ describe('YAMLTemplateReader-references', () => {
         leftYAMLObject = templateYAMLWriter1.getYamlAsJsonNode(jsonReadTemplate);
 
         const templateYAMLReader: YamlTemplateReader = YamlTemplateReader.getStrict();
+        if (templateTestNumber === 3) {
+          // Template 3 is deliberately irregular: TextfieldChild has no property IRI mapping.
+          expect(() => templateYAMLReader.readFromString(leftYAMLString)).toThrow(/Missing propertyIri/);
+          return;
+        }
         const templateYAMLReaderResult = templateYAMLReader.readFromString(leftYAMLString);
         const yamlReadTemplate = templateYAMLReaderResult.template;
 

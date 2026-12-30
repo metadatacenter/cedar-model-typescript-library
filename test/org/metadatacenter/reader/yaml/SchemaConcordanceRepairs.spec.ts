@@ -63,7 +63,7 @@ test('nested metadata stays absent and child configuration follows Java ordering
   const yaml =
     'type: template\nname: "Probe"\nmodelVersion: 1.6.0\nchildren:\n' +
     '  - key: "text"\n    type: text-field\n    name: "Text"\n    modelVersion: 1.6.0\n' +
-    '    configuration:\n      hidden: true\n      required: true\n      recommended: true\n';
+    '    configuration:\n      hidden: true\n      required: true\n      recommended: true\n      propertyIri: "https://example.org/properties/text"\n';
   const template = readers.getTemplateReader().readFromString(yaml).template;
   const json = writers.getTemplateWriter().getAsJsonNode(template);
   const reread = CedarReaders.json().getStrict().getTemplateReader().readFromObject(json).template;
@@ -71,7 +71,7 @@ test('nested metadata stays absent and child configuration follows Java ordering
   const child = parse(output).children[0];
   expect(child).not.toHaveProperty('version');
   expect(child).not.toHaveProperty('status');
-  expect(Object.keys(child.configuration).slice(0, 3)).toEqual(['required', 'hidden', 'recommended']);
+  expect(Object.keys(child.configuration).filter((k) => k !== 'propertyIri').slice(0, 3)).toEqual(['required', 'hidden', 'recommended']);
 });
 
 test('literal constraints and provenance follow Java JSON ordering', () => {

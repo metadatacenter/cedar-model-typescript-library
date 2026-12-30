@@ -15,9 +15,9 @@ describe('JsonTemplateReader' + testResource.toString(), () => {
     const parsingResult = jsonTemplateReaderResult.parsingResult;
 
     expect(parsingResult.wasSuccessful()).toBe(false);
-    // Missing labels and unmapped context entries are allowed, and an omitted `required` entry
-    // is a warning; the two orphan `propertyLabels`/`propertyDescriptions` keys are dropped.
-    expect(parsingResult.getBlueprintComparisonErrorCount()).toBe(5);
+    // Missing labels are allowed and an omitted `required` entry is a warning; the unmapped
+    // ordinary child `TextfieldChild` is now an error (`jtr06`).
+    expect(parsingResult.getBlueprintComparisonErrorCount()).toBe(6);
 
     const requiredTextfieldChild = new ComparisonError(
       'jtr02',
@@ -35,8 +35,13 @@ describe('JsonTemplateReader' + testResource.toString(), () => {
     );
     expect(parsingResult.getBlueprintComparisonErrors()).toContainEqual(requiredTextfieldRequired);
 
-    // TextfieldChild has no mapping in the context, which reads as a child with no property IRI.
-    expect(parsingResult.getBlueprintComparisonErrors().filter((e) => e.errorLocation === 'jtr06')).toEqual([]);
+    // TextfieldChild has no mapping in the context (its entry is misnamed TextfieldIRI), which is an error.
+    const missingPropertyIri = new ComparisonError(
+      'jtr06',
+      ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT,
+      new JsonPath(JsonSchema.properties, JsonSchema.atContext, JsonSchema.properties, 'TextfieldChild', JsonSchema.enum, 0),
+    );
+    expect(parsingResult.getBlueprintComparisonErrors()).toContainEqual(missingPropertyIri);
 
     const uiOrderExtra = new ComparisonError(
       'jtr07',

@@ -10,7 +10,7 @@ const each = (family: TripFamily, ids: string[]): Record<string, readonly TripFa
 
 export const TRIP_FAMILIES: Readonly<Record<string, readonly TripFamily[]>> = {
   // Templates stored without some `_ui.propertyLabels` or `_ui.propertyDescriptions` entries.
-  ...each('uiEntryFilled', ['template-003', 'cee-template-076', 'cee-template-087']),
+  ...each('uiEntryFilled', ['cee-template-076', 'cee-template-087']),
   // Instances holding empty values, omitting children their template declares, holding fewer
   // occurrences of a repeated child than its lower bound, or stating property IRIs other than their
   // template's. cee-instance-072 also holds an element with nothing but an identifier.
@@ -68,6 +68,7 @@ export const TRIP_FAMILIES: Readonly<Record<string, readonly TripFamily[]>> = {
 
 /** Cases the comparison cannot run on, and why. */
 export const TRIP_EXCLUSIONS: Readonly<Record<string, string>> = {
+  'template-003': 'child TextfieldChild has no property IRI mapping, which the strict YAML reader refuses, as Java does',
   'cee-template-004': 'an integer field states decimal places, which the strict readers refuse, as Java does',
   'cee-instance-004': 'its template is cee-template-004, which the strict readers refuse',
   'cee-template-086': 'deliberately malformed JSON, which the CEE reference test holds the reader to refusing',

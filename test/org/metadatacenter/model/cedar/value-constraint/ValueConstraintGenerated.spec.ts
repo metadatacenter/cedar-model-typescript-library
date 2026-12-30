@@ -1,4 +1,5 @@
 import {
+  AbstractDynamicChildDeploymentInfoBuilder,
   BiboStatus,
   BioportalTermType,
   BooleanField,
@@ -576,7 +577,12 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const template = CedarBuilders.templateBuilder()
           .withSchemaName('Seeded resolver template')
           .withSchemaDescription('Checks exact reference matching')
-          .addChild(field, field.createDeploymentBuilder('boundChild').build())
+          .addChild(
+            field,
+            (field.createDeploymentBuilder('boundChild') as AbstractDynamicChildDeploymentInfoBuilder)
+              .withIri('https://example.org/properties/boundChild')
+              .build(),
+          )
           .build();
         const registry = Resolver.registryFrom([buildDef(spec)]);
         const resolved = Resolver.resolveField(field, registry);
@@ -915,13 +921,18 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
     const element = CedarBuilders.templateElementBuilder()
       .withSchemaName('Seeded nested element')
       .withSchemaDescription('Holds bound and unbound fields')
-      .addChild(unresolved, unresolved.createDeploymentBuilder('boundField').build())
-      .addChild(sibling, sibling.createDeploymentBuilder('unboundField').build())
+      .addChild(
+        unresolved,
+        (unresolved.createDeploymentBuilder('boundField') as AbstractDynamicChildDeploymentInfoBuilder)
+          .withIri('https://example.org/properties/boundField')
+          .build(),
+      )
+      .addChild(sibling, sibling.createDeploymentBuilder('unboundField').withIri('https://example.org/properties/unboundField').build())
       .build();
     const template = CedarBuilders.templateBuilder()
       .withSchemaName('Seeded outer template')
       .withSchemaDescription('Round-trip container')
-      .addChild(element, element.createDeploymentBuilder('group').build())
+      .addChild(element, element.createDeploymentBuilder('group').withIri('https://example.org/properties/group').build())
       .build();
     const templateJson = jsonWriters.getTemplateWriter().getAsJsonNode(Resolver.resolveTemplate(template, registry));
     expect(templateJson['schema:schemaVersion']).toBe('1.7.0');
@@ -1014,8 +1025,18 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const template = CedarBuilders.templateBuilder()
           .withSchemaName('Seeded shared revision')
           .withSchemaDescription('Two fields bound to one revision')
-          .addChild(unresolved, unresolved.createDeploymentBuilder('first').build())
-          .addChild(second, second.createDeploymentBuilder('second').build())
+          .addChild(
+            unresolved,
+            (unresolved.createDeploymentBuilder('first') as AbstractDynamicChildDeploymentInfoBuilder)
+              .withIri('https://example.org/properties/first')
+              .build(),
+          )
+          .addChild(
+            second,
+            (second.createDeploymentBuilder('second') as AbstractDynamicChildDeploymentInfoBuilder)
+              .withIri('https://example.org/properties/second')
+              .build(),
+          )
           .build();
         const resolvedTemplate = Resolver.resolveTemplate(template, registry);
         Resolver.verifyArtifactProjections(resolvedTemplate, registry);
@@ -1089,7 +1110,12 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           const holder = CedarBuilders.templateBuilder()
             .withSchemaName('Seeded default holder')
             .withSchemaDescription('Holds one bound Duration field')
-            .addChild(field, field.createDeploymentBuilder('elapsed').build())
+            .addChild(
+              field,
+              (field.createDeploymentBuilder('elapsed') as AbstractDynamicChildDeploymentInfoBuilder)
+                .withIri('https://example.org/properties/elapsed')
+                .build(),
+            )
             .build();
           const nestedPath = '/properties/elapsed/_valueConstraints/defaultValue';
           expectResolution(() => Resolver.resolveTemplate(holder, registry), 'INVALID_DEFAULT', nestedPath);
@@ -1124,7 +1150,12 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           const template = CedarBuilders.templateBuilder()
             .withSchemaName('Seeded wrong-kind template')
             .withSchemaDescription('Holds a field bound to a definition of another kind')
-            .addChild(field, field.createDeploymentBuilder('wrongKind').build())
+            .addChild(
+              field,
+              (field.createDeploymentBuilder('wrongKind') as AbstractDynamicChildDeploymentInfoBuilder)
+                .withIri('https://example.org/properties/wrongKind')
+                .build(),
+            )
             .build();
           const reason = 'INCOMPATIBLE_DATATYPE';
           expectResolution(() => Resolver.resolveField(field, registry), reason, '/_valueConstraintRef');
@@ -1345,8 +1376,18 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const template = CedarBuilders.templateBuilder()
           .withSchemaName('Seeded two-revision template')
           .withSchemaDescription('Binds two revisions of one definition')
-          .addChild(field, field.createDeploymentBuilder('composedRevision').build())
-          .addChild(flatField, flatField.createDeploymentBuilder('earlierRevision').build())
+          .addChild(
+            field,
+            (field.createDeploymentBuilder('composedRevision') as AbstractDynamicChildDeploymentInfoBuilder)
+              .withIri('https://example.org/properties/composedRevision')
+              .build(),
+          )
+          .addChild(
+            flatField,
+            (flatField.createDeploymentBuilder('earlierRevision') as AbstractDynamicChildDeploymentInfoBuilder)
+              .withIri('https://example.org/properties/earlierRevision')
+              .build(),
+          )
           .build();
         const resolvedTemplate = Resolver.resolveTemplate(template, full);
         Resolver.verifyArtifactProjections(resolvedTemplate, full);

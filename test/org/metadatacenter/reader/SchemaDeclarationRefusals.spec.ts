@@ -1,4 +1,5 @@
 import {
+  AbstractDynamicChildDeploymentInfoBuilder,
   BioportalTermType,
   CedarBuilders,
   CedarReaders,
@@ -41,7 +42,7 @@ const element = () => {
   return CedarBuilders.templateElementBuilder()
     .withSchemaName('E')
     .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-    .addChild(d, d.createDeploymentBuilder('D').build())
+    .addChild(d, d.createDeploymentBuilder('D').withIri('https://example.org/properties/d').build())
     .build();
 };
 const template = () => {
@@ -51,9 +52,9 @@ const template = () => {
   return CedarBuilders.templateBuilder()
     .withSchemaName('T')
     .withAtId('https://repo.metadatacenter.org/templates/t1')
-    .addChild(c, c.createDeploymentBuilder('C').build())
-    .addChild(e, e.createDeploymentBuilder('E').build())
-    .addChild(m, m.createDeploymentBuilder('M').withMultiInstance(true).withMinItems(0).build())
+    .addChild(c, c.createDeploymentBuilder('C').withIri('https://example.org/properties/c').build())
+    .addChild(e, e.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
+    .addChild(m, m.createDeploymentBuilder('M').withIri('https://example.org/properties/m').withMultiInstance(true).withMinItems(0).build())
     .build();
 };
 const controlledTerm = () =>
@@ -347,7 +348,7 @@ describe('an @type given as a list', () => {
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t2')
       .addChild(p, p.createDeploymentBuilder('P').build())
-      .addChild(e, e.createDeploymentBuilder('E').withMultiInstance(true).withMinItems(1).build())
+      .addChild(e, e.createDeploymentBuilder('E').withIri('https://example.org/properties/e').withMultiInstance(true).withMinItems(1).build())
       .build();
   };
   const LIST_SOURCES: Record<string, [Kind, () => JsonNode]> = {
@@ -414,7 +415,10 @@ describe('a YAML action is delete or move, exactly', () => {
 
   test.each([false, true])('standalone and as a child (compact=%s)', (compact: boolean) => {
     const field = controlledTerm();
-    const holder = CedarBuilders.templateBuilder().withSchemaName('T').addChild(field, field.createDeploymentBuilder('K').build()).build();
+    const holder = CedarBuilders.templateBuilder()
+      .withSchemaName('T')
+      .addChild(field, field.createDeploymentBuilder('K').withIri('https://example.org/properties/k').build())
+      .build();
     const fieldYaml = yaml.getFieldWriterForField(field).getAsYamlString(field, compact);
     const templateYaml = yaml.getTemplateWriter().getAsYamlString(holder, compact);
     const fieldReader = compact ? YamlTemplateFieldReader.getStrictForCompact() : YamlTemplateFieldReader.getStrict();
@@ -477,7 +481,7 @@ describe('a YAML values entry is an ontology, a term or a branch, exactly', () =
     return CedarBuilders.templateElementBuilder()
       .withSchemaName('E')
       .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-      .addChild(field, field.createDeploymentBuilder('Disease').build())
+      .addChild(field, field.createDeploymentBuilder('Disease').withIri('https://example.org/properties/disease').build())
       .build();
   };
   const template = () => {
@@ -485,7 +489,7 @@ describe('a YAML values entry is an ontology, a term or a branch, exactly', () =
     return CedarBuilders.templateBuilder()
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t1')
-      .addChild(holder, holder.createDeploymentBuilder('E').build())
+      .addChild(holder, holder.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
       .build();
   };
   /** Each place the field can stand: its YAML, how to read the field back, and where the field is. */
@@ -595,14 +599,19 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
     CedarBuilders.templateElementBuilder()
       .withSchemaName('E')
       .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-      .addChild(field, field.createDeploymentBuilder('F').build())
+      .addChild(
+        field,
+        (field.createDeploymentBuilder('F') as AbstractDynamicChildDeploymentInfoBuilder)
+          .withIri('https://example.org/properties/f')
+          .build(),
+      )
       .build();
   const template = (field: TemplateField) => {
     const holder = element(field);
     return CedarBuilders.templateBuilder()
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t1')
-      .addChild(holder, holder.createDeploymentBuilder('E').build())
+      .addChild(holder, holder.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
       .build();
   };
   /** Each place the field can stand: its YAML, the JSON written from reading it back, and where the field is. */
@@ -732,12 +741,17 @@ describe('a term count and a maximum depth are Java integers', () => {
     const holder = CedarBuilders.templateElementBuilder()
       .withSchemaName('E')
       .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-      .addChild(field, field.createDeploymentBuilder(field.schema_name ?? '').build())
+      .addChild(
+        field,
+        (field.createDeploymentBuilder(field.schema_name ?? '') as AbstractDynamicChildDeploymentInfoBuilder)
+          .withIri('https://example.org/properties/field')
+          .build(),
+      )
       .build();
     return CedarBuilders.templateBuilder()
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t1')
-      .addChild(holder, holder.createDeploymentBuilder('E').build())
+      .addChild(holder, holder.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
       .build();
   };
   const fieldIn = (template: { getChild(name: string): unknown }, name: string): TemplateField => {

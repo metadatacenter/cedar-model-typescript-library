@@ -1,4 +1,4 @@
-import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, NumberType, TemplateField } from '../../../../src';
+import { AbstractDynamicChildDeploymentInfoBuilder, CedarBuilders, CedarReaders, CedarWriters, JsonNode, NumberType, TemplateField } from '../../../../src';
 
 /**
  * The text and integer settings of schema artifacts, held to the types the Java readers require.
@@ -32,7 +32,14 @@ const template = CedarBuilders.templateBuilder()
   .withSchemaDescription('d')
   .withHeader('Header')
   .withFooter('Footer')
-  .addChild(text, text.createDeploymentBuilder('sample').withLabel('Label').withDescription('Description').build())
+  .addChild(
+    text,
+    (text.createDeploymentBuilder('sample') as AbstractDynamicChildDeploymentInfoBuilder)
+      .withIri('https://example.org/properties/sample')
+      .withLabel('Label')
+      .withDescription('Description')
+      .build(),
+  )
   .build();
 
 const fieldJson = (field: TemplateField): JsonNode => CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field);

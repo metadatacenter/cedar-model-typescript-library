@@ -24,7 +24,7 @@ describe('canonical schema repairs', () => {
     const fieldWriter = writers.getFieldWriterForType(field.cedarFieldType);
     const template = CedarBuilders.templateBuilder()
       .withSchemaName('Bounds')
-      .addChild(field, field.createDeploymentBuilder('bound').build())
+      .addChild(field, field.createDeploymentBuilder('bound').withIri('https://example.org/properties/bound').build())
       .build();
     const expected = '"minValue":-1234500000000000000000';
     expect(fieldWriter.getAsJsonString(field, 0)).toContain(expected);

@@ -353,7 +353,6 @@ export class ValueConstraintResolver {
       mutable(nextVc).ontologies = [...projection.ontologies];
       mutable(nextVc).classes = [...projection.classes];
       mutable(nextVc).branches = [...projection.branches];
-      mutable(nextVc).valueSets = [];
       mutable(nextVc).actions = [];
       mutable(nextVc).values = [...projection.values];
       mutable(nextVc).exclude = [...projection.exclude];
@@ -591,12 +590,6 @@ export class ValueConstraintResolver {
         throw new ValueConstraintVerificationError(
           `${path}/_valueConstraints/includeInactive`,
           `Projected includeInactive (${String(actual.includeInactive)}) does not match definition (${String(exp.includeInactive)}).`,
-        );
-      }
-      if (actual.valueSets.length > 0) {
-        throw new ValueConstraintVerificationError(
-          `${path}/_valueConstraints/valueSets`,
-          'Projected valueSets do not match the bound value constraint definition.',
         );
       }
       if (actual.actions.length > 0) {

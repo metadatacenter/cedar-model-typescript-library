@@ -60,10 +60,9 @@ values:
       - type: reference
         id: https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000004
         version: 2.0.0
-  - type: class
+  - type: term
     sourceAcronym: CL
     termIri: http://purl.obolibrary.org/obo/CL_0000540
-    termType: class
     termLabel: neuron
 exclude:
   - type: reference
@@ -526,7 +525,7 @@ describe('a field bound to a composed definition', () => {
   it('projects values and exclude, resolving every reference recursively', () => {
     const rules = boundField().valueConstraints;
     expect(rules.isComposed).toBe(true);
-    expect([rules.ontologies, rules.classes, rules.branches, rules.valueSets]).toEqual([[], [], [], []]);
+    expect([rules.ontologies, rules.classes, rules.branches]).toEqual([[], [], []]);
     expect(rules.includeInactive).toBe(false);
 
     const intersection = rules.values[0] as ValueConstraintCodedIntersection;

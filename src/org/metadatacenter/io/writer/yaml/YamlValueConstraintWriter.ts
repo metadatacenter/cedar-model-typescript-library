@@ -1,3 +1,4 @@
+import { isGranularityKey, yamlGranularity } from '../../../model/cedar/constants/YamlGranularity';
 import { durationKeys } from '../../../policy/DurationPolicy';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
@@ -82,9 +83,9 @@ export class YamlValueConstraintWriter extends YamlAbstractArtifactWriter {
     node[YamlKeys.datatype] = constraint.rules.datatype.getValue();
     if (constraint.rules.datatype.isDuration()) {
       const rules = constraint.rules.durationRules();
-      for (const k of durationKeys) if (rules[k] != null) node[k] = rules[k];
+      for (const k of durationKeys) if (rules[k] != null) node[k] = isGranularityKey(k) ? yamlGranularity(rules[k]) : rules[k];
     } else if (constraint.rules.datatype.isTemporal()) {
-      if (constraint.rules.granularity != null) node[YamlKeys.granularity] = constraint.rules.granularity;
+      if (constraint.rules.granularity != null) node[YamlKeys.granularity] = yamlGranularity(constraint.rules.granularity);
       if (constraint.rules.timezoneEnabled != null) node[YamlKeys.timezoneEnabled] = constraint.rules.timezoneEnabled;
     } else if (constraint.rules.datatype.isText()) {
       if (constraint.rules.minLength !== null) {

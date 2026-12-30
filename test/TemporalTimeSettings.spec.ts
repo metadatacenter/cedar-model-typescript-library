@@ -41,7 +41,9 @@ describe('the time settings of a temporal field', () => {
     (granularity) => {
       const out = written(field(granularity));
       expect(out.ui).toEqual({ inputType: 'temporal', temporalGranularity: granularity.getValue() });
-      expect(out.yaml).toEqual([`granularity: ${granularity.getValue()}`]);
+      expect(out.yaml).toEqual([
+        `granularity: ${granularity === TemporalGranularity.DECIMAL_SECOND ? 'fractional-second' : granularity.getValue()}`,
+      ]);
     },
   );
 
@@ -55,7 +57,11 @@ describe('the time settings of a temporal field', () => {
         inputTimeFormat: '12h',
         timezoneEnabled: false,
       });
-      expect(out.yaml).toEqual([`granularity: ${granularity.getValue()}`, 'inputTimeFormat: 12h', 'timezoneEnabled: false']);
+      expect(out.yaml).toEqual([
+        `granularity: ${granularity === TemporalGranularity.DECIMAL_SECOND ? 'fractional-second' : granularity.getValue()}`,
+        'inputTimeFormat: 12h',
+        'timezoneEnabled: false',
+      ]);
     },
   );
 });

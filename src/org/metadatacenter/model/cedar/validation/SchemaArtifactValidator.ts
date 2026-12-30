@@ -413,9 +413,9 @@ export class SchemaArtifactValidator {
       const rules = object(node._valueConstraints) ? node._valueConstraints : {};
       const allowed = new Set(['requiredValue', 'recommendedValue', 'multipleChoice', 'defaultValue']);
       if (input === 'textfield' && Object.hasOwn(props, '@id') && !Object.hasOwn(props, '@value')) {
-        const groups = ['classes', 'ontologies', 'branches', 'valueSets'];
+        const groups = ['classes', 'ontologies', 'branches'];
         groups.forEach((key) => allowed.add(key));
-        allowed.add('includeInactive').add('values').add('exclude');
+        allowed.add('valueSets').add('includeInactive').add('values').add('exclude');
         const grouped = groups.some((key) => Array.isArray(rules[key]) && rules[key].length);
         const composed = Array.isArray(rules.values) && rules.values.length > 0;
         if (!grouped && !composed) this.refuse(findings, path + '/_valueConstraints', 'A bound controlled-term field needs a coded rule.');
@@ -699,7 +699,11 @@ export class SchemaArtifactValidator {
     };
     if (node['@type'] === core + 'ValueConstraint' || node['@type'] === core + 'TemplateField')
       codedLists(constraints, path + '/_valueConstraints');
-    for (const group of ['ontologies', 'classes', 'branches', 'valueSets']) {
+    const reserved = constraints.valueSets;
+    if (reserved !== undefined && (!Array.isArray(reserved) || reserved.length !== 0)) {
+      this.refuse(findings, path + '/_valueConstraints/valueSets', 'Expected an empty array.');
+    }
+    for (const group of ['ontologies', 'classes', 'branches']) {
       const entries = constraints[group];
       if (Array.isArray(entries))
         entries.forEach((entry, index) =>

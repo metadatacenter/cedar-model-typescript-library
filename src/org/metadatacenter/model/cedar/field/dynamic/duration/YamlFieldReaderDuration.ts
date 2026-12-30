@@ -1,3 +1,4 @@
+import { isGranularityKey, readYamlGranularity } from '../../../constants/YamlGranularity';
 import { durationKeys, DurationPolicy } from '../../../../../policy/DurationPolicy';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { mutable } from '../../../ModelCopies';
@@ -25,7 +26,7 @@ export class YamlFieldReaderDuration extends YamlTemplateFieldTypeSpecificReader
       const wire = key === 'defaultValue' ? 'default' : key;
       if (!Object.hasOwn(source, wire)) continue;
       if (typeof source[wire] !== 'string') throw new Error('Expected string at ' + wire);
-      mutable(field.valueConstraints)[key] = source[wire];
+      mutable(field.valueConstraints)[key] = isGranularityKey(key) ? readYamlGranularity(source[wire]) : source[wire];
     }
     FieldValuePolicy.assertConsistent({ _ui: { inputType: 'duration' }, _valueConstraints: { ...field.valueConstraints } });
     return field;

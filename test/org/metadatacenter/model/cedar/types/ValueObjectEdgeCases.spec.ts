@@ -16,7 +16,7 @@ import { YamlArtifactType } from '../../../../../../src/org/metadatacenter/model
 import { YamlComparisonErrorType } from '../../../../../../src/org/metadatacenter/model/cedar/util/compare/YamlComparisonErrorType';
 
 describe('value object edge cases', () => {
-  test('closed value sets distinguish recognized values from unknown values', () => {
+  test('closed enumerations distinguish recognized values from unknown values', () => {
     expect(AdditionalProperties.forValue('false')).toBe(AdditionalProperties.FALSE);
     expect(AdditionalProperties.forValue('unexpected')).toBe(AdditionalProperties.NULL);
     expect(JavascriptType.forValue('array')).toBe(JavascriptType.ARRAY);

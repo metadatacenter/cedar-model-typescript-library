@@ -45,7 +45,7 @@ export class FieldValuePolicy {
    */
   static isControlled(field: ValidationField): boolean {
     const c = field._valueConstraints ?? {};
-    return this.isIri(field) && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k));
+    return this.isIri(field) && ['ontologies', 'branches', 'classes'].some((k) => Object.hasOwn(c, k));
   }
   /**
    * An IRI field declares `@id`, or takes the link input type or one starting "ext-", as Java's validator

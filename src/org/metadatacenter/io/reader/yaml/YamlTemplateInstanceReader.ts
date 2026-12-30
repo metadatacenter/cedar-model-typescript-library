@@ -383,7 +383,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     // A Boolean answer holds its datatype and value alone, which `assertFieldValue` has checked, so the
     // provenance keys are asked of every other value, after its language, as the Java reader asks them.
     if (!(atom instanceof InstanceDataBooleanAtom)) {
-      const provenance = TermProvenancePolicy.read(node, path, typeof node[YamlKeys.id] === 'string');
+      const provenance = TermProvenancePolicy.read(node, path, typeof node[YamlKeys.id] === 'string', YamlKeys.Controlled.sourceVersion);
       if (atom instanceof InstanceDataLinkAtom || atom instanceof InstanceDataControlledAtom) {
         mutable(atom).sourceSystem = provenance.sourceSystem;
         mutable(atom).sourceIri = provenance.sourceIri;

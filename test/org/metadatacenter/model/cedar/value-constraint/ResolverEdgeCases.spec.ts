@@ -6,7 +6,6 @@ import {
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   MapValueConstraintRegistry,
@@ -138,16 +137,6 @@ function ontologyClass() {
     .withType(BioportalTermType.ONTOLOGY_CLASS)
     .withPrefLabel('neuron')
     .withLabel('neuron')
-    .withSourceSystem('bioportal')
-    .build();
-}
-
-function valueSet() {
-  return new ControlledTermValueSetBuilder()
-    .withVsCollection('CADSR')
-    .withName('Specimen types')
-    .withUri(new Iri('https://example.org/vs/specimen-types'))
-    .withNumTerms(12)
     .withSourceSystem('bioportal')
     .build();
 }
@@ -568,7 +557,7 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(() => ValueConstraintResolver.verifyFieldProjection(projected, ValueConstraintResolver.registryFrom([def]))).not.toThrow();
     });
 
-    it('projects coded arrays and clears valueSets and legacy actions on a controlled-term field', () => {
+    it('projects coded arrays and clears legacy actions on a controlled-term field', () => {
       const mixed = CedarBuilders.valueConstraintBuilder()
         .withAtId(BRANCH_VC_ID)
         .withSchemaName('Mixed')
@@ -582,7 +571,7 @@ describe('ValueConstraintResolver edge cases', () => {
         .build();
       const projected = ValueConstraintResolver.projectToField(inlineControlled(), mixed);
       const vc = projected.valueConstraints as unknown as Record<string, unknown[]>;
-      expect([vc.ontologies.length, vc.classes.length, vc.branches.length, vc.valueSets.length, vc.actions.length]).toEqual([1, 1, 1, 0, 0]);
+      expect([vc.ontologies.length, vc.classes.length, vc.branches.length, vc.actions.length]).toEqual([1, 1, 1, 0]);
       expect(() => ValueConstraintResolver.verifyFieldProjection(projected, ValueConstraintResolver.registryFrom([mixed]))).not.toThrow();
     });
   });
@@ -701,7 +690,6 @@ describe('ValueConstraintResolver edge cases', () => {
         ['ontologies', () => donor().addOntology(ontology()).addBranch(branch()).build(), 'Projected ontologies do not match the bound value constraint definition.'],
         ['classes', () => donor().addClass(ontologyClass()).addBranch(branch()).build(), 'Projected classes do not match the bound value constraint definition.'],
         ['branches', () => donor().addBranch(branch(3)).build(), 'Projected branches do not match the bound value constraint definition.'],
-        ['valueSets', () => donor().addBranch(branch()).addValueSet(valueSet()).build(), 'Projected valueSets do not match the bound value constraint definition.'],
       ])('detects altered %s', (key, makeDonor, message) => {
         const error = expectVerificationError(
           () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), makeDonor()), registry, '/properties/cell'),

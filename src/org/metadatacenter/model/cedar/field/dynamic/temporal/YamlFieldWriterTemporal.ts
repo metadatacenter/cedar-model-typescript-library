@@ -1,3 +1,4 @@
+import { yamlGranularity } from '../../../constants/YamlGranularity';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { TimeFormat } from '../../../types/wrapped-types/TimeFormat';
 import { TemporalGranularity } from '../../../types/wrapped-types/TemporalGranularity';
@@ -31,7 +32,7 @@ export class YamlFieldWriterTemporal extends YamlTemplateFieldWriterInternal {
       vcNode[YamlKeys.datatype] = this.atomicWriter.write(field.valueConstraints.temporalType);
     }
     if (!shared) {
-      vcNode[YamlKeys.granularity] = this.atomicWriter.write(field.temporalGranularity);
+      vcNode[YamlKeys.granularity] = yamlGranularity(field.temporalGranularity.getValue()!);
     }
     if (field.valueConstraints.defaultValue != null && field.valueConstraints.defaultValue !== '') {
       vcNode[YamlKeys.default] = field.valueConstraints.defaultValue;

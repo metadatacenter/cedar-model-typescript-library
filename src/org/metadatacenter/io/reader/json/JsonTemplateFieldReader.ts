@@ -383,13 +383,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       return true;
     }
     const classes: Array<JsonNode> = ReaderUtil.getNodeList(vcNode, CedarModel.classes);
-    if (classes.length > 0) {
-      return true;
-    }
-    const valueSets: Array<JsonNode> = ReaderUtil.getNodeList(vcNode, CedarModel.valueSets);
-    // Match Java's hasExplicitConstraints: actions modify a vocabulary selection;
-    // stale actions alone must not turn literal text into a controlled-term field.
-    return valueSets.length > 0;
+    return classes.length > 0;
   }
 
   private static getCedarFieldType(fieldSourceObject: JsonNode, uiInputType: UiInputType): CedarFieldType {

@@ -266,7 +266,7 @@ describe('YAML', () => {
           '    notation: "DOID:9351"',
           '    sourceSystem: "bioportal"',
           '    sourceIri: "http://purl.obolibrary.org/obo/doid"',
-          '    version:',
+          '    sourceVersion:',
           '      id: "63ef56df1a"',
           '      effectiveDate: "2026-07-01"',
           '      declaredVersion: "1.40"',
@@ -303,22 +303,24 @@ describe('YAML', () => {
 
   test('an unquoted date reads as the text it was written as', () => {
     const instance = readYaml(
-      yamlInstance('    id: "http://purl.obolibrary.org/obo/DOID_9351"\n    version:\n      id: abc\n      effectiveDate: 2026-07-01\n'),
+      yamlInstance(
+        '    id: "http://purl.obolibrary.org/obo/DOID_9351"\n    sourceVersion:\n      id: abc\n      effectiveDate: 2026-07-01\n',
+      ),
     );
     expect((instance.dataContainer.values.Disease as InstanceDataLinkAtom).version).toEqual({ id: 'abc', effectiveDate: '2026-07-01' });
     expect(writeYaml(instance)).toContain('      effectiveDate: "2026-07-01"\n');
   });
 
   test.each([
-    ['an unquoted decimal declaredVersion', '    id: "urn:x"\n    version:\n      id: "a"\n      declaredVersion: 1.40\n', /string/],
-    ['an unquoted integer declaredVersion', '    id: "urn:x"\n    version:\n      id: "a"\n      declaredVersion: 2\n', /string/],
+    ['an unquoted decimal declaredVersion', '    id: "urn:x"\n    sourceVersion:\n      id: "a"\n      declaredVersion: 1.40\n', /string/],
+    ['an unquoted integer declaredVersion', '    id: "urn:x"\n    sourceVersion:\n      id: "a"\n      declaredVersion: 2\n', /string/],
     ['a key on a value without an id', '    label: "x"\n    sourceSystem: "bioportal"\n', /holds an @id/],
     ['a key on a literal value', '    value: "x"\n    sourceSystem: "bioportal"\n', /holds an @id/],
     ['a numeric sourceSystem', '    id: "urn:x"\n    sourceSystem: 7\n', /nonempty string/],
     ['a sourceIri that is not an IRI', '    id: "urn:x"\n    sourceIri: "not an iri"\n', /Invalid URI\/IRI/],
-    ['a version that is a string', '    id: "urn:x"\n    version: "latest"\n', /must be an object/],
-    ['a blank version id', '    id: "urn:x"\n    version:\n      id: " "\n', /must not be blank/],
-    ['an unknown version key', '    id: "urn:x"\n    version:\n      id: "a"\n      released: "x"\n', /released/],
+    ['a version that is a string', '    id: "urn:x"\n    sourceVersion: "latest"\n', /must be an object/],
+    ['a blank version id', '    id: "urn:x"\n    sourceVersion:\n      id: " "\n', /must not be blank/],
+    ['an unknown version key', '    id: "urn:x"\n    sourceVersion:\n      id: "a"\n      released: "x"\n', /released/],
     ['a null sourceSystem', '    id: "urn:x"\n    sourceSystem: null\n', /./],
   ])('the reader refuses %s', (_name, value, message) => {
     expect(() => readYaml(yamlInstance(value))).toThrow(message);
@@ -327,17 +329,17 @@ describe('YAML', () => {
   test('asks every non-Boolean value for the three keys, and a version for its three', () => {
     const source = YamlKeyTracking.track(
       YamlSourcePolicy.parse(
-        yamlInstance('    id: "urn:x"\n    version:\n      id: "a"\n') +
+        yamlInstance('    id: "urn:x"\n    sourceVersion:\n      id: "a"\n') +
           '  Done:\n    datatype: "xsd:boolean"\n    value: true\n  Note:\n    value: "x"\n',
       ),
     );
     CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromObject(source);
     const asked = YamlKeyTracking.askedKeys(source);
     for (const pointer of ['/children/Disease', '/children/Note']) {
-      expect(asked[pointer]).toEqual(expect.arrayContaining(['language', 'sourceIri', 'sourceSystem', 'version']));
+      expect(asked[pointer]).toEqual(expect.arrayContaining(['language', 'sourceIri', 'sourceSystem', 'sourceVersion']));
     }
     expect(asked['/children/Done']).not.toContain('sourceSystem');
-    expect(asked['/children/Disease/version']).toEqual(['declaredVersion', 'effectiveDate', 'id']);
+    expect(asked['/children/Disease/sourceVersion']).toEqual(['declaredVersion', 'effectiveDate', 'id']);
   });
 });
 

@@ -301,18 +301,23 @@ Release preparation and publication are documented in the
 which covers this library and the embeddable editor together. The release
 command publishes `dist/`, not the repository root.
 
+## YAML Vocabulary and Precision
+
+Each explicit choice uses `type: term`. The exact `sourceAcronym` of `LOCAL` identifies
+a local value. Other acronyms identify ontology classes. The rule also applies to actions,
+exclusions and intersection operands. JSON retains its explicit types. In JSON, omit `valueSets`
+or leave it empty. A FHIR `ValueSet` maps to a coded CEDAR value constraint.
+The YAML writer refuses a JSON type that disagrees with its source.
+
+`sourceIri` identifies a vocabulary and `sourceServiceUri` names its service address
+when supplied. `sourceVersion` pins a vocabulary release or records the release that
+supplied a filled term. Artifact versions, bindings and references keep `version`.
+Temporal and duration granularities use `fractional-second` in YAML and `decimalSecond` in JSON.
+
 ## License
 
 The CEDAR Model TypeScript Library is released under the
 [BSD 2-Clause License](https://github.com/metadatacenter/cedar-model-typescript-library/blob/main/license.txt).
-
-A controlled-term ontology constraint identifies its ontology by acronym and
-source system. Its service address, `uri` in JSON, is retired. A newly built
-constraint carries none, and a stored constraint that states one keeps it. YAML
-states any address the constraint has, verbatim, as `sourceUri`, separately
-from the canonical `sourceIri`, so JSON survives a trip through YAML exactly.
-The readers read an absent address as none and never derive one from the
-acronym.
 
 A field's pattern is an ECMAScript regular expression without flags, held to the whole value as
 `^(?:pattern)$`. The library answers it with a matcher of its own, which the Java validator also runs. The

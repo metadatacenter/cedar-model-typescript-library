@@ -18,7 +18,7 @@ import { TemporalFieldImpl } from '../../../../src/org/metadatacenter/model/ceda
 
 /**
  * A temporal field's granularity and input time format are each one of the constants the model
- * defines, spelled exactly as the constant is. Java's readers refuse any other spelling, a case
+ * defines, with fractional-second in YAML for JSON's decimalSecond. Java's readers refuse any other spelling, a case
  * variant among them. They look the spelling up among the model's values before they match it to a
  * constant. These readers read a spelling they did not know as no value, and the writers then left the
  * key out, so a field read as one thing was written back as another. Java also refuses a temporal
@@ -129,7 +129,12 @@ describe.each(PATHS)('read as %s (as a child: %s, from a %s)', (form: Form, asCh
     ...TemporalGranularity.values().map((granularity) => ['granularity', granularity.getValue() as string]),
     ...TimeFormat.values().map((format) => ['inputTimeFormat', format.getValue() as string]),
   ])('a %s of %s reads as that constant', (key: string, spelling: string) => {
-    expect(readBack(form, key as Key, spelling, asChild, source)).toBe(spelling);
+    const wire = form !== 'json' && spelling === 'decimalSecond' ? 'fractional-second' : spelling;
+    expect(readBack(form, key as Key, wire, asChild, source)).toBe(spelling);
+  });
+
+  it('refuses the fractional second spelling of the other format', () => {
+    expect(() => readBack(form, 'granularity', form === 'json' ? 'fractional-second' : 'decimalSecond', asChild, source)).toThrow();
   });
 
   test.each([

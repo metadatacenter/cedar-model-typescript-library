@@ -49,7 +49,7 @@ values:
     sourceName: Cell Ontology
     sourceSystem: bioportal
     sourceIri: ${sourceIri}
-${sourceUri === null ? '' : `    sourceUri: ${sourceUri}\n`}    version:
+${sourceUri === null ? '' : `    sourceServiceUri: ${sourceUri}\n`}    sourceVersion:
       id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 `).valueConstraint;
   expect(definition.rules.ontologies[0].uri?.getValue() ?? null).toBe(sourceUri);
@@ -65,7 +65,9 @@ ${sourceUri === null ? '' : `    sourceUri: ${sourceUri}\n`}    version:
   expect(revision.equals(definition)).toBe(true);
   for (const compact of [false, true]) {
     const document = CedarWriters.yaml().getStrict().getValueConstraintWriter().getAsYamlString(revision, compact);
-    expect(Object.keys((parse(document) as { values: Record<string, unknown>[] }).values[0])).toEqual(keys);
+    expect(Object.keys((parse(document) as { values: Record<string, unknown>[] }).values[0])).toEqual(
+      keys.map((key) => (key === 'sourceUri' ? 'sourceServiceUri' : key === 'version' ? 'sourceVersion' : key)),
+    );
     const reader = compact ? CedarReaders.yaml().getStrictForCompact() : yamlReaders;
     const fromYaml = reader.getValueConstraintReader().readFromString(document).valueConstraint;
     expect(fromYaml.rules.ontologies[0].uri?.getValue() ?? null).toBe(sourceUri);

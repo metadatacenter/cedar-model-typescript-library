@@ -115,7 +115,11 @@ const CASES: ReadonlyArray<TemporalCase> = [
   },
 ];
 
-function boundYaml(ref: ValueConstraintReference | { id: string; version: string }, local: ReadonlyArray<string>, extra: string[] = []): string {
+function boundYaml(
+  ref: ValueConstraintReference | { id: string; version: string },
+  local: ReadonlyArray<string>,
+  extra: string[] = [],
+): string {
   const pair = ref instanceof ValueConstraintReference ? { id: ref.id.getValue(), version: ref.version.getValue() } : ref;
   return [
     'type: temporal-field',
@@ -202,36 +206,43 @@ describe('Temporal value constraints', () => {
   });
 
   describe('standalone definitions', () => {
-    it.each(CASES.map((c) => [c.label, c] as const))('round-trips a %s definition through JSON, full, compact and minimal YAML', (_label, c) => {
-      const def = c.definition;
-      expect(def.rules.datatype.getValue()).toBe(c.datatype);
-      expect(TemplateValueValidator.validate(def).canSave).toBe(true);
+    it.each(CASES.map((c) => [c.label, c] as const))(
+      'round-trips a %s definition through JSON, full, compact and minimal YAML',
+      (_label, c) => {
+        const def = c.definition;
+        expect(def.rules.datatype.getValue()).toBe(c.datatype);
+        expect(TemplateValueValidator.validate(def).canSave).toBe(true);
 
-      const jsonWriter = jsonWriters.getValueConstraintWriter();
-      const json = jsonWriter.getAsJsonNode(def);
-      expect(json._valueConstraints).toEqual({ datatype: c.datatype });
-      expect(SchemaArtifactValidator.structure(json, 'value-constraint').findings).toEqual([]);
-      expect(json['schema:schemaVersion']).toBe('1.7.0');
-      const jsonResult = jsonReaders.getValueConstraintReader().readFromString(jsonWriter.getAsJsonString(def));
-      expect(jsonResult.valueConstraint.equals(def)).toBe(true);
-      expect(RoundTrip.compare(jsonResult, jsonWriter).getBlueprintComparisonErrorCount()).toBe(0);
+        const jsonWriter = jsonWriters.getValueConstraintWriter();
+        const json = jsonWriter.getAsJsonNode(def);
+        expect(json._valueConstraints).toEqual({ datatype: c.datatype });
+        expect(SchemaArtifactValidator.structure(json, 'value-constraint').findings).toEqual([]);
+        expect(json['schema:schemaVersion']).toBe('1.7.0');
+        const jsonResult = jsonReaders.getValueConstraintReader().readFromString(jsonWriter.getAsJsonString(def));
+        expect(jsonResult.valueConstraint.equals(def)).toBe(true);
+        expect(RoundTrip.compare(jsonResult, jsonWriter).getBlueprintComparisonErrorCount()).toBe(0);
 
-      const yamlWriter = yamlWriters.getValueConstraintWriter();
-      const fullYaml = yamlWriter.getAsYamlString(def, false);
-      const parsedFull = YamlSourcePolicy.parse(fullYaml);
-      expect(parsedFull.datatype).toBe(c.datatype);
-      for (const key of ['granularity', 'default', 'inputTimeFormat', 'timezoneEnabled', 'inputTimeZone', 'minLength', 'values']) {
-        expect(Object.hasOwn(parsedFull, key)).toBe(false);
-      }
-      expect(yamlReaders.getValueConstraintReader().readFromString(fullYaml).valueConstraint.equals(def)).toBe(true);
+        const yamlWriter = yamlWriters.getValueConstraintWriter();
+        const fullYaml = yamlWriter.getAsYamlString(def, false);
+        const parsedFull = YamlSourcePolicy.parse(fullYaml);
+        expect(parsedFull.datatype).toBe(c.datatype);
+        for (const key of ['granularity', 'default', 'inputTimeFormat', 'timezoneEnabled', 'inputTimeZone', 'minLength', 'values']) {
+          expect(Object.hasOwn(parsedFull, key)).toBe(false);
+        }
+        expect(yamlReaders.getValueConstraintReader().readFromString(fullYaml).valueConstraint.equals(def)).toBe(true);
 
-      const compactYaml = yamlWriter.getAsYamlString(def, true);
-      expect(compactYamlReaders.getValueConstraintReader().readFromString(compactYaml).valueConstraint.rules.equals(def.rules)).toBe(true);
+        const compactYaml = yamlWriter.getAsYamlString(def, true);
+        expect(compactYamlReaders.getValueConstraintReader().readFromString(compactYaml).valueConstraint.rules.equals(def.rules)).toBe(
+          true,
+        );
 
-      const minimalYaml = yamlWriter.getAsMinimalYamlString(def);
-      expect(YamlSourcePolicy.parse(minimalYaml).datatype).toBe(c.datatype);
-      expect(compactYamlReaders.getValueConstraintReader().readFromString(minimalYaml).valueConstraint.rules.equals(def.rules)).toBe(true);
-    });
+        const minimalYaml = yamlWriter.getAsMinimalYamlString(def);
+        expect(YamlSourcePolicy.parse(minimalYaml).datatype).toBe(c.datatype);
+        expect(compactYamlReaders.getValueConstraintReader().readFromString(minimalYaml).valueConstraint.rules.equals(def.rules)).toBe(
+          true,
+        );
+      },
+    );
 
     it('builds a definition from a temporal type or its exact spelling', () => {
       const base = () => CedarBuilders.valueConstraintBuilder().withSchemaName('When');
@@ -271,7 +282,9 @@ describe('Temporal value constraints', () => {
       const json = structuredClone(jsonWriters.getValueConstraintWriter().getAsJsonNode(dateDef));
       asObject(json._valueConstraints, '_valueConstraints')[key] = value as never;
       expect(() => jsonReaders.getValueConstraintReader().readFromObject(json)).toThrow(
-        key === "granularity" || key === "timezoneEnabled" ? /granularity/ : `Unexpected key "${key}" in value constraint rules at /_valueConstraints/${key}.`,
+        key === 'granularity' || key === 'timezoneEnabled'
+          ? /granularity/
+          : `Unexpected key "${key}" in value constraint rules at /_valueConstraints/${key}.`,
       );
     });
 
@@ -298,9 +311,14 @@ describe('Temporal value constraints', () => {
     });
 
     it('refuses a YAML definition whose temporal datatype is not spelled exactly', () => {
-      const yaml = yamlWriters.getValueConstraintWriter().getAsYamlString(dateTimeDef).replace('datatype: xsd:dateTime', 'datatype: xsd:DATETIME');
+      const yaml = yamlWriters
+        .getValueConstraintWriter()
+        .getAsYamlString(dateTimeDef)
+        .replace('datatype: xsd:dateTime', 'datatype: xsd:DATETIME');
       expect(yaml).toContain('datatype: xsd:DATETIME');
-      expect(() => yamlReaders.getValueConstraintReader().readFromString(yaml)).toThrow(/Unsupported value constraint datatype "xsd:DATETIME"/);
+      expect(() => yamlReaders.getValueConstraintReader().readFromString(yaml)).toThrow(
+        /Unsupported value constraint datatype "xsd:DATETIME"/,
+      );
     });
   });
 
@@ -397,7 +415,9 @@ describe('Temporal value constraints', () => {
         registry,
       ) as TemporalField;
       const precise = ValueConstraintResolver.resolveField(
-        readYamlField(boundYaml(dateTimeDef.toReference(), ['granularity: decimalSecond', 'inputTimeFormat: 12h', 'timezoneEnabled: true'])),
+        readYamlField(
+          boundYaml(dateTimeDef.toReference(), ['granularity: fractional-second', 'inputTimeFormat: 12h', 'timezoneEnabled: true']),
+        ),
         registry,
       ) as TemporalField;
       expect(daily.valueConstraints.temporalType).toBe(TemporalType.DATETIME);
@@ -457,7 +477,9 @@ describe('Temporal value constraints', () => {
 
     it('refuses an incompatible family in either direction', () => {
       const temporalBoundToText = readYamlField(boundYaml(textDef.toReference(), ['granularity: day']));
-      expect(resolutionError(() => ValueConstraintResolver.resolveField(temporalBoundToText, registry)).reason).toBe('INCOMPATIBLE_DATATYPE');
+      expect(resolutionError(() => ValueConstraintResolver.resolveField(temporalBoundToText, registry)).reason).toBe(
+        'INCOMPATIBLE_DATATYPE',
+      );
 
       for (const type of ['text-field', 'numeric-field', 'controlled-term-field']) {
         const yaml = `type: ${type}\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${DATE_VC_ID}\n  version: 1.0.0\n`;

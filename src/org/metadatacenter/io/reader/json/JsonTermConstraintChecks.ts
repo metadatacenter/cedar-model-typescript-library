@@ -42,7 +42,7 @@ const optionalString: Check = (entry, key, at) => {
   if (value !== undefined && value !== null && typeof value !== 'string') throw invalid(key, value, at, 'a string');
 };
 
-/** Optional list of non-empty strings (e.g. per-source exclusions on an ontology or value set). */
+/** Optional list of non-empty strings (e.g. per-source exclusions on an ontology). */
 const optionalStringList: Check = (entry, key, at) => {
   const value = own(entry, key);
   if (value === undefined || value === null) return;
@@ -139,17 +139,6 @@ const LISTS: ReadonlyArray<[string, ReadonlyArray<[string, Check]>]> = [
     ],
   ],
   [
-    CedarModel.valueSets,
-    [
-      [V.uri, requiredIdentifier],
-      [V.name, requiredString],
-      [V.vsCollection, requiredString],
-      [V.numTerms, optionalInt],
-      ...SOURCE,
-      [V.exclusions, optionalStringList],
-    ],
-  ],
-  [
     CedarModel.classes,
     [
       [V.uri, requiredIdentifier],
@@ -178,7 +167,7 @@ const LISTS: ReadonlyArray<[string, ReadonlyArray<[string, Check]>]> = [
  * These checks judge a field's term constraints as the Java JSON reader judges them, on a field of
  * any kind.
  *
- * Java reads `ontologies`, `valueSets`, `classes` and `branches` wherever a field states
+ * Java reads `ontologies`, `classes` and `branches` wherever a field states
  * `_valueConstraints`, whatever kind of field it is, and refuses a malformed entry. Only a
  * controlled-term field keeps them. Every other kind, static and attribute-value fields included,
  * drops them, so its JSON is written without them. The reader of any other kind reads nothing from
@@ -211,6 +200,10 @@ export abstract class JsonTermConstraintChecks {
     const valueConstraints = own(fieldSourceObject, CedarModel.valueConstraints);
     if (!isObject(valueConstraints)) return;
     const at = path.add(CedarModel.valueConstraints);
+    const reserved = own(valueConstraints, CedarModel.valueSets);
+    if (reserved !== undefined && (!Array.isArray(reserved) || reserved.length !== 0)) {
+      throw invalid(CedarModel.valueSets, reserved, at, 'an empty array');
+    }
     for (const [list, checks] of LISTS) {
       const entries = own(valueConstraints, list);
       if (!Array.isArray(entries)) continue;

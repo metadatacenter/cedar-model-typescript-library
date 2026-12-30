@@ -75,7 +75,6 @@ import { Iri } from './org/metadatacenter/model/cedar/types/wrapped-types/Iri';
 import { ControlledTermBranchBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranchBuilder';
 import { ControlledTermClassBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermOntologyBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntologyBuilder';
-import { ControlledTermValueSetBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/value-set/ControlledTermValueSetBuilder';
 import { ControlledTermDefaultValueBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ControlledTermDefaultValueBuilder';
 import { ControlledTermDefaultValue } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ControlledTermDefaultValue';
 import { IriSyntax } from './org/metadatacenter/io/reader/IriSyntax';
@@ -288,7 +287,6 @@ export {
 export type { BranchOperator } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 export { ControlledTermClassBuilder };
 export { ControlledTermOntologyBuilder };
-export { ControlledTermValueSetBuilder };
 export { ControlledTermActionBuilder };
 export { ControlledTermVersion };
 

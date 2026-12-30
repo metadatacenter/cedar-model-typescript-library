@@ -1,3 +1,4 @@
+import { isGranularityKey, readYamlGranularity } from '../../../model/cedar/constants/YamlGranularity';
 import { durationKeys } from '../../../policy/DurationPolicy';
 import { ModelDrafts, mutable } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy, yamlNumberSpelling } from './YamlSourcePolicy';
@@ -187,7 +188,7 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
         if (!Object.hasOwn(source, key)) continue;
         const value = source[key];
         if (typeof value !== (key === YamlKeys.timezoneEnabled ? 'boolean' : 'string')) throw new Error('Invalid ' + key);
-        entries[key] = value as string | boolean;
+        entries[key] = isGranularityKey(key) ? readYamlGranularity(value as string) : (value as string | boolean);
       }
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, ...entries }));
     }

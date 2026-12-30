@@ -1,3 +1,4 @@
+import { CedarModel } from '../constants/CedarModel';
 import { ModelDrafts } from '../ModelCopies';
 import { JsonNode } from '../types/basic-types/JsonNode';
 import { JsonPath } from '../util/path/JsonPath';
@@ -26,11 +27,7 @@ import {
   ValueConstraintCodedSnapshot,
 } from './ValueConstraintComposition';
 
-const FLAT_CODED_TYPES: ReadonlySet<string> = new Set([
-  YamlValues.Controlled.ontology,
-  YamlValues.Controlled.class,
-  YamlValues.Controlled.branch,
-]);
+const FLAT_CODED_TYPES: ReadonlySet<string> = new Set([YamlValues.Controlled.ontology, YamlValues.Controlled.branch]);
 
 const SUPPORTED_CODED_TYPES: ReadonlySet<string> = new Set([
   ...FLAT_CODED_TYPES,
@@ -46,7 +43,7 @@ const SHARED_ENTRY_KEYS: ReadonlyArray<string> = [
   YamlKeys.type,
   YamlKeys.Controlled.sourceSystem,
   YamlKeys.Controlled.sourceIri,
-  YamlKeys.version,
+  CedarModel.ValueConstraints.version,
   YamlKeys.Controlled.links,
 ];
 
@@ -55,14 +52,14 @@ const ALLOWED_KEYS_BY_TYPE: Record<string, ReadonlySet<string>> = {
     ...SHARED_ENTRY_KEYS,
     YamlKeys.Controlled.sourceAcronym,
     YamlKeys.Controlled.sourceName,
-    YamlKeys.Controlled.sourceUri,
+    CedarModel.ValueConstraints.sourceUri,
     YamlKeys.Controlled.termCount,
   ]),
-  [YamlValues.Controlled.class]: new Set([
+  class: new Set([
     ...SHARED_ENTRY_KEYS,
     YamlKeys.Controlled.sourceAcronym,
     YamlKeys.Controlled.termIri,
-    YamlKeys.Controlled.termType,
+    CedarModel.ValueConstraints.termType,
     YamlKeys.Controlled.termLabel,
     YamlKeys.Controlled.termDisplayLabel,
   ]),
@@ -90,8 +87,8 @@ function isPlainObject(value: unknown): value is JsonNode {
 
 /**
  * Shared codec for coded `values` and `exclude` entries in standalone `ValueConstraint` JSON and YAML
- * documents, and in the composed projection a bound controlled-term field carries. Both formats
- * serialize coded entries with the YAML rule keys.
+ * documents, and in the composed projection a bound controlled-term field carries. The format selects the source keys
+ * and whether a term carries an explicit discriminator.
  *
  * An entry is an ontology, class or branch, a `reference` to the exact published revision of another
  * definition, or an `intersection` of at least two such atomic operands. Per-ontology `exclusions`
@@ -151,9 +148,10 @@ export class ValueConstraintCodedEntryCodec {
     if (typeof rawType !== 'string' || rawType === '') {
       throw new Error(`Missing or invalid "type" at ${entryPath.add(YamlKeys.type).toPointer()}.`);
     }
-    if (!SUPPORTED_CODED_TYPES.has(rawType)) {
+    const singleTerm = format === 'yaml' ? YamlValues.Controlled.term : 'class';
+    if (rawType !== singleTerm && !SUPPORTED_CODED_TYPES.has(rawType)) {
       throw new Error(
-        `Unsupported value constraint operator "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, class, branch, reference or intersection.`,
+        `Unsupported value constraint operator "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, ${singleTerm}, branch, reference or intersection.`,
       );
     }
     if (rawType === YamlValues.Controlled.intersection) {
@@ -288,7 +286,8 @@ export class ValueConstraintCodedEntryCodec {
       return ontologyBuilder.build();
     }
 
-    if (rawType === YamlValues.Controlled.class) {
+    if (rawType === 'class' || rawType === YamlValues.Controlled.term) {
+      const source = ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym);
       const prefLabel = ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termLabel);
       const displayLabel = ReaderUtil.getString(entry, YamlKeys.Controlled.termDisplayLabel);
       if (format === 'yaml') {
@@ -296,10 +295,14 @@ export class ValueConstraintCodedEntryCodec {
       }
       const classBuilder = new ControlledTermClassBuilder()
         .withUri(ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.termIri))
-        .withSource(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym))
+        .withSource(source)
         .withLabel(displayLabel ?? prefLabel)
         .withPrefLabel(prefLabel)
-        .withType(BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termType)));
+        .withType(
+          format === 'yaml'
+            ? BioportalTermType.forYamlSource(source)
+            : BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(entry, CedarModel.ValueConstraints.termType)),
+        );
       this.readSourceAndVersion(entry, classBuilder, entryPath, format);
       return classBuilder.build();
     }
@@ -350,8 +353,7 @@ export class ValueConstraintCodedEntryCodec {
       }
       return node;
     }
-    // An ontology entry states its service address as the field writer states it: whenever it has one.
-    return yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry);
+    return yamlWriters.getWriterForValueConstraint(entry).getAsJsonNode(entry, format);
   }
 
   /** Write one referenced revision's rules. Its `includeInactive` is always stated; an empty `exclude` is not. */
@@ -387,13 +389,14 @@ export class ValueConstraintCodedEntryCodec {
 
   /** The service address the entry states, or null where it states none. No address is derived from the acronym. */
   private static readOntologyUri(entry: JsonNode, format: 'json' | 'yaml'): Iri | null {
-    if (ReaderUtil.getString(entry, YamlKeys.Controlled.sourceUri) == null) {
+    const key = format === 'yaml' ? YamlKeys.Controlled.sourceServiceUri : CedarModel.ValueConstraints.sourceUri;
+    if (ReaderUtil.getString(entry, key) == null) {
       return null;
     }
     if (format === 'yaml') {
-      refuseEmptyYamlUri(entry, YamlKeys.Controlled.sourceUri);
+      refuseEmptyYamlUri(entry, key);
     }
-    return ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.sourceUri);
+    return ReaderUtil.getIdentifierURI(entry, key);
   }
 
   private static readSourceAndVersion(entry: JsonNode, builder: SourceExplicitBuilder, entryPath: JsonPath, format: 'json' | 'yaml'): void {
@@ -405,8 +408,9 @@ export class ValueConstraintCodedEntryCodec {
       builder.withIri(sourceIri);
     }
     builder.withSourceSystem(ReaderUtil.getString(entry, YamlKeys.Controlled.sourceSystem));
-    const version = Object.hasOwn(entry, YamlKeys.version) ? entry[YamlKeys.version] : undefined;
-    builder.withVersion(this.readVersion(version, entryPath.add(YamlKeys.version)));
+    const versionKey = format === 'yaml' ? YamlKeys.Controlled.sourceVersion : CedarModel.ValueConstraints.version;
+    const version = Object.hasOwn(entry, versionKey) ? entry[versionKey] : undefined;
+    builder.withVersion(this.readVersion(version, entryPath.add(versionKey)));
     builder.withLinks(readConstraintLinks(entry.links));
   }
 

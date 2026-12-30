@@ -86,8 +86,6 @@ export class CedarModel {
     // Whether a controlled-term constraint admits inactive (obsolete or retired) terms. Absent means false.
     static includeInactive: string = 'includeInactive';
 
-    static vsCollection: string = 'vsCollection';
-
     static termUri: string = 'termUri';
     static sourceUri: string = 'sourceUri';
 

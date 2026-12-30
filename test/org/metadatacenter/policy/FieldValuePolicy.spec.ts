@@ -304,7 +304,7 @@ describe('temporal calendar and declared precision boundaries', () => {
 });
 
 describe('finding codes and where they point', () => {
-  test.each(['ontologies', 'branches', 'classes', 'valueSets'])('an IRI field constrained by %s is a controlled term', (key) => {
+  test.each(['ontologies', 'branches', 'classes'])('an IRI field constrained by %s is a controlled term', (key) => {
     const field: ValidationField = { _ui: { inputType: 'textfield' }, properties: { '@id': {} }, _valueConstraints: { [key]: [] } };
     expect(FieldValuePolicy.isControlled(field)).toBe(true);
     expect(codes(FieldValuePolicy.validateNode(field, { 'rdfs:label': 'Term' }))).toEqual(['controlledStructure']);

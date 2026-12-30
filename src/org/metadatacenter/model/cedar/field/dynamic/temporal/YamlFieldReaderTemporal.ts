@@ -1,3 +1,4 @@
+import { readYamlGranularity } from '../../../constants/YamlGranularity';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -35,7 +36,9 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
         throw new Error('Cannot override timezoneEnabled on a reference.');
       }
     } else {
-      const precision = TemporalGranularity.forGranularity(granularity);
+      const precision = TemporalGranularity.forGranularity(
+        typeof granularity === 'string' ? readYamlGranularity(granularity) : granularity,
+      );
       const isDatePrecision =
         precision === TemporalGranularity.YEAR || precision === TemporalGranularity.MONTH || precision === TemporalGranularity.DAY;
       if (!bound && (isDatePrecision || hasZone)) {

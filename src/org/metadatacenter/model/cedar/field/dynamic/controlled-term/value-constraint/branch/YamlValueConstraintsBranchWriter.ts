@@ -11,7 +11,7 @@ export class YamlValueConstraintsBranchWriter extends AbstractYamlControlledTerm
     super(behavior, writers);
   }
 
-  override getAsJsonNode(branch: ControlledTermBranch): JsonNode {
+  override getAsJsonNode(branch: ControlledTermBranch, format: 'yaml' | 'json' = 'yaml'): JsonNode {
     const ret = JsonNode.getEmpty();
     ret[YamlKeys.type] = YamlValues.Controlled.branch;
     this.writeSourceSystem(ret, branch);
@@ -25,7 +25,7 @@ export class YamlValueConstraintsBranchWriter extends AbstractYamlControlledTerm
     if (branch.operator !== null) {
       ret[YamlKeys.Controlled.operator] = branch.operator;
     }
-    this.writeVersion(ret, branch);
+    this.writeVersion(ret, branch, format);
     return ret;
   }
 }

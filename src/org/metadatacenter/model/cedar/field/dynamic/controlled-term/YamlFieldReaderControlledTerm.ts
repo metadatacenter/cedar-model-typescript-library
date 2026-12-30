@@ -13,7 +13,6 @@ import { YamlValues } from '../../../constants/YamlValues';
 import { ControlledTermOntologyBuilder } from './value-constraint/ontology/ControlledTermOntologyBuilder';
 import { ControlledTermClassBuilder } from './value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermBranchBuilder } from './value-constraint/branch/ControlledTermBranchBuilder';
-import { ControlledTermValueSetBuilder } from './value-constraint/value-set/ControlledTermValueSetBuilder';
 import { ControlledTermActionBuilder } from './value-constraint/action/ControlledTermActionBuilder';
 import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { ControlledTermFieldImpl } from './ControlledTermFieldImpl';
@@ -31,9 +30,8 @@ import { JsonSourcePolicy } from '../../../../../policy/JsonSourcePolicy';
 /** The kinds a `values:` entry can state, spelled as the writer spells them. */
 const VALUE_CONSTRAINT_TYPES: readonly string[] = [
   YamlValues.Controlled.ontology,
-  YamlValues.Controlled.class,
+  YamlValues.Controlled.term,
   YamlValues.Controlled.branch,
-  YamlValues.Controlled.valueSet,
 ];
 
 const isMapping = (value: unknown): value is JsonNode => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -116,15 +114,16 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
       // The meta-schema requires an action's source URI, which need not be an identifier: the legacy
       // editor writes "template" there for one of the template's own classes.
-      refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.sourceUri, YamlKeys.Controlled.sourceUri, true);
+      refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.sourceServiceUri, YamlKeys.Controlled.sourceServiceUri, true);
+      const source = ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.Controlled.sourceAcronym);
       const actionBuilder = new ControlledTermActionBuilder()
         .withAction(ControlledTermAction.forAction(Object.hasOwn(actionNode, YamlKeys.action) ? actionNode[YamlKeys.action] : undefined))
-        .withSource(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.Controlled.sourceAcronym))
-        .withType(BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(actionNode, YamlKeys.Controlled.termType)))
+        .withSource(source)
+        .withType(BioportalTermType.forYamlSource(source))
         .withTermUri(ReaderUtil.getIdentifierURI(actionNode, YamlKeys.Controlled.termIri))
         // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
         .withTo(YamlFieldReaderControlledTerm.readInteger(actionNode, YamlKeys.Controlled.to, path.add(YamlKeys.actions, index)))
-        .withSourceUri(ReaderUtil.getURI(actionNode, YamlKeys.Controlled.sourceUri));
+        .withSourceUri(ReaderUtil.getURI(actionNode, YamlKeys.Controlled.sourceServiceUri));
       mutable(field.valueConstraints.actions).push(actionBuilder.build());
     });
     return field;
@@ -142,20 +141,33 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceName))
         .withUri(this.ontologyUri(valueNode))
         .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath));
+      if (YamlKeyTracking.hasExtension(valueNode, YamlKeys.Controlled.exclusions)) {
+        const exclusions: unknown = valueNode[YamlKeys.Controlled.exclusions];
+        const at = entryPath.add(YamlKeys.Controlled.exclusions).toPointer();
+        if (!Array.isArray(exclusions) || exclusions.length === 0) throw new Error('Expected an array of IRIs at ' + at);
+        const seen = new Set<string>();
+        for (const item of exclusions) {
+          if (typeof item !== 'string' || seen.has(item)) throw new Error('Expected distinct IRIs at ' + at);
+          ReaderUtil.assertIdentifier(item, at);
+          seen.add(item);
+          ontologyBuilder.addExclusion(item);
+        }
+      }
       this.readSourceAndVersion(valueNode, ontologyBuilder);
       mutable(field.valueConstraints.ontologies).push(ontologyBuilder.build());
-    } else if (type === YamlValues.Controlled.class) {
+    } else if (type === YamlValues.Controlled.term) {
       const prefLabel = ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termLabel);
       // A display label of the template's own where the author set one, the ontology's preferred
       // label otherwise.
       const displayLabel = ReaderUtil.getString(valueNode, YamlKeys.Controlled.termDisplayLabel);
       refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
+      const source = ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym);
       const classBuilder = new ControlledTermClassBuilder()
         .withUri(ReaderUtil.getIdentifierURI(valueNode, YamlKeys.Controlled.termIri))
-        .withSource(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
+        .withSource(source)
         .withLabel(displayLabel ?? prefLabel)
         .withPrefLabel(prefLabel)
-        .withType(BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termType)));
+        .withType(BioportalTermType.forYamlSource(source));
       this.readSourceAndVersion(valueNode, classBuilder);
       mutable(field.valueConstraints.classes).push(classBuilder.build());
     } else if (type === YamlValues.Controlled.branch) {
@@ -173,17 +185,6 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       }
       this.readSourceAndVersion(valueNode, branchBuilder);
       mutable(field.valueConstraints.branches).push(branchBuilder.build());
-    } else if (type === YamlValues.Controlled.valueSet) {
-      refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
-      const valueSetBuilder = new ControlledTermValueSetBuilder()
-        .withUri(ReaderUtil.getIdentifierURI(valueNode, YamlKeys.Controlled.termBaseIri))
-        // Absent means the count is unknown, as it does for an ontology; zero would claim the set
-        // is empty, which is a different thing and one the schema takes literally.
-        .withNumTerms(YamlFieldReaderControlledTerm.readInteger(valueNode, YamlKeys.Controlled.termCount, entryPath))
-        .withVsCollection(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.sourceAcronym))
-        .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel));
-      this.readSourceAndVersion(valueNode, valueSetBuilder);
-      mutable(field.valueConstraints.valueSets).push(valueSetBuilder.build());
     }
   }
 
@@ -205,7 +206,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         );
       }
       throw new Error(
-        `Invalid value constraint type "${shown}" at ${path.toPointer()}. A value constraint type is one of ontology, class, branch or valueSet.`,
+        `Invalid value constraint type "${shown}" at ${path.toPointer()}. A value constraint type is one of ontology, term or branch.`,
       );
     }
   }
@@ -224,11 +225,11 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
    * states none. No address is derived from the acronym.
    */
   private ontologyUri(node: JsonNode): Iri | null {
-    if (ReaderUtil.getString(node, YamlKeys.Controlled.sourceUri) == null) {
+    if (ReaderUtil.getString(node, YamlKeys.Controlled.sourceServiceUri) == null) {
       return null;
     }
-    refuseEmptyYamlUri(node, YamlKeys.Controlled.sourceUri);
-    return ReaderUtil.getIdentifierURI(node, YamlKeys.Controlled.sourceUri);
+    refuseEmptyYamlUri(node, YamlKeys.Controlled.sourceServiceUri);
+    return ReaderUtil.getIdentifierURI(node, YamlKeys.Controlled.sourceServiceUri);
   }
 
   /**
@@ -243,27 +244,24 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     }
     builder.withSourceSystem(ReaderUtil.getString(valueNode, YamlKeys.Controlled.sourceSystem));
 
-    builder.withVersion(this.readVersion(ReaderUtil.getNodeOrNull(valueNode, YamlKeys.version)));
+    builder.withVersion(this.readVersion(valueNode[YamlKeys.Controlled.sourceVersion]));
     builder.withLinks(readConstraintLinks(valueNode[YamlKeys.Controlled.links]));
   }
 
-  /**
-   * The snapshot a constraint is pinned to, or null for the newest one. A version that is not a
-   * mapping means the newest, as an absent one does, and the Java library reads it the same way. The
-   * meta-schema admits it as a string, and the documented one is "latest". A mapping pins a
-   * snapshot, so it must name one, and a missing, empty or blank `id` is refused, as Java and the
-   * meta-schema refuse it. Blank is Java's `String.isBlank`.
-   */
-  private readVersion(versionNode: JsonNode | null): ControlledTermVersion | null {
-    if (versionNode === null || typeof versionNode !== 'object' || Array.isArray(versionNode)) {
-      return null;
-    }
+  /** A pin names an exact snapshot. Only omission and the literal latest leave it unpinned. */
+  private readVersion(versionNode: unknown): ControlledTermVersion | null {
+    if (versionNode === undefined || versionNode === 'latest') return null;
+    if (!isMapping(versionNode)) throw new Error('A sourceVersion must be a mapping or the string "latest".');
     const id: unknown = ReaderUtil.getNodeOrNull(versionNode, YamlKeys.Controlled.versionId);
     if (typeof id !== 'string' || id === '') {
-      throw new Error(`A pinned version needs a non-empty string at "${YamlKeys.version}.${YamlKeys.Controlled.versionId}".`);
+      throw new Error(
+        `A pinned version needs a non-empty string at "${YamlKeys.Controlled.sourceVersion}.${YamlKeys.Controlled.versionId}".`,
+      );
     }
     if (JavaStrings.isBlank(id)) {
-      throw new Error(`A pinned version's id at "${YamlKeys.version}.${YamlKeys.Controlled.versionId}" must not be blank.`);
+      throw new Error(
+        `A pinned version's id at "${YamlKeys.Controlled.sourceVersion}.${YamlKeys.Controlled.versionId}" must not be blank.`,
+      );
     }
     return ModelDrafts.create(
       () =>

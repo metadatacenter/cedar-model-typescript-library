@@ -1,3 +1,4 @@
+import { BioportalTermType } from '../../../../../types/bioportal-types/BioportalTermType';
 import { JsonNode } from '../../../../../types/basic-types/JsonNode';
 import { ControlledTermAction } from './ControlledTermAction';
 import { AbstractYamlControlledTermValueConstraintWriter } from '../AbstractYamlControlledTermValueConstraintWriter';
@@ -17,9 +18,9 @@ export class YamlValueConstraintsActionWriter extends AbstractYamlControlledTerm
       ret[YamlKeys.Controlled.to] = action.to;
     }
     ret[YamlKeys.Controlled.termIri] = this.atomicWriter.write(action.termUri);
-    ret[YamlKeys.Controlled.sourceUri] = this.atomicWriter.write(action.sourceUri);
+    ret[YamlKeys.Controlled.sourceServiceUri] = this.atomicWriter.write(action.sourceUri);
     ret[YamlKeys.Controlled.sourceAcronym] = action.source;
-    ret[YamlKeys.Controlled.termType] = this.atomicWriter.write(action.type);
+    BioportalTermType.assertYamlSource(action.source, action.type);
     return ret;
   }
 }

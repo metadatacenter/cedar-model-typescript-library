@@ -117,10 +117,8 @@ describe('the settings an element child cannot carry', () => {
     },
   );
 
-  test.each(['continuePreviousLine', 'required', 'recommended'])(
-    'refuses %s on a nested static field inside configuration',
-    (key) => {
-      const yaml = `type: template
+  test.each(['continuePreviousLine', 'required', 'recommended'])('refuses %s on a nested static field inside configuration', (key) => {
+    const yaml = `type: template
 name: "T"
 description: "d"
 id: "https://repo.metadatacenter.org/templates/00000000-0000-0000-0000-000000000000"
@@ -137,9 +135,8 @@ children:
     configuration:
       ${key}: true
 `;
-      expect(() => readTemplate(yaml)).toThrow(`Unknown key "${key}"`);
-    },
-  );
+    expect(() => readTemplate(yaml)).toThrow(`Unknown key "${key}"`);
+  });
 
   test('refuses retired controlled-term default.value and actions sourceIri/type keys', () => {
     const readField = (yaml: string) => CedarReaders.yaml().getStrict().getTemplateFieldReader().readFromString(yaml).field;
@@ -152,31 +149,31 @@ values:
     sourceAcronym: "DOID"
     sourceName: "Human Disease Ontology"
 `;
-    expect(() =>
-      readField(baseControlled + 'default:\n  value: "http://purl.obolibrary.org/obo/DOID_4"\n  label: "disease"\n'),
-    ).toThrow(/Unknown key "value"|id/);
+    expect(() => readField(baseControlled + 'default:\n  value: "http://purl.obolibrary.org/obo/DOID_4"\n  label: "disease"\n')).toThrow(
+      /Unknown key "value"|id/,
+    );
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    termType: class\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n',
       ),
     ).toThrow(/source URI|Unknown key "sourceIri"/);
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    termType: class\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n',
       ),
     ).toThrow(/Unknown key "sourceIri"/);
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    type: class\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    type: class\n',
       ),
     ).toThrow(/term type|Unknown key "type"/);
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    termType: class\n    type: class\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    type: class\n',
       ),
     ).toThrow(/Unknown key "type"/);
   });

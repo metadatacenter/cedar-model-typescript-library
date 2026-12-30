@@ -306,9 +306,12 @@ describe('the YAML writer', () => {
     for (const depth of [30, 400, 990]) {
       const instance = nestedInstance(depth);
       expect(CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonString(instance).length).toBeGreaterThan(0);
-      expect(() => CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getAsYamlString(instance)).toThrow(
-        'A YAML document nests at most 50 levels deep',
-      );
+      const writer = CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
+      if (depth > 50) {
+        // Refuse during tree construction, before the emitter is reached.
+        expect(() => writer.getYamlAsJsonNode(instance)).toThrow('A YAML document nests at most 50 levels deep');
+      }
+      expect(() => writer.getAsYamlString(instance)).toThrow('A YAML document nests at most 50 levels deep');
     }
   });
 

@@ -92,7 +92,7 @@ export const EXTERNAL_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticEx
   'RADxCLIGeneratedTemplate.json': { errors: 0, warnings: 2, reason: 'element @context closed to further IRIs' },
   'SimpleTemplateWithType.json': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
   'TemplateWithOverrideLabels.json': { errors: 0, warnings: 7, reason: 'legacy label metadata variations' },
-  'template-029.json': { errors: 28, warnings: 6, reason: 'legacy deeply nested schema shape' },
+  'template-029.json': { errors: 0, warnings: 6, reason: 'legacy deeply nested schema shape' },
   'template-037.json': { errors: 0, warnings: 5, reason: 'legacy static-field metadata variations' },
 };
 

@@ -9,7 +9,6 @@ import {
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   BioportalTermType,
   Iri,
   JsonNode,
@@ -23,7 +22,6 @@ import { JsonValueConstraintsActionWriter } from '../../../../../src/org/metadat
 import { JsonValueConstraintsBranchWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/JsonValueConstraintsBranchWriter';
 import { JsonValueConstraintsClassWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/JsonValueConstraintsClassWriter';
 import { JsonValueConstraintsOntologyWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ontology/JsonValueConstraintsOntologyWriter';
-import { JsonValueConstraintsValueSetWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/value-set/JsonValueConstraintsValueSetWriter';
 
 describe('writer edge cases', () => {
   test('atomic JSON writing handles null, fallback, open-property, and unsupported values', () => {
@@ -214,11 +212,6 @@ describe('writer edge cases', () => {
       .withAcronym('DOID')
       .withUri(new Iri('https://data.bioontology.org/ontologies/DOID'))
       .build();
-    const valueSet = new ControlledTermValueSetBuilder()
-      .withName('values')
-      .withVsCollection('CEDARVS')
-      .withUri(new Iri('https://cadsr.nci.nih.gov/metadata/CADSR-VS/1'))
-      .build();
     const action = new ControlledTermActionBuilder()
       .withAction('delete')
       .withSource('DOID')
@@ -234,9 +227,6 @@ describe('writer edge cases', () => {
     const ontologyJson = JSON.parse(
       (writers.getWriterForValueConstraint(ontology) as JsonValueConstraintsOntologyWriter).getAsJsonString(ontology),
     );
-    const valueSetJson = JSON.parse(
-      (writers.getWriterForValueConstraint(valueSet) as JsonValueConstraintsValueSetWriter).getAsJsonString(valueSet),
-    );
     const actionJson = JSON.parse(
       (writers.getWriterForValueConstraint(action) as JsonValueConstraintsActionWriter).getAsJsonString(action),
     );
@@ -245,7 +235,6 @@ describe('writer edge cases', () => {
     expect(classJson.label).toBe('class');
     expect(ontologyJson.name).toBe('ontology');
     expect(ontologyJson).not.toHaveProperty('numTerms');
-    expect(valueSetJson.name).toBe('values');
     expect(actionJson.action).toBe('delete');
     expect(actionJson).not.toHaveProperty('to');
   });

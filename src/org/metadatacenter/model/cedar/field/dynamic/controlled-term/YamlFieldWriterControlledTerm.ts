@@ -54,9 +54,6 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     field.valueConstraints.branches.forEach((clazz) => {
       valuesList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
     });
-    field.valueConstraints.valueSets.forEach((clazz) => {
-      valuesList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
-    });
     if (valuesList.length > 0) {
       vcNode[YamlKeys.values] = valuesList;
     }

@@ -3,7 +3,6 @@ import { ControlledTermField } from './ControlledTermField';
 import { ValueConstraintsControlledTermField } from './ValueConstraintsControlledTermField';
 import { ControlledTermDefaultValue } from './value-constraint/ControlledTermDefaultValue';
 import { ControlledTermOntology } from './value-constraint/ontology/ControlledTermOntology';
-import { ControlledTermValueSet } from './value-constraint/value-set/ControlledTermValueSet';
 import { ControlledTermClass } from './value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from './value-constraint/branch/ControlledTermBranch';
 import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
@@ -36,11 +35,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
 
   public addOntology(ontology: ControlledTermOntology): ControlledTermFieldBuilder {
     mutable(this.valueConstraints.ontologies).push(ModelCopies.snapshot(ontology));
-    return this;
-  }
-
-  public addValueSet(valueSet: ControlledTermValueSet): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.valueSets).push(ModelCopies.snapshot(valueSet));
     return this;
   }
 
@@ -93,7 +87,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       this.valueConstraints.ontologies.length > 0 ||
       this.valueConstraints.classes.length > 0 ||
       this.valueConstraints.branches.length > 0 ||
-      this.valueConstraints.valueSets.length > 0 ||
       this.valueConstraints.actions.length > 0 ||
       this.valueConstraints.includeInactive;
     if (this.valueConstraintRef !== null && hasInlineRules) {
@@ -116,7 +109,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       mutable(projected).ontologies = [...projection.ontologies];
       mutable(projected).classes = [...projection.classes];
       mutable(projected).branches = [...projection.branches];
-      mutable(projected).valueSets = [];
       mutable(projected).actions = [];
       mutable(projected).values = [...projection.values];
       mutable(projected).exclude = [...projection.exclude];

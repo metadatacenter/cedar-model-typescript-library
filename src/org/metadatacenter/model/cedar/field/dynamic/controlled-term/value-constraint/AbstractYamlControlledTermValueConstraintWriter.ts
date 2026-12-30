@@ -4,7 +4,7 @@ import { YamlValueConstraintsWriter } from '../../../YamlValueConstraintsWriter'
 import { YamlKeys } from '../../../../constants/YamlKeys';
 
 export abstract class AbstractYamlControlledTermValueConstraintWriter extends YamlValueConstraintsWriter {
-  abstract getAsJsonNode(ontology: ControlledTermAbstractValueConstraint): JsonNode;
+  abstract getAsJsonNode(ontology: ControlledTermAbstractValueConstraint, format?: 'yaml' | 'json'): JsonNode;
 
   /**
    * The system serving the vocabulary, written directly after the entry's type. Omitted when the
@@ -24,7 +24,7 @@ export abstract class AbstractYamlControlledTermValueConstraintWriter extends Ya
   }
 
   /** Write the optional pin and links after the constraint identity. */
-  protected writeVersion(entry: JsonNode, constraint: ControlledTermAbstractValueConstraint): void {
+  protected writeVersion(entry: JsonNode, constraint: ControlledTermAbstractValueConstraint, format: 'yaml' | 'json'): void {
     const version = constraint.version;
     if (version !== null) {
       const rendering = JsonNode.getEmpty();
@@ -35,7 +35,7 @@ export abstract class AbstractYamlControlledTermValueConstraintWriter extends Ya
       if (version.declaredVersion !== null) {
         rendering[YamlKeys.Controlled.versionDeclaredVersion] = version.declaredVersion;
       }
-      entry[YamlKeys.version] = rendering;
+      entry[format === 'yaml' ? YamlKeys.Controlled.sourceVersion : 'version'] = rendering;
     }
     if (constraint.links !== null) entry[YamlKeys.Controlled.links] = { ...constraint.links };
   }

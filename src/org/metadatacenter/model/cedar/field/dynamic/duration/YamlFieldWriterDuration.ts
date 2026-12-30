@@ -1,3 +1,4 @@
+import { isGranularityKey, yamlGranularity } from '../../../constants/YamlGranularity';
 import { durationKeys } from '../../../../../policy/DurationPolicy';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
@@ -17,7 +18,7 @@ export class YamlFieldWriterDuration extends YamlTemplateFieldWriterInternal {
     FieldValuePolicy.assertConsistent({ _ui: { inputType: 'duration' }, _valueConstraints: { ...c } });
     if (!field.hasValueConstraintRef()) {
       vcNode.datatype = c.durationType;
-      for (const k of durationKeys) if (c[k] != null) vcNode[k] = c[k];
+      for (const k of durationKeys) if (c[k] != null) vcNode[k] = isGranularityKey(k) ? yamlGranularity(c[k]) : c[k];
     }
     if (c.defaultValue !== null) vcNode.default = c.defaultValue;
   }

@@ -238,7 +238,7 @@ function entrySpec<K extends Kind>(rng: Rng, kind: K, options: EntryOptions = {}
     entry = { ...common, kind: 'ontology', acronym, name, uri, numTerms, exclusions: [] };
   } else if (kind === 'class') {
     const uri = `https://example.org/terms/${rng.hex(6)}#C_${rng.int(100, 999)}`;
-    const termType = rng.bool(0.7) ? BioportalTermType.ONTOLOGY_CLASS : BioportalTermType.VALUE;
+    const termType = acronym === 'LOCAL' ? BioportalTermType.VALUE : BioportalTermType.ONTOLOGY_CLASS;
     const label = rng.bool() ? `${name} [display:${rng.int(1, 99)}]` : name;
     entry = { ...common, kind: 'class', source: acronym, uri, termType, prefLabel: name, label };
   } else {
@@ -460,7 +460,7 @@ function entryView(coded: ValueConstraintCodedEntry): Record<string, unknown> {
   // The generated definitions are flat, so every entry carries the shared source keys.
   const entry = coded as ControlledTermAbstractValueConstraint;
   const raw = entry as unknown as Record<string, unknown>;
-  // ControlledTermOntology -> ontology, ControlledTermValueSet -> valueSet, and so on.
+  // ControlledTermOntology -> ontology, and so on.
   const kind = KINDS.find((k) => entry.className.toLowerCase() === `controlledterm${k.toLowerCase()}`)!;
   const pin = entry.version;
   const view: Record<string, unknown> = {
@@ -740,7 +740,8 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           [vcJsonWriter.getAsJsonNode(defV1), (n) => objs(vcOf(n).values), (n) => vcJsonReader.readFromObject(n).valueConstraint],
           [vcYamlWriter.getYamlAsJsonNode(defV1), (n) => objs(n.values), (n) => vcYamlReader.readFromObject(n).valueConstraint],
         ];
-        for (const [node, values, read] of formats) expectRules(read(edited(node, (n) => (values(n)[1].version = 'latest'))), specV1);
+        for (const [node, values, read] of formats)
+          expectRules(read(edited(node, (n) => (values(n)[1][n.values ? 'sourceVersion' : 'version'] = 'latest'))), specV1);
         // An explicit revision upgrade from v1 to v2 resolves and verifies at both revisions.
         const fieldV1 = unresolvedField(rng, specV1);
         const resolvedV1 = Resolver.resolveField(fieldV1, registry);
@@ -883,7 +884,6 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
     } else {
       const vc = (resolved as ControlledTermField).valueConstraints;
       expect(vc.actions).toHaveLength(0);
-      expect(vc.valueSets).toHaveLength(0);
       const counts = [vc.ontologies, vc.classes, vc.branches].map((list) => list.length);
       expect(counts).toEqual(KINDS.map((kind) => ofKind(spec.codedEntries, kind).length));
     }
@@ -956,7 +956,9 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const stated = statedDuration(spec.duration);
         expect(vcOf(json)).toEqual({ datatype: `xsd:${family}`, ...stated });
         expect([yaml.datatype, ownKeys(yaml, [...DURATION_KEYS])]).toEqual([`xsd:${family}`, Object.keys(stated)]);
-        expect(DURATION_KEYS.map((key) => yaml[key] ?? null)).toEqual(DURATION_KEYS.map((key) => spec.duration[key]));
+        expect(DURATION_KEYS.map((key) => yaml[key] ?? null)).toEqual(
+          DURATION_KEYS.map((key) => (spec.duration[key] === 'decimalSecond' ? 'fractional-second' : spec.duration[key])),
+        );
         // The expanded XSD IRI names the same datatype in JSON and in YAML. No other spelling names one.
         const expanded = `http://www.w3.org/2001/XMLSchema#${family}`;
         expectRules(vcJsonReader.readFromObject(edited(json, (n) => (vcOf(n).datatype = expanded))).valueConstraint, spec);
@@ -993,7 +995,11 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         Resolver.verifyFieldProjection(readField(json), registry);
         // Every YAML form states the pair and the default, never a rule, and resolves to the same projection.
         const writer = yamlWriters.getFieldWriterForField(resolved);
-        for (const text of [writer.getAsYamlString(resolved), writer.getAsYamlString(resolved, true), writer.getAsMinimalYamlString(resolved)]) {
+        for (const text of [
+          writer.getAsYamlString(resolved),
+          writer.getAsYamlString(resolved, true),
+          writer.getAsMinimalYamlString(resolved),
+        ]) {
           const parsed = YamlSourcePolicy.parse(text);
           expect([parsed.constraint, parsed.default ?? null]).toEqual([pair, localDefault]);
           expect(ownKeys(parsed, ['datatype', ...DURATION_KEYS])).toEqual([]);
@@ -1019,7 +1025,11 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         // The exact pair is absent or unpublished.
         const draft = Resolver.registryFrom([buildDef({ ...spec, status: BiboStatus.DRAFT })]);
         expectResolution(() => Resolver.resolveField(unresolved, Resolver.registryFrom([])), 'UNKNOWN_REFERENCE', '/_valueConstraintRef');
-        expectResolution(() => Resolver.verifyFieldProjection(resolved, Resolver.registryFrom([])), 'UNKNOWN_REFERENCE', '/_valueConstraintRef');
+        expectResolution(
+          () => Resolver.verifyFieldProjection(resolved, Resolver.registryFrom([])),
+          'UNKNOWN_REFERENCE',
+          '/_valueConstraintRef',
+        );
         expectResolution(() => Resolver.resolveField(unresolved, draft), 'NOT_PUBLISHED', '/_valueConstraintRef');
         expectResolution(() => Resolver.resolveTemplate(template, draft), 'NOT_PUBLISHED', '/properties/first/_valueConstraintRef');
         // A successor revision of the same id. An explicit rebind moves the pin and takes the successor's rules.
@@ -1055,7 +1065,10 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           // Both Boolean revisions project the datatype alone, so the moved pin still verifies.
           Resolver.verifyFieldProjection(moved, both);
           const kept = Resolver.rebindField(resolved, nextDef) as BooleanField;
-          expect([kept.valueConstraints.defaultValue, kept.valueConstraintRef?.key()]).toEqual([localDefault, `${next.id}@${next.version}`]);
+          expect([kept.valueConstraints.defaultValue, kept.valueConstraintRef?.key()]).toEqual([
+            localDefault,
+            `${next.id}@${next.version}`,
+          ]);
           return;
         }
         const firstDifference = DURATION_KEYS.find((key) => spec.duration[key] !== next.duration[key]);
@@ -1116,11 +1129,19 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           const reason = 'INCOMPATIBLE_DATATYPE';
           expectResolution(() => Resolver.resolveField(field, registry), reason, '/_valueConstraintRef');
           expectResolution(() => Resolver.resolveTemplate(template, registry), reason, '/properties/wrongKind/_valueConstraintRef');
-          expectResolution(() => Resolver.projectToField(field, def, '/properties/answer'), reason, '/properties/answer/_valueConstraintRef');
+          expectResolution(
+            () => Resolver.projectToField(field, def, '/properties/answer'),
+            reason,
+            '/properties/answer/_valueConstraintRef',
+          );
           expectResolution(() => Resolver.rebindField(field, def), reason, '/_valueConstraintRef');
           // The same pair answered with another kind, and an explicit rebind to another kind.
           const swapped = buildDef({ ...spec, id: own.id, version: own.version });
-          expectResolution(() => Resolver.verifyFieldProjection(resolved, Resolver.registryFrom([swapped])), reason, '/_valueConstraintRef');
+          expectResolution(
+            () => Resolver.verifyFieldProjection(resolved, Resolver.registryFrom([swapped])),
+            reason,
+            '/_valueConstraintRef',
+          );
           expectResolution(() => Resolver.rebindField(resolved, swapped), reason, '/_valueConstraintRef');
           expectResolution(() => Resolver.rebindField(resolved, def), reason, '/_valueConstraintRef');
           // The Boolean and Duration builders refuse the same definitions before any resolution.
@@ -1137,7 +1158,11 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
             .build();
           const coded = unresolvedField(rng, { id: composedId, version: composedVersion, datatype: Datatype.IRI });
           expectResolution(() => Resolver.projectToField(coded, composed, '', registry), reason, '/_valueConstraints/values/1');
-          expectResolution(() => Resolver.resolveField(coded, Resolver.registryFrom([composed, def])), reason, '/_valueConstraints/values/1');
+          expectResolution(
+            () => Resolver.resolveField(coded, Resolver.registryFrom([composed, def])),
+            reason,
+            '/_valueConstraints/values/1',
+          );
         }
       });
     });
@@ -1159,7 +1184,14 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         for (const [key, value] of Object.entries(foreignToBoolean)) refuses(booleanJson, { [key]: value }, unexpected(key));
         refuses(booleanJson, { exclude: [] }, /"exclude" is permitted only on an IRI/);
         // A Duration definition states bounds and granularity endpoints, and no rule of another family.
-        const foreignToDuration: JsonNode = { minLength: 1, regex: '^t', unit: '%', decimalPlaces: 0, granularity: 'day', timezoneEnabled: false };
+        const foreignToDuration: JsonNode = {
+          minLength: 1,
+          regex: '^t',
+          unit: '%',
+          decimalPlaces: 0,
+          granularity: 'day',
+          timezoneEnabled: false,
+        };
         for (const [key, value] of Object.entries(foreignToDuration)) refuses(durationJson, { [key]: value }, unexpected(key));
         // Bounds: reversed, incomparable, malformed, not a string, or null.
         const lo = rng.int(0, CLOCK_DURATIONS.length - 2);
@@ -1187,7 +1219,11 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const first = rng.int(1, DURATION_UNITS.length - 1);
         const backwards = { coarsestGranularity: DURATION_UNITS[first], finestGranularity: DURATION_UNITS[rng.int(0, first - 1)] };
         refuses(durationJson, backwards, /reversed duration granularity/);
-        refusesYaml(durationYaml, backwards, /reversed duration granularity/);
+        refusesYaml(
+          durationYaml,
+          { ...backwards, coarsestGranularity: first === 6 ? 'fractional-second' : backwards.coarsestGranularity },
+          /reversed duration granularity/,
+        );
         refuses(durationJson, { finestGranularity: rng.pick(['week', 'Minute', 'millisecond']) }, /Unsupported or reversed/);
         refuses(durationJson, { coarsestGranularity: rng.int(0, 6) }, /Invalid coarsestGranularity/);
         // YAML refuses the same foreign keys on both definitions.
@@ -1237,7 +1273,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           expect(vc.values).toHaveLength(2);
           expect([referenceView(vc.values[0]), entryView(vc.values[1])]).toEqual([earlierSnapshot, ownEntry]);
           expect(vc.exclude.map(referenceView)).toEqual([siblingSnapshot]);
-          expect([vc.ontologies, vc.classes, vc.branches, vc.valueSets, vc.actions]).toEqual([[], [], [], [], []]);
+          expect([vc.ontologies, vc.classes, vc.branches, vc.actions]).toEqual([[], [], [], []]);
         };
         // The explicit definition answers for its own pair. The fallback answers for the earlier revision
         // of the same id and for the other id at the same version, once each, and is asked for nothing else.
@@ -1251,17 +1287,29 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         expectProjection(Resolver.resolveField(field, full));
         const snapshot = Resolver.resolveCodedSnapshot(composed, dependencies);
         const projectedRules = (projected as ControlledTermField).valueConstraints;
-        const expectedSnapshot = new ValueConstraintCodedSnapshot({ includeInactive, values: projectedRules.values, exclude: projectedRules.exclude });
+        const expectedSnapshot = new ValueConstraintCodedSnapshot({
+          includeInactive,
+          values: projectedRules.values,
+          exclude: projectedRules.exclude,
+        });
         expect([snapshot.includeInactive, snapshot.equals(expectedSnapshot)]).toEqual([includeInactive, true]);
         // With no fallback, or one that lacks a dependency, the missing pair is unknown at the operand that names it.
         expectResolution(() => Resolver.projectToField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
         expectResolution(() => Resolver.resolveCodedSnapshot(composed), 'UNKNOWN_REFERENCE', '/values/0');
         expectResolution(() => Resolver.rebindField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
         const withoutSibling = Resolver.registryFrom([earlierDef]);
-        expectResolution(() => Resolver.projectToField(field, composed, '', withoutSibling), 'UNKNOWN_REFERENCE', '/_valueConstraints/exclude/0');
+        expectResolution(
+          () => Resolver.projectToField(field, composed, '', withoutSibling),
+          'UNKNOWN_REFERENCE',
+          '/_valueConstraints/exclude/0',
+        );
         const withoutEarlier = Resolver.registryFrom([composed, siblingDef]);
         expectResolution(() => Resolver.resolveField(field, withoutEarlier), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
-        expectResolution(() => Resolver.verifyFieldProjection(projected, withoutEarlier), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
+        expectResolution(
+          () => Resolver.verifyFieldProjection(projected, withoutEarlier),
+          'UNKNOWN_REFERENCE',
+          '/_valueConstraints/values/0',
+        );
         // A registry that matches on the id alone answers the earlier pair with the composed revision, and is refused.
         const idOnly: ValueConstraintRegistry = {
           get: (requestedId, requestedVersion) => (requestedId === id ? composed : dependencies.get(requestedId, requestedVersion)),

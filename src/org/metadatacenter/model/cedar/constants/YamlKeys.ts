@@ -97,9 +97,9 @@ export class YamlKeys {
     // An ontology's service address, distinct from its canonical identity, which an entry may leave
     // out. The writer states any address the entry has, verbatim. The reader reads an absent key as no
     // address and derives none.
-    static sourceUri: string = 'sourceUri';
+    static sourceServiceUri: string = 'sourceServiceUri';
+    static sourceVersion: string = 'sourceVersion';
     static termIri: string = 'termIri';
-    static termType: string = 'termType';
     static termLabel: string = 'termLabel';
     static termDisplayLabel: string = 'termDisplayLabel';
     static termBaseIri: string = 'termBaseIri';
@@ -109,9 +109,10 @@ export class YamlKeys {
     static operator: string = 'operator';
     // Whether a controlled-term constraint admits inactive (obsolete or retired) terms. Absent means false.
     static includeInactive: string = 'includeInactive';
+    static exclusions: string = 'exclusions';
     static termCount: string = 'termCount';
 
-    // The version triple, nested under `version`. Absent means the entry resolves against the latest
+    // The version triple, nested under `sourceVersion`. Absent means the entry resolves against the latest
     // snapshot of its source.
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';

@@ -5,7 +5,6 @@ import {
   ControlledTermClassBuilder,
   ControlledTermDefaultValueBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
 } from '../../../../../../../../src';
@@ -58,13 +57,6 @@ describe('a controlled-term constraint refuses to be built incomplete', () => {
     expect(() => full().withPrefLabel('').build()).toThrow(/requires a preferred label/);
     expect(() => full().withType(BioportalTermType.NULL).build()).toThrow(/requires a term type/);
     expect(full().build().label).toBe('disease');
-  });
-
-  test('a value set needs its URI, collection and name', () => {
-    const full = () => new ControlledTermValueSetBuilder().withVsCollection('CEDARVS').withName('values').withUri(SOURCE_IRI);
-    expect(() => new ControlledTermValueSetBuilder().withName('values').build()).toThrow(/requires a URI/);
-    expect(() => full().withVsCollection('').build()).toThrow(/requires a value-set collection/);
-    expect(full().build().name).toBe('values');
   });
 
   test('an action needs both URIs, its action, source and type', () => {

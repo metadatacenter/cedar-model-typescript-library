@@ -10,7 +10,6 @@ import {
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   FieldValuePolicy,
   Iri,
@@ -934,17 +933,6 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .withExclusions(exclusions)
         .build();
 
-    const buildExternal = (exclusions: readonly string[] = []) =>
-      new ControlledTermValueSetBuilder()
-        .withVsCollection('VS')
-        .withUri(new Iri('https://example.org/sets/colours'))
-        .withName('Colours')
-        .withNumTerms(3)
-        .withSourceSystem('bioportal')
-        .withVersion(new ControlledTermVersion(HASH_C, '2026-09-29', '2026-09-29'))
-        .withExclusions(exclusions)
-        .build();
-
     const buildBranchDepth = (depth: number) =>
       new ControlledTermBranchBuilder()
         .withAcronym('SYN')
@@ -1116,15 +1104,13 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
 
     it('VC11: preserves per-source exclusions inline and the field-wide exclude that replaces them on standalone and bound round trips', () => {
       const ontologyExclusions = ['https://example.org/ontology/cell#Cell2', 'https://example.org/ontology/cell#Cell1'];
-      const valueSetExclusions = ['https://example.org/sets/colours#red', 'https://example.org/sets/colours#blue'];
 
-      // 1. Inline ControlledTermField JSON -> YAML -> JSON (keeps 1.6.0, no field-wide exclude or actions)
+      // 1. Legacy inline ControlledTermField JSON -> JSON (keeps 1.6.0, no field-wide exclude or actions)
       const inlineField = CedarBuilders.controlledTermFieldBuilder()
         .withAtId(FIELD_ID_3)
         .withSchemaName('Scoped exclusions inline')
-        .withSchemaDescription('Inline ontology and valueSet with per-source exclusions')
+        .withSchemaDescription('Inline ontology with per-source exclusions')
         .addOntology(buildOntology(ontologyExclusions))
-        .addValueSet(buildExternal(valueSetExclusions))
         .build();
 
       const inlineJson1 = jsonWriters.getFieldWriterForField(inlineField).getAsJsonNode(inlineField);
@@ -1132,22 +1118,17 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(Object.hasOwn(fieldValueConstraints(inlineJson1), 'actions')).toBe(false);
       expect(Object.hasOwn(fieldValueConstraints(inlineJson1), 'exclude')).toBe(false);
       expect(asObjectArray(fieldValueConstraints(inlineJson1).ontologies, 'ontologies')[0].exclusions).toEqual(ontologyExclusions);
-      expect(asObjectArray(fieldValueConstraints(inlineJson1).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
 
       const inlineFromJson = jsonReaders.getTemplateFieldReader().readFromObject(inlineJson1).field;
       const inlineJson2 = jsonWriters.getFieldWriterForField(inlineFromJson).getAsJsonNode(inlineFromJson);
       expect(asObjectArray(fieldValueConstraints(inlineJson2).ontologies, 'ontologies')[0].exclusions).toEqual(ontologyExclusions);
-      expect(asObjectArray(fieldValueConstraints(inlineJson2).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
       expect(inlineJson2['schema:schemaVersion']).toBe('1.6.0');
 
-      // Per-source exclusions are retired from YAML: YAML omits them on write and refuses them on read.
       const inlineYaml = yamlWriters.getFieldWriterForField(inlineFromJson).getAsYamlString(inlineFromJson);
-      expect(inlineYaml).not.toContain('exclusions:');
-      expect(() =>
-        yamlReaders
-          .getTemplateFieldReader()
-          .readFromString(inlineYaml.replace('sourceAcronym: "SYN"', 'sourceAcronym: "SYN"\n    exclusions:\n      - "https://example.org/ontology/cell#Cell1"')),
-      ).toThrow(/exclusions/);
+      expect(inlineYaml).toContain('exclusions:');
+      const roundTrip = yamlReaders.getTemplateFieldReader().readFromString(inlineYaml).field;
+      const restoredJson = jsonWriters.getFieldWriterForField(roundTrip).getAsJsonNode(roundTrip);
+      expect(fieldValueConstraints(restoredJson)).toEqual(fieldValueConstraints(inlineJson1));
 
       // 2. A standalone definition states no per-ontology exclusions. Its field-wide exclude removes the same terms.
       const excludedClass = (uri: string) =>
@@ -1223,22 +1204,6 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       fieldValueConstraints(reorderedJson).exclude = [...asObjectArray(fieldValueConstraints(boundJson).exclude, 'exclude')].reverse();
       const reordered = jsonReaders.getTemplateFieldReader().readFromObject(reorderedJson).field;
       expect(() => ValueConstraintResolver.verifyFieldProjection(reordered, registry)).toThrow(ValueConstraintVerificationError);
-
-      // 4. Ordinary ontology and valueSet without exclusions omit the exclusions key in JSON and YAML
-      const plainField = CedarBuilders.controlledTermFieldBuilder()
-        .withAtId(FIELD_ID_3)
-        .withSchemaName('Ordinary sources')
-        .withSchemaDescription('No exclusions')
-        .addOntology(buildOntology())
-        .addValueSet(buildExternal())
-        .build();
-      const plainJson = jsonWriters.getFieldWriterForField(plainField).getAsJsonNode(plainField);
-      expect(Object.hasOwn(asObjectArray(fieldValueConstraints(plainJson).ontologies, 'ontologies')[0], 'exclusions')).toBe(false);
-      expect(Object.hasOwn(asObjectArray(fieldValueConstraints(plainJson).valueSets, 'valueSets')[0], 'exclusions')).toBe(false);
-      const plainYaml = YamlSourcePolicy.parse(yamlWriters.getFieldWriterForField(plainField).getAsYamlString(plainField));
-      const plainYamlValues = asObjectArray(plainYaml.values, 'values');
-      expect(Object.hasOwn(plainYamlValues[0], 'exclusions')).toBe(false);
-      expect(Object.hasOwn(plainYamlValues[1], 'exclusions')).toBe(false);
     });
   });
 });

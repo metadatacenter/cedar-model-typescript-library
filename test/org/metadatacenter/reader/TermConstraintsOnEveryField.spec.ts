@@ -13,7 +13,7 @@ import {
  * Java's JSON reader judges a field's term constraints on every kind of field, and these readers now
  * give its verdict.
  *
- * Java reads `ontologies`, `valueSets`, `classes` and `branches` wherever a field states
+ * Java reads `ontologies`, `classes` and `branches` wherever a field states
  * `_valueConstraints`, and refuses a malformed entry whatever kind of field carries it. Only a
  * textfield keeps them, as a controlled-term field. Every other kind drops them, so Java writes its
  * JSON without them. These readers read term constraints only on a controlled-term field and ignored
@@ -65,7 +65,6 @@ const KINDS: Record<string, () => TemplateField> = {
 /** A well-formed entry of each list, stating every key its kind requires. */
 const WELL_FORMED: Record<string, JsonNode> = {
   ontologies: { uri: 'https://data.bioontology.org/ontologies/DOID', acronym: 'DOID', name: 'Human Disease Ontology', numTerms: 5 },
-  valueSets: { uri: 'https://example.org/value-sets/colours', vsCollection: 'VS', name: 'Colours', numTerms: 4 },
   classes: { uri: 'http://purl.obolibrary.org/obo/DOID_4', prefLabel: 'disease', type: 'OntologyClass', label: 'disease', source: 'DOID' },
   branches: {
     uri: 'http://purl.obolibrary.org/obo/DOID_4',
@@ -145,7 +144,7 @@ const refused = (list: string): [string, unknown, (at: string) => string][] => {
     cases.push([`a null ${key}`, [amended(list, key, null)], (at) => `Invalid ${key} null at ${at}/0/${key}. Expected a string.`]);
     cases.push([`a ${key} that is a number`, [amended(list, key, 5)], (at) => `Invalid ${key} 5 at ${at}/0/${key}. Expected a string.`]);
   }
-  if (list === 'ontologies' || list === 'valueSets') {
+  if (list === 'ontologies') {
     cases.push(['a fractional numTerms', [amended(list, 'numTerms', 2.5)], (at) => `Invalid numTerms 2.5 at ${at}/0/numTerms. ${INTEGER}`]);
     cases.push([
       'a numTerms that is a string',

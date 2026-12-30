@@ -15,7 +15,7 @@ import { SchemaVersion } from '../../../../../../src/org/metadatacenter/model/ce
 import { PavVersion } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/PavVersion';
 
 /** Each closed set finds every member by its own spelling, and finds nothing for any other. */
-describe('a closed value set', () => {
+describe('a closed enumeration', () => {
   test.each<[string, () => { getValue(): unknown }[], (value: string | null) => unknown, unknown]>([
     ['CedarArtifactType', () => CedarArtifactType.values(), (value) => CedarArtifactType.forValue(value), CedarArtifactType.NULL],
     ['NumberType', () => NumberType.values(), (value) => NumberType.forValue(value), NumberType.NULL],

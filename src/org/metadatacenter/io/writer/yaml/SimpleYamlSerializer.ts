@@ -48,6 +48,12 @@ function quoteLikeJava(value: string): string {
   return result + '"';
 }
 
+export function assertYamlDepth(depth: number): void {
+  if (depth > YAML_NESTING_LIMIT) {
+    throw new Error(`A YAML document nests at most ${YAML_NESTING_LIMIT} levels deep, the depth YAML readers read. This one nests deeper.`);
+  }
+}
+
 /**
  * Refuse a document nested deeper than a YAML reader reads, counting its nodes as `YamlSourcePolicy`
  * counts them: the root at depth 0, and each key, value and list entry one deeper than the node
@@ -60,11 +66,7 @@ function assertReadableDepth(root: unknown): void {
   const pending: Array<[unknown, number]> = [[root, 0]];
   while (pending.length > 0) {
     const [node, depth] = pending.pop()!;
-    if (depth > YAML_NESTING_LIMIT) {
-      throw new Error(
-        `A YAML document nests at most ${YAML_NESTING_LIMIT} levels deep, the depth YAML readers read. This one nests deeper.`,
-      );
-    }
+    assertYamlDepth(depth);
     if (node === null || typeof node !== 'object' || ExactDecimal.isExact(node)) continue;
     for (const child of Array.isArray(node) ? node : Object.values(node)) {
       if (child !== undefined) pending.push([child, depth + 1]);

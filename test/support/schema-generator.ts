@@ -17,7 +17,6 @@ import {
   ControlledTermClassBuilder,
   ControlledTermDefaultValueBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   Language,
@@ -426,7 +425,6 @@ function controlledTermField(expected: Expectations): FieldType {
       }),
     };
   };
-  // Per-source exclusions are retired from YAML; JSON-only exclusions are tested directly in ValueConstraint.spec.ts.
   const ontology: Setting = (d) => {
     const [acronym, name, shared] = [d.text(), d.text(), source(d)];
     const [uri, numTerms] = [d.optional(2, () => d.iri()), d.optional(3, () => d.below(100))];
@@ -451,25 +449,8 @@ function controlledTermField(expected: Expectations): FieldType {
     settings: [
       ontology,
       (d) => {
-        const [uri, name, shared] = [d.iri(), d.text(), source(d)];
-        const [vsCollection, numTerms] = [d.pick(['CADSR-VS', d.iri()]), d.optional(3, () => d.below(100))];
-        builder.addValueSet(
-          new ControlledTermValueSetBuilder()
-            .withUri(new Iri(uri))
-            .withName(name)
-            .withVsCollection(vsCollection)
-            .withNumTerms(numTerms)
-            .withIri(shared.iri)
-            .withSourceSystem(shared.system)
-            .withVersion(shared.version)
-            .withLinks(shared.links)
-            .build(),
-        );
-        hold('valueSets', { ...present({ uri, name, vsCollection, numTerms }), ...shared.json });
-      },
-      (d) => {
-        const [uri, label, prefLabel, acronym, shared] = [d.iri(), d.text(), d.text(), d.text(), source(d)];
-        const type = d.pick(BioportalTermType.values());
+        const [uri, label, prefLabel, acronym, shared] = [d.iri(), d.text(), d.text(), d.pick(['LOCAL', d.text()]), source(d)];
+        const type = acronym === 'LOCAL' ? BioportalTermType.VALUE : BioportalTermType.ONTOLOGY_CLASS;
         builder.addClass(
           new ControlledTermClassBuilder()
             .withUri(new Iri(uri))
@@ -505,8 +486,8 @@ function controlledTermField(expected: Expectations): FieldType {
         hold('branches', { uri, name, acronym, source: label, maxDepth, ...present({ operator }), ...shared.json });
       },
       (d) => {
-        const [termUri, sourceUri, acronym] = [d.iri(), d.iri(), d.text()];
-        const type = d.pick(BioportalTermType.values());
+        const [termUri, sourceUri, acronym] = [d.iri(), d.iri(), d.pick(['LOCAL', d.text()])];
+        const type = acronym === 'LOCAL' ? BioportalTermType.VALUE : BioportalTermType.ONTOLOGY_CLASS;
         const [action, to] = [d.pick(['move', 'delete']), d.optional(2, () => d.below(5))];
         builder.addAction(
           new ControlledTermActionBuilder()

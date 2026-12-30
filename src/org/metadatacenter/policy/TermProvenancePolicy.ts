@@ -235,8 +235,10 @@ export class TermProvenancePolicy {
    * not an object with a nonempty, nonblank `id`, optional string `effectiveDate` and
    * `declaredVersion`, and no other key. Every key is asked for, whether or not the value holds it.
    */
-  static read(value: JsonObject, path: string, holdsTerm: boolean): TermProvenance {
-    const stated = TermProvenancePolicy.KEYS.filter((key) => Object.hasOwn(value, key));
+  static read(value: JsonObject, path: string, holdsTerm: boolean, versionKey: string = TermProvenancePolicy.VERSION): TermProvenance {
+    const stated = [TermProvenancePolicy.SOURCE_SYSTEM, TermProvenancePolicy.SOURCE_IRI, versionKey].filter((key) =>
+      Object.hasOwn(value, key),
+    );
     if (stated.length === 0) return TermProvenancePolicy.NONE;
     if (!holdsTerm) {
       throw new Error(`Vocabulary provenance is allowed only on a value that holds an @id, at ${path}/${stated[0]}.`);
@@ -244,9 +246,7 @@ export class TermProvenancePolicy {
     const sourceSystem = TermProvenancePolicy.readText(value, TermProvenancePolicy.SOURCE_SYSTEM, path);
     const sourceIri = TermProvenancePolicy.readText(value, TermProvenancePolicy.SOURCE_IRI, path);
     if (sourceIri !== null) IdentifierPolicy.assertFieldIri(sourceIri, `${path}/${TermProvenancePolicy.SOURCE_IRI}`);
-    const version = Object.hasOwn(value, TermProvenancePolicy.VERSION)
-      ? TermProvenancePolicy.readVersion(value[TermProvenancePolicy.VERSION], `${path}/${TermProvenancePolicy.VERSION}`)
-      : null;
+    const version = Object.hasOwn(value, versionKey) ? TermProvenancePolicy.readVersion(value[versionKey], `${path}/${versionKey}`) : null;
     return { sourceSystem, sourceIri, version };
   }
 
@@ -302,7 +302,7 @@ export class TermProvenancePolicy {
    * The keys a writer writes for `provenance`, in order, as a fragment to append after every other key of
    * a value. The same fragment serves JSON and YAML.
    */
-  static write(provenance: TermProvenance): JsonObject {
+  static write(provenance: TermProvenance, versionKey: string = TermProvenancePolicy.VERSION): JsonObject {
     const fragment: JsonObject = {};
     if (provenance.sourceSystem !== null) fragment[TermProvenancePolicy.SOURCE_SYSTEM] = provenance.sourceSystem;
     if (provenance.sourceIri !== null) fragment[TermProvenancePolicy.SOURCE_IRI] = provenance.sourceIri;
@@ -311,7 +311,7 @@ export class TermProvenancePolicy {
       const written: JsonObject = { [TermProvenancePolicy.VERSION_ID]: version.id };
       if (version.effectiveDate !== undefined) written[TermProvenancePolicy.VERSION_EFFECTIVE_DATE] = version.effectiveDate;
       if (version.declaredVersion !== undefined) written[TermProvenancePolicy.VERSION_DECLARED_VERSION] = version.declaredVersion;
-      fragment[TermProvenancePolicy.VERSION] = written;
+      fragment[versionKey] = written;
     }
     return fragment;
   }

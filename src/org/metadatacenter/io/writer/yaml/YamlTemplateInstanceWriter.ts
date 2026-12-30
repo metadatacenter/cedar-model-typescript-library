@@ -3,7 +3,7 @@ import { ReservedNames } from '../../../model/cedar/ReservedNames';
 import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance/InstanceDataNotationAtom';
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
-import { SimpleYamlSerializer } from './SimpleYamlSerializer';
+import { assertYamlDepth, SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
 import { CedarYamlWriters } from './CedarYamlWriters';
 import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
@@ -75,12 +75,12 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
   public getElementInstanceDataTree(dataContainer: InstanceDataContainer, isCompact: boolean): JsonNode {
     AttributeValueNamePolicy.assertValid(dataContainer, 'element');
     const ret: JsonNode = JsonNode.getEmpty();
-    return this.serializeDataLevelInto(dataContainer, ret, isCompact, true, ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
+    return this.serializeDataLevelInto(dataContainer, ret, isCompact, 0, ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
   }
 
   private getDataTree(instance: TemplateInstance, isCompact: boolean): JsonNode {
     const ret: JsonNode = JsonNode.getEmpty();
-    return this.serializeDataLevelInto(instance.dataContainer, ret, isCompact, true);
+    return this.serializeDataLevelInto(instance.dataContainer, ret, isCompact, 0);
   }
 
   /**
@@ -92,9 +92,13 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     dataContainer: InstanceDataContainer,
     into: JsonNode,
     isCompact: boolean,
-    isDocumentRoot: boolean = false,
+    elementDepth: number,
     rootReservedKeys: ReadonlySet<string> = ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS,
   ): JsonNode {
+    // Bound the recursion while building the tree. The serializer checks the exact YAML depth,
+    // including children mappings and sequence entries, after empty values have been omitted.
+    assertYamlDepth(elementDepth);
+    const isDocumentRoot = elementDepth === 0;
     const target = JsonNode.getEmpty();
     const unpackedAttributeValueGroups = this.getUnpackedAttributeValueGroups(dataContainer);
     const unpackedAttributeNames = new Set(Array.from(unpackedAttributeValueGroups.values()).flat());
@@ -110,7 +114,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       if (Array.isArray(dataAtom)) {
         const dataArray: JsonNode[] = JsonNode.getEmptyList();
         dataAtom.forEach((arrayElement: InstanceDataAtomType, _index: number) => {
-          const serializedData: JsonNode | null = this.serializeCommonType(arrayElement, isCompact);
+          const serializedData: JsonNode | null = this.serializeCommonType(arrayElement, isCompact, elementDepth);
           if (serializedData !== null && JsonNode.hasEntries(serializedData)) {
             dataArray.push(serializedData);
           } else if (arrayElement instanceof InstanceDataContainer) {
@@ -125,7 +129,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
           target[key] = dataArray;
         }
       } else {
-        const serializedData: JsonNode | null = this.serializeCommonType(dataAtom, isCompact);
+        const serializedData: JsonNode | null = this.serializeCommonType(dataAtom, isCompact, elementDepth);
         if (serializedData !== null && JsonNode.hasEntries(serializedData)) {
           target[key] = serializedData;
         }
@@ -254,7 +258,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     if (atom instanceof InstanceDataContainer) {
       return null;
     }
-    let serialized = this.serializeCommonType(atom, false);
+    let serialized = this.serializeCommonType(atom, false, 0);
     if (serialized === null || !JsonNode.hasEntries(serialized)) {
       // A template cannot reconstruct a named attribute's IRI or its optional datatype.
       if (!holder.hasIri(name) || !(atom instanceof InstanceDataStringAtom || atom instanceof InstanceDataTypedAtom)) {
@@ -285,8 +289,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     return groups;
   }
 
-  private serializeCommonType(atom: InstanceDataAtomType, isCompact: boolean): JsonNode | null {
-    let node = this.serializeCommonTypeWithoutNotation(atom, isCompact);
+  private serializeCommonType(atom: InstanceDataAtomType, isCompact: boolean, elementDepth: number): JsonNode | null {
+    let node = this.serializeCommonTypeWithoutNotation(atom, isCompact, elementDepth);
     if ('notation' in atom && atom.notation !== null) {
       const result = node ?? JsonNode.getEmpty();
       result[YamlKeys.notation] = atom.notation;
@@ -300,14 +304,14 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     if (node !== null && 'language' in atom && atom.language !== null) {
       node[YamlKeys.language] = atom.language;
     }
-    // The term's vocabulary provenance follows, under the JSON key names, in the full and the compact form.
+    // The term's vocabulary provenance follows, using sourceVersion in both full and compact form.
     if (node !== null && (atom instanceof InstanceDataControlledAtom || atom instanceof InstanceDataLinkAtom)) {
-      Object.assign(node, TermProvenancePolicy.write(atom));
+      Object.assign(node, TermProvenancePolicy.write(atom, YamlKeys.Controlled.sourceVersion));
     }
     return node;
   }
 
-  private serializeCommonTypeWithoutNotation(atom: InstanceDataAtomType, isCompact: boolean): JsonNode | null {
+  private serializeCommonTypeWithoutNotation(atom: InstanceDataAtomType, isCompact: boolean, elementDepth: number): JsonNode | null {
     if (atom instanceof InstanceDataNotationAtom) {
       return YamlTemplateInstanceWriter.writtenTypes(atom, YamlKeys.instanceType);
     }
@@ -356,7 +360,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     }
     if (atom instanceof InstanceDataContainer) {
       const elementContainer: JsonNode = JsonNode.getEmpty();
-      return this.serializeDataLevelInto(atom, elementContainer, isCompact);
+      return this.serializeDataLevelInto(atom, elementContainer, isCompact, elementDepth + 1);
     }
 
     return null;

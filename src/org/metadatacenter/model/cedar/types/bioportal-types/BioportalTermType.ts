@@ -73,6 +73,17 @@ export class BioportalTermType {
     return match;
   }
 
+  /** YAML names an individual term by its source and IRI. JSON still requires the explicit type. */
+  public static forYamlSource(source: string): BioportalTermType {
+    return source === 'LOCAL' ? this.VALUE : this.ONTOLOGY_CLASS;
+  }
+
+  public static assertYamlSource(source: string, type: BioportalTermType): void {
+    if (type.getJsonValue() !== this.forYamlSource(source).getJsonValue()) {
+      throw new Error(`Cannot preserve JSON term type ${type.getJsonValue()} for source ${source} in YAML`);
+    }
+  }
+
   public static forYamlValue(value: string | null): BioportalTermType {
     for (const termType of BioportalTermType.values()) {
       if (termType.getYamlValue() === value) {

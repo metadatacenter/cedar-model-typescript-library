@@ -24,6 +24,19 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const core = 'https://schema.metadatacenter.org/core/';
 const temporalTypes: ReadonlySet<string> = new Set(['xsd:date', 'xsd:time', 'xsd:dateTime']);
 const iriInputs = new Set(['link', 'ext-orcid', 'ext-ror', 'ext-pfas', 'ext-rrid', 'ext-pubmed', 'ext-nih-grant-id', 'ext-doi']);
+const termConstraintKeys = ['ontologies', 'classes', 'branches', 'valueSets', 'values'] as const;
+const isIriField = (node: ObjectNode): boolean => {
+  const input = object(node._ui) ? text(node._ui.inputType) : '';
+  if (iriInputs.has(input)) return true;
+  if (input !== 'textfield') return false;
+  if (object(node._valueConstraints)) {
+    for (const key of termConstraintKeys) {
+      const value = node._valueConstraints[key];
+      if (Array.isArray(value) && value.length > 0) return true;
+    }
+  }
+  return Object.hasOwn(node, '_valueConstraintRef') && object(node.properties) && Object.hasOwn(node.properties, '@id');
+};
 
 /**
  * Checks the JSON that will be sent, before a model reader can normalize or omit unsupported content.
@@ -80,7 +93,7 @@ export class SchemaArtifactValidator {
                 ? schemas.element
                 : node['@type'] === core + 'StaticTemplateField'
                   ? schemas.staticField
-                  : iriInputs.has(String((node._ui as ObjectNode | undefined)?.inputType))
+                  : isIriField(node)
                     ? schemas.iri
                     : schemas.literal;
       if (!check(view)) {
@@ -148,7 +161,7 @@ export class SchemaArtifactValidator {
                 ? undefined
                 : input === 'attribute-value'
                   ? schemas.attributeField
-                  : iriInputs.has(String(input))
+                  : isIriField(child)
                     ? schemas.iri
                     : schemas.literal;
       if (!check || check(child)) continue;

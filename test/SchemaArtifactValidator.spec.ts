@@ -176,20 +176,65 @@ test('a malformed language cannot be saved, wherever the artifact states it', ()
   for (const language of ['en', 'en-GB', 'zh-Hant-TW']) expect(stated(language)).toMatchObject({ canSave: true, findings: [] });
 });
 
-test('a literal field must declare a value slot, @value or the @id a controlled term holds', () => {
+test('a literal field must declare required and @value, while controlled-term textfields use the IRI schema', () => {
   const model = CedarBuilders.textFieldBuilder().withSchemaName('Value').withDescription('Schema').build();
-  const slotless: any = structuredClone(writers.getFieldWriterForField(model).getAsJsonNode(model));
-  delete slotless.properties['@value'];
-  expect(SchemaArtifactValidator.structure(slotless, 'field').canSave).toBe(false);
-  const identified: any = structuredClone(slotless);
-  identified.properties['@id'] = { type: 'string', format: 'uri' };
-  expect(SchemaArtifactValidator.structure(identified, 'field').canSave).toBe(true);
+  const base: any = structuredClone(writers.getFieldWriterForField(model).getAsJsonNode(model));
+
+  // Missing required on literal field is refused standalone, in an element, and in a template.
+  const noRequired: any = structuredClone(base);
+  delete noRequired.required;
+  expect(SchemaArtifactValidator.structure(noRequired, 'field').canSave).toBe(false);
+
+  // @id without @value on an unconstrained literal textfield is refused standalone, in an element, and in a template.
+  const idOnly: any = structuredClone(base);
+  delete idOnly.properties['@value'];
+  idOnly.properties['@id'] = { type: 'string', format: 'uri' };
+  expect(SchemaArtifactValidator.structure(idOnly, 'field').canSave).toBe(false);
+
+  // Adding a controlled-term constraint routes the textfield to iri-field-meta-schema (required optional, @id valid, @value disallowed).
+  const controlled: any = structuredClone(idOnly);
+  delete controlled.required;
+  delete controlled.properties['@language'];
+  controlled._valueConstraints.classes = [
+    {
+      uri: 'http://purl.obolibrary.org/obo/DOID_4',
+      prefLabel: 'disease',
+      type: 'OntologyClass',
+      label: 'disease',
+      source: 'DOID',
+    },
+  ];
+  expect(SchemaArtifactValidator.structure(controlled, 'field').canSave).toBe(true);
+  const controlledWithValue: any = structuredClone(controlled);
+  controlledWithValue.properties['@value'] = { type: ['string', 'null'] };
+  expect(SchemaArtifactValidator.structure(controlledWithValue, 'field').canSave).toBe(false);
+
+  // Verify the same rules nested in an element and in a template.
+  let element = CedarBuilders.templateElementBuilder().withSchemaName('Part').withDescription('Schema').build();
+  element = element.withChild(model, model.createDeploymentBuilder('Value').build());
+  const elMissingReq: any = structuredClone(writers.getTemplateElementWriter().getAsJsonNode(element));
+  delete elMissingReq.properties.Value.required;
+  expect(SchemaArtifactValidator.structure(elMissingReq, 'element').canSave).toBe(false);
+  const elIdOnly: any = structuredClone(writers.getTemplateElementWriter().getAsJsonNode(element));
+  delete elIdOnly.properties.Value.properties['@value'];
+  elIdOnly.properties.Value.properties['@id'] = { type: 'string', format: 'uri' };
+  expect(SchemaArtifactValidator.structure(elIdOnly, 'element').canSave).toBe(false);
+  const elControlled: any = structuredClone(writers.getTemplateElementWriter().getAsJsonNode(element));
+  elControlled.properties.Value = structuredClone(controlled);
+  expect(SchemaArtifactValidator.structure(elControlled, 'element').canSave).toBe(true);
 
   let template = CedarBuilders.templateBuilder().withSchemaName('Study').withDescription('Schema').build();
   template = template.withChild(model, model.createDeploymentBuilder('Value').build());
-  const nested: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
-  delete nested.properties.Value.properties['@value'];
-  expect(SchemaArtifactValidator.structure(nested).canSave).toBe(false);
+  const tplMissingReq: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
+  delete tplMissingReq.properties.Value.required;
+  expect(SchemaArtifactValidator.structure(tplMissingReq, 'template').canSave).toBe(false);
+  const tplIdOnly: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
+  delete tplIdOnly.properties.Value.properties['@value'];
+  tplIdOnly.properties.Value.properties['@id'] = { type: 'string', format: 'uri' };
+  expect(SchemaArtifactValidator.structure(tplIdOnly, 'template').canSave).toBe(false);
+  const tplControlled: any = structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
+  tplControlled.properties.Value = structuredClone(controlled);
+  expect(SchemaArtifactValidator.structure(tplControlled, 'template').canSave).toBe(true);
 });
 
 // The Java validator's verdicts in ReaderRuleValidationTest: a static field's identifier is text, and its
@@ -233,7 +278,7 @@ describe('a field is held to the meta-schema its input type belongs to', () => {
     );
   };
 
-  test.each(inputTypes('iri'))('a literal field relabelled %s must declare @id', (inputType) => {
+  test.each(inputTypes('iri').filter((t) => t !== 'textfield'))('a literal field relabelled %s must declare @id', (inputType) => {
     expect(missingIdentifier(inputType)).toBe(true);
   });
 

@@ -285,12 +285,31 @@ export class InstanceValidator {
             ValidationPolicy.finding('valueShape', path.add('@context', key).toPointer(), 'A populated answer requires a property IRI.'),
           );
       };
+      // Every named attribute-value member requires a valid property IRI in the immediate parent's
+      // local `@context` when stored (even if its answer is null). On an ordinary editor save
+      // (`asWritten: true`), the server assigns missing local IRIs before validating, while any
+      // supplied local IRI is preserved and therefore still validated here.
+      const namedAttributes = new Set([
+        ...attributeNames,
+        ...(options.asWritten === true ? [] : StoredForm.missingAttributesOf(container)),
+      ]);
+      for (const key of namedAttributes) {
+        if (key.trim().length === 0) continue;
+        if (options.asWritten !== true) {
+          if (!Object.hasOwn(container.iris, key) || !IdentifierPolicy.isValid(container.iris[key]))
+            result.addValidationFinding(
+              ValidationPolicy.finding('valueShape', path.add('@context', key).toPointer(), 'A named attribute requires a property IRI.'),
+            );
+        } else if (Object.hasOwn(container.iris, key) && !IdentifierPolicy.isValid(container.iris[key])) {
+          result.addValidationFinding(
+            ValidationPolicy.finding('valueShape', path.add('@context', key).toPointer(), 'A named attribute requires a property IRI.'),
+          );
+        }
+      }
       for (const [name, value] of Object.entries(container.values)) {
         if (value instanceof InstanceDataAttributeValueField) {
-          // The server assigns IRIs to new attributes before validating an ordinary editor save.
           const dynamic = InstanceValidator.object(stored?.additionalProperties);
           for (const [key, atom] of Object.entries(value.values)) {
-            if (options.asWritten !== true || Object.hasOwn(mappings, key)) requireMapping(key, atom);
             const node =
               Array.isArray(atom) || atom instanceof InstanceDataContainer
                 ? null
@@ -311,7 +330,8 @@ export class InstanceValidator {
                 ),
               );
           }
-        } else if (info.get(name) !== null && info.get(name)?.uiInputType !== UiInputType.ATTRIBUTE_VALUE) requireMapping(name, value);
+        } else if (info.get(name) !== null && info.get(name)?.uiInputType !== UiInputType.ATTRIBUTE_VALUE && !attributeNames.has(name))
+          requireMapping(name, value);
       }
       // The writer supplies the standard terms at the root. Below it, and over them at the root, it
       // writes the IRIs the container keeps, standard prefixes the document stated among them.

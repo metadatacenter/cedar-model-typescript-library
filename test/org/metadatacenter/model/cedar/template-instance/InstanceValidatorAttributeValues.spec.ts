@@ -161,8 +161,10 @@ describe("an attribute-value field's value", () => {
   });
 
   test('is refused where its list holds anything but names', () => {
-    const change = (root: InstanceDataContainer) =>
+    const change = (root: InstanceDataContainer) => {
+      root.setIri('colour', 'https://example.org/colour');
       root.setValue('_extras', [new InstanceDataAttributeValueFieldName('colour'), new InstanceDataStringAtom('blue')]);
+    };
     expect(findings(change)).toEqual([[['valueShape', '/_extras/1']], [['valueShape', '/_extras/1']]]);
   });
 });
@@ -290,4 +292,123 @@ describe('dynamic answers as stored', () => {
       expect(accepts({ ...document(), colour: answer })).toBe(false);
     },
   );
+
+  describe('property IRI requirement on named attributes', () => {
+    function nestedDocument(): Record<string, any> {
+      const model = instance((root) => {
+        unpacked(root, '_extras', { colour: 'blue', emptyRoot: '' });
+        root.setValue('emptyRoot', new InstanceDataStringAtom(null));
+        root.setValue(
+          '_addr',
+          occurrence((el) => {
+            unpacked(el, '_shades', { tone: 'dark', emptyNested: '' });
+            el.setValue('emptyNested', new InstanceDataStringAtom(null));
+          }),
+        );
+        root.setValue('_items', [
+          occurrence((el) => {
+            unpacked(el, '_shades', { itemPop: 'yes' });
+          }),
+          occurrence((el) => {
+            unpacked(el, '_shades', { itemNull: '' });
+            el.setValue('itemNull', new InstanceDataStringAtom(null));
+          }),
+        ]);
+      });
+      return JSON.parse(CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonString(model));
+    }
+
+    function reportOf(raw: JsonNode, asWritten = false) {
+      const parsed = CedarReaders.json().getStrict().getTemplateInstanceReader().readFromObject(raw).instance;
+      return InstanceValidator.validateReport(parsed, template, stored(), { asWritten });
+    }
+
+    test('accepts null and populated named attributes at root, single nested, and repeated elements when local property IRIs exist', () => {
+      const raw = nestedDocument();
+      const report = reportOf(raw);
+      expect(report.canSave).toBe(true);
+      expect(report.findings).toEqual([]);
+    });
+
+    test('refuses root null and populated named attributes without local property IRIs on stored/verbatim validation', () => {
+      for (const key of ['emptyRoot', 'colour']) {
+        const raw = nestedDocument();
+        delete raw['@context'][key];
+        const report = reportOf(raw);
+        expect(report.canSave).toBe(false);
+        expect(report.findings).toContainEqual(
+          expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }),
+        );
+      }
+    });
+
+    test.each(['', 'relative/path', 'https://example.org/a b'])(
+      'refuses malformed local property IRI %j on both null and populated named attributes',
+      (badIri) => {
+        for (const key of ['emptyRoot', 'colour']) {
+          const raw = nestedDocument();
+          raw['@context'][key] = badIri;
+          const storedReport = reportOf(raw, false);
+          expect(storedReport.canSave).toBe(false);
+          expect(storedReport.findings).toContainEqual(
+            expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }),
+          );
+          const normalReport = reportOf(raw, true);
+          expect(normalReport.canSave).toBe(false);
+          expect(normalReport.findings).toContainEqual(
+            expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }),
+          );
+        }
+      },
+    );
+
+    test('refuses nested single and repeated null and populated attributes missing local property IRIs', () => {
+      const raw = nestedDocument();
+      delete raw._addr['@context'].emptyNested;
+      delete raw._items[0]['@context'].itemPop;
+      delete raw._items[1]['@context'].itemNull;
+
+      const report = reportOf(raw);
+      expect(report.canSave).toBe(false);
+      expect(report.findings).toContainEqual(
+        expect.objectContaining({ code: 'valueShape', path: '/_addr/@context/emptyNested' }),
+      );
+      expect(report.findings).toContainEqual(
+        expect.objectContaining({ code: 'valueShape', path: '/_items/0/@context/itemPop' }),
+      );
+      expect(report.findings).toContainEqual(
+        expect.objectContaining({ code: 'valueShape', path: '/_items/1/@context/itemNull' }),
+      );
+    });
+
+    test('refuses wrong-scope ancestor mapping when nested element lacks its own local property IRI', () => {
+      const raw = nestedDocument();
+      // Root already maps 'colour' in root @context; add 'colour' to nested single and repeated
+      // occurrences without defining 'colour' in their immediate local @context.
+      raw._addr._shades.push('colour');
+      raw._addr.colour = { '@value': null };
+      raw._items[1]._shades.push('colour');
+      raw._items[1].colour = { '@value': 'crimson' };
+
+      const report = reportOf(raw);
+      expect(report.canSave).toBe(false);
+      expect(report.findings).toContainEqual(
+        expect.objectContaining({ code: 'valueShape', path: '/_addr/@context/colour' }),
+      );
+      expect(report.findings).toContainEqual(
+        expect.objectContaining({ code: 'valueShape', path: '/_items/1/@context/colour' }),
+      );
+    });
+
+    test('allows missing local property IRIs on ordinary editor save (asWritten: true) because the server mints them', () => {
+      const raw = nestedDocument();
+      delete raw['@context'].emptyRoot;
+      delete raw['@context'].colour;
+      delete raw._addr['@context'].emptyNested;
+      delete raw._items[1]['@context'].itemNull;
+
+      const report = reportOf(raw, true);
+      expect(report.canSave).toBe(true);
+    });
+  });
 });

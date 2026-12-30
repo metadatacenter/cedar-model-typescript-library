@@ -306,8 +306,7 @@ command publishes `dist/`, not the repository root.
 Each explicit choice uses `type: term`. The exact `sourceAcronym` of `LOCAL` identifies
 a local value. Other acronyms identify ontology classes. The rule also applies to actions,
 exclusions and intersection operands. JSON retains its explicit types. In JSON, omit `valueSets`
-or leave it empty. A FHIR `ValueSet` maps to a coded CEDAR value constraint.
-The YAML writer refuses a JSON type that disagrees with its source.
+or leave it empty. The YAML writer refuses a JSON type that disagrees with its source.
 
 `sourceIri` identifies a vocabulary and `sourceServiceUri` names its service address
 when supplied. `sourceVersion` pins a vocabulary release or records the release that

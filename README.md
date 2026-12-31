@@ -303,14 +303,14 @@ command publishes `dist/`, not the repository root.
 
 ## YAML Vocabulary and Precision
 
-Each explicit choice uses `type: term`. The exact `sourceAcronym` of `LOCAL` identifies
-a local value. Other acronyms identify ontology classes. The rule also applies to actions,
-exclusions and intersection operands. JSON retains its explicit types. In JSON, omit `valueSets`
-or leave it empty. The YAML writer refuses a JSON type that disagrees with its source.
+Each choice uses `type: term`, `termIri` and `termLabel`. Add `vocabulary: {acronym: CL, system: bioportal}`
+for a lookup. Omit `vocabulary` for a listed answer. Optional `source` text records
+the list's origin and defaults to `CEDAR`. JSON keeps its explicit types.
+A listed value with a vocabulary identity, system or release needs review before export.
 
-`sourceIri` identifies a vocabulary and `sourceServiceUri` names its service address
-when supplied. `sourceVersion` pins a vocabulary release or records the release that
-supplied a filled term. Artifact versions, bindings and references keep `version`.
+`vocabulary.iri` identifies a vocabulary and `vocabulary.serviceUri` is an ontology
+service address. `vocabulary.version` pins a release. Filled answers retain
+`sourceVersion`. Artifact versions, bindings and references keep `version`.
 Temporal and duration granularities use `fractional-second` in YAML and `decimalSecond` in JSON.
 
 ## License

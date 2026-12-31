@@ -1,0 +1,51 @@
+import type { ValueConstraintsControlledTermField } from '../field/dynamic/controlled-term/ValueConstraintsControlledTermField';
+import { JsonNode } from '../types/basic-types/JsonNode';
+import { JsonPath } from '../util/path/JsonPath';
+import { JavaStrings } from '../util/JavaStrings';
+import { YamlKeys } from '../constants/YamlKeys';
+import { BioportalTermType } from '../types/bioportal-types/BioportalTermType';
+
+const keys = YamlKeys.Controlled;
+export const DEFAULT_LIST_SOURCE = 'CEDAR';
+
+/** Only JSON can leave the vocabulary system implicit. */
+export function yamlSystem(system: string | null): string {
+  return system === null || JavaStrings.isBlank(system) ? 'bioportal' : system;
+}
+
+// JSON actions have no sourceSystem. Recover it from the matching field vocabulary.
+export function actionSystem(acronym: string, constraints: ValueConstraintsControlledTermField): string {
+  const systems = new Set<string>();
+  for (const item of constraints.ontologies) if (item.acronym === acronym) systems.add(yamlSystem(item.sourceSystem));
+  for (const item of constraints.classes) {
+    if (item.type === BioportalTermType.ONTOLOGY_CLASS && item.source === acronym) systems.add(yamlSystem(item.sourceSystem));
+  }
+  for (const item of constraints.branches) if (item.acronym === acronym) systems.add(yamlSystem(item.sourceSystem));
+  if (systems.size > 1) throw new Error('Ambiguous vocabulary system for action on ' + acronym);
+  return systems.values().next().value ?? 'bioportal';
+}
+
+function requiredText(node: JsonNode, key: string, path: JsonPath): string {
+  const value = node[key];
+  if (typeof value !== 'string' || JavaStrings.isBlank(value)) {
+    throw new Error('Expected nonblank text at ' + path.add(key).toPointer());
+  }
+  return value;
+}
+
+/** A term or action can name a list source or bind a vocabulary. Only the latter requests resolution. */
+export function readYamlBinding(entry: JsonNode, path: JsonPath, allowList: boolean) {
+  const node = entry[keys.vocabulary];
+  if (allowList && !Object.hasOwn(entry, keys.vocabulary)) {
+    const source = Object.hasOwn(entry, keys.source) ? requiredText(entry, keys.source, path) : DEFAULT_LIST_SOURCE;
+    return { source, type: BioportalTermType.VALUE, vocabulary: JsonNode.getEmpty() };
+  }
+  if (Object.hasOwn(entry, keys.source)) throw new Error('Unexpected list source at ' + path.add(keys.source).toPointer());
+  const at = path.add(keys.vocabulary);
+  if (!node || typeof node !== 'object' || Array.isArray(node)) throw new Error('Expected a vocabulary mapping at ' + at.toPointer());
+  const vocabulary = node as JsonNode;
+  const source = requiredText(vocabulary, keys.acronym, at);
+  requiredText(vocabulary, keys.system, at);
+  if (!allowList) requiredText(vocabulary, YamlKeys.name, at);
+  return { source, type: BioportalTermType.ONTOLOGY_CLASS, vocabulary };
+}

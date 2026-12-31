@@ -862,7 +862,7 @@ describe('YamlValueConstraintReader', () => {
           previousVersion: PREVIOUS_VC_ID,
           derivedFrom: DERIVED_VC_ID,
         },
-        ['altLabels:', '  - Code', '  - 7', '  - Tube'],
+        ['altLabels:', '  - Code', '  - Tube'],
       ),
     ).valueConstraint;
     expect(def.schema_identifier).toBe('SPEC-ID');
@@ -905,6 +905,7 @@ describe('YamlValueConstraintReader', () => {
     ['negative minLength', { minLength: '-1' }, [], /minLength/],
     ['fractional minLength', { minLength: '1.5' }, [], /minLength/],
     ['inverted lengths', { minLength: '20' }, [], /Minimum length exceeds maximum length/],
+    ['non-string alternate label', {}, ['altLabels:', '  - Code', '  - 7'], 'Expected a nonempty string at altLabels/1'],
     ['empty alternate label', {}, ['altLabels:', '  - Code', '  - ""'], 'Expected a non-empty string at /altLabels[1].'],
     ['empty alternate list', { altLabels: '[]' }, [], /An empty list \(\[\]\) is not a valid value at \/altLabels/],
     ['empty annotations', { annotations: '{}' }, [], /An empty mapping \(\{\}\) is not a valid value at \/annotations/],

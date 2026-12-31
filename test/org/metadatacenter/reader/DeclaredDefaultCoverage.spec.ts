@@ -124,7 +124,9 @@ const withDeclaredDefault = (type: TypeUnderTest): TemplateField => {
        * and it is why this case names an ontology.
        */
       return builder
-        .addOntology(new ControlledTermOntologyBuilder().withAcronym('DOID').withName('Human Disease Ontology').build())
+        .addOntology(
+          new ControlledTermOntologyBuilder().withAcronym('DOID').withSourceSystem('bioportal').withName('Human Disease Ontology').build(),
+        )
         .withDefaultValue(
           new ControlledTermDefaultValueBuilder().withTermUri(new Iri('https://example.org/term/1')).withRdfsLabel('Melanoma').build(),
         )

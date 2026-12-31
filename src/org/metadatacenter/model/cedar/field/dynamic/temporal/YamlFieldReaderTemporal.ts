@@ -41,6 +41,8 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
       );
       const isDatePrecision =
         precision === TemporalGranularity.YEAR || precision === TemporalGranularity.MONTH || precision === TemporalGranularity.DAY;
+      if (!bound && !isDatePrecision && fieldSourceObject[YamlKeys.datatype] === TemporalType.DATE.getValue())
+        throw new Error('A date cannot have clock precision.');
       if (!bound && (isDatePrecision || hasZone)) {
         mutable(field.valueConstraints).temporalGranularity = precision;
         mutable(field.valueConstraints).timezoneEnabled = zone;

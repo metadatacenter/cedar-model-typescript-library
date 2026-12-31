@@ -292,7 +292,13 @@ export abstract class YamlAbstractArtifactReader {
    * an entry that is not a string, where keeping it put a number in `skos:altLabel`.
    */
   protected static readAltLabels(source: JsonNode): Array<string> {
-    return ReaderUtil.getFilteredStringList(source, YamlKeys.altLabels).filter((label: unknown) => typeof label === 'string');
+    if (!Object.hasOwn(source, YamlKeys.altLabels)) return [];
+    const labels: unknown = source[YamlKeys.altLabels];
+    if (!Array.isArray(labels)) throw new Error('Expected a list of strings at altLabels');
+    return labels.map((label: unknown, index) => {
+      if (typeof label !== 'string' || !label) throw new Error('Expected a nonempty string at altLabels/' + index);
+      return label;
+    });
   }
 
   /**

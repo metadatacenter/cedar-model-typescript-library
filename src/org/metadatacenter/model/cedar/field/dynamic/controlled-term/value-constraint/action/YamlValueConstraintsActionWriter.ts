@@ -18,9 +18,9 @@ export class YamlValueConstraintsActionWriter extends AbstractYamlControlledTerm
       ret[YamlKeys.Controlled.to] = action.to;
     }
     ret[YamlKeys.Controlled.termIri] = this.atomicWriter.write(action.termUri);
-    ret[YamlKeys.Controlled.sourceServiceUri] = this.atomicWriter.write(action.sourceUri);
-    ret[YamlKeys.Controlled.sourceAcronym] = action.source;
-    BioportalTermType.assertYamlSource(action.source, action.type);
+    const listed = action.type.getJsonValue() === BioportalTermType.VALUE.getJsonValue();
+    const binding = this.binding(ret, 'yaml', action.source, listed);
+    binding[listed ? YamlKeys.Controlled.sourceServiceUri : YamlKeys.Controlled.serviceUri] = this.atomicWriter.write(action.sourceUri);
     return ret;
   }
 }

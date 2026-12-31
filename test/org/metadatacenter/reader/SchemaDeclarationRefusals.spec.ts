@@ -698,9 +698,9 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
     );
 
     test.each(CASES)('a %s, %s: an option without a label is refused for what it states', (fieldKind: string, place: string) => {
-      const [write, read, at] = PLACES[place];
+      const [write, read] = PLACES[place];
       const document = write(FIELDS[fieldKind](), compact).replace(/^(\s*)- label: "a"$/m, '$1- selected: true');
-      expect(() => read(document, compact)).toThrow(`Unknown key "selected" at ${at}/values[0]/selected`);
+      expect(() => read(document, compact)).toThrow('Expected a nonempty label at values/0');
     });
   });
 });
@@ -824,6 +824,10 @@ describe('a term count and a maximum depth are Java integers', () => {
       expect(stated(readField(document, compact))).toEqual([5, 3]);
       for (const [key, line, , position] of YAML_KEYS) {
         for (const [spelling, value] of YAML_READ) {
+          if (value < 0) {
+            expect(() => readField(respell(document, line, `${key}: ${spelling}`), compact)).toThrow('nonnegative integer');
+            continue;
+          }
           const expected = [5, 3];
           expected[position] = value;
           expect(stated(readField(respell(document, line, `${key}: ${spelling}`), compact))).toEqual(expected);

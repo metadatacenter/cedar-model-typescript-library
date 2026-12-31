@@ -74,15 +74,15 @@ const term = () =>
 describe('a value-constraint entry names its source and its term', () => {
   test('an ontology entry', () => {
     const yaml = yamlOf(field((b) => b.addOntology(ontology().build())));
-    expect(yaml).toContain('sourceAcronym: "CL"');
-    expect(yaml).toContain('sourceName: "Cell Ontology"');
+    expect(yaml).toContain('acronym: "CL"');
+    expect(yaml).toContain('name: "Cell Ontology"');
     expect(yaml).toContain('termCount: 2757');
   });
 
   test('a branch entry', () => {
     const yaml = yamlOf(field((b) => b.addBranch(branch().build())));
-    expect(yaml).toContain('sourceAcronym: "UBERON"');
-    expect(yaml).toContain('sourceName: "Uber Anatomy Ontology"');
+    expect(yaml).toContain('acronym: "UBERON"');
+    expect(yaml).toContain('name: "Uber Anatomy Ontology"');
     expect(yaml).toContain(`termBaseIri: "${TERM.getValue()}"`);
     expect(yaml).toContain('termBaseLabel: "organ"');
     expect(yaml).toContain('termMaxDepth: 0');
@@ -90,7 +90,7 @@ describe('a value-constraint entry names its source and its term', () => {
 
   test('a class entry', () => {
     const yaml = yamlOf(field((b) => b.addClass(term().build())));
-    expect(yaml).toContain('sourceAcronym: "CL"');
+    expect(yaml).toContain('acronym: "CL"');
     expect(yaml).toContain(`termIri: "${TERM.getValue()}"`);
     expect(yaml).toContain('type: term');
     expect(yaml).not.toContain('termType:');
@@ -100,7 +100,7 @@ describe('a value-constraint entry names its source and its term', () => {
   test('none of the keys it replaced survive', () => {
     const everything = field((b) => b.addOntology(ontology().build()).addBranch(branch().build()).addClass(term().build()));
     const yaml = yamlOf(everything);
-    ['acronym:', 'ontologyName:', 'valueSetName:', 'maxDepth:', 'numTerms:', 'iri:'].forEach((key) => {
+    ['sourceAcronym:', 'ontologyName:', 'valueSetName:', 'maxDepth:', 'numTerms:', 'sourceIri:'].forEach((key) => {
       expect(yaml).not.toContain(key);
     });
   });
@@ -118,8 +118,8 @@ describe('the source-explicit keys', () => {
       ),
     );
     const yaml = yamlOf(pinned);
-    expect(yaml).toContain('sourceSystem: "bioportal"');
-    expect(yaml).toContain(`sourceIri: "${ONTOLOGY_IDENTITY.getValue()}"`);
+    expect(yaml).toContain('system: "bioportal"');
+    expect(yaml).toContain(`iri: "${ONTOLOGY_IDENTITY.getValue()}"`);
     expect(yaml).toContain('id: "a1b2c3d4e5f6"');
     expect(yaml).toContain('effectiveDate: "2026-06-15"');
     expect(yaml).toContain('declaredVersion: "2026-06-15"');
@@ -132,17 +132,17 @@ describe('the source-explicit keys', () => {
     expect(readOntology.version?.declaredVersion).toBe('2026-06-15');
   });
 
-  test('are omitted by a constraint that carries none, which resolves against the latest', () => {
+  test('state the system but omit an absent IRI and release for an unpinned constraint', () => {
     const unpinned = field((b) => b.addOntology(ontology().build()));
     // The entry alone: the field around it carries a `version` of its own, which is the artifact's.
     const entry = yamlOf(unpinned).slice(yamlOf(unpinned).indexOf('values:'));
-    expect(entry).not.toContain('sourceSystem');
-    expect(entry).not.toContain('sourceIri');
-    expect(entry).not.toContain('sourceVersion:');
+    expect(entry).toContain('system: "bioportal"');
+    expect(entry).not.toContain('iri');
+    expect(entry).not.toContain('version:');
 
     const [readOntology] = readBack(unpinned).valueConstraints.ontologies;
     expect(readOntology.version).toBeNull();
-    expect(readOntology.sourceSystem).toBeNull();
+    expect(readOntology.sourceSystem).toBe('bioportal');
     expect(readOntology.iri).toBeNull();
   });
 
@@ -216,7 +216,7 @@ describe("a pinned version's id", () => {
   // carries a `version` of its own, which is the artifact's, so the id is set on the entry alone.
   const pinnedTo = (id: string): string => {
     const document = parse(yamlOf(field((b) => b.addOntology(ontology().withVersion(new ControlledTermVersion('a1b2c3d4e5f6')).build()))));
-    document.values[0].sourceVersion.id = id;
+    document.values[0].vocabulary.version.id = id;
     return stringify(document);
   };
   const readOntologyFrom = (yaml: string) =>
@@ -225,11 +225,11 @@ describe("a pinned version's id", () => {
   // Four cases: a space, the five whitespace controls, two information separators, and two Unicode spaces.
   test.each([' ', '\t\n\u000b\f\r', '\u001c\u001f', '\u2003\u3000'])('is refused when it is blank (%j)', (id) => {
     // A blank id identifies no snapshot any more than an empty one does, and Java refuses both.
-    expect(() => readOntologyFrom(pinnedTo(id))).toThrow('A pinned version\'s id at "sourceVersion.id" must not be blank.');
+    expect(() => readOntologyFrom(pinnedTo(id))).toThrow('A pinned version\'s id at "version.id" must not be blank.');
   });
 
   test('is refused when it is empty, with the message it always gave', () => {
-    expect(() => readOntologyFrom(pinnedTo(''))).toThrow('A pinned version needs a non-empty string at "sourceVersion.id".');
+    expect(() => readOntologyFrom(pinnedTo(''))).toThrow('A pinned version needs a non-empty string at "version.id".');
   });
 
   // Two cases: whitespace around the hash, and the three no-break spaces Java does not count as whitespace.
@@ -264,7 +264,7 @@ describe("a pinned version's id", () => {
 
   test('is not invented for "latest", which reads as no version, as an absent one does', () => {
     const document = parse(yamlOf(field((b) => b.addOntology(ontology().build()))));
-    document.values[0].sourceVersion = 'latest';
+    document.values[0].vocabulary.version = 'latest';
     const read = readOntologyFrom(stringify(document));
 
     expect(read.version).toBeNull();
@@ -274,12 +274,12 @@ describe("a pinned version's id", () => {
 describe('what the entry carries once, and what it no longer carries', () => {
   test("an ontology's BioPortal address is stated verbatim, and an absent one is not reconstructed from its acronym", () => {
     const yaml = yamlOf(field((b) => b.addOntology(ontology().build())));
-    expect(yaml).toContain(`sourceServiceUri: "${ONTOLOGY_ADDRESS.getValue()}"`);
+    expect(yaml).toContain(`serviceUri: "${ONTOLOGY_ADDRESS.getValue()}"`);
     expect(readBack(field((b) => b.addOntology(ontology().build()))).valueConstraints.ontologies[0].uri?.getValue()).toBe(
       ONTOLOGY_ADDRESS.getValue(),
     );
     const unaddressed = field((b) => b.addOntology(ontology().withUri(null).build()));
-    expect(yamlOf(unaddressed)).not.toContain('sourceServiceUri');
+    expect(yamlOf(unaddressed)).not.toContain('serviceUri');
     expect(readBack(unaddressed).valueConstraints.ontologies[0].uri).toBeNull();
   });
 
@@ -335,11 +335,11 @@ describe('ontology service addresses', () => {
     expect(jsonOf(original)._valueConstraints.ontologies[0].uri).toBe(uri);
     for (const compact of [false, true]) {
       const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(original).getAsYamlString(original, compact);
-      expect(yaml).toContain(`sourceServiceUri: "${uri}"`);
+      expect(yaml).toContain(`serviceUri: "${uri}"`);
       const ontology = (readerFor(compact).readFromString(yaml).field as ControlledTermFieldImpl).valueConstraints.ontologies[0];
       expect(ontology.uri?.getValue()).toBe(uri);
       expect(ontology.iri?.getValue()).toBe('http://example.org/ontology');
-      expect(ontology.sourceSystem).toBe(sourceSystem);
+      expect(ontology.sourceSystem).toBe(sourceSystem ?? 'bioportal');
     }
   });
 
@@ -347,7 +347,7 @@ describe('ontology service addresses', () => {
     const field = ontologyField('DOID', 'https://data.bioontology.org/ontologies/DOID', null);
     const document = parse(CedarWriters.yaml().getStrict().getFieldWriterForField(field).getAsYamlString(field));
     for (const address of ['relative/path', '']) {
-      document.values[0].sourceServiceUri = address;
+      document.values[0].vocabulary.serviceUri = address;
       expect(() => YamlTemplateFieldReader.getStrict().readFromString(stringify(document))).toThrow();
     }
   });

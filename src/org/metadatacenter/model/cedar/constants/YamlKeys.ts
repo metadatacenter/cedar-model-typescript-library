@@ -21,6 +21,7 @@ export class YamlKeys {
   static recommended: string = 'recommended';
   static hidden: string = 'hidden';
   static continuePreviousLine = 'continuePreviousLine';
+  static iri = 'iri';
   static propertyIri: string = 'propertyIri';
   static overrideLabel: string = 'overrideLabel';
   static overrideDescription: string = 'overrideDescription';
@@ -86,17 +87,16 @@ export class YamlKeys {
   static configuration: string = 'configuration';
 
   static Controlled = class {
-    // A value-constraint entry names a vocabulary and a term within it, and the two groups of keys say
-    // which: `source*` is the vocabulary, `term*` the term or branch. The keys were once a mix of
-    // `acronym`, `ontologyName`, `iri` and `valueSetName`, where `iri` identified a different thing in
-    // each of the four entry kinds and no key said which vocabulary system served it.
+    static vocabulary = 'vocabulary';
+    static source = 'source';
+    static acronym = 'acronym';
+    static system = 'system';
+    static serviceUri = 'serviceUri';
+    // Flat names are retained for JSON operands, list actions and instance provenance.
     static sourceSystem: string = 'sourceSystem';
     static sourceAcronym: string = 'sourceAcronym';
     static sourceName: string = 'sourceName';
     static sourceIri: string = 'sourceIri';
-    // An ontology's service address, distinct from its canonical identity, which an entry may leave
-    // out. The writer states any address the entry has, verbatim. The reader reads an absent key as no
-    // address and derives none.
     static sourceServiceUri: string = 'sourceServiceUri';
     static sourceVersion: string = 'sourceVersion';
     static termIri: string = 'termIri';

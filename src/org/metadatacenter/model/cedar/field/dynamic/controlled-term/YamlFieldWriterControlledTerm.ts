@@ -1,3 +1,4 @@
+import { actionSystem } from '../../../value-constraint/YamlVocabulary';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { ControlledTermField } from './ControlledTermField';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
@@ -59,8 +60,11 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     }
 
     const actionsList: Array<JsonNode> = JsonNode.getEmptyList();
-    field.valueConstraints.actions.forEach((clazz) => {
-      actionsList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
+    field.valueConstraints.actions.forEach((action) => {
+      const entry = this.writers.getWriterForValueConstraint(action).getAsJsonNode(action);
+      const vocabulary = entry[YamlKeys.Controlled.vocabulary] as JsonNode | undefined;
+      if (vocabulary) vocabulary[YamlKeys.Controlled.system] = actionSystem(action.source, field.valueConstraints);
+      actionsList.push(entry);
     });
     if (actionsList.length > 0) {
       vcNode[YamlKeys.actions] = actionsList;

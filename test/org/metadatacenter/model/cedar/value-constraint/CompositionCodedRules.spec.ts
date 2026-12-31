@@ -52,8 +52,10 @@ values:
   - type: intersection
     of:
       - type: branch
-        sourceAcronym: CL
-        sourceName: Cell Ontology
+        vocabulary:
+          acronym: CL
+          system: bioportal
+          name: Cell Ontology
         termBaseIri: http://purl.obolibrary.org/obo/CL_0000066
         termBaseLabel: epithelial cell
         termMaxDepth: 0
@@ -61,7 +63,9 @@ values:
         id: https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000004
         version: 2.0.0
   - type: term
-    sourceAcronym: CL
+    vocabulary:
+      acronym: CL
+      system: bioportal
     termIri: http://purl.obolibrary.org/obo/CL_0000540
     termLabel: neuron
 exclude:
@@ -80,6 +84,7 @@ const DRAFT_FRAGMENT: JsonNode = {
         of: [
           {
             type: 'branch',
+            sourceSystem: 'bioportal',
             sourceAcronym: 'CL',
             sourceName: 'Cell Ontology',
             termBaseIri: 'http://purl.obolibrary.org/obo/CL_0000066',
@@ -91,6 +96,7 @@ const DRAFT_FRAGMENT: JsonNode = {
       },
       {
         type: 'class',
+        sourceSystem: 'bioportal',
         sourceAcronym: 'CL',
         termIri: 'http://purl.obolibrary.org/obo/CL_0000540',
         termType: 'class',
@@ -110,6 +116,7 @@ const compactYamlReaders = CedarReaders.yaml().getStrictForCompact();
 function cls(code: string, label: string): ControlledTermClass {
   return new ControlledTermClassBuilder()
     .withSource('CL')
+    .withSourceSystem('bioportal')
     .withUri(new Iri(OBO + code))
     .withType(BioportalTermType.ONTOLOGY_CLASS)
     .withPrefLabel(label)
@@ -121,6 +128,7 @@ function epithelialBranch(maxDepth: number = 0): ControlledTermBranch {
   return new ControlledTermBranchBuilder()
     .withSource('Cell Ontology')
     .withAcronym('CL')
+    .withSourceSystem('bioportal')
     .withName('epithelial cell')
     .withUri(new Iri(OBO + 'CL_0000066'))
     .withMaxDepth(maxDepth)

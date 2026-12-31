@@ -1150,6 +1150,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       const excludedClass = (uri: string) =>
         new ControlledTermClassBuilder()
           .withSource('SYN')
+          .withSourceSystem('bioportal')
           .withUri(new Iri(uri))
           .withType(BioportalTermType.ONTOLOGY_CLASS)
           .withPrefLabel(uri.slice(uri.indexOf('#') + 1))

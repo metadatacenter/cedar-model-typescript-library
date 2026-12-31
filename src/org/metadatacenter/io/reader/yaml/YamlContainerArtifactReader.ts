@@ -1,3 +1,4 @@
+import { yamlInteger } from './YamlFieldValues';
 import { ModelCopies, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { ReservedNames } from '../../../model/cedar/ReservedNames';
 import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
@@ -60,6 +61,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
         const childDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(name));
         childDeploymentInfo.atType = CedarArtifactType.forYamlArtifactType(yamlArtifactType);
         const configuration: JsonNode = ReaderUtil.getNode(childNode, YamlKeys.configuration);
+        const configPath = path.add(YamlKeys.children, name, YamlKeys.configuration);
         childDeploymentInfo.label = ReaderUtil.getText(configuration, YamlKeys.overrideLabel);
         childDeploymentInfo.description = ReaderUtil.getText(configuration, YamlKeys.overrideDescription);
         childDeploymentInfo.multiInstance = ReaderUtil.getBoolean(configuration, YamlKeys.multiple);
@@ -68,8 +70,8 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
           // by hand. It means no floor, as an omitted bound does in JSON Schema and in the JSON
           // form, and the model's default says so.
           childDeploymentInfo.minItems =
-            ReaderUtil.getNumber(configuration, YamlKeys.minItems) ?? AbstractChildDeploymentInfo.defaultMinItems;
-          childDeploymentInfo.maxItems = ReaderUtil.getNumber(configuration, YamlKeys.maxItems);
+            yamlInteger(configuration, YamlKeys.minItems, configPath) ?? AbstractChildDeploymentInfo.defaultMinItems;
+          childDeploymentInfo.maxItems = yamlInteger(configuration, YamlKeys.maxItems, configPath);
         }
         /*
          * A line placement is a dynamic field's, so the field branch reads it and no other branch
@@ -85,6 +87,8 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
         if (yamlArtifactType.isField()) {
           // What a field's parent says of it. An element keeps none of these, as in Java's reader.
           const cedarFieldType: CedarFieldType = CedarFieldType.forYamlArtifactType(yamlArtifactType);
+          if (childDeploymentInfo.multiInstance && (cedarFieldType.isStaticField || yamlArtifactType === YamlArtifactType.RADIO))
+            throw new Error('Radio and static fields cannot repeat at ' + configPath.toPointer());
           if (
             !this.isCompact &&
             !cedarFieldType.isStaticField &&
@@ -112,8 +116,8 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
           let field = fieldReadingResult.field;
           if (isSizedStaticField(field)) {
             field = ModelCopies.withChanges(field, {
-              width: ReaderUtil.getNumber(configuration, YamlKeys.width),
-              height: ReaderUtil.getNumber(configuration, YamlKeys.height),
+              width: yamlInteger(configuration, YamlKeys.width, configPath),
+              height: yamlInteger(configuration, YamlKeys.height, configPath),
             });
           }
 
@@ -148,8 +152,8 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
           }
           if (finalChildInfoBuilder instanceof ChildDeploymentInfoAlwaysMultipleBuilder) {
             finalChildInfoBuilder
-              .withMinItems(ReaderUtil.getNumber(configuration, YamlKeys.minItems))
-              .withMaxItems(ReaderUtil.getNumber(configuration, YamlKeys.maxItems));
+              .withMinItems(yamlInteger(configuration, YamlKeys.minItems, configPath))
+              .withMaxItems(yamlInteger(configuration, YamlKeys.maxItems, configPath));
           }
           const finalChildInfo = finalChildInfoBuilder.build();
           container.addChild(field, finalChildInfo);

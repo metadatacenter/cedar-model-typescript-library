@@ -14,20 +14,19 @@ export class YamlValueConstraintsOntologyWriter extends AbstractYamlControlledTe
   override getAsJsonNode(ontology: ControlledTermOntology, format: 'yaml' | 'json' = 'yaml'): JsonNode {
     const ret = JsonNode.getEmpty();
     ret[YamlKeys.type] = YamlValues.Controlled.ontology;
-    this.writeSourceSystem(ret, ontology);
-    ret[YamlKeys.Controlled.sourceAcronym] = ontology.acronym;
-    ret[YamlKeys.Controlled.sourceName] = ontology.name;
-    this.writeSourceIri(ret, ontology);
+    const binding = this.binding(ret, format, ontology.acronym, false, ontology.sourceSystem);
+    binding[format === 'yaml' ? YamlKeys.name : YamlKeys.Controlled.sourceName] = ontology.name;
+    this.writeIdentity(binding, ontology, format);
     // The service address is written whenever the constraint states one, verbatim, so JSON survives a
     // trip through YAML exactly. None is written for a constraint that states none.
     if (ontology.uri !== null) {
-      ret[format === 'yaml' ? YamlKeys.Controlled.sourceServiceUri : 'sourceUri'] = this.atomicWriter.write(ontology.uri);
+      binding[format === 'yaml' ? YamlKeys.Controlled.serviceUri : 'sourceUri'] = this.atomicWriter.write(ontology.uri);
     }
     if (ontology.numTerms !== null) {
       ret[YamlKeys.Controlled.termCount] = ontology.numTerms;
     }
     if (ontology.exclusions.length) ret[YamlKeys.Controlled.exclusions] = [...ontology.exclusions];
-    this.writeVersion(ret, ontology, format);
+    this.writeVersion(ret, binding, ontology);
     return ret;
   }
 }

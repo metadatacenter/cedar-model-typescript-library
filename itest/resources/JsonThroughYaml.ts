@@ -26,11 +26,12 @@ import { AbstractContainerArtifact, TemplateElement } from '../../src';
  *   the same value written another way: a decimal bound stored as `5.0` comes back as `5`. The two
  *   are equal as decimals. A JavaScript number keeps no spelling, so this library writes `5.0` as
  *   `5` on both paths and its own trip does not show the family. Java's does.
+ * - `vocabularySystem`: the YAML form makes a legacy JSON constraint’s implicit BioPortal system explicit.
  * - `temporalRules`: reading temporal YAML produces the current `_valueConstraints` temporal rules
  *   profile, moving legacy `_ui.temporalGranularity` and `_ui.timezoneEnabled` into
  *   `_valueConstraints` with identical values.
  */
-export type TripFamily = 'schemaText' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling' | 'temporalRules';
+export type TripFamily = 'schemaText' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling' | 'temporalRules' | 'vocabularySystem';
 
 export interface TripDifference {
   path: string;
@@ -115,6 +116,15 @@ function schemaFamily(
   viaYaml: unknown,
 ): TripFamily | null {
   const key = at[at.length - 1];
+  if (
+    direct === undefined &&
+    viaYaml === 'bioportal' &&
+    (endsWith(at, ['_valueConstraints', 'ontologies', '*', 'sourceSystem']) ||
+      endsWith(at, ['_valueConstraints', 'branches', '*', 'sourceSystem']) ||
+      (endsWith(at, ['_valueConstraints', 'classes', '*', 'sourceSystem']) && parent.type === 'OntologyClass'))
+  ) {
+    return 'vocabularySystem';
+  }
   if ('$schema' in parent && (key === 'title' || key === 'description') && isString(direct) && isString(viaYaml)) {
     return 'schemaText';
   }

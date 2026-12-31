@@ -14,7 +14,7 @@ import { SchemaArtifactValidator } from '../../../../../../../../src/schema';
 /**
  * An ontology constraint's `uri` is the ontology's service address, and it is retired. A constraint
  * built now states none, and nothing derives one from the acronym. A stored constraint that states one
- * keeps it, verbatim, through JSON and through YAML, where it is `sourceServiceUri`, so JSON survives a trip
+ * keeps it, verbatim, through JSON and through YAML, where it is `serviceUri`, so JSON survives a trip
  * through YAML exactly. The Java library holds the same contract.
  */
 const jsonReader = CedarReaders.json().getStrict().getTemplateFieldReader();
@@ -54,7 +54,7 @@ describe('a newly built ontology constraint', () => {
     expect(field.valueConstraints.ontologies[0].uri).toBeNull();
     expect(ontologiesOf(jsonOf(field))).toEqual([{ acronym: 'DOID', name: 'Human Disease Ontology' }]);
     for (const compact of [false, true]) {
-      expect(yamlOf(field, compact)).not.toContain('sourceServiceUri');
+      expect(yamlOf(field, compact)).not.toContain('serviceUri');
       expect(throughYaml(field, compact).valueConstraints.ontologies[0].uri).toBeNull();
     }
   });
@@ -85,10 +85,12 @@ describe('a stored ontology constraint', () => {
     for (const compact of [false, true]) {
       const yaml = yamlOf(field, compact);
       const [entry] = (parse(yaml) as { values: JsonNode[] }).values;
-      expect(entry.sourceServiceUri).toBe(address);
-      expect(Object.keys(entry)).toEqual(['type', 'sourceAcronym', 'sourceName', 'sourceServiceUri']);
+      expect((entry.vocabulary as JsonNode).serviceUri).toBe(address);
+      expect(Object.keys(entry)).toEqual(['type', 'vocabulary']);
       const back = throughYaml(field, compact);
-      expect(jsonOf(back)).toEqual(stored);
+      expect(jsonOf(back)).toEqual(
+        storedWith({ uri: address, acronym: 'DOID', name: 'Human Disease Ontology', sourceSystem: 'bioportal' }),
+      );
       expect(yamlOf(back, compact)).toBe(yaml);
     }
   });
@@ -111,9 +113,9 @@ describe('a stored ontology constraint', () => {
 });
 
 describe('a YAML ontology entry', () => {
-  test('without sourceServiceUri reads to a constraint with no address, and derives none from the acronym', () => {
+  test('without serviceUri reads to a constraint with no address, and derives none from the acronym', () => {
     const yaml = yamlOf(built(), false);
-    expect(yaml).toContain('sourceAcronym: "DOID"');
+    expect(yaml).toContain('acronym: "DOID"');
     const field = readers.full.getTemplateFieldReader().readFromString(yaml).field as ControlledTermField;
     expect(field.valueConstraints.ontologies[0].uri).toBeNull();
     expect(field.valueConstraints.ontologies[0].acronym).toBe('DOID');

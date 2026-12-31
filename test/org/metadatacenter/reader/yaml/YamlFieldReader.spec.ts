@@ -222,15 +222,7 @@ describe('a page break and a section break', () => {
   });
 });
 
-/**
- * A literal option that states it is not the selected one keeps saying so.
- *
- * Saying nothing and saying `false` mean the same thing to a reader of the artifact, but the
- * CEDAR meta-schema declares the literals array `uniqueItems`, so a list holding an option both
- * ways is two entries. Writing the stated `false` back as nothing made them one repeated value,
- * which failed that rule and took the whole field down with it — two production templates were
- * valid as stored and invalid once rendered because of it.
- */
+// JSON preserves explicit false even on legacy repeated labels. YAML requires distinct labels.
 describe('a literal option that states it is not selected', () => {
   const field = (literals: string) =>
     'type: multi-select-list-field\n' +
@@ -248,9 +240,18 @@ describe('a literal option that states it is not selected', () => {
     };
   };
 
-  test('stays distinct from the same option stated no other way', () => {
-    const { json } = render(field('  - label: "Meteorology"\n    selected: false\n  - label: "Meteorology"\n'));
-    const literals = json['_valueConstraints'].literals;
+  test('rejects the repeated label in full YAML', () => {
+    expect(() => render(field('  - label: "Meteorology"\n    selected: false\n  - label: "Meteorology"\n'))).toThrow(
+      /Option labels must be unique/,
+    );
+  });
+
+  test('preserves both legacy JSON entries through the JSON reader and writer', () => {
+    const { json } = render(field('  - label: "Meteorology"\n    selected: false\n'));
+    json._valueConstraints.literals.push({ label: 'Meteorology' });
+    const read = JsonTemplateFieldReader.getStrict().readFromString(JSON.stringify(json)).field;
+    const literals = JSON.parse(CedarWriters.json().getStrict().getFieldWriterForField(read).getAsJsonString(read))._valueConstraints
+      .literals;
     expect(literals).toHaveLength(2);
     expect(literals[0]).toStrictEqual({ label: 'Meteorology', selectedByDefault: false });
     expect(literals[1]).toStrictEqual({ label: 'Meteorology' });

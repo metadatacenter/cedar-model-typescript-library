@@ -9,8 +9,38 @@ const each = (family: TripFamily, ids: string[]): Record<string, readonly TripFa
   Object.fromEntries(ids.map((id) => [id, [family]]));
 
 export const TRIP_FAMILIES: Readonly<Record<string, readonly TripFamily[]>> = {
-  // Templates stored without some `_ui.propertyLabels` or `_ui.propertyDescriptions` entries.
-  ...each('uiEntryFilled', ['cee-template-076', 'cee-template-087']),
+  // These constraints rely on the implicit BioPortal system in their JSON sources.
+  ...each('vocabularySystem', [
+    'cee-template-015',
+    'cee-template-021',
+    'cee-template-041',
+    'cee-template-042',
+    'cee-template-056',
+    'cee-template-057',
+    'cee-template-063',
+    'element-006',
+    'field-021',
+    'template-023',
+    'template-024',
+    'template-028',
+    'template-030',
+    'template-036',
+    'template-040',
+  ]),
+  'cee-template-020': ['temporalRules', 'vocabularySystem'],
+  'cee-template-043': ['temporalRules', 'vocabularySystem'],
+  'cee-template-045': ['temporalRules', 'vocabularySystem'],
+  'cee-template-046': ['temporalRules', 'vocabularySystem'],
+  'cee-template-048': ['temporalRules', 'vocabularySystem'],
+  'cee-template-066': ['temporalRules', 'vocabularySystem'],
+  'cee-template-070': ['temporalRules', 'vocabularySystem'],
+  'cee-template-071': ['temporalRules', 'vocabularySystem'],
+  'cee-template-073': ['temporalRules', 'vocabularySystem'],
+  'cee-template-075': ['temporalRules', 'vocabularySystem'],
+  'cee-template-076': ['uiEntryFilled', 'vocabularySystem'],
+  'cee-template-087': ['uiEntryFilled', 'vocabularySystem'],
+  'template-029': ['temporalRules', 'vocabularySystem'],
+  'template-038': ['temporalRules', 'vocabularySystem'],
   // Instances holding empty values, omitting children their template declares, holding fewer
   // occurrences of a repeated child than its lower bound, or stating property IRIs other than their
   // template's. cee-instance-072 also holds an element with nothing but an identifier.
@@ -47,22 +77,10 @@ export const TRIP_FAMILIES: Readonly<Record<string, readonly TripFamily[]>> = {
   ...each('temporalRules', [
     'field-003',
     'template-010',
-    'template-029',
     'template-035',
-    'template-038',
     'cee-template-017',
     'cee-template-018',
-    'cee-template-020',
-    'cee-template-043',
     'cee-template-044',
-    'cee-template-045',
-    'cee-template-046',
-    'cee-template-048',
-    'cee-template-066',
-    'cee-template-070',
-    'cee-template-071',
-    'cee-template-073',
-    'cee-template-075',
   ]),
 };
 

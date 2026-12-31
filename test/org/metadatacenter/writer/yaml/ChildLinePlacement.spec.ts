@@ -146,8 +146,7 @@ modelVersion: 1.6.0
 datatype: iri
 values:
   - type: ontology
-    sourceAcronym: "DOID"
-    sourceName: "Human Disease Ontology"
+    vocabulary: {acronym: "DOID", system: bioportal, name: "Human Disease Ontology"}
 `;
     expect(() => readField(baseControlled + 'default:\n  value: "http://purl.obolibrary.org/obo/DOID_4"\n  label: "disease"\n')).toThrow(
       /Unknown key "value"|id/,
@@ -155,25 +154,25 @@ values:
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n',
       ),
     ).toThrow(/source URI|Unknown key "sourceIri"/);
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n',
       ),
     ).toThrow(/Unknown key "sourceIri"/);
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    type: class\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n    type: class\n',
       ),
     ).toThrow(/term type|Unknown key "type"/);
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceAcronym: "DOID"\n    type: class\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n    type: class\n',
       ),
     ).toThrow(/Unknown key "type"/);
   });

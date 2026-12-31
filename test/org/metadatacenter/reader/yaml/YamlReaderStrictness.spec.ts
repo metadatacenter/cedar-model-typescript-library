@@ -406,9 +406,9 @@ annotations:
         expect(() => read(stating(yaml, 'prefLabel', '42'))).toThrow(/Expected a string at \/prefLabel/);
       });
 
-      test('refuses an empty alternative label, and passes over one that is not a string, as Java does', () => {
+      test('refuses empty and non-string alternative labels', () => {
         expect(() => read(stating(yaml, 'altLabels', '["Other", ""]'))).toThrow(/Expected a non-empty string at \/altLabels\[1\]/);
-        expect(read(stating(yaml, 'altLabels', '[42, "Other"]'))).toHaveProperty('skos_altLabel', ['Other']);
+        expect(() => read(stating(yaml, 'altLabels', '[42, "Other"]'))).toThrow(/altLabels/);
       });
     }
   });
@@ -530,11 +530,7 @@ describe('null, an empty mapping and an empty list are refused anywhere in a sch
         ),
       /null is not a valid value at \/children\[0\]\/minLength;/,
     ],
-    [
-      'an extensions block on a template',
-      () => readTemplate(template('extensions: null\n')),
-      /null is not a valid value at \/extensions;/,
-    ],
+    ['an extensions block on a template', () => readTemplate(template('extensions: null\n')), /null is not a valid value at \/extensions;/],
     [
       'an empty extensions block on a field',
       () => readField(field('text-field', 'extensions: {}\n')),

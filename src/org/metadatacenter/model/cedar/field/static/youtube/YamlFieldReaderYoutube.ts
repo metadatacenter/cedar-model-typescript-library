@@ -1,3 +1,4 @@
+import { yamlInteger } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
@@ -18,8 +19,8 @@ export class YamlFieldReaderYoutube extends YamlTemplateFieldTypeSpecificReader 
     const field = StaticYoutubeFieldImpl.buildEmpty();
     field.videoId = ReaderUtil.getString(fieldSourceObject, YamlKeys.content);
     if (path.getLastComponent() === null) {
-      field.width = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.width);
-      field.height = ReaderUtil.getNumber(fieldSourceObject, YamlKeys.height);
+      field.width = yamlInteger(fieldSourceObject, YamlKeys.width, path);
+      field.height = yamlInteger(fieldSourceObject, YamlKeys.height, path);
     }
     return field;
   }

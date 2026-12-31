@@ -1,3 +1,4 @@
+import { readYamlBinding } from './YamlVocabulary';
 import { CedarModel } from '../constants/CedarModel';
 import { ModelDrafts } from '../ModelCopies';
 import { JsonNode } from '../types/basic-types/JsonNode';
@@ -5,7 +6,7 @@ import { JsonPath } from '../util/path/JsonPath';
 import { YamlKeys } from '../constants/YamlKeys';
 import { YamlValues } from '../constants/YamlValues';
 import { ReaderUtil } from '../../../io/reader/ReaderUtil';
-import { yamlNumberSpelling } from '../../../io/reader/yaml/YamlSourcePolicy';
+import { yamlInteger } from '../../../io/reader/yaml/YamlFieldValues';
 import { refuseEmptyYamlUri } from '../../../io/reader/yaml/YamlEmptyUri';
 import { BioportalTermType } from '../types/bioportal-types/BioportalTermType';
 import { Iri } from '../types/wrapped-types/Iri';
@@ -269,9 +270,13 @@ export class ValueConstraintCodedEntryCodec {
       }
     }
 
+    const binding = format === 'yaml' ? readYamlBinding(entry, entryPath, rawType === YamlValues.Controlled.term) : null;
+    const vocabulary = binding?.vocabulary ?? entry;
+    const source = binding?.source ?? ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym);
+    const nameKey = binding ? YamlKeys.name : YamlKeys.Controlled.sourceName;
     if (rawType === YamlValues.Controlled.ontology) {
-      const acronym = ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym);
-      const name = ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceName);
+      const acronym = source;
+      const name = ReaderUtil.getStringOrEmpty(vocabulary, nameKey);
       if (acronym === '') {
         throw new Error(
           `Ontology entry requires a non-empty sourceAcronym at ${entryPath.add(YamlKeys.Controlled.sourceAcronym).toPointer()}.`,
@@ -280,14 +285,13 @@ export class ValueConstraintCodedEntryCodec {
       const ontologyBuilder = new ControlledTermOntologyBuilder()
         .withAcronym(acronym)
         .withName(name)
-        .withUri(this.readOntologyUri(entry, format))
+        .withUri(this.readOntologyUri(vocabulary, format))
         .withNumTerms(this.readInteger(entry, YamlKeys.Controlled.termCount, entryPath, format));
-      this.readSourceAndVersion(entry, ontologyBuilder, entryPath, format);
+      this.readSourceAndVersion(entry, vocabulary, ontologyBuilder, entryPath, format);
       return ontologyBuilder.build();
     }
 
     if (rawType === 'class' || rawType === YamlValues.Controlled.term) {
-      const source = ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym);
       const prefLabel = ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termLabel);
       const displayLabel = ReaderUtil.getString(entry, YamlKeys.Controlled.termDisplayLabel);
       if (format === 'yaml') {
@@ -299,11 +303,9 @@ export class ValueConstraintCodedEntryCodec {
         .withLabel(displayLabel ?? prefLabel)
         .withPrefLabel(prefLabel)
         .withType(
-          format === 'yaml'
-            ? BioportalTermType.forYamlSource(source)
-            : BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(entry, CedarModel.ValueConstraints.termType)),
+          binding?.type ?? BioportalTermType.forYamlValue(ReaderUtil.getStringOrEmpty(entry, CedarModel.ValueConstraints.termType)),
         );
-      this.readSourceAndVersion(entry, classBuilder, entryPath, format);
+      this.readSourceAndVersion(entry, vocabulary, classBuilder, entryPath, format);
       return classBuilder.build();
     }
 
@@ -318,12 +320,12 @@ export class ValueConstraintCodedEntryCodec {
     }
     const branchBuilder = new ControlledTermBranchBuilder()
       .withUri(ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.termBaseIri))
-      .withSource(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceName))
+      .withSource(ReaderUtil.getStringOrEmpty(vocabulary, nameKey))
       .withName(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termBaseLabel))
-      .withAcronym(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.sourceAcronym))
+      .withAcronym(source)
       .withMaxDepth(maxDepth ?? 0)
       .withOperator(this.readOperator(entry, entryPath));
-    this.readSourceAndVersion(entry, branchBuilder, entryPath, format);
+    this.readSourceAndVersion(entry, vocabulary, branchBuilder, entryPath, format);
     return branchBuilder.build();
   }
 
@@ -384,12 +386,12 @@ export class ValueConstraintCodedEntryCodec {
     if (format === 'json') {
       return ReaderUtil.getJsonJavaIntOrNull(entry, key, entryPath);
     }
-    return ReaderUtil.getJavaIntOrNull(entry, key, entryPath, yamlNumberSpelling(entry, key));
+    return yamlInteger(entry, key, entryPath);
   }
 
   /** The service address the entry states, or null where it states none. No address is derived from the acronym. */
   private static readOntologyUri(entry: JsonNode, format: 'json' | 'yaml'): Iri | null {
-    const key = format === 'yaml' ? YamlKeys.Controlled.sourceServiceUri : CedarModel.ValueConstraints.sourceUri;
+    const key = format === 'yaml' ? YamlKeys.Controlled.serviceUri : CedarModel.ValueConstraints.sourceUri;
     if (ReaderUtil.getString(entry, key) == null) {
       return null;
     }
@@ -399,18 +401,25 @@ export class ValueConstraintCodedEntryCodec {
     return ReaderUtil.getIdentifierURI(entry, key);
   }
 
-  private static readSourceAndVersion(entry: JsonNode, builder: SourceExplicitBuilder, entryPath: JsonPath, format: 'json' | 'yaml'): void {
+  private static readSourceAndVersion(
+    entry: JsonNode,
+    vocabulary: JsonNode,
+    builder: SourceExplicitBuilder,
+    entryPath: JsonPath,
+    format: 'json' | 'yaml',
+  ): void {
     if (format === 'yaml') {
-      refuseEmptyYamlUri(entry, YamlKeys.Controlled.sourceIri);
+      refuseEmptyYamlUri(vocabulary, YamlKeys.iri);
     }
-    const sourceIri = ReaderUtil.getURI(entry, YamlKeys.Controlled.sourceIri);
+    const sourceIri = ReaderUtil.getURI(vocabulary, format === 'yaml' ? YamlKeys.iri : YamlKeys.Controlled.sourceIri);
     if (!sourceIri.isEmpty()) {
       builder.withIri(sourceIri);
     }
-    builder.withSourceSystem(ReaderUtil.getString(entry, YamlKeys.Controlled.sourceSystem));
-    const versionKey = format === 'yaml' ? YamlKeys.Controlled.sourceVersion : CedarModel.ValueConstraints.version;
-    const version = Object.hasOwn(entry, versionKey) ? entry[versionKey] : undefined;
-    builder.withVersion(this.readVersion(version, entryPath.add(versionKey)));
+    builder.withSourceSystem(
+      ReaderUtil.getString(vocabulary, format === 'yaml' ? YamlKeys.Controlled.system : YamlKeys.Controlled.sourceSystem),
+    );
+    const at = format === 'yaml' ? entryPath.add(YamlKeys.Controlled.vocabulary) : entryPath;
+    builder.withVersion(this.readVersion(vocabulary[YamlKeys.version], at.add(YamlKeys.version)));
     builder.withLinks(readConstraintLinks(entry.links));
   }
 

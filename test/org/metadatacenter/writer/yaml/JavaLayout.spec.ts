@@ -62,10 +62,12 @@ describe('YAML is laid out as the Java library lays it out', () => {
         'includeInactive: true',
         'values:',
         '  - type: branch',
-        '    sourceAcronym: "DOID"',
-        '    sourceName: "DOID"',
         '    termBaseIri: "https://example.org/b"',
         '    termBaseLabel: "Disease"',
+        '    vocabulary:',
+        '      acronym: "DOID"',
+        '      system: "bioportal"',
+        '      name: "DOID"',
         '    termMaxDepth: 2',
         '    operator: is-a',
       ),
@@ -103,18 +105,7 @@ describe('YAML is laid out as the Java library lays it out', () => {
       SimpleYamlSerializer.serialize({
         note: { '': 1, 'a\nb': { value: 'c' }, 'a\u2028b': ['c', 'd'] },
       }),
-    ).toBe(
-      lines(
-        'note:',
-        '  ? ""',
-        '  : 1',
-        '  ? "a\\nb"',
-        '  : value: "c"',
-        '  ? "a\\Lb"',
-        '  :   - "c"',
-        '      - "d"',
-      ),
-    );
+    ).toBe(lines('note:', '  ? ""', '  : 1', '  ? "a\\nb"', '  : value: "c"', '  ? "a\\Lb"', '  :   - "c"', '      - "d"'));
   });
 
   test('a list held directly by a list is indented by four columns', () => {

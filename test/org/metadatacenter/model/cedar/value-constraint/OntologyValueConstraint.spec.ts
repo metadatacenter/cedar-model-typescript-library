@@ -45,12 +45,13 @@ modelVersion: 1.7.0
 datatype: iri
 values:
   - type: ontology
-    sourceAcronym: CL
-    sourceName: Cell Ontology
-    sourceSystem: bioportal
-    sourceIri: ${sourceIri}
-${sourceUri === null ? '' : `    sourceServiceUri: ${sourceUri}\n`}    sourceVersion:
-      id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    vocabulary:
+      acronym: CL
+      name: Cell Ontology
+      system: bioportal
+      iri: ${sourceIri}
+${sourceUri === null ? '' : `      serviceUri: ${sourceUri}\n`}      version:
+        id: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 `).valueConstraint;
   expect(definition.rules.ontologies[0].uri?.getValue() ?? null).toBe(sourceUri);
 
@@ -65,9 +66,16 @@ ${sourceUri === null ? '' : `    sourceServiceUri: ${sourceUri}\n`}    sourceVer
   expect(revision.equals(definition)).toBe(true);
   for (const compact of [false, true]) {
     const document = CedarWriters.yaml().getStrict().getValueConstraintWriter().getAsYamlString(revision, compact);
-    expect(Object.keys((parse(document) as { values: Record<string, unknown>[] }).values[0])).toEqual(
-      keys.map((key) => (key === 'sourceUri' ? 'sourceServiceUri' : key === 'version' ? 'sourceVersion' : key)),
-    );
+    const item = (parse(document) as { values: Record<string, unknown>[] }).values[0];
+    expect(Object.keys(item)).toEqual(['type', 'vocabulary']);
+    expect(Object.keys(item.vocabulary as object)).toEqual([
+      'acronym',
+      'system',
+      'name',
+      'iri',
+      ...(sourceUri ? ['serviceUri'] : []),
+      'version',
+    ]);
     const reader = compact ? CedarReaders.yaml().getStrictForCompact() : yamlReaders;
     const fromYaml = reader.getValueConstraintReader().readFromString(document).valueConstraint;
     expect(fromYaml.rules.ontologies[0].uri?.getValue() ?? null).toBe(sourceUri);

@@ -404,14 +404,14 @@ function controlledTermField(expected: Expectations): FieldType {
     expected.own('_valueConstraints', kind, [...held[kind]]);
   };
   // The keys every kind of source can carry. Absent ones are left out of what the document must hold.
-  const source = (d: Decisions) => {
-    const version = d.optional(3, () => [d.text(), d.optional(2, () => d.text()), d.optional(2, () => d.text())] as const);
+  const source = (d: Decisions, listed = false) => {
+    const version = listed ? null : d.optional(3, () => [d.text(), d.optional(2, () => d.text()), d.optional(2, () => d.text())] as const);
     const links: ConstraintLinks | null = d.optional(3, () => ({
       landingPage: 'https://example.org/page',
       ...(d.chance(2) ? { icon: 'https://example.org/icon.png' } : {}),
     }));
-    const iri = d.optional(3, () => d.iri());
-    const system = d.optional(3, () => d.text());
+    const iri = listed ? null : d.optional(3, () => d.iri());
+    const system = listed ? null : d.optional(3, () => d.text()) ?? 'bioportal';
     return {
       iri: iri === null ? null : new Iri(iri),
       system,
@@ -449,8 +449,9 @@ function controlledTermField(expected: Expectations): FieldType {
     settings: [
       ontology,
       (d) => {
-        const [uri, label, prefLabel, acronym, shared] = [d.iri(), d.text(), d.text(), d.pick(['LOCAL', d.text()]), source(d)];
-        const type = acronym === 'LOCAL' ? BioportalTermType.VALUE : BioportalTermType.ONTOLOGY_CLASS;
+        const [uri, label, prefLabel, acronym] = [d.iri(), d.text(), d.text(), d.pick(['LOCAL', d.text()])];
+        const type = d.pick([BioportalTermType.VALUE, BioportalTermType.ONTOLOGY_CLASS]);
+        const shared = source(d, type === BioportalTermType.VALUE);
         builder.addClass(
           new ControlledTermClassBuilder()
             .withUri(new Iri(uri))
@@ -487,7 +488,7 @@ function controlledTermField(expected: Expectations): FieldType {
       },
       (d) => {
         const [termUri, sourceUri, acronym] = [d.iri(), d.iri(), d.pick(['LOCAL', d.text()])];
-        const type = acronym === 'LOCAL' ? BioportalTermType.VALUE : BioportalTermType.ONTOLOGY_CLASS;
+        const type = d.pick([BioportalTermType.VALUE, BioportalTermType.ONTOLOGY_CLASS]);
         const [action, to] = [d.pick(['move', 'delete']), d.optional(2, () => d.below(5))];
         builder.addAction(
           new ControlledTermActionBuilder()

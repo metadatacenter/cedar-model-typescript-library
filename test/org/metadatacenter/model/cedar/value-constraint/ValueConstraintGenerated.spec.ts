@@ -239,13 +239,18 @@ function entrySpec<K extends Kind>(rng: Rng, kind: K, options: EntryOptions = {}
     entry = { ...common, kind: 'ontology', acronym, name, uri, numTerms, exclusions: [] };
   } else if (kind === 'class') {
     const uri = `https://example.org/terms/${rng.hex(6)}#C_${rng.int(100, 999)}`;
-    const termType = acronym === 'LOCAL' ? BioportalTermType.VALUE : BioportalTermType.ONTOLOGY_CLASS;
+    const termType =
+      !pinned && options.pinned === undefined && common.sourceSystem === null && common.iri === null && rng.bool(0.5)
+        ? BioportalTermType.VALUE
+        : BioportalTermType.ONTOLOGY_CLASS;
     const label = rng.bool() ? `${name} [display:${rng.int(1, 99)}]` : name;
     entry = { ...common, kind: 'class', source: acronym, uri, termType, prefLabel: name, label };
   } else {
     const uri = `https://example.org/branches/${rng.hex(6)}#B_${rng.int(1, 999)}`;
     entry = { ...common, kind: 'branch', source: rng.pick(HARD_STRINGS), acronym, name, uri, maxDepth: rng.pick([0, 1, 2, 3, 7]) };
   }
+  // Equality probes generate the explicit YAML identity. List answers carry no system.
+  if (entry.kind !== 'class' || entry.termType !== BioportalTermType.VALUE) entry.sourceSystem ??= 'bioportal';
   return entry as unknown as EntryOf<K>;
 }
 
@@ -747,7 +752,10 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           [vcYamlWriter.getYamlAsJsonNode(defV1), (n) => objs(n.values), (n) => vcYamlReader.readFromObject(n).valueConstraint],
         ];
         for (const [node, values, read] of formats)
-          expectRules(read(edited(node, (n) => (values(n)[1][n.values ? 'sourceVersion' : 'version'] = 'latest'))), specV1);
+          expectRules(
+            read(edited(node, (n) => ((n.values ? (values(n)[1].vocabulary as JsonNode) : values(n)[1]).version = 'latest'))),
+            specV1,
+          );
         // An explicit revision upgrade from v1 to v2 resolves and verifies at both revisions.
         const fieldV1 = unresolvedField(rng, specV1);
         const resolvedV1 = Resolver.resolveField(fieldV1, registry);

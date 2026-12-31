@@ -30,13 +30,13 @@ import * as YAML from 'yaml';
 describe('links survive both core serializations', () => {
   const links = { landingPage: 'https://example.org/page', icon: 'https://example.org/icon.svg' };
   const version = { id: 'snapshot', effectiveDate: '2026-10-28', declaredVersion: 'release-one' };
-  const common = { sourceSystem: 'future', sourceAcronym: 'TEST', sourceIri: 'urn:source:test', sourceVersion: version, links };
+  const common = { system: 'future', acronym: 'TEST', iri: 'urn:source:test', version };
   it.each([
-    { type: 'ontology', sourceName: 'Test', sourceServiceUri: 'https://example.org/api', termCount: 3 },
-    { type: 'branch', sourceName: 'Test', termBaseIri: 'urn:root', termBaseLabel: 'Root', termMaxDepth: 2 },
-    { type: 'term', termIri: 'urn:term', termLabel: 'Term' },
+    { type: 'ontology', vocabulary: { ...common, name: 'Test', serviceUri: 'https://example.org/api' }, termCount: 3 },
+    { type: 'branch', vocabulary: { ...common, name: 'Test' }, termBaseIri: 'urn:root', termBaseLabel: 'Root', termMaxDepth: 2 },
+    { type: 'term', vocabulary: common, termIri: 'urn:term', termLabel: 'Term' },
   ])('preserves $type identity, links and pin', (entry) => {
-    const source = { type: 'controlled-term-field', name: 'Linked field', datatype: 'iri', values: [{ ...entry, ...common }] };
+    const source = { type: 'controlled-term-field', name: 'Linked field', datatype: 'iri', values: [{ ...entry, links }] };
     const read = CedarReaders.yaml().getStrictForCompact().getTemplateFieldReader().readFromString(YAML.stringify(source));
     expect(read.parsingResult.wasSuccessful()).toBe(true);
     const json = CedarWriters.json().getStrict().getFieldWriterForField(read.field).getAsJsonNode(read.field);
@@ -44,8 +44,8 @@ describe('links survive both core serializations', () => {
     expect(again.parsingResult.wasSuccessful()).toBe(true);
     const yaml = YAML.parse(CedarWriters.yaml().getStrict().getFieldWriterForField(again.field).getAsYamlString(again.field));
     expect(yaml.values[0].links).toEqual(links);
-    expect(yaml.values[0].sourceVersion).toEqual(version);
-    expect(yaml.values[0].sourceIri).toBe(common.sourceIri);
+    expect(yaml.values[0].vocabulary.version).toEqual(version);
+    expect(yaml.values[0].vocabulary.iri).toBe(common.iri);
     expect(SchemaArtifactValidator.structure(json).findings).toEqual([]);
     // The Java library writes a constraint's links after its version, and so does this one.
     const constraints = (json as Record<string, any>)._valueConstraints;

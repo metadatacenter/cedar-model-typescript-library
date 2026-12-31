@@ -2,6 +2,7 @@ import { isGranularityKey, readYamlGranularity } from '../../../model/cedar/cons
 import { durationKeys } from '../../../policy/DurationPolicy';
 import { ModelDrafts, mutable } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy, yamlNumberSpelling } from './YamlSourcePolicy';
+import { assertDatatypeName } from './YamlFieldValues';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -102,6 +103,7 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       }
 
       m.rules = this.readRules(tracked, topPath);
+      ValueConstraintRules.assertNoSelfReference(m.rules, rawId, topPath);
       this.readAnnotations(artifact, tracked, parsingResult, topPath);
 
       return new YamlValueConstraintReaderResult(artifact, parsingResult, sourceObject);
@@ -128,9 +130,10 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
     }
 
     YamlValueConstraintReader.readName(source, path, 'A value constraint');
-    [YamlKeys.description, YamlKeys.identifier, YamlKeys.language, YamlKeys.createdOn, YamlKeys.modifiedOn, YamlKeys.prefLabel].forEach(
+    [YamlKeys.description, YamlKeys.identifier, YamlKeys.version, YamlKeys.createdOn, YamlKeys.modifiedOn, YamlKeys.prefLabel].forEach(
       (key) => YamlValueConstraintReader.assertText(source, key, path),
     );
+    YamlValueConstraintReader.assertLanguage(source, path);
     [YamlKeys.createdBy, YamlKeys.modifiedBy].forEach((key) =>
       YamlValueConstraintReader.refuseEmptyIdentifier(source, key, `${path}/${key}`.slice(1)),
     );
@@ -153,6 +156,7 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       Object.hasOwn(source, YamlKeys.datatype) ? source[YamlKeys.datatype] : undefined,
       path.add(YamlKeys.datatype).toPointer(),
     );
+    assertDatatypeName(source, datatype.getValue(), path);
     // Only a coded constraint selects terms, so only a coded constraint can remove some of them.
     if (!datatype.isIri() && YamlKeyTracking.hasExtension(source, YamlKeys.exclude)) {
       throw new Error(`"exclude" is permitted only on an IRI value constraint at ${path.add(YamlKeys.exclude).toPointer()}.`);
@@ -164,7 +168,7 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
     if (datatype.isText()) {
       const minLength = ReaderUtil.getJavaIntOrNull(source, YamlKeys.minLength, path, yamlNumberSpelling(source, YamlKeys.minLength));
       const maxLength = ReaderUtil.getJavaIntOrNull(source, YamlKeys.maxLength, path, yamlNumberSpelling(source, YamlKeys.maxLength));
-      const regex = ReaderUtil.getText(source, YamlKeys.regex);
+      const regex = ReaderUtil.getNonemptyText(source, YamlKeys.regex, path);
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minLength, maxLength, regex }));
     }
 
@@ -177,7 +181,7 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
         path,
         yamlNumberSpelling(source, YamlKeys.decimalPlaces),
       );
-      const unit = ReaderUtil.getText(source, YamlKeys.unit);
+      const unit = ReaderUtil.getNonemptyText(source, YamlKeys.unit, path);
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minValue, maxValue, decimalPlaces, unit }));
     }
 

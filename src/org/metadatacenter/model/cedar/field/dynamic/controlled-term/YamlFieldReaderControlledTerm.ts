@@ -165,7 +165,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
           ontologyBuilder.addExclusion(item);
         }
       }
-      this.readSourceAndVersion(valueNode, vocabulary, ontologyBuilder);
+      this.readSourceAndVersion(valueNode, vocabulary, entryPath.add(YamlKeys.Controlled.vocabulary), ontologyBuilder);
       mutable(field.valueConstraints.ontologies).push(ontologyBuilder.build());
     } else if (type === YamlValues.Controlled.term) {
       const prefLabel = ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termLabel);
@@ -179,7 +179,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withLabel(displayLabel ?? prefLabel)
         .withPrefLabel(prefLabel)
         .withType(binding.type);
-      this.readSourceAndVersion(valueNode, vocabulary, classBuilder);
+      this.readSourceAndVersion(valueNode, vocabulary, entryPath.add(YamlKeys.Controlled.vocabulary), classBuilder);
       mutable(field.valueConstraints.classes).push(classBuilder.build());
     } else if (type === YamlValues.Controlled.branch) {
       refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
@@ -194,7 +194,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
           readBranchOperator(valueNode[YamlKeys.Controlled.operator], entryPath.add(YamlKeys.Controlled.operator).toPointer()),
         );
       }
-      this.readSourceAndVersion(valueNode, vocabulary, branchBuilder);
+      this.readSourceAndVersion(valueNode, vocabulary, entryPath.add(YamlKeys.Controlled.vocabulary), branchBuilder);
       mutable(field.valueConstraints.branches).push(branchBuilder.build());
     }
   }
@@ -243,7 +243,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
    * The keys every constraint kind shares: which vocabulary, on which system, at which snapshot. A
    * source IRI stated as the empty string is refused, as Java refuses it, rather than read as none.
    */
-  private readSourceAndVersion(valueNode: JsonNode, vocabulary: JsonNode, builder: SourceExplicitBuilder): void {
+  private readSourceAndVersion(valueNode: JsonNode, vocabulary: JsonNode, vocabularyPath: JsonPath, builder: SourceExplicitBuilder): void {
     refuseEmptyYamlUri(vocabulary, YamlKeys.iri);
     const sourceIri = ReaderUtil.getURI(vocabulary, YamlKeys.iri);
     if (!sourceIri.isEmpty()) {
@@ -251,12 +251,12 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     }
     builder.withSourceSystem(ReaderUtil.getString(vocabulary, YamlKeys.Controlled.system));
 
-    builder.withVersion(this.readVersion(vocabulary[YamlKeys.version]));
+    builder.withVersion(this.readVersion(vocabulary[YamlKeys.version], vocabularyPath.add(YamlKeys.version)));
     builder.withLinks(readConstraintLinks(valueNode[YamlKeys.Controlled.links]));
   }
 
   /** A pin names an exact snapshot. Only omission and the literal latest leave it unpinned. */
-  private readVersion(versionNode: unknown): ControlledTermVersion | null {
+  private readVersion(versionNode: unknown, path: JsonPath): ControlledTermVersion | null {
     if (versionNode === undefined || versionNode === 'latest') return null;
     if (!isMapping(versionNode)) throw new Error('A version must be a mapping or the string "latest".');
     const id: unknown = ReaderUtil.getNodeOrNull(versionNode, YamlKeys.Controlled.versionId);
@@ -266,14 +266,14 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     if (JavaStrings.isBlank(id)) {
       throw new Error(`A pinned version's id at "${YamlKeys.version}.${YamlKeys.Controlled.versionId}" must not be blank.`);
     }
-    return ModelDrafts.create(
-      () =>
-        new ControlledTermVersion(
-          id,
-          ReaderUtil.getString(versionNode, YamlKeys.Controlled.versionEffectiveDate),
-          ReaderUtil.getString(versionNode, YamlKeys.Controlled.versionDeclaredVersion),
-        ),
-    );
+    const label = (key: string): string | null => {
+      const stated = ReaderUtil.getNodeOrNull(versionNode, key) as unknown;
+      if (stated !== null && typeof stated !== 'string') throw new Error(`Expected a string at ${path.add(key).toPointer()}.`);
+      return stated;
+    };
+    const effectiveDate = label(YamlKeys.Controlled.versionEffectiveDate);
+    const declaredVersion = label(YamlKeys.Controlled.versionDeclaredVersion);
+    return ModelDrafts.create(() => new ControlledTermVersion(id, effectiveDate, declaredVersion));
   }
 }
 

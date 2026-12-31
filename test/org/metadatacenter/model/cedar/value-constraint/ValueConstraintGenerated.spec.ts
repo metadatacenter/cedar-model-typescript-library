@@ -978,10 +978,10 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         expect(DURATION_KEYS.map((key) => yaml[key] ?? null)).toEqual(
           DURATION_KEYS.map((key) => (spec.duration[key] === 'decimalSecond' ? 'fractional-second' : spec.duration[key])),
         );
-        // The expanded XSD IRI names the same datatype in JSON and in YAML. No other spelling names one.
+        // The expanded XSD IRI names the same datatype in JSON. YAML states the name alone.
         const expanded = `http://www.w3.org/2001/XMLSchema#${family}`;
         expectRules(vcJsonReader.readFromObject(edited(json, (n) => (vcOf(n).datatype = expanded))).valueConstraint, spec);
-        expectRules(vcYamlReader.readFromObject(edited(yaml, (n) => (n.datatype = expanded))).valueConstraint, spec);
+        expect(() => vcYamlReader.readFromObject(edited(yaml, (n) => (n.datatype = expanded)))).toThrow(/Invalid datatype/);
         for (const spelling of [`XSD:${family.toUpperCase()}`, family, `xsd:${family[0].toUpperCase()}${family.slice(1)}`]) {
           const misspelled = edited(json, (n) => (vcOf(n).datatype = spelling));
           expect(() => vcJsonReader.readFromObject(misspelled)).toThrow(/Unsupported value constraint datatype/);

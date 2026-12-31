@@ -301,7 +301,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       result[YamlKeys.prefLabel] = atom.preferredLabel;
       node = result;
     }
-    if (node !== null && 'language' in atom && atom.language !== null) {
+    if (node !== null && 'language' in atom && atom.language !== null && atom.language !== '') {
       node[YamlKeys.language] = atom.language;
     }
     // The term's vocabulary provenance follows, using sourceVersion in both full and compact form.

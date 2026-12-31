@@ -18,8 +18,8 @@ import { TextPolicy } from '../../../../src/org/metadatacenter/policy/TextPolicy
 
 /**
  * A numeric or temporal field's datatype is one of the constants the model defines, and it is spelled
- * as one: `xsd:` and the local name. Java's readers match the spelling to a constant ignoring case and
- * refuse any other ("No numeric datatype constant … found"), a full XSD IRI among them. These readers
+ * as one: `xsd:` and the local name. YAML states exactly that spelling. The JSON readers of both
+ * libraries match it to a constant ignoring case and refuse any other ("No numeric datatype constant … found"), a full XSD IRI among them. These readers
  * read any spelling they did not recognize as no datatype at all, and the writers then wrote
  * `numberType: null` or `datatype: null`, which the meta-schema and both YAML readers refuse.
  */
@@ -97,9 +97,11 @@ describe.each([false, true])('a datatype spelling (as a child: %s)', (asChild: b
     ['temporal', 'xsd:date', 'xsd:date'],
     ['temporal', 'xsd:datetime', 'xsd:dateTime'],
     ['temporal', 'XSD:TIME', 'xsd:time'],
-  ])('%s %s reads as %s, from JSON and from YAML', (kind: string, spelling: string, constant: string) => {
+  ])('%s %s reads as %s from JSON, and from YAML only where it is spelled so', (kind: string, spelling: string, constant: string) => {
     expect(viaJson(kind as Kind, spelling, asChild)).toBe(constant);
-    expect(viaYaml(kind as Kind, `"${spelling}"`, asChild)).toBe(constant);
+    const yaml = () => viaYaml(kind as Kind, `"${spelling}"`, asChild);
+    if (spelling === constant) expect(yaml()).toBe(constant);
+    else expect(yaml).toThrow(`Invalid datatype "${spelling}" at ${asChild ? '/children/C' : ''}/datatype; it is written "${constant}".`);
   });
 
   test.each([

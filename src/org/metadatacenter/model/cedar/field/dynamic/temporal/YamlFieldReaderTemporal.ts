@@ -1,3 +1,4 @@
+import { assertDatatypeName } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { readYamlGranularity } from '../../../constants/YamlGranularity';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
@@ -19,7 +20,7 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): TemporalField {
     const field = TemporalFieldImpl.buildEmpty();
 
@@ -31,6 +32,8 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
       throw new Error('Invalid timezoneEnabled.');
     }
     const zone: boolean | null = hasZone ? (fieldSourceObject[YamlKeys.timezoneEnabled] as boolean) : null;
+    // A year, month or day has no time to format, so `inputTimeFormat` is read only where the precision has one.
+    let hasTime = true;
     if (bound && !hasGranularity) {
       if (hasZone) {
         throw new Error('Cannot override timezoneEnabled on a reference.');
@@ -41,6 +44,7 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
       );
       const isDatePrecision =
         precision === TemporalGranularity.YEAR || precision === TemporalGranularity.MONTH || precision === TemporalGranularity.DAY;
+      hasTime = !isDatePrecision;
       if (!bound && !isDatePrecision && fieldSourceObject[YamlKeys.datatype] === TemporalType.DATE.getValue())
         throw new Error('A date cannot have clock precision.');
       if (!bound && (isDatePrecision || hasZone)) {
@@ -51,7 +55,8 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
         field.timezoneEnabled = isDatePrecision ? null : zone;
       }
     }
-    const inputTimeFormat = Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeFormat) ? fieldSourceObject[YamlKeys.inputTimeFormat] : null;
+    const inputTimeFormat =
+      hasTime && Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeFormat) ? fieldSourceObject[YamlKeys.inputTimeFormat] : null;
     if (inputTimeFormat !== null) {
       field.inputTimeFormat = TimeFormat.forInputTimeFormat(inputTimeFormat);
     }
@@ -62,7 +67,9 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     if (!bound) {
       const temporalType = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
       if (temporalType !== null) {
-        mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
+        const type = TemporalType.forDatatype(temporalType);
+        assertDatatypeName(fieldSourceObject, type.getValue(), path);
+        mutable(field.valueConstraints).temporalType = type;
       }
     }
     mutable(field.valueConstraints).defaultValue = ReaderUtil.getText(fieldSourceObject, YamlKeys.default);

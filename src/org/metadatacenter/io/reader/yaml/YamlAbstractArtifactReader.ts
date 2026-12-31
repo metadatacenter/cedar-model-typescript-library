@@ -203,6 +203,14 @@ export abstract class YamlAbstractArtifactReader {
     }
   }
 
+  /** A language is a nonempty tag. An empty string names no language, so a document with none leaves the key out. */
+  protected static assertLanguage(node: JsonNode, path: string): void {
+    YamlAbstractArtifactReader.assertText(node, YamlKeys.language, path);
+    if (Object.hasOwn(node, YamlKeys.language) && node[YamlKeys.language] === '') {
+      throw new Error(`Expected a nonempty language tag at ${path}/${YamlKeys.language}; omit the key if the language is unknown.`);
+    }
+  }
+
   /** An artifact states its type, and it is the one the reader reads, as Java's reader requires. */
   protected static assertType(source: JsonNode, expected: YamlArtifactType, artifact: string): void {
     const type = expected.getValue();
@@ -263,10 +271,11 @@ export abstract class YamlAbstractArtifactReader {
       }
     }
     YamlAbstractArtifactReader.readName(source, path, artifact);
-    const textKeys = [YamlKeys.description, YamlKeys.identifier, YamlKeys.language, YamlKeys.createdOn, YamlKeys.modifiedOn];
+    const textKeys = [YamlKeys.description, YamlKeys.identifier, YamlKeys.version, YamlKeys.createdOn, YamlKeys.modifiedOn];
     if (kind !== 'field') textKeys.push(YamlKeys.header, YamlKeys.footer);
     if (kind !== 'template') textKeys.push(YamlKeys.prefLabel);
     textKeys.forEach((key) => YamlAbstractArtifactReader.assertText(source, key, path));
+    YamlAbstractArtifactReader.assertLanguage(source, path);
     // Who created and last modified the artifact are IRIs, as in Java's reader.
     [YamlKeys.createdBy, YamlKeys.modifiedBy].forEach((key) =>
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, key, `${path}/${key}`.slice(1)),

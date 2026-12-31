@@ -1,8 +1,9 @@
 import { isGranularityKey, readYamlGranularity } from '../../../constants/YamlGranularity';
-import { durationKeys, DurationPolicy } from '../../../../../policy/DurationPolicy';
+import { durationKeys } from '../../../../../policy/DurationPolicy';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { mutable } from '../../../ModelCopies';
 import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
+import { YamlKeys } from '../../../constants/YamlKeys';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { DurationField } from './DurationField';
@@ -16,12 +17,12 @@ export class YamlFieldReaderDuration extends YamlTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): DurationField {
     const field = DurationFieldImpl.buildEmpty();
     const source = fieldSourceObject;
-    if (!YamlKeyTracking.hasExtension(source, 'constraint') && !DurationPolicy.isDatatype(source.datatype))
-      throw new Error('Expected xsd:duration.');
+    if (!YamlKeyTracking.hasExtension(source, 'constraint') && source.datatype !== 'xsd:duration')
+      throw new Error(`Expected datatype xsd:duration at ${path.add(YamlKeys.datatype).toPointer()}.`);
     for (const key of [...durationKeys, 'defaultValue'] as const) {
       const wire = key === 'defaultValue' ? 'default' : key;
       if (!Object.hasOwn(source, wire)) continue;

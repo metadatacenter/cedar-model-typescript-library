@@ -496,6 +496,18 @@ describe('the standalone codec refuses malformed composition', () => {
     expect(() => readMinimalDefinition(yaml)).toThrow(message);
   });
 
+  // An identifier names every version of a constraint, so another version of it is still itself.
+  it.each(['1.0.0', '1.1.0'])('refuses a YAML constraint that refers to itself at version %s', (version) => {
+    const yaml = YamlSourcePolicy.parse(DRAFT_MINIMAL_YAML) as JsonNode;
+    yaml.id = COMPOSED_ID;
+    excluded(yaml).id = COMPOSED_ID;
+    excluded(yaml).version = version;
+    expect(() => readMinimalDefinition(yaml)).toThrow('A value constraint cannot refer to itself at /exclude/0/id.');
+    excluded(yaml).id = WITHDRAWN_ID;
+    intersectionOf(yaml)[1] = { type: 'reference', id: COMPOSED_ID, version };
+    expect(() => readMinimalDefinition(yaml)).toThrow('A value constraint cannot refer to itself at /values/0/of/1/id.');
+  });
+
   it.each([
     ['union', '/_valueConstraints/values/0/type'],
     ['Intersection', '/_valueConstraints/values/0/type'],

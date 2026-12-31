@@ -20,7 +20,7 @@ export class YamlFieldReaderBoolean extends YamlTemplateFieldTypeSpecificReader 
     const field = BooleanFieldImpl.buildEmpty();
     const source = fieldSourceObject;
     // An inline field states its datatype. A bound one takes it from the definition it names.
-    if (!YamlKeyTracking.hasExtension(source, YamlKeys.constraint) && !BooleanPolicy.isDatatype(source[YamlKeys.datatype]))
+    if (!YamlKeyTracking.hasExtension(source, YamlKeys.constraint) && source[YamlKeys.datatype] !== BooleanPolicy.DATATYPE)
       throw new Error(`Expected datatype xsd:boolean at ${path.add(YamlKeys.datatype).toPointer()}.`);
     // The YAML 1.2 core schema reads only true and false spellings as Booleans, so "yes" or a quoted
     // "false" arrives here as a string and is refused. An absent key states no default.

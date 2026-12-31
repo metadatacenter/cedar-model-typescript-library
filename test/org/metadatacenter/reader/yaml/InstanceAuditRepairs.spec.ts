@@ -22,7 +22,7 @@ describe('Full instance audit regressions', () => {
 
   test.each([
     { '@value': 'Title', '@language': 'en' },
-    { '@value': 'Titre', 'rdfs:label': 'Label', '@type': 'xsd:string', '@language': 'fr', 'skos:notation': 'code' },
+    { '@value': 'Titre', 'rdfs:label': 'Label', '@language': 'fr', 'skos:notation': 'code' },
     { '@value': null, 'rdfs:label': 'Label', '@language': 'en' },
   ])('preserves populated literal language and canonical metadata order: %j', (field) => {
     expect(JsonTemplateInstanceWriter.writeValueNode(JsonTemplateInstanceReader.readValueNode(field))).toEqual(field);
@@ -35,6 +35,16 @@ describe('Full instance audit regressions', () => {
       expect(Object.keys(result)).toEqual(Object.keys(field));
       expect(text).toContain('language: "');
     }
+  });
+
+  test('a literal with both a language and a datatype is kept in JSON and refused in YAML', () => {
+    // The Java validator refuses the pair on every field, and the YAML reader refuses it without the template.
+    const field = { '@value': 'Titre', '@type': 'xsd:string', '@language': 'fr' };
+    expect(JsonTemplateInstanceWriter.writeValueNode(JsonTemplateInstanceReader.readValueNode(field))).toEqual(field);
+    const text = yaml.getAsYamlString(read({ field }));
+    expect(() => CedarYamlReaders.getStrict().getTemplateInstanceReader().readFromString(text)).toThrow(
+      'A literal takes a language or a datatype, not both, at /children/field/language.',
+    );
   });
 
   test.each([false, true])('metadata precedes nested attribute groups (compact=%s)', (compact) => {

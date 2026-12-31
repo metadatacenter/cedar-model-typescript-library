@@ -25,7 +25,10 @@ it.each([
     'depth',
     'type: controlled-term-field\nname: F\nvalues: [{type: branch, vocabulary: {acronym: EX, system: bioportal, name: Test}, termBaseIri: urn:ex, termBaseLabel: Root, termMaxDepth: -1}]',
   ],
-  ['count', 'type: controlled-term-field\nname: F\nvalues: [{type: ontology, vocabulary: {acronym: EX, system: bioportal, name: Test}, termCount: -1}]'],
+  [
+    'count',
+    'type: controlled-term-field\nname: F\nvalues: [{type: ontology, vocabulary: {acronym: EX, system: bioportal, name: Test}, termCount: -1}]',
+  ],
   ['duplicate', 'type: radio-field\nname: Choice\nvalues: [{label: A}, {label: A}]'],
   ['mixed-labels', 'type: text-field\nname: F\naltLabels: [A, 2]'],
   ['wrong-shape', 'type: radio-field\nname: F\nvalues: {label: A}'],
@@ -42,7 +45,7 @@ it.each([
   ],
   [
     'checkbox-field',
-    'type: template\nname: T\nchildren:\n  - key: F\n    type: checkbox-field\n    name: F\n    configuration: {multiple: true, minItems: 2.0}',
+    'type: template\nname: T\nchildren:\n  - key: F\n    type: checkbox-field\n    name: F\n    configuration: {minItems: 2.0}',
   ],
   [
     'single-select-list-field',

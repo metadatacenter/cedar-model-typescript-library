@@ -256,7 +256,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     if (datatype.isText()) {
       const minLength = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.minLength, vcPath);
       const maxLength = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.maxLength, vcPath);
-      const regex = ReaderUtil.getText(vc, CedarModel.regex);
+      const regex = ReaderUtil.getNonemptyText(vc, CedarModel.regex, vcPath);
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minLength, maxLength, regex }));
     }
 
@@ -264,7 +264,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       const minValue = ReaderUtil.getExactNumber(vc, CedarModel.minValue);
       const maxValue = ReaderUtil.getExactNumber(vc, CedarModel.maxValue);
       const decimalPlaces = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.decimalPlaces, vcPath);
-      const unit = ReaderUtil.getText(vc, CedarModel.unit);
+      const unit = ReaderUtil.getNonemptyText(vc, CedarModel.unit, vcPath);
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minValue, maxValue, decimalPlaces, unit }));
     }
 

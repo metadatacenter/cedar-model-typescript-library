@@ -21,6 +21,7 @@ import {
   ValueConstraintReference,
   ValueConstraintRules,
   YamlSourcePolicy,
+  YamlValueConstraintReader,
 } from '../../../../../../src/index';
 import type { ValueConstraintCodedEntry, ValueConstraintRulesInit } from '../../../../../../src/index';
 
@@ -654,12 +655,19 @@ describe('JsonValueConstraintWriter and JsonValueConstraintReader', () => {
     expect(back.bibo_status).toBe(BiboStatus.DRAFT);
   });
 
-  it('accepts an empty regex and refuses non-canonical datatype case', () => {
+  it.each([
+    ['regex', 'xsd:string'],
+    ['unit', 'xsd:int'],
+  ])('refuses an empty %s, from JSON and from YAML, as Java does', (key, datatype) => {
     const node = textJson();
-    vcOf(node).regex = '';
-    const rules = jsonReader.readFromObject(node).valueConstraint.rules;
-    expect(rules.datatype).toBe(ValueConstraintDatatype.STRING);
-    expect(rules.regex).toBe('');
+    node._valueConstraints = { datatype, [key]: '' };
+    expect(() => jsonReader.readFromObject(node)).toThrow(`Expected a nonempty string at /_valueConstraints/${key}.`);
+    const yaml = `type: value-constraint\nname: C\ndatatype: ${datatype}\n${key}: ""\n`;
+    expect(() => YamlValueConstraintReader.getStrictForCompact().readFromString(yaml)).toThrow(`Expected a nonempty string at /${key}.`);
+  });
+
+  it('refuses non-canonical datatype case', () => {
+    const node = textJson();
     vcOf(node).datatype = 'XSD:STRING';
     expect(() => jsonReader.readFromObject(node)).toThrow(
       'Unsupported value constraint datatype "XSD:STRING" at "/_valueConstraints/datatype".',

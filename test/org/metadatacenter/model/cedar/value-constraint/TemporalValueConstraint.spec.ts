@@ -585,9 +585,10 @@ describe('Temporal value constraints', () => {
       expect(TemplateValueValidator.validate(inline).canSave).toBe(true);
     });
 
-    it('still reads an inline datatype case-insensitively, as before', () => {
-      const inline = readYamlField(inlineYaml('XSD:DATE', ['granularity: day'])) as TemporalField;
+    it('reads an inline datatype spelled as its name, and no other case', () => {
+      const inline = readYamlField(inlineYaml('xsd:date', ['granularity: day'])) as TemporalField;
       expect(inline.valueConstraints.temporalType).toBe(TemporalType.DATE);
+      expect(() => readYamlField(inlineYaml('XSD:DATE', ['granularity: day']))).toThrow('it is written "xsd:date"');
     });
 
     it('still refuses an inline default that does not fit the inline datatype', () => {

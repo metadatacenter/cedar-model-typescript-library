@@ -66,12 +66,8 @@ describe('Strict instance values and canonical long keys', () => {
     expect(() => yaml(`    datatype: "${first}"\n    label: "Cardiac Valve Injury"\n`)).toThrow(
       /A resource value uses instanceType, not datatype/,
     );
-    expect(() => yaml(`    datatype: "${first}"\n    notation: "C100069"\n`)).toThrow(
-      /A resource value uses instanceType, not datatype/,
-    );
-    expect(() => yaml(`    instanceType: "${first}"\n    value: "hello"\n`)).toThrow(
-      /A literal value uses datatype, not instanceType/,
-    );
+    expect(() => yaml(`    datatype: "${first}"\n    notation: "C100069"\n`)).toThrow(/A resource value uses instanceType, not datatype/);
+    expect(() => yaml(`    instanceType: "${first}"\n    value: "hello"\n`)).toThrow(/A literal value uses datatype, not instanceType/);
   });
   test('holds the first of several types as the value type, and every one as its type list', () => {
     const instance = json({ 'skos:notation': 'C100069', '@type': [first, second] }).instance as any;
@@ -170,5 +166,45 @@ describe('Strict instance values and canonical long keys', () => {
       expect(text.startsWith('? ')).toBe(key.length >= 128);
       expect(text).toContain('value: "kept"');
     }
+  });
+  // Each contradiction shows without the template, and the validator refuses it on every field.
+  test.each([
+    ['a language beside a datatype', '    value: "x"\n    datatype: xsd:string\n    language: "en"\n', '/children/field/language'],
+    ['a language beside an id', '    id: "https://example.org/x"\n    language: "en"\n', '/children/field/language'],
+    ['the datatype iri beside a value', '    value: "x"\n    datatype: iri\n', '/children/field/datatype'],
+    [
+      'one instance type twice',
+      `    id: "https://example.org/x"\n    instanceType: ["${first}", "${second}", "${first}"]\n`,
+      '/children/field/instanceType',
+    ],
+    ['an empty language', '    value: "x"\n    language: ""\n', '/children/field/language'],
+  ])('refuses %s', (_what, field, path) => {
+    expect(() => yaml(field)).toThrow(path);
+  });
+  test('writes no language where the instance states an empty one', () => {
+    const instance = json({ '@value': 'x', '@language': '' }).instance;
+    for (const compact of [false, true])
+      expect(CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getAsYamlString(instance, compact)).not.toContain('language');
+  });
+  const document = (body: string) => () =>
+    CedarYamlReaders.getStrict()
+      .getTemplateInstanceReader()
+      .readFromString(`type: instance\nname: Example\nisBasedOn: https://example.org/t\n${body}`);
+  test('reads an element occurrence that states its type beside its children as one that leaves it out', () => {
+    const writer = CedarWriters.json().getStrict().getTemplateInstanceWriter();
+    const occurrence = (type: string) => document(`children:\n  Block:\n${type}    children:\n      f: {value: "x"}\n`);
+    expect(writer.getAsJsonNode(occurrence('    type: element-instance\n')().instance)).toEqual(
+      writer.getAsJsonNode(occurrence('')().instance),
+    );
+    for (const type of ['instance', 'element', '""']) expect(occurrence(`    type: ${type}\n`)).toThrow('/children/Block/type');
+    expect(document('children:\n  Block: {type: element-instance, children: {}}\n')).toThrow('/children/Block/children');
+  });
+  test('refuses an attribute-value group that has the name of a child, at the root and in an element', () => {
+    expect(document('children:\n  G: {value: "x"}\nG:\n  a: {value: "1"}\n')).toThrow(
+      'An attribute-value group has the name of a child at /G.',
+    );
+    expect(document('children:\n  Block:\n    children:\n      G: {value: "x"}\n    G:\n      a: {value: "1"}\n')).toThrow(
+      'An attribute-value group has the name of a child at /children/Block/G.',
+    );
   });
 });

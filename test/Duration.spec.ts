@@ -317,6 +317,18 @@ test.each([
   if (!isValid) expect(result.findings[0].path).toBe('/groups/0/times/1/@value');
 });
 
+test('an answer that is not a duration keeps its spelling through YAML and is invalid', () => {
+  const field = duration().build();
+  const template = B.templateBuilder().withSchemaName('Study').addChild(field, field.createDeploymentBuilder('elapsed').build()).build();
+  const text =
+    'type: instance\nname: "I"\nisBasedOn: "https://example.org/t"\nchildren:\n  elapsed:\n    value: "1 day"\n    datatype: xsd:duration\n';
+  const { instance } = yr.getTemplateInstanceReader().readFromString(text);
+  expect(yw.getTemplateInstanceWriter().getAsYamlString(instance)).toContain('value: "1 day"');
+  const result = InstanceValidator.validateReport(instance, template);
+  expect(result.isValid).toBe(false);
+  expect(result.findings.map(({ path }) => path)).toContain('/elapsed/@value');
+});
+
 describe.each(['JSON', 'YAML'])('%s clock edits', (format) => {
   const legacy = definition('xsd:time').withVersion('0.9.0').build();
   const local = definition('xsd:time').withVersion('1.1.0').withGranularity('minute').withTimezoneEnabled(false).build();

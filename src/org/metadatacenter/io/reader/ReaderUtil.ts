@@ -105,6 +105,13 @@ export abstract class ReaderUtil {
     return value;
   }
 
+  /** As `getText`, for a key whose value is never the empty string. */
+  public static getNonemptyText(node: JsonNode, key: string, path: JsonPath): string | null {
+    const value = ReaderUtil.getText(node, key);
+    if (value === '') throw new Error(`Expected a nonempty string at ${path.add(key).toPointer()}.`);
+    return value;
+  }
+
   /**
    * The text a JSON-LD context states at `key`, or null. Java reads a context's entries as text and
    * passes over any that is not, so a number or an object stated there is no value rather than an

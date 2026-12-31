@@ -14,6 +14,8 @@ import { CedarUser } from '../../../model/cedar/types/cedar-types/CedarUser';
 import { IsoDate } from '../../../model/cedar/types/wrapped-types/IsoDate';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
+import { YamlValues } from '../../../model/cedar/constants/YamlValues';
+import { WriterUtil } from '../../writer/WriterUtil';
 import { ReaderUtil } from '../ReaderUtil';
 import { TemplateInstance } from '../../../model/cedar/template-instance/TemplateInstance';
 import { YamlTemplateInstanceReaderResult } from './YamlTemplateInstanceReaderResult';
@@ -41,7 +43,7 @@ import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
 /** The keys other than its datatype that describe a field's value. Each holds text. */
-const DESCRIPTION_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation, YamlKeys.prefLabel, YamlKeys.language];
+const DESCRIPTION_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation, YamlKeys.prefLabel];
 
 /**
  * Read a CEDAR template instance from YAML into the same `TemplateInstance` the
@@ -166,6 +168,12 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
    */
   private parseContainer(node: JsonNode, path: string, rootReservedKeys: ReadonlySet<string> | null = null): InstanceDataContainer {
     const container = ModelDrafts.create(() => new InstanceDataContainer());
+    // The children alone identify an element occurrence, so one that has them need not state its type.
+    if (rootReservedKeys === null && Object.hasOwn(node, YamlKeys.type) && node[YamlKeys.type] !== ELEMENT_INSTANCE_TYPE) {
+      throw new Error(
+        `Invalid type "${String(node[YamlKeys.type])}" at ${path}/${YamlKeys.type}; an element occurrence has the type "${ELEMENT_INSTANCE_TYPE}".`,
+      );
+    }
     container.types = YamlTemplateInstanceReader.readTypes(node, path);
     const element = rootReservedKeys !== YamlTemplateInstanceReader.RESERVED_KEYS;
     if (element) this.readAnnotationMap(container, node, path, YamlKeys.annotations);
@@ -225,6 +233,9 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         return;
       }
       YamlKeyTracking.use(node, key);
+      if (order.includes(key)) {
+        throw new Error(`An attribute-value group has the name of a child at ${path}/${key}.`);
+      }
       const avField = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
       const attributeOrder = YamlTemplateInstanceReader.keysOf(avNode);
       attributeOrder.forEach((attrName) => {
@@ -319,6 +330,27 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     DESCRIPTION_KEYS.forEach((key) => YamlTemplateInstanceReader.assertText(node, key, path));
     // A null language would otherwise disappear before the save policy sees the literal.
     if (isLiteral && node[YamlKeys.language] === null) throw new Error(`Expected a language tag at ${path}/language.`);
+    YamlTemplateInstanceReader.assertLanguage(node, path);
+    YamlTemplateInstanceReader.assertConsistentValue(node, typeKey, path);
+  }
+
+  /** Refuse the contradictions a value shows by itself, which no template could make right, as Java's reader does. */
+  private static assertConsistentValue(node: JsonNode, typeKey: string, path: string): void {
+    const types = ReaderUtil.getTypes(node, typeKey).map((type) => WriterUtil.writtenDatatype(type));
+    if (typeKey === YamlKeys.instanceType && new Set(types).size !== types.length) {
+      throw new Error(`Repeated ${typeKey} at ${path}/${typeKey}.`);
+    }
+    // A field or constraint definition takes IRI as its datatype. An answer states its IRI under `id`.
+    if (Object.hasOwn(node, YamlKeys.value) && types.includes(YamlValues.iri)) {
+      throw new Error(`An answer with a value takes a literal datatype at ${path}/${typeKey}; write an IRI under ${YamlKeys.id}.`);
+    }
+    if (!Object.hasOwn(node, YamlKeys.language)) return;
+    if (typeKey === YamlKeys.datatype && types.length > 0) {
+      throw new Error(`A literal takes a language or a datatype, not both, at ${path}/${YamlKeys.language}.`);
+    }
+    if (Object.hasOwn(node, YamlKeys.id)) {
+      throw new Error(`An IRI takes no language at ${path}/${YamlKeys.language}.`);
+    }
   }
 
   /**

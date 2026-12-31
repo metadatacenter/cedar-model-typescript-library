@@ -17,6 +17,17 @@ export function yamlInteger(node: JsonNode, key: string, path: JsonPath): number
   return value;
 }
 
+/**
+ * YAML spells a definition's datatype exactly as its name, `xsd:int`. The JSON readers also take another
+ * case or the full IRI, so the shared lookup does too, and the YAML readers check the spelling here.
+ */
+export function assertDatatypeName(node: JsonNode, name: string | null, path: JsonPath): void {
+  const stated: unknown = node[YamlKeys.datatype];
+  if (stated !== name) {
+    throw new Error(`Invalid datatype "${String(stated)}" at ${path.add(YamlKeys.datatype).toPointer()}; it is written "${name}".`);
+  }
+}
+
 /** A malformed entry must never disappear on a read followed by a write. */
 export function yamlMappings(node: JsonNode, key: string): JsonNode[] {
   if (!Object.hasOwn(node, key)) return [];

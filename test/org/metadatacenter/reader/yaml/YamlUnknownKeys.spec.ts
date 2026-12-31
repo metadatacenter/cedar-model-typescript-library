@@ -153,6 +153,43 @@ describe('a YAML key the form does not have', () => {
     expect(() => instance(INSTANCE.replace('    More:\n', '    labl: "x"\n    More:\n'))).toThrow(refusal('labl', '/children/Block/labl'));
   });
 
+  // A checkbox field, a multiple-choice list and an attribute-value field always take several answers,
+  // so a parent states their bounds and no `multiple`.
+  test.each(
+    ['checkbox-field', 'multi-select-list-field', 'attribute-value-field'].flatMap((type) =>
+      [true, false].map((multiple) => [type, multiple]),
+    ),
+  )('is refused where the configuration of a %s states multiple: %s', (type, multiple) => {
+    const child = (configuration: string) =>
+      `type: template\nname: "T"\nmodelVersion: 1.6.0\nchildren:\n  - key: "C"\n    type: ${type}\n    name: "C"\n    modelVersion: 1.6.0\n` +
+      `    configuration:\n${type === 'attribute-value-field' ? '' : '      propertyIri: "https://example.org/c"\n'}${configuration}`;
+    expect(() => template(child('      minItems: 0\n'))).not.toThrow();
+    expect(() => template(child(`      multiple: ${multiple}\n`))).toThrow(refusal('multiple', '/children/C/configuration/multiple'));
+  });
+
+  test('is refused where the configuration of a static field states a property IRI, since it has no answer', () => {
+    const child = (configuration: string) =>
+      `type: template\nname: "T"\nmodelVersion: 1.6.0\nchildren:\n  - key: "S"\n    type: static-section-break\n    name: "S"\n` +
+      `    modelVersion: 1.6.0\n    configuration:\n${configuration}`;
+    expect(() => template(child('      hidden: true\n'))).not.toThrow();
+    expect(() => template(child('      propertyIri: "https://example.org/s"\n'))).toThrow(
+      refusal('propertyIri', '/children/S/configuration/propertyIri'),
+    );
+  });
+
+  test.each([
+    ['xsd:date', 'year'],
+    ['xsd:date', 'month'],
+    ['xsd:date', 'day'],
+  ])('is refused where a temporal field of %s to the %s states a time format', (datatype, granularity) => {
+    const field = (body: string) =>
+      YamlTemplateFieldReader.getStrict().readFromString(`type: temporal-field\nname: "F"\nmodelVersion: 1.6.0\n${body}`).field;
+    const day = `datatype: ${datatype}\ngranularity: ${granularity}\n`;
+    expect(() => field(day)).not.toThrow();
+    expect(() => field(`${day}inputTimeFormat: 24h\n`)).toThrow(refusal('inputTimeFormat', '/inputTimeFormat'));
+    expect(() => field('datatype: xsd:dateTime\ngranularity: minute\ninputTimeFormat: 24h\n')).not.toThrow();
+  });
+
   test("is never an attribute's name, which the document chooses", () => {
     const values = instance(INSTANCE.replace('Colour:', 'descripton:')).dataContainer.values;
     expect(Object.keys((values['Extra'] as InstanceDataAttributeValueField).values)).toEqual(['descripton']);

@@ -1,3 +1,4 @@
+import { assertDatatypeName } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
@@ -35,7 +36,9 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     // the YAML side, so the same numeric field read as JSON and as YAML disagreed.
     const datatype = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
     if (datatype !== null) {
-      mutable(field.valueConstraints).numberType = NumberType.forDatatype(datatype);
+      const numberType = NumberType.forDatatype(datatype);
+      assertDatatypeName(fieldSourceObject, numberType.getValue(), path);
+      mutable(field.valueConstraints).numberType = numberType;
     }
     mutable(field.valueConstraints).minValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.minValue);
     mutable(field.valueConstraints).maxValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.maxValue);

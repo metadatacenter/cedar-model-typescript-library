@@ -24,6 +24,13 @@ import { AbstractFieldChildDeploymentInfoBuilder } from '../../../model/cedar/de
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
 import { NullableString } from '../../../model/cedar/types/basic-types/NullableString';
 
+/** The field types whose every answer is a list, so that whether one repeats is not a setting. */
+const ALWAYS_MULTIPLE_YAML_FIELD_TYPES: ReadonlySet<YamlArtifactType> = new Set([
+  YamlArtifactType.CHECKBOX,
+  YamlArtifactType.MULTI_SELECT_LIST,
+  YamlArtifactType.ATTRIBUTE_VALUE,
+]);
+
 export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactReader {
   protected fieldReader: YamlTemplateFieldReader;
 
@@ -47,6 +54,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
       throw new Error(`Expected a list of children at ${path.add(YamlKeys.children).toString()}`);
     }
     const childrenNodeList: JsonNode[] = ReaderUtil.getNodeList(elementSourceObject, YamlKeys.children);
+    const names = new Set<string>();
     childrenNodeList.forEach((childNode) => {
       const type = ReaderUtil.getString(childNode, YamlKeys.type);
       const name: unknown = Object.hasOwn(childNode, YamlKeys.key) ? childNode[YamlKeys.key] : null;
@@ -58,13 +66,20 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
         if (ReservedNames.isReservedName(name)) {
           throw new Error(`Child schema uses a reserved instance property name at ${path.add(YamlKeys.children, name).toString()}`);
         }
+        if (names.has(name)) {
+          throw new Error(`Duplicate child ${YamlKeys.key} "${name}" at ${path.add(YamlKeys.children, name, YamlKeys.key).toPointer()}`);
+        }
+        names.add(name);
         const childDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(name));
         childDeploymentInfo.atType = CedarArtifactType.forYamlArtifactType(yamlArtifactType);
         const configuration: JsonNode = ReaderUtil.getNode(childNode, YamlKeys.configuration);
         const configPath = path.add(YamlKeys.children, name, YamlKeys.configuration);
         childDeploymentInfo.label = ReaderUtil.getText(configuration, YamlKeys.overrideLabel);
         childDeploymentInfo.description = ReaderUtil.getText(configuration, YamlKeys.overrideDescription);
-        childDeploymentInfo.multiInstance = ReaderUtil.getBoolean(configuration, YamlKeys.multiple);
+        // A type that always holds a list states no `multiple`, and a static field has no property to
+        // map, so neither key is read there and a document stating one is refused.
+        childDeploymentInfo.multiInstance =
+          !ALWAYS_MULTIPLE_YAML_FIELD_TYPES.has(yamlArtifactType) && ReaderUtil.getBoolean(configuration, YamlKeys.multiple);
         if (childDeploymentInfo.multiInstance) {
           // Both writers state the bound, so `multiple: true` carrying none is a document written
           // by hand. It means no floor, as an omitted bound does in JSON Schema and in the JSON
@@ -81,8 +96,10 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
          * the model here is what let the YAML writer put it back while the JSON writer dropped it.
          */
 
-        YamlContainerArtifactReader.refuseEmptyUri(configuration, YamlKeys.propertyIri);
-        childDeploymentInfo.iri = ReaderUtil.getIdentifier(configuration, YamlKeys.propertyIri);
+        if (!yamlArtifactType.isStaticField()) {
+          YamlContainerArtifactReader.refuseEmptyUri(configuration, YamlKeys.propertyIri);
+          childDeploymentInfo.iri = ReaderUtil.getIdentifier(configuration, YamlKeys.propertyIri);
+        }
 
         if (yamlArtifactType.isField()) {
           // What a field's parent says of it. An element keeps none of these, as in Java's reader.

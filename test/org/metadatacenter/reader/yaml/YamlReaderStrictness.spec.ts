@@ -545,3 +545,41 @@ describe('null, an empty mapping and an empty list are refused anywhere in a sch
     expect(read).toThrow(refusal);
   });
 });
+
+describe('values both libraries refuse with the key and its path', () => {
+  const field = (body: string) =>
+    YamlTemplateFieldReader.getStrict().readFromString(`type: text-field\nname: "F"\nmodelVersion: 1.6.0\n${body}`);
+  const schema = (type: string, body: string) => `type: ${type}\nname: "T"\nmodelVersion: 1.6.0\n${body}`;
+  const child = (key: string, body = '') =>
+    `  - key: "${key}"\n    type: text-field\n    name: "F"\n    modelVersion: 1.6.0\n${body}` +
+    `    configuration:\n      propertyIri: "https://example.org/${key}"\n`;
+  const template = (body: string) => YamlTemplateReader.getStrict().readFromString(schema('template', body));
+  const element = (body: string) => YamlTemplateElementReader.getStrict().readFromString(schema('element', body));
+
+  test.each(['1', '1.0'])('a version stated as the number %s', (version) => {
+    for (const read of [field, template, element]) expect(() => read(`version: ${version}\n`)).toThrow('/version');
+    expect(() => field(`version: "1.0.0"\n`)).not.toThrow();
+  });
+
+  test("a vocabulary version's declaredVersion and effectiveDate stated as a number", () => {
+    const pinned = (version: string) =>
+      YamlTemplateFieldReader.getStrict().readFromString(
+        'type: controlled-term-field\nname: "F"\nmodelVersion: 1.6.0\ndatatype: iri\nvalues:\n  - type: ontology\n    vocabulary:\n' +
+          `      acronym: CL\n      system: bioportal\n      name: "Cell"\n      version: ${version}\n`,
+      );
+    expect(() => pinned('{id: a, effectiveDate: "2026-01-01", declaredVersion: "2026"}')).not.toThrow();
+    expect(() => pinned('{id: a, declaredVersion: 2026}')).toThrow('/values/0/vocabulary/version/declaredVersion');
+    expect(() => pinned('{id: a, effectiveDate: 2026}')).toThrow('/values/0/vocabulary/version/effectiveDate');
+  });
+
+  test('an empty language, on every schema artifact and every child', () => {
+    for (const read of [field, template, element]) expect(() => read('language: ""\n')).toThrow('/language');
+    for (const read of [template, element])
+      expect(() => read(`children:\n${child('a', '    language: ""\n')}`)).toThrow('/children/a/language');
+  });
+
+  test('two children with one key', () => {
+    for (const read of [template, element])
+      expect(() => read(`children:\n${child('a')}${child('b')}${child('a')}`)).toThrow('Duplicate child key "a" at /children/a');
+  });
+});

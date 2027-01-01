@@ -42,6 +42,12 @@ import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
 
+/** What holds the children being read: a template instance, a standalone element instance, or an element occurrence. */
+type ContainerKind = 'template' | 'standaloneElement' | 'nestedElement';
+
+/** What a mapping under `children` is. */
+type ChildKind = 'element' | 'answer' | 'attributeGroup';
+
 /** The keys other than its datatype that describe a field's value. Each holds text. */
 const DESCRIPTION_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation, YamlKeys.prefLabel];
 
@@ -53,7 +59,7 @@ const DESCRIPTION_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation, 
  * The YAML instance is the lean form: field data sits under a `children` block,
  * a value is `value` / `id` / `datatype` / `label` where the JSON uses `@value`
  * / `@id` / `@type` / `rdfs:label`, an element nests its own `id` and `children`,
- * and an attribute-value field sits at the container level with its attributes
+ * and an attribute-value field sits among the children with its attributes
  * named directly, each stating its own property IRI under `propertyIri`. Two
  * things the JSON instance carries are deliberately absent and cannot be
  * recovered from the YAML alone: the `@context` property IRIs of the template's
@@ -125,8 +131,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       mutable(instance).pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.modifiedOn));
       this.readAnnotations(instance, source, parsingResult, new JsonPath());
 
-      mutable(instance).dataContainer = this.parseContainer(source, '', ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS);
-      for (const conflict of AttributeValueNamePolicy.findConflicts(instance.dataContainer, 'template', true)) {
+      mutable(instance).dataContainer = this.parseContainer(source, '', 'template');
+      for (const conflict of AttributeValueNamePolicy.findConflicts(instance.dataContainer, true)) {
         parsingResult.addBlueprintComparisonError(
           new ComparisonError(
             'YamlTemplateInstanceReader',
@@ -146,25 +152,22 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
    * the keys of the standalone envelope as well. `YamlElementInstanceReader` reads the envelope.
    */
   public readElementInstanceData(source: JsonNode): InstanceDataContainer {
-    return finishModel(this.parseContainer(source, '', ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS));
+    return finishModel(this.parseContainer(source, '', 'standaloneElement'));
   }
 
-  /**
-   * One container's children and attribute-value groups. `rootKeys` are the envelope keys of a document
-   * root; a nested element has fewer.
-   */
-  private parseContainer(node: JsonNode, path: string, rootKeys: ReadonlySet<string> | null = null): InstanceDataContainer {
+  /** One container's children, its attribute-value groups among them. */
+  private parseContainer(node: JsonNode, path: string, kind: ContainerKind = 'nestedElement'): InstanceDataContainer {
     const container = ModelDrafts.create(() => new InstanceDataContainer());
     // The children alone identify an element occurrence, so one that has them need not state its type.
-    if (rootKeys === null && Object.hasOwn(node, YamlKeys.type) && node[YamlKeys.type] !== ELEMENT_INSTANCE_TYPE) {
+    if (kind === 'nestedElement' && Object.hasOwn(node, YamlKeys.type) && node[YamlKeys.type] !== ELEMENT_INSTANCE_TYPE) {
       throw new Error(
         `Invalid type "${String(node[YamlKeys.type])}" at ${path}/${YamlKeys.type}; an element occurrence has the type "${ELEMENT_INSTANCE_TYPE}".`,
       );
     }
     container.types = YamlTemplateInstanceReader.readTypes(node, path);
-    const element = rootKeys !== ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS;
-    if (element) this.readAnnotationMap(container, node, path, YamlKeys.annotations);
+    if (kind !== 'template') this.readAnnotationMap(container, node, path, YamlKeys.annotations);
 
+    YamlTemplateInstanceReader.refuseMappingBesideChildren(node, path);
     // A child is a mapping, or a list of mappings for a repeated child, as Java's reader requires.
     const childrenPath = `${path}/${YamlKeys.children}`;
     const children: unknown = ReaderUtil.getNode(node, YamlKeys.children);
@@ -174,6 +177,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     // A JavaScript object lists an array-index key first, so the order the YAML states its children,
     // attribute-value fields and attributes in is kept by record, as the Java reader keeps it.
     const order: string[] = [];
+    const iriOrder: string[] = [];
     YamlTemplateInstanceReader.keysOf(children).forEach((key) => {
       order.push(key);
       const content: unknown = children[key];
@@ -187,67 +191,31 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         // A repeated child is a list of elements or a list of fields. Java's reader holds every entry
         // to the first one's kind, so a list holding both is refused rather than read two ways.
         const entries = content as JsonNode[];
-        const isElement = YamlTemplateInstanceReader.isElementEntry(entries[0]);
-        const mixed = entries.findIndex((entry) => YamlTemplateInstanceReader.isElementEntry(entry) !== isElement);
-        if (mixed >= 0) {
-          throw new Error(`The repeated child at ${childPath}[${mixed}] mixes element and field entries.`);
-        }
+        const listKind = YamlTemplateInstanceReader.childKind(entries[0]);
+        entries.forEach((entry, index) => {
+          const entryKind = YamlTemplateInstanceReader.childKind(entry);
+          if (entryKind === 'attributeGroup') {
+            throw new Error(`A list holds answers or element occurrences, and the entry at ${childPath}[${index}] is neither.`);
+          }
+          if (entryKind !== listKind) {
+            throw new Error(`The repeated child at ${childPath}[${index}] mixes element and field entries.`);
+          }
+        });
         const list: InstanceDataAtomList = [];
         container.setValue(key, list);
         entries.forEach((entry: JsonNode, index: number) => {
-          list[index] = this.parseNode(entry, `${childPath}[${index}]`);
+          list[index] = this.parseNode(entry, listKind, `${childPath}[${index}]`);
         });
       } else if (YamlTemplateInstanceReader.isMapping(content)) {
-        container.setValue(key, this.parseNode(content, childPath));
+        const childKind = YamlTemplateInstanceReader.childKind(content);
+        if (childKind === 'attributeGroup') {
+          container.setValue(key, YamlTemplateInstanceReader.parseAttributeGroup(content, key, childPath, container, iriOrder));
+        } else {
+          container.setValue(key, this.parseNode(content, childKind, childPath));
+        }
       } else {
         throw new Error(`Expected a mapping or a list for the child instance at ${childPath}.`);
       }
-    });
-
-    // Attribute-value groups sit together under `attributeGroups`, each holding its attributes by name:
-    // `<field>: { <attr>: { value: … } }`. A group is the only data a mapping beside `children` could be
-    // meant as, so a mapping under an unknown key is refused with the key that holds groups. Every other
-    // unknown key is refused once the document is read, as Java's reader refuses both.
-    const envelope = rootKeys ?? ReservedNames.NESTED_ELEMENT_INSTANCE_YAML_KEYS;
-    YamlKeyTracking.untracked(() => {
-      for (const key of YamlTemplateInstanceReader.keysOf(node)) {
-        if (key !== YamlKeys.attributeGroups && !envelope.has(key) && YamlTemplateInstanceReader.isMapping(node[key])) {
-          throw new Error(
-            `Unknown key "${key}" at ${path}/${key}; an attribute-value group is written under "${YamlKeys.attributeGroups}".`,
-          );
-        }
-      }
-    });
-    const iriOrder: string[] = [];
-    const groupsPath = `${path}/${YamlKeys.attributeGroups}`;
-    const groups: unknown = ReaderUtil.getNode(node, YamlKeys.attributeGroups);
-    if (!YamlTemplateInstanceReader.isMapping(groups)) {
-      throw new Error(`Expected a mapping of attribute-value groups at ${groupsPath}.`);
-    }
-    YamlTemplateInstanceReader.keysOf(groups).forEach((key) => {
-      if (Object.hasOwn(container.values, key)) {
-        throw new Error(`An attribute-value group has the name of a child at ${groupsPath}/${key}.`);
-      }
-      const avNode: unknown = groups[key];
-      if (!YamlTemplateInstanceReader.isMapping(avNode)) {
-        throw new Error(`Expected a mapping of attributes at ${groupsPath}/${key}.`);
-      }
-      const avField = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
-      const attributeOrder = YamlTemplateInstanceReader.keysOf(avNode);
-      attributeOrder.forEach((attrName) => {
-        avField.addValue(attrName, YamlTemplateInstanceReader.parseAttributeValue(avNode, attrName, `${groupsPath}/${key}/${attrName}`));
-        // An attribute's property IRI is the instance's own, as no template states it, so the container
-        // holding the attribute keeps it among its IRIs, where the JSON reader puts its `@context` entry.
-        YamlTemplateInstanceReader.refuseEmptyUri(avNode[attrName] as JsonNode, YamlKeys.propertyIri);
-        const iri = ReaderUtil.getIdentifier(avNode[attrName] as JsonNode, YamlKeys.propertyIri);
-        if (iri !== null) {
-          container.setIri(attrName, iri);
-          iriOrder.push(attrName);
-        }
-      });
-      StoredForm.recordKeyOrder(avField.values, attributeOrder);
-      container.setValue(key, avField);
-      order.push(key);
     });
     StoredForm.recordKeyOrder(container.values, order);
     StoredForm.recordKeyOrder(container.iris, iriOrder);
@@ -258,6 +226,48 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       container.id = id;
     }
     return container;
+  }
+
+  /**
+   * Refuse a mapping beside `children`. Annotations are the only one the form has there, so any other could
+   * only be meant as an attribute-value group, and the message says where a group is written. Every other
+   * unknown key is refused once the document is read, as Java's reader refuses both.
+   */
+  private static refuseMappingBesideChildren(node: JsonNode, path: string): void {
+    YamlKeyTracking.untracked(() => {
+      for (const key of YamlTemplateInstanceReader.keysOf(node)) {
+        if (key !== YamlKeys.children && key !== YamlKeys.annotations && YamlTemplateInstanceReader.isMapping(node[key])) {
+          throw new Error(`Unknown key "${key}" at ${path}/${key}; an attribute-value group is written under "${YamlKeys.children}".`);
+        }
+      }
+    });
+  }
+
+  /**
+   * One attribute-value group, whose mapping holds its attributes by name. An attribute's property IRI is the
+   * instance's own, as no template states it, so the container holding the attribute keeps it among its IRIs,
+   * where the JSON reader puts its `@context` entry.
+   */
+  private static parseAttributeGroup(
+    group: JsonNode,
+    groupName: string,
+    path: string,
+    container: InstanceDataContainer,
+    iriOrder: string[],
+  ): InstanceDataAttributeValueField {
+    const avField = ModelDrafts.create(() => new InstanceDataAttributeValueField(groupName));
+    const attributeOrder = YamlTemplateInstanceReader.keysOf(group);
+    attributeOrder.forEach((attrName) => {
+      avField.addValue(attrName, YamlTemplateInstanceReader.parseAttributeValue(group, attrName, `${path}/${attrName}`));
+      YamlTemplateInstanceReader.refuseEmptyUri(group[attrName] as JsonNode, YamlKeys.propertyIri);
+      const iri = ReaderUtil.getIdentifier(group[attrName] as JsonNode, YamlKeys.propertyIri);
+      if (iri !== null) {
+        container.setIri(attrName, iri);
+        iriOrder.push(attrName);
+      }
+    });
+    StoredForm.recordKeyOrder(avField.values, attributeOrder);
+    return avField;
   }
 
   /** A mapping's keys in the order the YAML states them. */
@@ -273,7 +283,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   private static parseAttributeValue(field: JsonNode, attrName: string, path: string): InstanceDataAtomType {
     const node: unknown = field[attrName];
     if (!YamlTemplateInstanceReader.isMapping(node)) {
-      throw new Error(`Expected a mapping for the attribute-value field at ${path}.`);
+      throw new Error(`Expected a mapping for the attribute "${attrName}" of an attribute-value group at ${path}.`);
     }
     // Only a named attribute can state its own IRI without an answer. Restore its required
     // JSON literal value key while retaining the datatype that no template can supply.
@@ -363,7 +373,6 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     return ReaderUtil.getString(node, key);
   }
 
-  /** An element carries a `children` block, or is the stub written for an empty repeated one; a value never is. */
   /**
    * The classes an instance or an element occurrence states under `instanceType`, its JSON-LD
    * `@type`, as Java's reader reads them: a string is one class, a list several in order, and each an
@@ -382,15 +391,20 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     });
   }
 
-  private static isElementEntry(node: JsonNode): boolean {
-    return Object.hasOwn(node, YamlKeys.children) || ReaderUtil.getString(node, YamlKeys.type) === ELEMENT_INSTANCE_TYPE;
+  /**
+   * What a mapping under `children` is, by the keys it has. `children` or `type` makes it an element occurrence,
+   * and any other key of {@link ReservedNames.CHILD_INSTANCE_YAML_KEYS} makes it an answer. A mapping with none
+   * of them is an attribute-value group, since no attribute may take one of those names.
+   */
+  private static childKind(node: JsonNode): ChildKind {
+    if (Object.hasOwn(node, YamlKeys.children) || Object.hasOwn(node, YamlKeys.type)) return 'element';
+    return YamlKeyTracking.untracked(() => Object.keys(node).some((key) => ReservedNames.CHILD_INSTANCE_YAML_KEYS.has(key)))
+      ? 'answer'
+      : 'attributeGroup';
   }
 
-  private parseNode(node: JsonNode, path: string): InstanceDataAtomType {
-    if (YamlTemplateInstanceReader.isElementEntry(node)) {
-      return this.parseContainer(node, path);
-    }
-    return YamlTemplateInstanceReader.parseFieldValue(node, path);
+  private parseNode(node: JsonNode, kind: ChildKind, path: string): InstanceDataAtomType {
+    return kind === 'element' ? this.parseContainer(node, path) : YamlTemplateInstanceReader.parseFieldValue(node, path);
   }
 
   /** A field's value, or an attribute's, which is read the same way. */

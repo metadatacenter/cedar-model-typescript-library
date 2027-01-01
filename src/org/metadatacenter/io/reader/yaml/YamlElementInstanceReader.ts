@@ -71,7 +71,7 @@ export class YamlElementInstanceReader extends YamlAbstractArtifactReader {
 
       mutable(instance).dataContainer = this.dataReader.readElementInstanceData(source);
       mutable(instance).at_id = CedarArtifactId.forValue(instance.dataContainer.id);
-      for (const conflict of AttributeValueNamePolicy.findConflicts(instance.dataContainer, 'element', true)) {
+      for (const conflict of AttributeValueNamePolicy.findConflicts(instance.dataContainer, true)) {
         parsingResult.addBlueprintComparisonError(
           new ComparisonError(
             'YamlElementInstanceReader',

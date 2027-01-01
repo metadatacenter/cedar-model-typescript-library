@@ -9,6 +9,7 @@ import {
   InstanceDataContainer,
   InstanceDataStringAtom,
   InstanceValidator,
+  ReservedNames,
   TemplateInstanceBuilder,
 } from '../../../../../../src';
 
@@ -84,6 +85,13 @@ describe('attribute-value name policy', () => {
     for (const name of ['@context', '@anything', 'schema:name', 'pav:createdOn', '_annotations', '__proto__', 'constructor', 'prototype']) {
       expect(AttributeValueNamePolicy.isReserved(name)).toBe(true);
     }
+  });
+
+  it('finds the keys of an answer or an element occurrence in YAML', () => {
+    for (const name of ReservedNames.CHILD_INSTANCE_YAML_KEYS) {
+      expect(AttributeValueNamePolicy.isReserved(name)).toBe(true);
+    }
+    for (const name of ['name', 'Language', 'url']) expect(AttributeValueNamePolicy.isReserved(name)).toBe(false);
   });
 
   it('finds one attribute name used by two AV fields', () => {
@@ -181,7 +189,7 @@ describe('writers keep pending attribute rows out of artifacts', () => {
     expect(written.colour).toEqual({ '@value': 'blue' });
 
     const yaml = CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getYamlAsJsonNode(instanceWith(container));
-    expect(yaml.attributeGroups).toEqual({ _attributes: { colour: { value: 'blue' } } });
+    expect(yaml.children).toEqual({ _attributes: { colour: { value: 'blue' } } });
   });
 });
 
@@ -192,6 +200,14 @@ describe('readers report names that cannot safely convert to JSON', () => {
       .getTemplateInstanceReader()
       .readFromObject(jsonInstance({ _attributes: ['@context'] }) as never);
     expect(result.parsingResult.wasSuccessful()).toBe(false);
+  });
+
+  it.each(['value', 'type', 'children', 'annotations'])('reports the attribute name %s in JSON and refuses it in YAML', (name) => {
+    const json = jsonInstance({ _attributes: [name], [name]: { '@value': 'blue' } }) as never;
+    const { parsingResult } = CedarReaders.json().getStrict().getTemplateInstanceReader().readFromObject(json);
+    expect(parsingResult.wasSuccessful()).toBe(false);
+    const yaml = `type: instance\nname: Names\nisBasedOn: https://example.org/t\nchildren:\n  _attributes:\n    ${name}:\n      value: blue\n`;
+    expect(() => CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(yaml)).toThrow();
   });
 
   it('reports duplicate names in a JSON AV list', () => {
@@ -210,7 +226,7 @@ describe('readers report names that cannot safely convert to JSON', () => {
       json.readFromObject(jsonInstance({ [name]: { '@value': 'x' } }) as never),
       json.readFromObject(jsonInstance({ [name]: ['colour'], colour: { '@value': 'blue' } }) as never),
       yaml.readFromString(`${head}children:\n  "${name}":\n    value: x\n`),
-      yaml.readFromString(`${head}attributeGroups:\n  "${name}":\n    colour:\n      value: blue\n`),
+      yaml.readFromString(`${head}children:\n  "${name}":\n    colour:\n      value: blue\n`),
     ]) {
       expect(parsingResult.wasSuccessful()).toBe(false);
     }
@@ -224,7 +240,6 @@ isBasedOn: https://repo.metadatacenter.org/templates/collisions
 children:
   _title:
     value: ordinary
-attributeGroups:
   _attributes:
     _title:
       value: attribute
@@ -253,25 +268,38 @@ describe('template-aware validation resolves JSON ambiguity', () => {
   });
 });
 
-describe('YAML attribute-group envelope safety', () => {
-  it('rejects a conflicting group in the unpacked shape edited by CEE', () => {
-    const container = ModelDrafts.create(() => new InstanceDataContainer());
-    container.setValue('children', [new InstanceDataAttributeValueFieldName('colour')]);
-    container.setValue('colour', new InstanceDataStringAtom('blue'));
-    expect(() => CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getYamlAsJsonNode(instanceWith(container))).toThrow(
-      /reserved for CEDAR instance metadata/,
-    );
-  });
+describe('YAML attribute-value groups among the children', () => {
+  const keys = ['type', 'name', 'children', 'id', 'annotations', 'value', 'isBasedOn'];
+  const roundTrip = (container: InstanceDataContainer) => {
+    const yaml = CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getAsYamlString(instanceWith(container));
+    return CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(yaml).instance.dataContainer;
+  };
 
-  it.each(['type', 'name', 'children', 'id', 'annotations'])('refuses group key %s rather than losing data', (key) => {
-    const container = ModelDrafts.create(() => new InstanceDataContainer());
+  it.each(keys)('keeps a group named %s, packed or in the unpacked shape edited by CEE', (key) => {
+    const packed = ModelDrafts.create(() => new InstanceDataContainer());
     const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
     group.addValue('colour', new InstanceDataStringAtom('blue'));
-    container.setValue(key, group);
-    expect(() => CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getYamlAsJsonNode(instanceWith(container))).toThrow(
-      /reserved for CEDAR instance metadata/,
-    );
+    packed.setValue(key, group);
+    const unpacked = ModelDrafts.create(() => new InstanceDataContainer());
+    unpacked.setValue(key, [new InstanceDataAttributeValueFieldName('colour')]);
+    unpacked.setValue('colour', new InstanceDataStringAtom('blue'));
+    for (const container of [packed, unpacked]) {
+      const read = roundTrip(container).values;
+      expect(Object.keys(read)).toEqual([key]);
+      expect(((read[key] as InstanceDataAttributeValueField).values['colour'] as InstanceDataStringAtom).value).toBe('blue');
+    }
   });
+
+  it('writes the groups after the other children', () => {
+    const container = ModelDrafts.create(() => new InstanceDataContainer());
+    const group = ModelDrafts.create(() => new InstanceDataAttributeValueField('_attributes'));
+    group.addValue('colour', new InstanceDataStringAtom('blue'));
+    container.setValue('_attributes', group);
+    container.setValue('_title', new InstanceDataStringAtom('ordinary'));
+    const yaml = CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getYamlAsJsonNode(instanceWith(container));
+    expect(Object.keys(yaml.children as Record<string, unknown>)).toEqual(['_title', '_attributes']);
+  });
+
   it.each(['type', 'properties', 'name', 'true', 'null', 'yes'])('preserves ordinary child key %s in both formats', (key) => {
     const container = ModelDrafts.create(() => new InstanceDataContainer());
     container.setValue(key, new InstanceDataStringAtom('value'));

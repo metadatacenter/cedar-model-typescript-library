@@ -12,7 +12,7 @@ import { ValidationFinding, ValidationPolicy, ValidationSummary } from '../../..
 import { SchemaValuePolicy } from '../../../policy/SchemaValuePolicy';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
-import { AttributeValueFieldParent, ReservedNames } from '../ReservedNames';
+import { ReservedNames } from '../ReservedNames';
 import { CodedEntries } from './CodedEntries';
 
 export type SchemaArtifactKind = 'template' | 'element' | 'field' | 'value-constraint';
@@ -259,16 +259,15 @@ export class SchemaArtifactValidator {
   /**
    * What the server's validator asks of a schema artifact beyond its meta-schema, as Java's
    * `CedarValidator` asks it. A child's key becomes a property of every instance, so it may not be
-   * blank or a name `ReservedNames` keeps for instance metadata, and an attribute-value field's key
-   * also stays off the YAML metadata keys of its parent. A version must be one `ResourceVersion` can
-   * hold. Wherever the artifact names another resource, the IRI must be absolute, which `format: uri`
-   * does not require: its own `@id`, a previous version, `pav:derivedFrom` at any depth, each child's
-   * property IRI, the terms its constraints name and an IRI default.
+   * blank or a name `ReservedNames` keeps for instance metadata. A version must be one
+   * `ResourceVersion` can hold. Wherever the artifact names another resource, the IRI must be absolute,
+   * which `format: uri` does not require: its own `@id`, a previous version, `pav:derivedFrom` at any
+   * depth, each child's property IRI, the terms its constraints name and an IRI default.
    */
   private static serverRules(node: ObjectNode, kind: SchemaArtifactKind, findings: ValidationFinding[]): void {
     if (kind === 'template' || kind === 'element') {
       this.propertyIris(node, '', findings);
-      this.childKeys(node, kind, '', findings);
+      this.childKeys(node, kind === 'template', '', findings);
       this.inherentlyMultiple(node, '', findings);
     }
     this.derivedFrom(node, [], findings);
@@ -538,7 +537,7 @@ export class SchemaArtifactValidator {
     'pav:derivedFrom',
   ]);
 
-  private static childKeys(container: ObjectNode, parent: AttributeValueFieldParent, path: string, findings: ValidationFinding[]): void {
+  private static childKeys(container: ObjectNode, root: boolean, path: string, findings: ValidationFinding[]): void {
     const children = this.children(container);
     const keys = new Set(children.map(([name]) => name));
     const ordinary = new Set(
@@ -558,7 +557,6 @@ export class SchemaArtifactValidator {
         for (const key of Object.keys(labels))
           if (!keys.has(key)) this.refuse(findings, ValidationPolicy.child(path + '/_ui/' + map, key), 'Unknown child.');
     }
-    const root = parent === 'template';
     if (Array.isArray(container.required) && !matches(container.required.slice(root ? 9 : 2), ordinary))
       this.refuse(findings, path + '/required', 'Required children must be exactly the data fields and elements.');
     const properties = object(container.properties) ? container.properties : {};
@@ -594,12 +592,7 @@ export class SchemaArtifactValidator {
       const location = ValidationPolicy.child(path + '/properties', key);
       if (TextPolicy.isBlank(key)) this.refuse(findings, location, 'A child key must not be blank.');
       else if (ReservedNames.isReservedName(key)) this.refuse(findings, location, `Child key "${key}" is reserved for instance metadata.`);
-      else if (
-        text((child._ui as ObjectNode).inputType) === 'attribute-value' &&
-        ReservedNames.isReservedAttributeValueFieldName(key, parent)
-      )
-        this.refuse(findings, location, `Attribute-value field key "${key}" is reserved for the YAML metadata of its parent.`);
-      if (child['@type'] === core + 'TemplateElement') this.childKeys(child, 'element', location, findings);
+      if (child['@type'] === core + 'TemplateElement') this.childKeys(child, false, location, findings);
     }
   }
 

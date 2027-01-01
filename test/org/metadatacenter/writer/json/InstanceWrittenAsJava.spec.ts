@@ -214,7 +214,7 @@ describe('an instance written as the Java library writes it', () => {
       expect(json(InstanceInflater.inflated(instanceOf('unnamed-children'), template))).toBe(read('unnamed-children-java-inflated.json'));
     });
 
-    // The YAML form holds the attribute-value field and its attributes under `attributeGroups`, after the children.
+    // The YAML form holds the attribute-value field and its attributes after the other children.
     it('keeps those children first when read from YAML and completed', () => {
       const instance = YamlTemplateInstanceReader.getStrict().readFromString(read('unnamed-children-java.yaml')).instance;
       expect(json(InstanceInflater.inflate(instance, template))).toBe(read('unnamed-children-java-yaml-inflated.json'));
@@ -242,7 +242,7 @@ describe('an instance written as the Java library writes it', () => {
     });
   });
 
-  // The YAML writer places an attribute-value field under `attributeGroups` by its own name, however that
+  // The YAML writer places an attribute-value field after the other children by its own name, however that
   // name is spelled, and keeps the order of its attributes.
   it('writes an attribute-value field named like an array index as YAML where Java writes it', () => {
     const writer = CedarWriters.yaml().getStrict().getTemplateInstanceWriter();

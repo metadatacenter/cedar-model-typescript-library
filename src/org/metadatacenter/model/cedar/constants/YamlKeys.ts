@@ -57,8 +57,6 @@ export class YamlKeys {
   static footer: string = 'footer';
 
   static children: string = 'children';
-  /** Holds an instance's or element occurrence's attribute-value groups, by the key of each group's field. */
-  static attributeGroups: string = 'attributeGroups';
 
   static multiple: string = 'multiple';
   static minItems: string = 'minItems';

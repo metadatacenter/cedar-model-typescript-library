@@ -1,7 +1,7 @@
 import { finishModel, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
-import { AttributeValueFieldParent, ReservedNames } from '../../../model/cedar/ReservedNames';
+import { ReservedNames } from '../../../model/cedar/ReservedNames';
 import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance/InstanceDataNotationAtom';
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
@@ -166,11 +166,11 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
    * with the same method. `JsonElementInstanceReader` reads the rest of the document.
    */
   public readElementInstanceData(sourceObject: JsonNode, path: JsonPath, parsingResult: JsonArtifactParsingResult): InstanceDataContainer {
-    return finishModel(this.parseContainer(sourceObject, path, parsingResult, 'element'));
+    return finishModel(this.parseContainer(sourceObject, path, parsingResult));
   }
 
   private readInstanceContainer(sourceObject: JsonNode, path: JsonPath, parsingResult: JsonArtifactParsingResult): InstanceDataContainer {
-    return this.parseContainer(sourceObject, path, parsingResult, 'template');
+    return this.parseContainer(sourceObject, path, parsingResult, true);
   }
 
   protected isKnownKey(key: string): boolean {
@@ -181,10 +181,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     sourceObject: JsonNode,
     path: JsonPath,
     parsingResult: JsonArtifactParsingResult,
-    parent: AttributeValueFieldParent = 'element',
+    isRoot = false,
   ): InstanceDataContainer {
     const ret: InstanceDataContainer = ModelDrafts.create(() => new InstanceDataContainer());
-    if (parent === 'element') this.readAnnotations(ret, sourceObject, path);
+    if (!isRoot) this.readAnnotations(ret, sourceObject, path);
     Object.keys(sourceObject).forEach((key) => {
       if (!this.isKnownKey(key)) {
         const content: JsonNode = ReaderUtil.getNode(sourceObject, key);
@@ -228,7 +228,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     // Nested containers run through this method in their own right. Report
     // only this level here so a nested conflict is not repeated once for every
     // ancestor on the way back out of the recursive parse.
-    const conflicts = AttributeValueNamePolicy.findOwnConflicts(ret, parent, true);
+    const conflicts = AttributeValueNamePolicy.findOwnConflicts(ret, true);
     StoredForm.recordAttributeNameConflicts(ret, conflicts);
     for (const conflict of conflicts) {
       parsingResult.addBlueprintComparisonError(

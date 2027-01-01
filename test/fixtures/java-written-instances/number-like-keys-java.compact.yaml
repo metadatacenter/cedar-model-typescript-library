@@ -13,7 +13,6 @@ children:
         value: "Main Street"
       "12":
         value: "Twelve"
-attributeGroups:
   Extra:
     x:
       value: "ex"

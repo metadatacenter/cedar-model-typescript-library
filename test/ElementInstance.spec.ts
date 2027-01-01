@@ -1,4 +1,4 @@
-import { ModelDrafts } from '../src';
+import { InstanceDataAttributeValueField, ModelDrafts } from '../src';
 import { CedarReaders, CedarWriters, JsonElementInstanceReader, YamlElementInstanceReader, CedarArtifactType } from '../src';
 
 // A standalone element instance, read and written as the Java library's ElementInstanceArtifact is. The
@@ -71,15 +71,19 @@ test('writes YAML that reads back to the same instance, and leaves provenance ou
 test.each([
   ['an empty name', 'type: element-instance\nname: ""\nchildren:\n  Title:\n    value: "x"\n', null],
   ['no name', 'type: element-instance\nchildren:\n  Title:\n    value: "x"\n', null],
-  ['only an attribute-value field', 'type: element-instance\nattributeGroups:\n  Group:\n    Colour:\n      value: "blue"\n', null],
-  ['an attribute-value field named isBasedOn', 'type: element-instance\nattributeGroups:\n  isBasedOn:\n    x:\n      value: "y"\n', null],
+  ['only an attribute-value field', 'type: element-instance\nchildren:\n  Group:\n    Colour:\n      value: "blue"\n', null],
+  ['an attribute-value field named isBasedOn', 'type: element-instance\nchildren:\n  isBasedOn:\n    x:\n      value: "y"\n', null],
   [
     'an attribute-value field beside the children',
     'type: element-instance\nGroup:\n  Colour:\n    value: "blue"\n',
-    'Unknown key "Group" at /Group; an attribute-value group is written under "attributeGroups".',
+    'Unknown key "Group" at /Group; an attribute-value group is written under "children".',
   ],
   ['an annotation block', 'type: element-instance\nannotations:\n  "https://example.org/note":\n    value: "y"\n', null],
-  ['an annotation block with a non-IRI key', 'type: element-instance\nannotations:\n  x:\n    value: "y"\n', 'An annotation key must be an absolute IRI'],
+  [
+    'an annotation block with a non-IRI key',
+    'type: element-instance\nannotations:\n  x:\n    value: "y"\n',
+    'An annotation key must be an absolute IRI',
+  ],
   ['no type', 'children:\n  Title:\n    value: "x"\n', 'No type present'],
   ['a template instance', 'type: instance\nname: "a"\nchildren:\n  Title:\n    value: "x"\n', 'Invalid artifact type'],
   ['the template it is based on', 'type: element-instance\nisBasedOn: "https://example.org/t"\n', 'Unknown key "isBasedOn"'],
@@ -91,13 +95,16 @@ test.each([
   else expect(read).toThrow(refusal);
 });
 
-test('refuses to write an attribute-value field named for a key no element lets one take', () => {
+test('writes and reads an attribute-value field named for a metadata key of its element', () => {
   const instance = YamlElementInstanceReader.getStrict().readFromString(
-    'type: element-instance\nattributeGroups:\n  Group:\n    Colour:\n      value: "blue"\n',
+    'type: element-instance\nchildren:\n  Group:\n    Colour:\n      value: "blue"\n',
   ).instance;
   const draft = ModelDrafts.copyOf(instance);
   const group = draft.dataContainer.values['Group'];
   draft.dataContainer.removeValue('Group');
   draft.dataContainer.setValue('createdOn', group);
-  expect(() => yamlWriter.getAsYamlString(draft)).toThrow('reserved');
+  const written = yamlWriter.getAsYamlString(draft);
+  const values = YamlElementInstanceReader.getStrict().readFromString(written).instance.dataContainer.values;
+  expect(Object.keys(values)).toEqual(['createdOn']);
+  expect(values['createdOn']).toBeInstanceOf(InstanceDataAttributeValueField);
 });

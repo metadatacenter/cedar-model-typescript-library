@@ -70,7 +70,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
    * template instance's root data is. `YamlElementInstanceWriter` writes the rest of the document.
    */
   public getElementInstanceDataTree(dataContainer: InstanceDataContainer, isCompact: boolean): JsonNode {
-    AttributeValueNamePolicy.assertValid(dataContainer, 'element');
+    AttributeValueNamePolicy.assertValid(dataContainer);
     return this.serializeDataLevelInto(dataContainer, JsonNode.getEmpty(), isCompact, 0);
   }
 
@@ -94,8 +94,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     const childOrder = StoredForm.keysInOrder(dataContainer.values);
     childOrder.forEach((key) => {
       // CEE edits attribute-value fields as a list of name slots plus sibling
-      // value atoms. They belong in `attributeGroups` under their field name,
-      // not in `children` as unrelated ordinary fields.
+      // value atoms. They belong in one group under their field name, not
+      // beside it as unrelated ordinary fields.
       if (unpackedAttributeValueGroups.has(key) || unpackedAttributeNames.has(key)) {
         return;
       }
@@ -125,18 +125,20 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       }
     });
 
+    const groupOrder = this.serializeAttributeGroups(dataContainer, unpackedAttributeValueGroups, target);
+    const children = orderedView(target, [...childOrder.filter((key) => !groupOrder.includes(key)), ...groupOrder]);
+
     // The classes an occurrence states are its own data, not the repository's, so even a compact
     // document keeps them, and an occurrence stating classes and nothing else is still written. The
     // root's are written beside its other metadata.
     const types = isDocumentRoot ? JsonNode.getEmpty() : YamlTemplateInstanceWriter.typesNode(dataContainer);
     const annotations = this.annotationsWriter.write(dataContainer.annotations)[YamlKeys.annotations];
-    const groups = this.serializeAttributeGroups(dataContainer, unpackedAttributeValueGroups);
     // An empty element's original id is irreplaceable. Include the discriminator so
     // the reader can distinguish it from a link field even without children.
     const writeId = !isCompact && this.hasId(dataContainer.id);
     const hasChildren = JsonNode.hasEntries(target);
     if (!isDocumentRoot) {
-      if (!writeId && !hasChildren && groups === null && !JsonNode.hasEntries(types) && !annotations) {
+      if (!writeId && !hasChildren && !JsonNode.hasEntries(types) && !annotations) {
         return into;
       }
       if (!hasChildren) {
@@ -150,10 +152,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         into[YamlKeys.annotations] = annotations;
       }
       if (hasChildren) {
-        into[YamlKeys.children] = orderedView(target, childOrder);
-      }
-      if (groups !== null) {
-        into[YamlKeys.attributeGroups] = groups;
+        into[YamlKeys.children] = children;
       }
       return into;
     }
@@ -161,10 +160,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       if (this.hasId(dataContainer.id)) {
         into[YamlKeys.id] = dataContainer.id;
       }
-      into[YamlKeys.children] = orderedView(target, childOrder);
-    }
-    if (groups !== null) {
-      into[YamlKeys.attributeGroups] = groups;
+      into[YamlKeys.children] = children;
     }
     if (annotations) {
       into[YamlKeys.annotations] = annotations;
@@ -183,11 +179,15 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
   }
 
   /**
-   * A container's attribute-value groups by group key, or null when it has none to write. The reader refuses
-   * an empty mapping, so a group whose attributes are all unset is left out, as an unset child is.
+   * Write a container's attribute-value groups into `children`, and return their keys in order. They follow the
+   * other children. The reader refuses an empty mapping, so a group whose attributes are all unset is left out,
+   * as an unset child is.
    */
-  private serializeAttributeGroups(dataContainer: InstanceDataContainer, unpackedGroups: ReadonlyMap<string, string[]>): JsonNode | null {
-    const groups: JsonNode = JsonNode.getEmpty();
+  private serializeAttributeGroups(
+    dataContainer: InstanceDataContainer,
+    unpackedGroups: ReadonlyMap<string, string[]>,
+    children: JsonNode,
+  ): string[] {
     const order: string[] = [];
     StoredForm.keysInOrder(dataContainer.values).forEach((key) => {
       const dataAtom: InstanceDataAtomType = dataContainer.values[key];
@@ -203,7 +203,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
           }
         });
         if (addedav) {
-          groups[key] = orderedView(wrapper, attributeOrder);
+          children[key] = orderedView(wrapper, attributeOrder);
           order.push(key);
         }
       }
@@ -219,11 +219,11 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         }
       }
       if (JsonNode.hasEntries(wrapper)) {
-        groups[groupName] = orderedView(wrapper, attributeNames);
+        children[groupName] = orderedView(wrapper, attributeNames);
         order.push(groupName);
       }
     }
-    return order.length === 0 ? null : orderedView(groups, order);
+    return order;
   }
 
   /**

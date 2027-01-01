@@ -35,7 +35,6 @@ children:
           notation: "NEAN"
   Trailer:
     value: "last"
-attributeGroups:
   Extras:
     Colour:
       value: "blue"

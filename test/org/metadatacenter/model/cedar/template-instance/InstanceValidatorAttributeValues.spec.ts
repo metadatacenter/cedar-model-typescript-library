@@ -208,10 +208,7 @@ describe("an attribute's name", () => {
 });
 
 describe("an attribute-value field's own key", () => {
-  /**
-   * An attribute-value field's key may not be one of its parent's YAML metadata keys. A template
-   * instance's mapping carries `isBasedOn`; an element occurrence's does not.
-   */
+  /** An attribute-value field sits under `children` in YAML, so its key may be a metadata key of its parent. */
   const based = named(CedarBuilders.attributeValueFieldBuilder(), 'isBasedOn').build();
   const element = CedarBuilders.templateElementBuilder()
     .withAtId('https://repo.metadatacenter.org/template-elements/based')
@@ -224,6 +221,7 @@ describe("an attribute-value field's own key", () => {
     .withSchemaName('T')
     .withSchemaDescription('T')
     .addChild(element, element.createDeploymentBuilder('_based').withIri(iri('_based')).build())
+    .addChild(based, based.createDeploymentBuilder('isBasedOn').withIri(iri('_isBasedOn')).build())
     .build();
   const judge = (change: (container: InstanceDataContainer) => void) => {
     const container = ModelDrafts.create(() => new InstanceDataContainer());
@@ -245,20 +243,23 @@ describe("an attribute-value field's own key", () => {
       occurrence.setIri('isBasedOn', iri('_isBasedOn'));
       root.setValue('_based', occurrence);
       root.setIri('_based', iri('_based'));
+      root.setValue('isBasedOn', []);
+      root.setIri('isBasedOn', iri('_isBasedOn'));
     };
     expect(judge(change)).toEqual([]);
   });
 
-  test('may not be isBasedOn at the root', () => {
+  test('may be isBasedOn at the root', () => {
     const change = (root: InstanceDataContainer) => {
-      root.setValue(
-        '_based',
-        ModelDrafts.create(() => new InstanceDataContainer()),
-      );
+      const occurrence = ModelDrafts.create(() => new InstanceDataContainer());
+      occurrence.setValue('isBasedOn', []);
+      occurrence.setIri('isBasedOn', iri('_isBasedOn'));
+      root.setValue('_based', occurrence);
       root.setIri('_based', iri('_based'));
       root.setValue('isBasedOn', packed('isBasedOn', { colour: 'blue' }));
+      root.setIri('isBasedOn', iri('_isBasedOn'));
     };
-    expect(judge(change)).toContainEqual(['/isBasedOn', 'a unique, non-reserved attribute-value name']);
+    expect(judge(change)).toEqual([]);
   });
 });
 
@@ -335,9 +336,7 @@ describe('dynamic answers as stored', () => {
         delete raw['@context'][key];
         const report = reportOf(raw);
         expect(report.canSave).toBe(false);
-        expect(report.findings).toContainEqual(
-          expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }),
-        );
+        expect(report.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }));
       }
     });
 
@@ -349,14 +348,10 @@ describe('dynamic answers as stored', () => {
           raw['@context'][key] = badIri;
           const storedReport = reportOf(raw, false);
           expect(storedReport.canSave).toBe(false);
-          expect(storedReport.findings).toContainEqual(
-            expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }),
-          );
+          expect(storedReport.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }));
           const normalReport = reportOf(raw, true);
           expect(normalReport.canSave).toBe(false);
-          expect(normalReport.findings).toContainEqual(
-            expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }),
-          );
+          expect(normalReport.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: `/@context/${key}` }));
         }
       },
     );
@@ -369,15 +364,9 @@ describe('dynamic answers as stored', () => {
 
       const report = reportOf(raw);
       expect(report.canSave).toBe(false);
-      expect(report.findings).toContainEqual(
-        expect.objectContaining({ code: 'valueShape', path: '/_addr/@context/emptyNested' }),
-      );
-      expect(report.findings).toContainEqual(
-        expect.objectContaining({ code: 'valueShape', path: '/_items/0/@context/itemPop' }),
-      );
-      expect(report.findings).toContainEqual(
-        expect.objectContaining({ code: 'valueShape', path: '/_items/1/@context/itemNull' }),
-      );
+      expect(report.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: '/_addr/@context/emptyNested' }));
+      expect(report.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: '/_items/0/@context/itemPop' }));
+      expect(report.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: '/_items/1/@context/itemNull' }));
     });
 
     test('refuses wrong-scope ancestor mapping when nested element lacks its own local property IRI', () => {
@@ -391,12 +380,8 @@ describe('dynamic answers as stored', () => {
 
       const report = reportOf(raw);
       expect(report.canSave).toBe(false);
-      expect(report.findings).toContainEqual(
-        expect.objectContaining({ code: 'valueShape', path: '/_addr/@context/colour' }),
-      );
-      expect(report.findings).toContainEqual(
-        expect.objectContaining({ code: 'valueShape', path: '/_items/1/@context/colour' }),
-      );
+      expect(report.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: '/_addr/@context/colour' }));
+      expect(report.findings).toContainEqual(expect.objectContaining({ code: 'valueShape', path: '/_items/1/@context/colour' }));
     });
 
     test('allows missing local property IRIs on ordinary editor save (asWritten: true) because the server mints them', () => {

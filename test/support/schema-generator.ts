@@ -411,7 +411,7 @@ function controlledTermField(expected: Expectations): FieldType {
       ...(d.chance(2) ? { icon: 'https://example.org/icon.png' } : {}),
     }));
     const iri = listed ? null : d.optional(3, () => d.iri());
-    const system = listed ? null : d.optional(3, () => d.text()) ?? 'bioportal';
+    const system = listed ? null : (d.optional(3, () => d.text()) ?? 'bioportal');
     return {
       iri: iri === null ? null : new Iri(iri),
       system,
@@ -891,12 +891,9 @@ function containerNode(key: string, name: string, root: boolean, index: number, 
 }
 
 /** Child names are any text the validator takes: no dot, no leading `$` or `@`, none reserved and none repeated. */
-function childKey(taken: Set<string>, wanted: string, attributeValue: boolean, parentIsRoot: boolean): string {
+function childKey(taken: Set<string>, wanted: string): string {
   let key = wanted.replace(/\./g, '_');
-  const reserved = attributeValue
-    ? ReservedNames.isReservedAttributeValueFieldName(key, parentIsRoot ? 'template' : 'element')
-    : ReservedNames.isReservedName(key);
-  if (reserved || /^[$@]/.test(key)) key = `a${key}`;
+  if (ReservedNames.isReservedName(key) || /^[$@]/.test(key)) key = `a${key}`;
   while (taken.has(key)) key += 'a';
   taken.add(key);
   return key;
@@ -946,7 +943,7 @@ export function generateTemplate(history: readonly Command[]): GeneratedArtifact
     const decisions = new Decisions(command.c);
     const element = command.op === 0 && parent.depth < 3;
     const type = FIELD_TYPE_NAMES[command.b % FIELD_TYPE_NAMES.length];
-    const key = childKey(taken.get(parent)!, decisions.text(), !element && type === 'attribute-value', parent === root);
+    const key = childKey(taken.get(parent)!, decisions.text());
     const name = decisions.text();
     latest = element
       ? containerNode(key, name, false, index + 1, parent.depth + 1)

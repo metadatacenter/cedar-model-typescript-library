@@ -1,9 +1,6 @@
 import { YamlKeys } from './constants/YamlKeys';
 import { ModelCopies } from './ModelCopies';
 
-/** The artifact an attribute-value field is a child of, which decides the metadata keys it may not take. */
-export type AttributeValueFieldParent = 'template' | 'element';
-
 /**
  * The names a child of a template or element may not take.
  *
@@ -12,11 +9,11 @@ export type AttributeValueFieldParent = 'template' | 'element';
  * Such a name therefore may not be a JSON-LD keyword, a CEDAR instance property or an object
  * internal that a JavaScript object cannot hold as an ordinary key.
  *
- * An attribute-value field's own key has one more constraint. It may not be one of the metadata keys
- * below, which an instance of its parent carries in YAML. An element reserves the keys of its
- * standalone mapping, which include those of its nested one.
+ * An attribute's name has one more constraint. In YAML an attribute-value field sits under `children`
+ * beside answers and element occurrences, and only its keys tell a reader which of the three a mapping
+ * is. An attribute therefore may not take a key that an answer or an element occurrence can have there.
  *
- * The Java artifact library's `ReservedNames` answers the same two questions with the same sets,
+ * The Java artifact library's `ReservedNames` answers the same questions with the same sets,
  * and the editors ask whichever library they are built on.
  */
 export abstract class ReservedNames {
@@ -39,44 +36,23 @@ export abstract class ReservedNames {
 
   private static readonly OBJECT_INTERNALS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 
-  /** The metadata keys of a template instance's YAML mapping. */
-  public static readonly TEMPLATE_INSTANCE_YAML_KEYS: ReadonlySet<string> = ModelCopies.snapshot(
+  /** The keys an answer or an element occurrence can have under `children` in an instance's YAML. */
+  public static readonly CHILD_INSTANCE_YAML_KEYS: ReadonlySet<string> = ModelCopies.snapshot(
     new Set([
-      YamlKeys.type,
-      YamlKeys.name,
-      YamlKeys.description,
+      YamlKeys.value,
       YamlKeys.id,
+      YamlKeys.label,
+      YamlKeys.notation,
+      YamlKeys.prefLabel,
+      YamlKeys.language,
+      YamlKeys.datatype,
       YamlKeys.instanceType,
-      YamlKeys.isBasedOn,
-      YamlKeys.derivedFrom,
+      YamlKeys.Controlled.sourceSystem,
+      YamlKeys.Controlled.sourceIri,
+      YamlKeys.Controlled.sourceVersion,
+      YamlKeys.type,
       YamlKeys.children,
       YamlKeys.annotations,
-      YamlKeys.createdOn,
-      YamlKeys.createdBy,
-      YamlKeys.modifiedOn,
-      YamlKeys.modifiedBy,
-    ]),
-  );
-
-  /** The metadata keys of an element instance's YAML mapping when it is written inside its parent. */
-  public static readonly NESTED_ELEMENT_INSTANCE_YAML_KEYS: ReadonlySet<string> = ModelCopies.snapshot(
-    new Set([YamlKeys.type, YamlKeys.id, YamlKeys.instanceType, YamlKeys.children, YamlKeys.annotations]),
-  );
-
-  /** Keys of the standalone element-instance envelope (also includes every nested key). */
-  public static readonly STANDALONE_ELEMENT_INSTANCE_YAML_KEYS: ReadonlySet<string> = ModelCopies.snapshot(
-    new Set([
-      YamlKeys.type,
-      YamlKeys.name,
-      YamlKeys.description,
-      YamlKeys.id,
-      YamlKeys.instanceType,
-      YamlKeys.children,
-      YamlKeys.annotations,
-      YamlKeys.createdOn,
-      YamlKeys.createdBy,
-      YamlKeys.modifiedOn,
-      YamlKeys.modifiedBy,
     ]),
   );
 
@@ -87,7 +63,7 @@ export abstract class ReservedNames {
 
   private constructor() {}
 
-  /** Whether no child, and no attribute a form-filler invents, may take this name. */
+  /** Whether neither a child nor an attribute may take this name. */
   public static isReservedName(name: string): boolean {
     return name.startsWith('@') || ReservedNames.INSTANCE_PROPERTIES.has(name) || ReservedNames.OBJECT_INTERNALS.has(name);
   }
@@ -102,11 +78,8 @@ export abstract class ReservedNames {
     return ReservedNames.OBJECT_INTERNALS.has(name);
   }
 
-  /** Whether an attribute-value field that is a child of `parent` may not take this name. */
-  public static isReservedAttributeValueFieldName(name: string, parent: AttributeValueFieldParent): boolean {
-    return (
-      ReservedNames.isReservedName(name) ||
-      (parent === 'template' ? ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS : ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS).has(name)
-    );
+  /** Whether an attribute of an attribute-value field may not take this name. */
+  public static isReservedAttributeName(name: string): boolean {
+    return ReservedNames.isReservedName(name) || ReservedNames.CHILD_INSTANCE_YAML_KEYS.has(name);
   }
 }

@@ -153,8 +153,9 @@ the value constraint builder refuse the same patterns.
 The YAML readers refuse a key they do not read, as the Java readers do, and the error names the key
 and its path. A misspelled key, or a key the form has only for another field type, such as a `unit`
 on a text field, is refused rather than dropped. The keys a document names itself stay open: an
-instance's children, annotation names, and the attribute-value fields and attributes under
-`attributeGroups`.
+instance's children, annotation names, and the attributes of an attribute-value field. An attribute
+may not take a key that an answer or an element occurrence can have, such as `value` or `type`, since
+those keys tell a reader what a mapping under `children` is.
 
 A YAML instance leaves out the `@context` property IRIs of its children, because the template states
 them, and the inflater takes them from the template. An attribute of an attribute-value field is the

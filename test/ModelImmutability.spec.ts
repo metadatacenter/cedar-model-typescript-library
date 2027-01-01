@@ -288,9 +288,7 @@ describe('immutable model ownership', () => {
   });
 
   it('protects ReservedNames, reader maps, ExactDecimal, __proto__ changes, and built-ins', () => {
-    expect(() => (ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS as Set<string>).add('x')).toThrow(TypeError);
-    expect(() => (ReservedNames.NESTED_ELEMENT_INSTANCE_YAML_KEYS as Set<string>).add('x')).toThrow(TypeError);
-    expect(() => (ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS as Set<string>).add('x')).toThrow(TypeError);
+    expect(() => (ReservedNames.CHILD_INSTANCE_YAML_KEYS as Set<string>).add('x')).toThrow(TypeError);
     expect(() => (JsonTemplateFieldReader.dynamicTypeReaderMap as Map<unknown, unknown>).clear()).toThrow(TypeError);
     expect(() => (YamlTemplateFieldReader.readerMap as Map<unknown, unknown>).clear()).toThrow(TypeError);
 

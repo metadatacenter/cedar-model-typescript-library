@@ -27,15 +27,12 @@ describe('reserved instance names are refused before dictionary insertion', () =
   test('refuses prototype-named attribute groups and attributes before they disappear', () => {
     for (const group of [JSON.parse('{"__proto__":{"x":{"value":"KEEP"}}}'), JSON.parse('{"Attributes":{"__proto__":{"value":"KEEP"}}}')]) {
       expect(() =>
-        CedarReaders.yaml()
-          .getStrict()
-          .getTemplateInstanceReader()
-          .readFromObject({
-            type: 'instance',
-            name: 'Audit',
-            isBasedOn: 'https://example.org/t',
-            attributeGroups: group,
-          }),
+        CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromObject({
+          type: 'instance',
+          name: 'Audit',
+          isBasedOn: 'https://example.org/t',
+          children: group,
+        }),
       ).toThrow('reserved');
     }
   });

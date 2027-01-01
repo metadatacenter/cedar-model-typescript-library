@@ -21,7 +21,6 @@ import { UiInputType } from '../types/wrapped-types/UiInputType';
 import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
 import { InstanceDataAttributeValueFieldName } from './InstanceDataAttributeValueFieldName';
 import { AttributeValueNameConflict, AttributeValueNamePolicy } from './AttributeValueNamePolicy';
-import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { TemplateField } from '../field/TemplateField';
 import { JsonTemplateInstanceWriter } from '../../../io/writer/json/JsonTemplateInstanceWriter';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
@@ -228,11 +227,10 @@ export class InstanceValidator {
       }
     }
 
-    const parent = template.cedarArtifactType === CedarArtifactType.TEMPLATE ? 'template' : 'element';
     // The model's own names, and, judged as stored, those the document gave that the model could not hold.
     const conflicts = new Map<string, AttributeValueNameConflict>();
     for (const conflict of [
-      ...AttributeValueNamePolicy.findOwnConflicts(container, parent),
+      ...AttributeValueNamePolicy.findOwnConflicts(container),
       ...(options.asWritten === true ? [] : StoredForm.attributeNameConflictsOf(container)),
     ])
       conflicts.set(ValidationPolicy.pointer(AttributeValueNamePolicy.locationOf(conflict)) + ' ' + conflict.kind, conflict);

@@ -53,7 +53,6 @@ children:
     label: "Term"
   _unknown:
     label: "label without an id"
-attributeGroups:
   _attributes:
     first:
       value: "one"
@@ -134,14 +133,16 @@ describe('YAML instance edge cases', () => {
     if (!compact) expect(container.id).toBe('urn:element');
   });
 
-  test.each(['type', 'id', 'children', 'annotations'])('rejects nested metadata collision %s', (key) => {
+  test.each(['type', 'id', 'children', 'annotations'])('keeps a group of an element named %s', (key) => {
     const instance = ModelDrafts.copyOf(reader.readFromString('type: instance\nname: Test\nisBasedOn: urn:template').instance);
     const element = ModelDrafts.create(() => new InstanceDataContainer());
     const group = ModelDrafts.create(() => new InstanceDataAttributeValueField(key));
     group.addValue('answer', new InstanceDataStringAtom('kept'));
     element.setValue(key, group);
     instance.dataContainer.setValue('Element', element);
-    expect(() => writer.getYamlAsJsonNode(instance)).toThrow(/reserved for CEDAR instance metadata/);
+    const read = reader.readFromObject(writer.getYamlAsJsonNode(instance)).instance.dataContainer.values.Element as InstanceDataContainer;
+    expect(Object.keys(read.values)).toEqual([key]);
+    expect(((read.values[key] as InstanceDataAttributeValueField).values.answer as InstanceDataStringAtom).value).toBe('kept');
   });
 
   test('malformed and null documents are refused without creating an empty instance', () => {
@@ -189,7 +190,10 @@ describe('YAML instance edge cases', () => {
     instance.dataContainer.setIri('a', 'urn:test:a');
     instance.dataContainer.setIri('b', 'urn:test:b');
     const yaml = writer.getYamlAsJsonNode(instance, compact);
-    expect((yaml.attributeGroups as JsonNode).Extra).toEqual({ a: { propertyIri: 'urn:test:a' }, b: { datatype: 'xsd:dateTime', propertyIri: 'urn:test:b' } });
+    expect((yaml.children as JsonNode).Extra).toEqual({
+      a: { propertyIri: 'urn:test:a' },
+      b: { datatype: 'xsd:dateTime', propertyIri: 'urn:test:b' },
+    });
     const back = reader.readFromObject(yaml).instance;
     const fields = (back.dataContainer.values.Extra as InstanceDataAttributeValueField).values;
     expect(Object.keys(fields)).toEqual(['a', 'b']);
@@ -197,7 +201,7 @@ describe('YAML instance edge cases', () => {
     expect(fields.b).toBeInstanceOf(InstanceDataTypedAtom);
     expect((fields.a as InstanceDataStringAtom).value).toBeNull();
     expect((fields.b as InstanceDataTypedAtom).value).toBeNull();
-    expect(writer.getYamlAsJsonNode(back, compact).attributeGroups).toEqual(yaml.attributeGroups);
+    expect(writer.getYamlAsJsonNode(back, compact).children).toEqual(yaml.children);
   });
 
   test('writes every supported atom, including a linked attribute, and omits empty values', () => {
@@ -228,12 +232,11 @@ describe('YAML instance edge cases', () => {
     expect(children._elements).toEqual([{ type: 'element-instance' }, { children: { _inside: { value: 'second' } } }]);
     expect(compact.id).toBe('https://example.org/instances/edge-cases');
     expect(((compact.children as JsonNode)._nested as JsonNode).id).toBeUndefined();
-    const groups = expanded.attributeGroups as JsonNode;
-    expect(Object.keys(groups)).toEqual(['_attributes', '_linkedAttributes']);
-    expect(groups._attributes).toEqual({ first: { value: 'one' } });
+    expect(Object.keys(children).slice(-2)).toEqual(['_attributes', '_linkedAttributes']);
+    expect(children._attributes).toEqual({ first: { value: 'one' } });
     // An attribute is a field value of any kind, as in Java, so a linked one is written rather than
     // dropped. An element is never an attribute, and is not written as one.
-    expect(groups._linkedAttributes).toEqual({ link: { id: 'https://example.org/linked-attribute' } });
+    expect(children._linkedAttributes).toEqual({ link: { id: 'https://example.org/linked-attribute' } });
   });
 
   test('never writes nulls, empty mappings, or empty lists', () => {
@@ -372,7 +375,7 @@ children:
     const source = `type: "instance"
 name: "Attributes"
 isBasedOn: "https://repo.metadatacenter.org/templates/t1"
-attributeGroups:
+children:
   _attributes:
     labelled:
       value: "one"
@@ -402,7 +405,7 @@ attributeGroups:
       linked: { id: 'https://example.org/link' },
       term: { id: 'https://example.org/term', label: 'Term' },
     };
-    expect(writer.getYamlAsJsonNode(instance).attributeGroups).toEqual({ _attributes: expected });
+    expect(writer.getYamlAsJsonNode(instance).children).toEqual({ _attributes: expected });
     const once = writer.getAsYamlString(instance);
     expect(writer.getAsYamlString(reader.readFromString(once).instance)).toBe(once);
 
@@ -413,7 +416,7 @@ attributeGroups:
     expect(json.linked).toEqual({ '@id': 'https://example.org/link' });
     expect(json.term).toEqual({ '@id': 'https://example.org/term', 'rdfs:label': 'Term' });
     const throughJson = CedarReaders.json().getStrict().getTemplateInstanceReader().readFromObject(json).instance;
-    expect(writer.getYamlAsJsonNode(throughJson).attributeGroups).toEqual({ _attributes: expected });
+    expect(writer.getYamlAsJsonNode(throughJson).children).toEqual({ _attributes: expected });
   });
 
   test('writes CEE editable attribute-value fields under their field names', () => {
@@ -435,8 +438,7 @@ attributeGroups:
 
     const output = writer.getYamlAsJsonNode(instance);
 
-    expect(output.children).toBeUndefined();
-    expect(output.attributeGroups).toEqual({
+    expect(output.children).toEqual({
       'My AV Field 1': { A11: { value: 'V11' }, A12: { value: 'V12' } },
       'My AV Field 2': { A21: { value: 'V21' }, A22: { value: 'V22' } },
     });

@@ -386,8 +386,6 @@ export { Annotations } from './org/metadatacenter/model/cedar/annotation/Annotat
 export { AnnotationAtId } from './org/metadatacenter/model/cedar/annotation/AnnotationAtId';
 export { AnnotationAtValue } from './org/metadatacenter/model/cedar/annotation/AnnotationAtValue';
 
-export type { AttributeValueFieldParent } from './org/metadatacenter/model/cedar/ReservedNames';
-
 export { TextPolicy } from './org/metadatacenter/policy/TextPolicy';
 export { IdentifierPolicy } from './org/metadatacenter/policy/IdentifierPolicy';
 export { DisplayText } from './org/metadatacenter/policy/DisplayText';

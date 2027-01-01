@@ -155,7 +155,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
    * `@type`, its children and its `@context`. `JsonElementInstanceWriter` writes the rest of the document.
    */
   public getElementInstanceDataNode(dataContainer: InstanceDataContainer): JsonNode {
-    AttributeValueNamePolicy.assertValid(dataContainer, 'element');
+    AttributeValueNamePolicy.assertValid(dataContainer);
     const into: JsonNode = JsonNode.getEmpty();
     this.serializeDataLevelInto(dataContainer, into);
     return into;

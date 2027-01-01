@@ -123,6 +123,22 @@ describe('raw field-value boundaries', () => {
     expect(FieldValuePolicy.validateNode(iri, { '@id': 'urn:term', [key]: null })).toEqual([]);
   });
 
+  test.each(['textfield', 'numeric', 'radio', 'email'])('holds the language of a null %s answer to its declaration', (inputType) => {
+    const declared: ValidationField = {
+      _ui: { inputType },
+      properties: { '@value': {}, '@language': { type: ['string', 'null'], minLength: 1 } },
+      additionalProperties: false,
+    };
+    expect(FieldValuePolicy.validateNode(declared, { '@value': null, '@language': '' })).toEqual([
+      expect.objectContaining({ code: 'valueShape', path: '/@language' }),
+    ]);
+    // The declaration asks only for nonempty text or null, and no other rule judges the language of a null answer.
+    for (const language of [null, 'en', 'english language', ' '])
+      expect(FieldValuePolicy.validateNode(declared, { '@value': null, '@language': language })).toEqual([]);
+    // An open schema that does not declare the key says nothing about it.
+    expect(FieldValuePolicy.validateNode({ _ui: { inputType } }, { '@value': null, '@language': '' })).toEqual([]);
+  });
+
   test('recognizes full datatype IRIs without accepting an unrelated populated datatype', () => {
     expect(FieldValuePolicy.validateNode(numeric, { '@type': 'http://www.w3.org/2001/XMLSchema#int', '@value': '12' })).toEqual([]);
     expect(codes(FieldValuePolicy.validateNode(numeric, { '@type': ['xsd:int'], '@value': '12' }))).toEqual(['valueShape', 'valueType']);

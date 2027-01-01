@@ -169,7 +169,12 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       this.behavior,
       [JsonSchema.atLanguage, ...JsonArtifactShape.annotationNesting(topContextNode, path)],
     );
-    m.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+    const language: unknown = topContextNode[JsonSchema.atLanguage] ?? null;
+    if (language !== null && (typeof language !== 'string' || language === '')) {
+      const at = path.add(JsonSchema.atContext, JsonSchema.atLanguage).toPointer();
+      throw new Error(`Invalid language ${JSON.stringify(language)} at ${at}; a language is a tag such as "en".`);
+    }
+    m.language = Language.forValue(language);
 
     // Read and strictly validate _valueConstraints
     m.rules = this.readRules(sourceObject, path);

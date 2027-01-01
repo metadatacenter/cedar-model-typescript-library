@@ -455,17 +455,13 @@ describe('requires absolute child property IRIs on ordinary fields and elements'
     const missingFieldIri: any = structuredClone(validJson);
     delete missingFieldIri.properties['@context'].properties.Title;
     expect(SchemaArtifactValidator.structure(missingFieldIri, 'template').findings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ path: '/properties/@context/properties/Title', code: 'valueShape' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ path: '/properties/@context/properties/Title', code: 'valueShape' })]),
     );
 
     const missingElementIri: any = structuredClone(validJson);
     delete missingElementIri.properties['@context'].properties.Address;
     expect(SchemaArtifactValidator.structure(missingElementIri, 'template').findings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ path: '/properties/@context/properties/Address', code: 'valueShape' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ path: '/properties/@context/properties/Address', code: 'valueShape' })]),
     );
 
     const missingNestedIri: any = structuredClone(validJson);
@@ -484,5 +480,64 @@ describe('requires absolute child property IRIs on ordinary fields and elements'
     const explicitAvInvalid: any = structuredClone(validJson);
     explicitAvInvalid.properties['@context'].properties.Extra = { enum: ['relative/extra'] };
     expect(SchemaArtifactValidator.structure(explicitAvInvalid, 'template').canSave).toBe(false);
+  });
+});
+
+describe('a field that holds a list of answers is declared as an array', () => {
+  const described = <T extends { withDescription(text: string): T; withSchemaName(name: string): T }>(builder: T, name: string): T =>
+    builder.withSchemaName(name).withDescription('Schema definition');
+  const checkbox = described(CedarBuilders.checkboxFieldBuilder(), 'Checks').addCheckboxOption('A').build();
+  const multiple = described(CedarBuilders.multipleChoiceListFieldBuilder(), 'Multiple').addListOption('A').build();
+  const single = described(CedarBuilders.singleChoiceListFieldBuilder(), 'Single').addListOption('A').build();
+  const attributes = described(CedarBuilders.attributeValueFieldBuilder(), 'Attributes').build();
+  const iri = (name: string) => `https://example.org/properties/${name.toLowerCase()}`;
+  /** The three kinds and a single-choice list, in a template's own children and in those of an element it holds. */
+  const document = (): any => {
+    const fill = (container: any): any =>
+      container
+        .addChild(checkbox, checkbox.createDeploymentBuilder('Checks').withIri(iri('Checks')).build())
+        .addChild(multiple, multiple.createDeploymentBuilder('Multiple').withIri(iri('Multiple')).build())
+        .addChild(single, single.createDeploymentBuilder('Single').withIri(iri('Single')).build())
+        .addChild(attributes, attributes.createDeploymentBuilder('Attributes').build());
+    const element = fill(described(CedarBuilders.templateElementBuilder(), 'Group')).build();
+    const template = fill(described(CedarBuilders.templateBuilder(), 'Study'))
+      .addChild(element, element.createDeploymentBuilder('Group').withIri(iri('Group')).withMultiInstance(true).withMinItems(0).build())
+      .build();
+    return structuredClone(writers.getTemplateWriter().getAsJsonNode(template));
+  };
+  const paths = (artifact: any, kind: 'template' | 'element' = 'template') =>
+    SchemaArtifactValidator.validate(artifact, kind)
+      .findings.filter((finding) => finding.message.includes('must be declared as arrays'))
+      .map((finding) => finding.path);
+
+  test('the document as written can be saved', () => {
+    expect(SchemaArtifactValidator.validate(document(), 'template')).toMatchObject({ canSave: true, findings: [] });
+  });
+
+  test.each(['Checks', 'Multiple', 'Attributes'])('%s declared as a single value is refused at every depth', (name) => {
+    const top = document();
+    top.properties[name] = top.properties[name].items;
+    expect(paths(top)).toEqual([`/properties/${name}/type`]);
+    expect(SchemaArtifactValidator.validate(top, 'template').canSave).toBe(false);
+    const nested = document();
+    const group = nested.properties.Group.items;
+    group.properties[name] = group.properties[name].items;
+    expect(paths(nested)).toEqual([`/properties/Group/properties/${name}/type`]);
+    expect(paths(group, 'element')).toEqual([`/properties/${name}/type`]);
+  });
+
+  test('a list is judged by its multipleChoice, not by its input type', () => {
+    const artifact = document();
+    expect(paths(artifact)).toEqual([]);
+    artifact.properties.Single._valueConstraints.multipleChoice = true;
+    expect(paths(artifact)).toEqual(['/properties/Single/type']);
+    artifact.properties.Multiple = artifact.properties.Multiple.items;
+    artifact.properties.Multiple._valueConstraints.multipleChoice = false;
+    expect(paths(artifact)).toEqual(['/properties/Single/type']);
+  });
+
+  test.each([checkbox, multiple])('a standalone field stays an object', (field) => {
+    const artifact = structuredClone(writers.getFieldWriterForField(field as any).getAsJsonNode(field as any));
+    expect(SchemaArtifactValidator.validate(artifact, 'field')).toMatchObject({ canSave: true, findings: [] });
   });
 });

@@ -1,4 +1,4 @@
-import { CedarBuilders, CedarReaders, CedarWriters, JsonNode } from '../../../../../src';
+import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, JsonValueConstraintReader } from '../../../../../src';
 import { SchemaArtifactValidator } from '../../../../../src/schema';
 
 /**
@@ -7,6 +7,9 @@ import { SchemaArtifactValidator } from '../../../../../src/schema';
  * Java takes the context's entries that are text and passes over the rest, so a `@language` stated as
  * a number or an object is no language, and so is the empty string. These readers took whatever was
  * stated, and the writers wrote a number back as the artifact's language.
+ *
+ * Java reads each text entry of a context as an IRI, so it refuses a language no IRI can hold, such as
+ * one with a space. A value constraint's reader takes any nonempty text and refuses the rest.
  */
 
 const field = CedarBuilders.textFieldBuilder()
@@ -74,6 +77,22 @@ describe.each(Object.keys(KINDS))('a %s', (kind) => {
     expect(Object.hasOwn(readBack(stating(write(), language))['@context'] as JsonNode, '@language')).toBe(false);
   });
 
+  // What Java's readers answer for each, measured.
+  test.each(['english language', ' ', '\u00a0', 'en\n', '<en>', '[en]', 'a%zz', 'a#b#c', '1:2', ':'])(
+    'refuses a language stated as %j, naming where it is',
+    (language) => {
+      expect(() => readBack(stating(write(), language))).toThrow(
+        `Invalid language "${language}" at /@context/@language; a language is a tag such as "en".`,
+      );
+    },
+  );
+
+  test.each(['en_US', '%20', '\u00e9', 'a#b', 'a:b', 'http://x'])('reads %j, which validation then refuses', (language) => {
+    const document = stating(write(), language);
+    expect((readBack(document)['@context'] as JsonNode)['@language']).toBe(language);
+    expect(SchemaArtifactValidator.validate(document).canSave).toBe(false);
+  });
+
   test.each(['en', 'hu-HU', 'zh-Hans-CN', 'es-419'])('meta-schema accepts valid @context/@language %s', (language) => {
     const summary = SchemaArtifactValidator.validate(stating(write(), language));
     expect(summary).toMatchObject({ canSave: true, findings: [] });
@@ -87,4 +106,41 @@ describe.each(Object.keys(KINDS))('a %s', (kind) => {
       expect(summary.findings.some((finding) => finding.path === '/@context/@language')).toBe(true);
     },
   );
+});
+
+test('a child that states a malformed language is refused at its own path', () => {
+  const parent = CedarBuilders.templateBuilder()
+    .withSchemaName('Samples')
+    .addChild(field, field.createDeploymentBuilder('Sample').withIri('https://example.org/properties/sample').build())
+    .build();
+  const document = plain(json.getTemplateWriter().getAsJsonNode(parent));
+  const properties = document.properties as Record<string, JsonNode>;
+  properties.Sample = stating(properties.Sample, 'english language');
+  expect(() => reader.getTemplateReader().readFromObject(document)).toThrow(
+    'Invalid language "english language" at /properties/Sample/@context/@language; a language is a tag such as "en".',
+  );
+});
+
+describe('a value constraint', () => {
+  const constraint = (language?: unknown): JsonNode => {
+    const built = CedarBuilders.valueConstraintBuilder().withSchemaName('Short text').withDatatype('xsd:string').withMaxLength(20).build();
+    const document = plain(json.getValueConstraintWriter().getAsJsonNode(built));
+    return language === undefined ? document : stating(document, language);
+  };
+  const read = (document: JsonNode) => JsonValueConstraintReader.getStrict().readFromObject(document).valueConstraint.language.getValue();
+
+  test.each(['en', 'english language', ' '])('reads the text %j', (language) => {
+    expect(read(constraint(language))).toBe(language);
+  });
+
+  test('reads null, and no key, as no language', () => {
+    expect(read(constraint(null))).toBeNull();
+    expect(read(constraint())).toBeNull();
+  });
+
+  test.each(['', 5, true, {}, ['en']])('refuses a language stated as %j', (language) => {
+    expect(() => read(constraint(language))).toThrow(
+      `Invalid language ${JSON.stringify(language)} at /@context/@language; a language is a tag such as "en".`,
+    );
+  });
 });

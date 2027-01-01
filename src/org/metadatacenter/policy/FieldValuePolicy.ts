@@ -352,6 +352,9 @@ export class FieldValuePolicy {
       if (Object.hasOwn(atom, '@type') && (typeof datatype !== 'string' || !IdentifierPolicy.isValid(datatype)))
         add('valueShape', '@type', 'A datatype must be an absolute IRI.');
     }
+    // A field declares its language as a nonempty string or null, and the schema alone judges a null answer's.
+    if (value === null && atom['@language'] === '' && Object.hasOwn(field.properties ?? {}, '@language'))
+      add('valueShape', '@language', 'A language must be a nonempty tag. Remove @language if it is unknown.');
     if (value === null && Object.hasOwn(atom, 'rdfs:label') && declares('rdfs:label'))
       add('valueShape', 'rdfs:label', 'A label cannot supply a missing literal. Set @value or remove rdfs:label.');
     if (field._ui?.inputType === 'boolean') {

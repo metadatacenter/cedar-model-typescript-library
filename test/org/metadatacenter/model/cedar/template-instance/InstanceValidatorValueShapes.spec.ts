@@ -50,3 +50,31 @@ describe('a link value judged against its stored template', () => {
     expect(written).toEqual(value);
   });
 });
+
+describe('the language of a text answer judged against its stored template', () => {
+  const suite = path.join(CASE, '..', '001');
+  const load = (name: string) => JSON.parse(fs.readFileSync(path.join(suite, name), 'utf8')) as JsonNode;
+  const canSave = (answer: JsonNode): boolean => {
+    const template = CedarReaders.json().getFebruary2024().getTemplateReader().readFromObject(load('template-001.json')).template;
+    const document = { ...load('instance-001.json'), 'Single Text Field': answer } as JsonNode;
+    const instance = CedarReaders.json().getFebruary2024().getTemplateInstanceReader().readFromObject(document).instance;
+    return InstanceValidator.validateReport(instance, template, load('template-001.json')).canSave;
+  };
+
+  test.each([
+    [{ '@value': null }, true],
+    [{ '@value': null, '@language': null }, true],
+    [{ '@value': null, '@language': 'en' }, true],
+    [{ '@value': null, '@language': '' }, false],
+    [{ '@value': 'text', '@language': 'en' }, true],
+    [{ '@value': 'text', '@language': '' }, false],
+  ])('%j: can be saved is %s', (answer, expected) => {
+    expect(canSave(answer as JsonNode)).toBe(expected);
+  });
+
+  test.each([[5], [true], [['en']], [{}]])('a language stated as %j is refused when read, not dropped', (language) => {
+    expect(() => canSave({ '@value': null, '@language': language } as unknown as JsonNode)).toThrow(
+      `Invalid language ${JSON.stringify(language)} at /Single Text Field/@language; expected a string or null.`,
+    );
+  });
+});

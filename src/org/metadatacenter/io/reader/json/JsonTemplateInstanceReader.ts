@@ -580,6 +580,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     // Refused before anything is built: provenance on a value without an IRI, and a null or malformed
     // provenance key, as the Java reader refuses them.
     const provenance = TermProvenancePolicy.read(content, path, typeof content[JsonSchema.atId] === 'string');
+    // A language that is not text was dropped, so the answer was saved without it. Java refuses one.
+    const language: unknown = content[JsonSchema.atLanguage] ?? null;
+    if (language !== null && typeof language !== 'string')
+      throw new Error(`Invalid language ${JSON.stringify(language)} at ${path}/${JsonSchema.atLanguage}; expected a string or null.`);
     const atom = this.parseDataAtomWithoutNotation(content);
     StoredForm.recordNulls(
       atom,

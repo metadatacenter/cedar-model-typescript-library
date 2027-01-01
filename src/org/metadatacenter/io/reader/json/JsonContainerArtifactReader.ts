@@ -134,7 +134,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       path.add(CedarModel.schema),
     );
 
-    mutable(container).language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+    mutable(container).language = Language.forValue(ReaderUtil.getSchemaLanguage(topContextNode, path));
     // This library's JSON writer used to put a container's language in the schema of its instances'
     // context under `properties`, where the meta-schema refuses it, so no server holds one there. A
     // draft written before the writer was corrected still may. Reading it from there keeps the

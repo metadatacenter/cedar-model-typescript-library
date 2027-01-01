@@ -4,6 +4,7 @@ import { JsonNode } from '../../model/cedar/types/basic-types/JsonNode';
 import { Iri } from '../../model/cedar/types/wrapped-types/Iri';
 import { NullableNumber } from '../../model/cedar/types/basic-types/NullableNumber';
 import { JsonPath } from '../../model/cedar/util/path/JsonPath';
+import { JsonSchema } from '../../model/cedar/constants/JsonSchema';
 import { JsonSourcePolicy } from '../../policy/JsonSourcePolicy';
 
 export abstract class ReaderUtil {
@@ -120,6 +121,22 @@ export abstract class ReaderUtil {
   public static getContextText(context: JsonNode, key: string): string | null {
     const value: unknown = ReaderUtil.states(context, key) ? context[key] : null;
     return typeof value === 'string' ? value : null;
+  }
+
+  /**
+   * The language a template, element or field states in its context. Java reads every text entry of a
+   * context as an IRI, so text an IRI cannot hold, such as a space, is refused there and here. Whether
+   * the text is a language tag is for validation.
+   */
+  public static getSchemaLanguage(context: JsonNode, path: JsonPath): string | null {
+    const language = ReaderUtil.getContextText(context, JsonSchema.atLanguage);
+    try {
+      ReaderUtil.assertIri(language, JsonSchema.atLanguage);
+    } catch {
+      const at = path.add(JsonSchema.atContext, JsonSchema.atLanguage).toPointer();
+      throw new Error(`Invalid language "${language}" at ${at}; a language is a tag such as "en".`);
+    }
+    return language;
   }
 
   /**

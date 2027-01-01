@@ -264,6 +264,7 @@ export class SchemaArtifactValidator {
     if (kind === 'template' || kind === 'element') {
       this.propertyIris(node, '', findings);
       this.childKeys(node, kind, '', findings);
+      this.inherentlyMultiple(node, '', findings);
     }
     this.derivedFrom(node, [], findings);
     this.annotations(node, '', false, findings);
@@ -568,6 +569,22 @@ export class SchemaArtifactValidator {
       )
         this.refuse(findings, location, `Attribute-value field key "${key}" is reserved for the YAML metadata of its parent.`);
       if (child['@type'] === core + 'TemplateElement') this.childKeys(child, 'element', location, findings);
+    }
+  }
+
+  /**
+   * A checkbox, an attribute-value field and a multiple-choice list hold a list of answers, so a template
+   * or element declares each as an array. A standalone field is the reusable definition and stays an object.
+   */
+  private static inherentlyMultiple(container: ObjectNode, path: string, findings: ValidationFinding[]): void {
+    for (const [name, declared, child] of this.children(container)) {
+      const location = ValidationPolicy.child(path + '/properties', name);
+      const input = text((child._ui as ObjectNode).inputType);
+      const multipleChoice = object(child._valueConstraints) && child._valueConstraints.multipleChoice === true;
+      const multiple = input === 'checkbox' || input === 'attribute-value' || (input === 'list' && multipleChoice);
+      if (multiple && !(object(declared) && declared.type === 'array'))
+        this.refuse(findings, location + '/type', 'Checkbox, attribute-value and multiple-choice list fields must be declared as arrays.');
+      this.inherentlyMultiple(child, location, findings);
     }
   }
 

@@ -29,6 +29,7 @@ import { codedEntryEquals } from '../../../../../../src/org/metadatacenter/model
 import { ControlledTermClass } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
 import { YamlSourcePolicy } from '../../../../../../src/org/metadatacenter/io/reader/yaml/YamlSourcePolicy';
+import { VocabularySystem } from '../../../../../../src/org/metadatacenter/policy/VocabularySystem';
 
 const BASE = 'https://repo.metadatacenter.org/value-constraints/';
 const COMPOSED_ID = BASE + '10000000-0000-4000-8000-000000000003';
@@ -332,6 +333,74 @@ describe('the drafted composition contract', () => {
     expect(vcOf(json).includeInactive).toBe(true);
     expect(readJsonDefinition(json).rules.includeInactive).toBe(true);
     expect(readYamlDefinition(yamlWriters.getValueConstraintWriter().getAsYamlString(def)).equals(def)).toBe(true);
+  });
+});
+
+describe('the system of a vocabulary', () => {
+  /** The pointer of every `sourceSystem` in a document's rules. */
+  function systemPointers(node: unknown, at: string): string[] {
+    if (node === null || typeof node !== 'object') return [];
+    return Object.entries(node).flatMap(([key, value]) =>
+      key === 'sourceSystem' ? [`${at}/${key}`] : systemPointers(value, `${at}/${key}`),
+    );
+  }
+
+  function withSystem(source: JsonNode, pointer: string, system: string): JsonNode {
+    const changed = structuredClone(source);
+    const entry = pointer
+      .split('/')
+      .slice(1, -1)
+      .reduce((node, key) => node[key] as JsonNode, changed);
+    entry.sourceSystem = system;
+    return changed;
+  }
+
+  function expectRefusedAt(source: JsonNode, pointer: string): void {
+    const result = SchemaArtifactValidator.validate(source);
+    expect(result.findings.filter((finding) => finding.message === VocabularySystem.MESSAGE).map((finding) => finding.path)).toEqual([
+      pointer,
+    ]);
+    expect(result.canSave).toBe(false);
+  }
+
+  it('is a token wherever a rule states one', () => {
+    const excluded = `exclude:
+  - type: term
+    vocabulary:
+      acronym: CL
+      system: bioportal
+    termIri: http://purl.obolibrary.org/obo/CL_0000084
+    termLabel: T cell
+`;
+    const source = DRAFT_MINIMAL_YAML.replace('exclude:\n', excluded);
+    const json = { ...definitionJson(readMinimalDefinition(source)), '@id': COMPOSED_ID };
+    const pointers = systemPointers(vcOf(json), '/_valueConstraints');
+    expect(pointers).toEqual([
+      '/_valueConstraints/values/0/of/0/sourceSystem',
+      '/_valueConstraints/values/1/sourceSystem',
+      '/_valueConstraints/exclude/0/sourceSystem',
+    ]);
+    const parts = source.split('system: bioportal');
+    pointers.forEach((pointer, i) => {
+      const changed = withSystem(json, pointer, 'BioPortal');
+      expectRefusedAt(changed, pointer);
+      expect(() => readJsonDefinition(changed)).toThrow(VocabularySystem.MESSAGE);
+      const yaml = parts
+        .slice(1)
+        .reduce((text, part, at) => text + (at === i ? 'system: BioPortal' : 'system: bioportal') + part, parts[0]);
+      expect(() => readMinimalDefinition(yaml)).toThrow(VocabularySystem.MESSAGE);
+    });
+  });
+
+  it('is a token in the snapshot a bound field holds', () => {
+    const json = fieldJson(boundField());
+    const pointers = systemPointers(vcOf(json), '/_valueConstraints');
+    expect(pointers.some((pointer) => pointer.includes('/resolved/'))).toBe(true);
+    for (const pointer of pointers) {
+      const changed = withSystem(json, pointer, 'BioPortal');
+      expectRefusedAt(changed, pointer);
+      expect(() => readJsonField(changed)).toThrow(VocabularySystem.MESSAGE);
+    }
   });
 });
 

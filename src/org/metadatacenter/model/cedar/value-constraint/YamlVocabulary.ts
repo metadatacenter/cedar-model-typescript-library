@@ -3,6 +3,7 @@ import { JsonNode } from '../types/basic-types/JsonNode';
 import { JsonPath } from '../util/path/JsonPath';
 import { JavaStrings } from '../util/JavaStrings';
 import { YamlKeys } from '../constants/YamlKeys';
+import { VocabularySystem } from '../../../policy/VocabularySystem';
 import { BioportalTermType } from '../types/bioportal-types/BioportalTermType';
 
 const keys = YamlKeys.Controlled;
@@ -45,7 +46,7 @@ export function readYamlBinding(entry: JsonNode, path: JsonPath, allowList: bool
   if (!node || typeof node !== 'object' || Array.isArray(node)) throw new Error('Expected a vocabulary mapping at ' + at.toPointer());
   const vocabulary = node as JsonNode;
   const source = requiredText(vocabulary, keys.acronym, at);
-  requiredText(vocabulary, keys.system, at);
+  VocabularySystem.assertValid(requiredText(vocabulary, keys.system, at), at.add(keys.system).toPointer());
   if (!allowList) requiredText(vocabulary, YamlKeys.name, at);
   return { source, type: BioportalTermType.ONTOLOGY_CLASS, vocabulary };
 }

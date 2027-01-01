@@ -6,6 +6,7 @@ import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
+import { VocabularySystem } from '../../../policy/VocabularySystem';
 import { ReaderUtil } from '../ReaderUtil';
 import { readBranchOperator } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 
@@ -118,10 +119,17 @@ const version: Check = (entry, key, at) => {
   optionalString(value, V.versionDeclaredVersion, versionAt);
 };
 
+/** The system that holds the vocabulary, a token where the entry states one. */
+const sourceSystem: Check = (entry, key, at) => {
+  optionalString(entry, key, at);
+  const value = own(entry, key);
+  if (typeof value === 'string') VocabularySystem.assertValid(value, at.add(key).toPointer());
+};
+
 /** The source-explicit keys every kind of constraint may state, in the order Java reads them. */
 const SOURCE: ReadonlyArray<[string, Check]> = [
   [V.iri, optionalIri],
-  [V.sourceSystem, optionalString],
+  [V.sourceSystem, sourceSystem],
   [V.version, version],
 ];
 

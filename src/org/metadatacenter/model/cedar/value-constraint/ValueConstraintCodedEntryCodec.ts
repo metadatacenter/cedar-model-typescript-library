@@ -1,4 +1,5 @@
 import { readYamlBinding } from './YamlVocabulary';
+import { VocabularySystem } from '../../../policy/VocabularySystem';
 import { CedarModel } from '../constants/CedarModel';
 import { ModelDrafts } from '../ModelCopies';
 import { JsonNode } from '../types/basic-types/JsonNode';
@@ -436,10 +437,11 @@ export class ValueConstraintCodedEntryCodec {
     if (!sourceIri.isEmpty()) {
       builder.withIri(sourceIri);
     }
-    builder.withSourceSystem(
-      ReaderUtil.getString(vocabulary, format === 'yaml' ? YamlKeys.Controlled.system : YamlKeys.Controlled.sourceSystem),
-    );
     const at = format === 'yaml' ? entryPath.add(YamlKeys.Controlled.vocabulary) : entryPath;
+    const systemKey = format === 'yaml' ? YamlKeys.Controlled.system : YamlKeys.Controlled.sourceSystem;
+    const system = ReaderUtil.getString(vocabulary, systemKey);
+    VocabularySystem.assertValid(system, at.add(systemKey).toPointer());
+    builder.withSourceSystem(system);
     builder.withVersion(this.readVersion(vocabulary[YamlKeys.version], at.add(YamlKeys.version)));
     builder.withLinks(readConstraintLinks(entry.links));
   }

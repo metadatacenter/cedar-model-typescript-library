@@ -285,9 +285,10 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     if (node !== null && 'language' in atom && atom.language !== null && atom.language !== '') {
       node[YamlKeys.language] = atom.language;
     }
-    // The term's vocabulary provenance follows, using sourceVersion in both full and compact form.
+    // The vocabulary the term came from follows, in both full and compact form.
     if (node !== null && (atom instanceof InstanceDataControlledAtom || atom instanceof InstanceDataLinkAtom)) {
-      Object.assign(node, TermProvenancePolicy.write(atom, YamlKeys.Controlled.sourceVersion));
+      const vocabulary = TermProvenancePolicy.writeVocabulary(atom);
+      if (vocabulary !== null) node[YamlKeys.Controlled.vocabulary] = vocabulary;
     }
     return node;
   }

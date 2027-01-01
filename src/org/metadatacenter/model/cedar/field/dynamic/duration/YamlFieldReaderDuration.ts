@@ -3,6 +3,7 @@ import { durationKeys } from '../../../../../policy/DurationPolicy';
 import { FieldValuePolicy } from '../../../../../policy/FieldValuePolicy';
 import { mutable } from '../../../ModelCopies';
 import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
+import { assertSingleDatatype } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { YamlKeys } from '../../../constants/YamlKeys';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -21,8 +22,7 @@ export class YamlFieldReaderDuration extends YamlTemplateFieldTypeSpecificReader
   ): DurationField {
     const field = DurationFieldImpl.buildEmpty();
     const source = fieldSourceObject;
-    if (!YamlKeyTracking.hasExtension(source, 'constraint') && source.datatype !== 'xsd:duration')
-      throw new Error(`Expected datatype xsd:duration at ${path.add(YamlKeys.datatype).toPointer()}.`);
+    if (!YamlKeyTracking.hasExtension(source, YamlKeys.constraint)) assertSingleDatatype(source, 'xsd:duration', path);
     for (const key of [...durationKeys, 'defaultValue'] as const) {
       const wire = key === 'defaultValue' ? 'default' : key;
       if (!Object.hasOwn(source, wire)) continue;

@@ -264,16 +264,18 @@ describe('YAML', () => {
           '    id: "http://purl.obolibrary.org/obo/DOID_9351"',
           '    label: "diabetes mellitus"',
           '    notation: "DOID:9351"',
-          '    sourceSystem: "bioportal"',
-          '    sourceIri: "http://purl.obolibrary.org/obo/doid"',
-          '    sourceVersion:',
-          '      id: "63ef56df1a"',
-          '      effectiveDate: "2026-07-01"',
-          '      declaredVersion: "1.40"',
+          '    vocabulary:',
+          '      system: "bioportal"',
+          '      iri: "http://purl.obolibrary.org/obo/doid"',
+          '      version:',
+          '        id: "63ef56df1a"',
+          '        effectiveDate: "2026-07-01"',
+          '        declaredVersion: "1.40"',
           '  Authors:',
           '    - id: "https://orcid.org/0000-0002-1825-0097"',
-          '      sourceSystem: "orcid"',
-          '      sourceIri: "https://orcid.org/"',
+          '      vocabulary:',
+          '        system: "orcid"',
+          '        iri: "https://orcid.org/"',
         ].join('\n'),
       );
       const read = readYaml(first, compact);
@@ -284,10 +286,10 @@ describe('YAML', () => {
     }
   });
 
-  test('writes the keys after the language', () => {
+  test('writes the vocabulary after the language', () => {
     const value = { '@id': DOID, 'rdfs:label': 'diabetes', '@language': 'en', sourceSystem: 'bioportal' };
     const yaml = writeYaml(readJson(document(value)));
-    expect(yaml).toContain('    label: "diabetes"\n    language: "en"\n    sourceSystem: "bioportal"\n');
+    expect(yaml).toContain('    label: "diabetes"\n    language: "en"\n    vocabulary:\n      system: "bioportal"\n');
   });
 
   function yamlInstance(value: string): string {
@@ -303,43 +305,51 @@ describe('YAML', () => {
 
   test('an unquoted date reads as the text it was written as', () => {
     const instance = readYaml(
-      yamlInstance(
-        '    id: "http://purl.obolibrary.org/obo/DOID_9351"\n    sourceVersion:\n      id: abc\n      effectiveDate: 2026-07-01\n',
-      ),
+      yamlInstance('    id: "http://purl.obolibrary.org/obo/DOID_9351"\n    vocabulary: {version: {id: abc, effectiveDate: 2026-07-01}}\n'),
     );
     expect((instance.dataContainer.values.Disease as InstanceDataLinkAtom).version).toEqual({ id: 'abc', effectiveDate: '2026-07-01' });
-    expect(writeYaml(instance)).toContain('      effectiveDate: "2026-07-01"\n');
+    expect(writeYaml(instance)).toContain('        effectiveDate: "2026-07-01"\n');
   });
 
   test.each([
-    ['an unquoted decimal declaredVersion', '    id: "urn:x"\n    sourceVersion:\n      id: "a"\n      declaredVersion: 1.40\n', /string/],
-    ['an unquoted integer declaredVersion', '    id: "urn:x"\n    sourceVersion:\n      id: "a"\n      declaredVersion: 2\n', /string/],
-    ['a key on a value without an id', '    label: "x"\n    sourceSystem: "bioportal"\n', /holds an @id/],
-    ['a key on a literal value', '    value: "x"\n    sourceSystem: "bioportal"\n', /holds an @id/],
-    ['a numeric sourceSystem', '    id: "urn:x"\n    sourceSystem: 7\n', /nonempty string/],
-    ['a sourceIri that is not an IRI', '    id: "urn:x"\n    sourceIri: "not an iri"\n', /Invalid URI\/IRI/],
-    ['a version that is a string', '    id: "urn:x"\n    sourceVersion: "latest"\n', /must be an object/],
-    ['a blank version id', '    id: "urn:x"\n    sourceVersion:\n      id: " "\n', /must not be blank/],
-    ['an unknown version key', '    id: "urn:x"\n    sourceVersion:\n      id: "a"\n      released: "x"\n', /released/],
-    ['a null sourceSystem', '    id: "urn:x"\n    sourceSystem: null\n', /./],
+    ['an unquoted decimal declaredVersion', 'id: "urn:x", vocabulary: {version: {id: a, declaredVersion: 1.40}}', /string/],
+    ['an unquoted integer declaredVersion', 'id: "urn:x", vocabulary: {version: {id: a, declaredVersion: 2}}', /string/],
+    ['a vocabulary on an answer without an id', 'label: x, vocabulary: {system: bioportal}', /holds an id/],
+    ['a vocabulary on a literal value', 'value: x, vocabulary: {system: bioportal}', /holds an id/],
+    ['a numeric system', 'id: "urn:x", vocabulary: {system: 7}', /nonempty string/],
+    ['an empty system', 'id: "urn:x", vocabulary: {system: ""}', /nonempty string/],
+    ['a null system', 'id: "urn:x", vocabulary: {system: null}', /./],
+    ['an iri that is not an IRI', 'id: "urn:x", vocabulary: {iri: "not an iri"}', /Invalid URI\/IRI/],
+    ['an empty iri', 'id: "urn:x", vocabulary: {iri: ""}', /nonempty string/],
+    ['a version that is a string', 'id: "urn:x", vocabulary: {version: latest}', /must be an object/],
+    ['a blank version id', 'id: "urn:x", vocabulary: {version: {id: " "}}', /must not be blank/],
+    ['an unknown version key', 'id: "urn:x", vocabulary: {version: {id: a, released: x}}', /released/],
+    ['a vocabulary key a definition alone has', 'id: "urn:x", vocabulary: {system: bioportal, acronym: DOID}', /acronym/],
+    ['an empty vocabulary', 'id: "urn:x", vocabulary: {}', /empty mapping/],
+    ['a null vocabulary', 'id: "urn:x", vocabulary: null', /./],
+    ['a vocabulary that is no mapping', 'id: "urn:x", vocabulary: bioportal', /vocabulary mapping/],
+    ['sourceSystem', 'id: "urn:x", sourceSystem: bioportal', /sourceSystem/],
+    ['sourceIri', 'id: "urn:x", sourceIri: "urn:v"', /sourceIri/],
+    ['sourceVersion', 'id: "urn:x", sourceVersion: {id: a}', /sourceVersion/],
   ])('the reader refuses %s', (_name, value, message) => {
-    expect(() => readYaml(yamlInstance(value))).toThrow(message);
+    expect(() => readYaml(yamlInstance(`    {${value}}`))).toThrow(message);
   });
 
-  test('asks every non-Boolean value for the three keys, and a version for its three', () => {
+  test('asks every non-Boolean value for its vocabulary, and a vocabulary and its version for their keys', () => {
     const source = YamlKeyTracking.track(
       YamlSourcePolicy.parse(
-        yamlInstance('    id: "urn:x"\n    sourceVersion:\n      id: "a"\n') +
+        yamlInstance('    id: "urn:x"\n    vocabulary:\n      version:\n        id: "a"\n') +
           '  Done:\n    datatype: "xsd:boolean"\n    value: true\n  Note:\n    value: "x"\n',
       ),
     );
     CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromObject(source);
     const asked = YamlKeyTracking.askedKeys(source);
     for (const pointer of ['/children/Disease', '/children/Note']) {
-      expect(asked[pointer]).toEqual(expect.arrayContaining(['language', 'sourceIri', 'sourceSystem', 'sourceVersion']));
+      expect(asked[pointer]).toEqual(expect.arrayContaining(['language', 'vocabulary']));
     }
-    expect(asked['/children/Done']).not.toContain('sourceSystem');
-    expect(asked['/children/Disease/sourceVersion']).toEqual(['declaredVersion', 'effectiveDate', 'id']);
+    expect(asked['/children/Done']).not.toContain('vocabulary');
+    expect(asked['/children/Disease/vocabulary']).toEqual(['iri', 'system', 'version']);
+    expect(asked['/children/Disease/vocabulary/version']).toEqual(['declaredVersion', 'effectiveDate', 'id']);
   });
 });
 

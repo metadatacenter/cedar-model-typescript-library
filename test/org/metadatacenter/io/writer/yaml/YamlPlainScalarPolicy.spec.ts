@@ -72,7 +72,7 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
   });
 
   test.each([
-    ['sourceSystem', 'bioportal'],
+    ['system', 'bioportal'],
     ['id', 'https://repo.metadatacenter.org/templates/example'],
     ['createdOn', '2026-08-18T08:00:00-07:00'],
     ['language', 'no'],

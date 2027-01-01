@@ -9,7 +9,7 @@ import { SchemaArtifactValidator } from '../../../../../src/schema';
  * stated, and the writers wrote a number back as the artifact's language.
  *
  * Java reads each text entry of a context as an IRI, so it refuses a language no IRI can hold, such as
- * one with a space. A value constraint's reader takes any nonempty text and refuses the rest.
+ * one with a space. A value constraint's reader takes a language tag and refuses the rest, as validation does.
  */
 
 const field = CedarBuilders.textFieldBuilder()
@@ -132,16 +132,18 @@ describe('a value constraint', () => {
   };
   const read = (document: JsonNode) => JsonValueConstraintReader.getStrict().readFromObject(document).valueConstraint.language.getValue();
 
-  test.each(['en', 'english language', ' '])('reads the text %j', (language) => {
+  test.each(['en', 'hu-HU', 'zh-Hans-CN', 'es-419'])('reads the tag %j', (language) => {
     expect(read(constraint(language))).toBe(language);
+    expect(SchemaArtifactValidator.validate(constraint(language)).canSave).toBe(true);
   });
 
-  test('reads null, and no key, as no language', () => {
-    expect(read(constraint(null))).toBeNull();
+  test('reads no key as no language', () => {
     expect(read(constraint())).toBeNull();
   });
 
-  test.each(['', 5, true, {}, ['en']])('refuses a language stated as %j', (language) => {
+  const malformed = ['', ' ', 'english language', 'en_US', 'en-', '123', null, 5, true, {}, ['en']];
+  test.each(malformed)('refuses a language stated as %j, as validation does', (language) => {
+    expect(SchemaArtifactValidator.validate(constraint(language)).canSave).toBe(false);
     expect(() => read(constraint(language))).toThrow(
       `Invalid language ${JSON.stringify(language)} at /@context/@language; a language is a tag such as "en".`,
     );

@@ -6,7 +6,8 @@ import { SingleChoiceListFieldImpl } from '../../../../../../src/org/metadatacen
 /**
  * How a list field's `multipleChoice` is decided when it is read.
  *
- * The declared value decides, wherever the field sits. How many options an answer may select and how
+ * The declared value decides, wherever the field sits. A list that declares none is a multi-select where
+ * its parent declares it as an array, and a single-select elsewhere. How many options an answer may select and how
  * many times the field is asked are separate facts: `multipleChoice` states the first, and the
  * property's cardinality — an array-typed property with `minItems`/`maxItems` — states the second.
  * Both serialise as an array, which is what made them easy to confuse.
@@ -85,8 +86,8 @@ describe('JsonFieldReaderList multipleChoice', () => {
     expect(multiSelect.multipleChoice).toBe(true);
   });
 
-  test('an undeclared multipleChoice is false, whatever the cardinality', () => {
-    expect(readChoices(listTemplate(undefined, true)) instanceof SingleChoiceListFieldImpl).toBe(true);
+  test('a list that leaves multipleChoice out is a multi-select where its parent declares an array', () => {
+    expect(readChoices(listTemplate(undefined, true)) instanceof MultipleChoiceListFieldImpl).toBe(true);
     expect(readChoices(listTemplate(undefined, false)) instanceof SingleChoiceListFieldImpl).toBe(true);
   });
 

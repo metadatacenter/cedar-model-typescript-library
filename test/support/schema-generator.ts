@@ -78,6 +78,7 @@ const IRIS = [
   'https://example.org/a:b/c,d;e=f',
   'mailto:a@example.org',
 ];
+const SYSTEMS = ['bioportal', 'bioportal-current', 'fhir', 'a1-'];
 const DATES = ['2024-01-31T10:20:30Z', '2024-01-31T10:20:30-08:00', '2024-02-29T23:59:59.123456789+14:00', '0001-01-01T00:00:00Z'];
 const DURATIONS = ['P0D', 'P1D', 'P2D', 'P10D', 'P400D'];
 const INTEGERS = ['0', '1', '-1', '10', '127', '-128'];
@@ -411,7 +412,7 @@ function controlledTermField(expected: Expectations): FieldType {
       ...(d.chance(2) ? { icon: 'https://example.org/icon.png' } : {}),
     }));
     const iri = listed ? null : d.optional(3, () => d.iri());
-    const system = listed ? null : (d.optional(3, () => d.text()) ?? 'bioportal');
+    const system = listed ? null : (d.optional(3, () => d.pick(SYSTEMS)) ?? 'bioportal');
     return {
       iri: iri === null ? null : new Iri(iri),
       system,

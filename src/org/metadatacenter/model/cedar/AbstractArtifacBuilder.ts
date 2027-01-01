@@ -1,5 +1,5 @@
 import { mutable } from './ModelCopies';
-import { internalNameFor, SchemaArtifactKind } from './AbstractSchemaArtifact';
+import { internalDescriptionFor, internalNameFor, SchemaArtifactKind } from './AbstractSchemaArtifact';
 import { CedarArtifactType } from './types/cedar-types/CedarArtifactType';
 import { IsoDate } from './types/wrapped-types/IsoDate';
 import { CedarUser } from './types/cedar-types/CedarUser';
@@ -147,16 +147,13 @@ export abstract class AbstractArtifactBuilder {
 
     mutable(artifact).pav_derivedFrom = this.pav_derivedFrom;
 
-    // A title is composed from the name, so an artifact built without one still carries the title
-    // a reader derives. Without this, writing a built artifact emitted a null title - which the
-    // meta-schema refuses, since it asks for a non-empty string - and writing, reading and writing
-    // again gave two different documents. A title someone set explicitly is left as they set it.
-    if (artifact.title === null && artifact.schema_name !== null) {
-      const kind = AbstractArtifactBuilder.kindOf(artifact.cedarArtifactType);
-      if (kind !== null) {
-        mutable(artifact).title = internalNameFor(artifact.schema_name, kind);
-      }
-    }
+    // The title and description of the JSON Schema are composed from the name, so an artifact built
+    // without them carries the ones a reader derives. The meta-schema asks for a nonempty string in
+    // each. One that someone set explicitly is left as they set it.
+    const kind = AbstractArtifactBuilder.kindOf(artifact.cedarArtifactType);
+    if (artifact.schema_name === null || kind === null) return;
+    if (artifact.title === null) mutable(artifact).title = internalNameFor(artifact.schema_name, kind);
+    if (artifact.description === null) mutable(artifact).description = internalDescriptionFor(artifact.schema_name, kind);
   }
 
   /**

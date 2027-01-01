@@ -28,6 +28,11 @@ export function assertDatatypeName(node: JsonNode, name: string | null, path: Js
   }
 }
 
+/** A field type with one datatype can leave it out. A stated one is that datatype. */
+export function assertSingleDatatype(node: JsonNode, name: string, path: JsonPath): void {
+  if (Object.hasOwn(node, YamlKeys.datatype)) assertDatatypeName(node, name, path);
+}
+
 /** A malformed entry must never disappear on a read followed by a write. */
 export function yamlMappings(node: JsonNode, key: string): JsonNode[] {
   if (!Object.hasOwn(node, key)) return [];

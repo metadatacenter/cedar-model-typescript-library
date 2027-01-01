@@ -218,13 +218,12 @@ describe('inline field', () => {
     expect(findings.map((f) => f.path)).toContain(`/_valueConstraints/${key}`);
   });
 
-  test('refuses a missing or wrong booleanType and a datatype the YAML field does not state', () => {
+  test('refuses a missing or wrong booleanType, and a wrong datatype in YAML', () => {
     const node = json(question().build());
     delete (node._valueConstraints as JsonNode).booleanType;
     expect(() => jr.getTemplateFieldReader().readFromObject(node)).toThrow(/booleanType/);
     (node._valueConstraints as JsonNode).booleanType = 'xsd:string';
     expect(() => jr.getTemplateFieldReader().readFromObject(node)).toThrow();
-    expect(() => ycr.getTemplateFieldReader().readFromString('type: boolean-field\nname: "Q"\n')).toThrow(/xsd:boolean/);
     expect(() => ycr.getTemplateFieldReader().readFromString('type: boolean-field\nname: "Q"\ndatatype: xsd:string\n')).toThrow();
   });
 

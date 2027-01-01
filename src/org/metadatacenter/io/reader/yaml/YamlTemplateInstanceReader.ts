@@ -422,10 +422,14 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     const typeKey = unansweredAttribute || Object.hasOwn(node, YamlKeys.value) ? YamlKeys.datatype : YamlKeys.instanceType;
     const types = ReaderUtil.getTypes(node, typeKey);
     if ('typeList' in atom && types.length > 1) mutable(atom).typeList = types;
-    // A Boolean answer holds its datatype and value alone, which `assertFieldValue` has checked, so the
-    // provenance keys are asked of every other value, after its language, as the Java reader asks them.
-    if (!(atom instanceof InstanceDataBooleanAtom)) {
-      const provenance = TermProvenancePolicy.read(node, path, typeof node[YamlKeys.id] === 'string', YamlKeys.Controlled.sourceVersion);
+    // A Boolean answer holds its datatype and value alone, which `assertFieldValue` has checked.
+    const vocabularyKey = YamlKeys.Controlled.vocabulary;
+    if (!(atom instanceof InstanceDataBooleanAtom) && Object.hasOwn(node, vocabularyKey)) {
+      const provenance = TermProvenancePolicy.readVocabulary(
+        node[vocabularyKey],
+        `${path}/${vocabularyKey}`,
+        typeof node[YamlKeys.id] === 'string',
+      );
       if (atom instanceof InstanceDataLinkAtom || atom instanceof InstanceDataControlledAtom) {
         mutable(atom).sourceSystem = provenance.sourceSystem;
         mutable(atom).sourceIri = provenance.sourceIri;

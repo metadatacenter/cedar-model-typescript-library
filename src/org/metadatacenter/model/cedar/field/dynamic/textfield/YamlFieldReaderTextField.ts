@@ -1,4 +1,5 @@
 import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
+import { assertSingleDatatype } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -25,6 +26,7 @@ export class YamlFieldReaderTextField extends YamlTemplateFieldTypeSpecificReade
     if (YamlKeyTracking.hasExtension(fieldSourceObject, YamlKeys.constraint)) {
       return field;
     }
+    assertSingleDatatype(fieldSourceObject, 'xsd:string', path);
     mutable(field.valueConstraints).minLength = ReaderUtil.getJavaIntOrNull(
       fieldSourceObject,
       YamlKeys.minLength,

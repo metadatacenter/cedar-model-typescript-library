@@ -25,13 +25,12 @@ export class JsonFieldReaderList extends JsonTemplateFieldTypeSpecificReader {
 
     const valueConstraints: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.valueConstraints);
     if (valueConstraints != null) {
-      // Whether several options can be picked at once is what `multipleChoice` says, wherever the
-      // field sits. A child field took it from the property's cardinality instead — how many instances
-      // of the field there are, which is a different question — so a list offering one option, written
-      // as a repeatable field, was read as a multi-select and written back with `multipleChoice: true`
-      // over the `false` its template declared. The Java library reads the declared value, and this
-      // follows it.
-      const multipleChoice: boolean = ReaderUtil.getBoolean(valueConstraints, CedarModel.multipleChoice);
+      // `multipleChoice` says whether an answer can select several options, and a repeating list can
+      // state it false. A list that does not state it selects several when its parent declares it as
+      // an array, as the Java reader and both validators take it.
+      const multipleChoice: boolean = Object.hasOwn(valueConstraints, CedarModel.multipleChoice)
+        ? ReaderUtil.getBoolean(valueConstraints, CedarModel.multipleChoice)
+        : childInfo.multiInstance;
       if (multipleChoice) {
         field = MultipleChoiceListFieldImpl.buildEmpty();
       }

@@ -72,6 +72,9 @@ const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([
 
 const ALLOWED_TEMPORAL_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, 'granularity', 'timezoneEnabled']);
 
+/** A language tag as the value-constraint meta-schema spells it. */
+const LANGUAGE_TAG = /^[a-zA-Z]+(-[a-zA-Z0-9]+)*$/;
+
 // A Boolean definition states its datatype alone.
 const ALLOWED_BOOLEAN_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype]);
 
@@ -169,12 +172,12 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       this.behavior,
       [JsonSchema.atLanguage, ...JsonArtifactShape.annotationNesting(topContextNode, path)],
     );
-    const language: unknown = topContextNode[JsonSchema.atLanguage] ?? null;
-    if (language !== null && (typeof language !== 'string' || language === '')) {
+    const language: unknown = Object.hasOwn(topContextNode, JsonSchema.atLanguage) ? topContextNode[JsonSchema.atLanguage] : undefined;
+    if (language !== undefined && (typeof language !== 'string' || !LANGUAGE_TAG.test(language))) {
       const at = path.add(JsonSchema.atContext, JsonSchema.atLanguage).toPointer();
       throw new Error(`Invalid language ${JSON.stringify(language)} at ${at}; a language is a tag such as "en".`);
     }
-    m.language = Language.forValue(language);
+    m.language = Language.forValue(language ?? null);
 
     // Read and strictly validate _valueConstraints
     m.rules = this.readRules(sourceObject, path);

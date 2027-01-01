@@ -92,13 +92,12 @@ export class YamlKeys {
     static acronym = 'acronym';
     static system = 'system';
     static serviceUri = 'serviceUri';
-    // Flat names are retained for JSON operands, list actions and instance provenance.
+    // Flat names are retained for JSON operands and list actions.
     static sourceSystem: string = 'sourceSystem';
     static sourceAcronym: string = 'sourceAcronym';
     static sourceName: string = 'sourceName';
     static sourceIri: string = 'sourceIri';
     static sourceServiceUri: string = 'sourceServiceUri';
-    static sourceVersion: string = 'sourceVersion';
     static termIri: string = 'termIri';
     static termLabel: string = 'termLabel';
     static termDisplayLabel: string = 'termDisplayLabel';
@@ -112,7 +111,7 @@ export class YamlKeys {
     static exclusions: string = 'exclusions';
     static termCount: string = 'termCount';
 
-    // The version triple, nested under `sourceVersion`. Absent means the entry resolves against the latest
+    // The version triple, nested under `vocabulary.version`. Absent means the entry resolves against the latest
     // snapshot of its source.
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';

@@ -12,6 +12,7 @@ import { ValidationFinding, ValidationPolicy, ValidationSummary } from '../../..
 import { SchemaValuePolicy } from '../../../policy/SchemaValuePolicy';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
+import { VocabularySystem } from '../../../policy/VocabularySystem';
 import { ReservedNames } from '../ReservedNames';
 import { CodedEntries } from './CodedEntries';
 
@@ -274,6 +275,7 @@ export class SchemaArtifactValidator {
     this.annotations(node, '', false, findings);
     this.iriDefaults(node, '', findings);
     this.choiceOptions(node, '', findings);
+    this.vocabularySystems(node, '', findings);
     this.inactiveTerms(node, '', findings);
     this.compositions(node, '', findings);
     this.identifiers(node, '', true, findings);
@@ -750,6 +752,17 @@ export class SchemaArtifactValidator {
       });
     }
     for (const [key, child] of this.children(node)) this.choiceOptions(child, ValidationPolicy.child(path + '/properties', key), findings);
+  }
+
+  /** The meta-schemas ask only for a nonempty string where an entry states its vocabulary's system. */
+  private static vocabularySystems(declared: unknown, path: string, findings: ValidationFinding[]): void {
+    const node = definition(declared);
+    if (node === null) return;
+    if (node !== declared) path += '/items';
+    for (const at of VocabularySystem.malformed(node._valueConstraints))
+      this.refuse(findings, path + '/_valueConstraints' + at, VocabularySystem.MESSAGE);
+    for (const [key, child] of this.children(node))
+      this.vocabularySystems(child, ValidationPolicy.child(path + '/properties', key), findings);
   }
 
   /**

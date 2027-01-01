@@ -1,3 +1,4 @@
+import { JsonPath } from '../../util/path/JsonPath';
 import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
 import { JsonSourcePolicy } from '../../../../policy/JsonSourcePolicy';
@@ -44,15 +45,16 @@ export class TemporalType {
   /**
    * The constant a document's datatype names. Java's readers match the spelling to a constant ignoring
    * case and refuse any other, a full XSD IRI among them, and so does this. A spelling that `forValue`
-   * did not know was read as no datatype, and the writers wrote it back as null.
+   * did not know was read as no datatype, and the writers wrote it back as null. A reader passes the
+   * position of the datatype, and the refusal states it.
    */
-  public static forDatatype(value: unknown): TemporalType {
+  public static forDatatype(value: unknown, at?: JsonPath): TemporalType {
     const match = TemporalType.values().find((temporalType) => {
       const constant = temporalType.getValue();
       return typeof value === 'string' && constant !== null && TextPolicy.equalsIgnoreCase(constant, value);
     });
     if (match === undefined) {
-      throw new Error(`No temporal datatype constant ${JsonSourcePolicy.shown(value)} found`);
+      throw new Error(`No temporal datatype constant ${JsonSourcePolicy.shown(value)} found${at ? ` at ${at.toPointer()}.` : ''}`);
     }
     return match;
   }

@@ -25,7 +25,10 @@ export class JsonFieldReaderNumeric extends JsonTemplateFieldTypeSpecificReader 
     if (valueConstraints != null) {
       const numberTypeString = Object.hasOwn(valueConstraints, CedarModel.numberType) ? valueConstraints[CedarModel.numberType] : null;
       if (numberTypeString !== null) {
-        mutable(field.valueConstraints).numberType = NumberType.forDatatype(numberTypeString);
+        mutable(field.valueConstraints).numberType = NumberType.forDatatype(
+          numberTypeString,
+          path.add(CedarModel.valueConstraints, CedarModel.numberType),
+        );
       }
       mutable(field.valueConstraints).minValue = ReaderUtil.getExactNumber(valueConstraints, CedarModel.minValue);
       mutable(field.valueConstraints).maxValue = ReaderUtil.getExactNumber(valueConstraints, CedarModel.maxValue);

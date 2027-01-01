@@ -67,7 +67,7 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     if (!bound) {
       const temporalType = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
       if (temporalType !== null) {
-        const type = TemporalType.forDatatype(temporalType);
+        const type = TemporalType.forDatatype(temporalType, path.add(YamlKeys.datatype));
         assertDatatypeName(fieldSourceObject, type.getValue(), path);
         mutable(field.valueConstraints).temporalType = type;
       }

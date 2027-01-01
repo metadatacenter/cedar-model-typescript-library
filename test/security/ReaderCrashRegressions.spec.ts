@@ -157,7 +157,9 @@ describe('a datatype stated as an object with a toString key', () => {
 
   test('is refused by the JSON readers, naming the value as JSON', () => {
     const document = withValue(element, ['properties', 'Numeric', '_valueConstraints', 'numberType'], trap);
-    expect(outcome(() => readers.element(strict)(document))).toBe('refused: No numeric datatype constant {"toString":1} found');
+    expect(outcome(() => readers.element(strict)(document))).toBe(
+      'refused: No numeric datatype constant {"toString":1} found at /properties/Numeric/_valueConstraints/numberType.',
+    );
   });
 
   const yamlOf = (relative: string): JsonNode => YamlSourcePolicy.parse(readFileSync(join(artifacts, relative), 'utf8'));

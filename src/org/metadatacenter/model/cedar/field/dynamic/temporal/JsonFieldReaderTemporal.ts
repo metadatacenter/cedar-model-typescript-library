@@ -20,7 +20,7 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): TemporalField {
     const field = TemporalFieldImpl.buildEmpty();
     this.readRequiredAndHidden(fieldSourceObject, childInfo);
@@ -51,7 +51,10 @@ export class JsonFieldReaderTemporal extends JsonTemplateFieldTypeSpecificReader
     if (valueConstraints != null) {
       const temporalType = Object.hasOwn(valueConstraints, CedarModel.temporalType) ? valueConstraints[CedarModel.temporalType] : null;
       if (temporalType !== null) {
-        mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
+        mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(
+          temporalType,
+          path.add(CedarModel.valueConstraints, CedarModel.temporalType),
+        );
       }
       mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromNode(valueConstraints, CedarModel.defaultValue);
       TemporalDefaultValueValidator.assertField(field);

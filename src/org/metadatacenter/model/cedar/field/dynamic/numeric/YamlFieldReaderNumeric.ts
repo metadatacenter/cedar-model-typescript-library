@@ -36,7 +36,7 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     // the YAML side, so the same numeric field read as JSON and as YAML disagreed.
     const datatype = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
     if (datatype !== null) {
-      const numberType = NumberType.forDatatype(datatype);
+      const numberType = NumberType.forDatatype(datatype, path.add(YamlKeys.datatype));
       assertDatatypeName(fieldSourceObject, numberType.getValue(), path);
       mutable(field.valueConstraints).numberType = numberType;
     }

@@ -54,6 +54,10 @@ const datatypeOf = (field: TemplateChild | null): string | null => {
   throw new Error('Expected a numeric or a temporal field');
 };
 
+/** Where each document states the datatype, as a refusal names it. */
+const jsonPath = (kind: Kind, asChild: boolean) => `${asChild ? '/properties/C' : ''}/_valueConstraints/${KINDS[kind].key}.`;
+const yamlPath = (asChild: boolean) => `${asChild ? '/children/C' : ''}/datatype.`;
+
 /** The field, written as JSON with its datatype spelled as given, read back. */
 const viaJson = (kind: Kind, spelling: unknown, asChild: boolean): string | null => {
   const { build, key } = KINDS[kind];
@@ -115,14 +119,15 @@ describe.each([false, true])('a datatype spelling (as a child: %s)', (asChild: b
     ['temporal', 'xsd:timestamp'],
     ['temporal', ''],
   ])('%s %s is refused, from JSON and from YAML', (kind: string, spelling: string) => {
-    const refusal = `${KINDS[kind as Kind].refusal} ${spelling} found`;
-    expect(() => viaJson(kind as Kind, spelling, asChild)).toThrow(refusal);
-    expect(() => viaYaml(kind as Kind, `"${spelling}"`, asChild)).toThrow(refusal);
+    const refusal = `${KINDS[kind as Kind].refusal} ${spelling} found at `;
+    expect(() => viaJson(kind as Kind, spelling, asChild)).toThrow(refusal + jsonPath(kind as Kind, asChild));
+    expect(() => viaYaml(kind as Kind, `"${spelling}"`, asChild)).toThrow(refusal + yamlPath(asChild));
   });
 
   test.each(['numeric', 'temporal'])('a %s datatype that is not a string is refused', (kind: string) => {
-    expect(() => viaJson(kind as Kind, 42, asChild)).toThrow(`${KINDS[kind as Kind].refusal} 42 found`);
-    expect(() => viaYaml(kind as Kind, '42', asChild)).toThrow(`${KINDS[kind as Kind].refusal} 42 found`);
+    const refusal = `${KINDS[kind as Kind].refusal} 42 found at `;
+    expect(() => viaJson(kind as Kind, 42, asChild)).toThrow(refusal + jsonPath(kind as Kind, asChild));
+    expect(() => viaYaml(kind as Kind, '42', asChild)).toThrow(refusal + yamlPath(asChild));
   });
 });
 

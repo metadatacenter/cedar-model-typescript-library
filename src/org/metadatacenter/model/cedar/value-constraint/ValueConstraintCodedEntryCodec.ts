@@ -17,6 +17,7 @@ import { ControlledTermOntologyBuilder } from '../field/dynamic/controlled-term/
 import { ControlledTermClassBuilder } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermBranchBuilder } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranchBuilder';
 import { BranchOperator, readBranchOperator } from '../field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
+import { CodedEntries } from '../validation/CodedEntries';
 import { YamlKeyTracking } from '../../../io/reader/yaml/YamlKeyTracking';
 import { CedarYamlWriters } from '../../../io/writer/yaml/CedarYamlWriters';
 import {
@@ -27,6 +28,15 @@ import {
   ValueConstraintCodedReference,
   ValueConstraintCodedSnapshot,
 } from './ValueConstraintComposition';
+
+/**
+ * Refuse an entry of a YAML list that repeats an earlier one, whatever defaults either states. The list at `path` is
+ * inspected without counting its keys as read.
+ */
+export function refuseRepeatedEntries(entries: readonly unknown[], path: JsonPath): void {
+  const [repeat] = YamlKeyTracking.untracked(() => CodedEntries.repeats(entries));
+  if (repeat !== undefined) throw new Error(`This entry repeats an earlier one at ${path.add(repeat).toPointer()}.`);
+}
 
 const FLAT_CODED_TYPES: ReadonlySet<string> = new Set([YamlValues.Controlled.ontology, YamlValues.Controlled.branch]);
 
@@ -107,7 +117,7 @@ export class ValueConstraintCodedEntryCodec {
     if (!Array.isArray(rawValues) || rawValues.length === 0) {
       throw new Error(`An IRI value constraint requires a nonempty "values" list at ${path.toPointer() || '/values'}.`);
     }
-    return rawValues.map((entry, index) => this.readEntry(entry, path.add(index), format, context));
+    return this.readList(rawValues, path, format, context);
   }
 
   /**
@@ -123,7 +133,18 @@ export class ValueConstraintCodedEntryCodec {
     if (!Array.isArray(rawExclude) || rawExclude.length === 0) {
       throw new Error(`A stated "exclude" must be a nonempty list of coded entries at ${path.toPointer() || '/exclude'}.`);
     }
-    return rawExclude.map((entry, index) => this.readEntry(entry, path.add(index), format, context));
+    return this.readList(rawExclude, path, format, context);
+  }
+
+  private static readList(
+    raw: readonly unknown[],
+    path: JsonPath,
+    format: 'json' | 'yaml',
+    context: CodedEntryContext,
+  ): ValueConstraintCodedEntry[] {
+    const entries = raw.map((entry, index) => this.readEntry(entry, path.add(index), format, context));
+    if (format === 'yaml') refuseRepeatedEntries(raw, path);
+    return entries;
   }
 
   public static readEntry(

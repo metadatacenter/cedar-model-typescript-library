@@ -1,5 +1,6 @@
 import { yamlMappings, yamlInteger } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { actionSystem, readYamlBinding } from '../../../value-constraint/YamlVocabulary';
+import { refuseRepeatedEntries } from '../../../value-constraint/ValueConstraintCodedEntryCodec';
 import { mutable, ModelDrafts } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -87,6 +88,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       YamlFieldReaderControlledTerm.assertValueConstraintType(valueNode, path.add(YamlKeys.values, index, YamlKeys.type));
       this.readValueConstraint(valueNode, field, path.add(YamlKeys.values, index));
     });
+    refuseRepeatedEntries(values, path.add(YamlKeys.values));
 
     // An absent key leaves the read vocabulary unchanged, so a field written before the key existed
     // reads exactly as it did.

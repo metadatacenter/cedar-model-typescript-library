@@ -26,6 +26,12 @@ const matrices = [
     root: resolve(root, '../cedar-model-validation-library'),
   },
   {
+    fixture: 'src/test/resources/concordance/repeated-entries.json',
+    name: 'repeated-entries',
+    what: 'repeated entry',
+    root: resolve(root, '../cedar-model-validation-library'),
+  },
+  {
     fixture: 'src/test/resources/concordance/regex-policy.json',
     name: 'regex-policy',
     what: 'regex policy',

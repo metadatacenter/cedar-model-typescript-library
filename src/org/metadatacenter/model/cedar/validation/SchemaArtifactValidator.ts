@@ -13,6 +13,7 @@ import { SchemaValuePolicy } from '../../../policy/SchemaValuePolicy';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { AttributeValueFieldParent, ReservedNames } from '../ReservedNames';
+import { CodedEntries } from './CodedEntries';
 
 export type SchemaArtifactKind = 'template' | 'element' | 'field' | 'value-constraint';
 type ObjectNode = Record<string, unknown>;
@@ -25,6 +26,8 @@ const core = 'https://schema.metadatacenter.org/core/';
 const temporalTypes: ReadonlySet<string> = new Set(['xsd:date', 'xsd:time', 'xsd:dateTime']);
 const iriInputs = new Set(['link', 'ext-orcid', 'ext-ror', 'ext-pfas', 'ext-rrid', 'ext-pubmed', 'ext-nih-grant-id', 'ext-doi']);
 const termConstraintKeys = ['ontologies', 'classes', 'branches', 'valueSets', 'values'] as const;
+/** The lists of a field or a definition whose entries choose terms. A nonempty `valueSets` is refused. */
+const termLists = ['ontologies', 'branches', 'classes', 'values', 'exclude'] as const;
 const isIriField = (node: ObjectNode): boolean => {
   const input = object(node._ui) ? text(node._ui.inputType) : '';
   if (iriInputs.has(input)) return true;
@@ -355,7 +358,9 @@ export class SchemaArtifactValidator {
       if (rules.datatype !== 'iri' && Object.hasOwn(rules, 'exclude'))
         this.refuse(findings, at + '/exclude', 'Only an IRI value constraint can exclude terms.');
       this.composedEntries(rules, at, false, findings);
+      if (rules.datatype === 'iri') this.repeatedEntries(rules, at, findings);
     } else if (rules !== null && node['@type'] === core + 'TemplateField') {
+      this.repeatedEntries(rules, at, findings);
       const key = ['values', 'exclude'].find((name) => Object.hasOwn(rules, name));
       if (key !== undefined) {
         if (!object(node._valueConstraintRef))
@@ -370,6 +375,29 @@ export class SchemaArtifactValidator {
       }
     }
     for (const [key, child] of this.children(node)) this.compositions(child, ValidationPolicy.child(path + '/properties', key), findings);
+  }
+
+  /**
+   * Refuses an entry of a term list that differs from an earlier one only by a stated default. The meta-schemas
+   * refuse an identical one. The members of an intersection may repeat. The lists under `resolved` are held to the
+   * same rule.
+   */
+  private static repeatedEntries(rules: unknown, path: string, findings: ValidationFinding[]): void {
+    if (!object(rules)) return;
+    for (const list of termLists) {
+      const entries = rules[list];
+      if (!Array.isArray(entries)) continue;
+      for (const i of CodedEntries.restatements(entries))
+        this.refuse(findings, `${path}/${list}/${i}`, 'This entry repeats an earlier one.');
+      entries.forEach((entry: unknown, i) => {
+        if (!object(entry)) return;
+        this.repeatedEntries(entry.resolved, `${path}/${list}/${i}/resolved`, findings);
+        if (Array.isArray(entry.of))
+          entry.of.forEach((operand, j) => {
+            if (object(operand)) this.repeatedEntries(operand.resolved, `${path}/${list}/${i}/of/${j}/resolved`, findings);
+          });
+      });
+    }
   }
 
   private static composedEntries(rules: ObjectNode, path: string, snapshot: boolean, findings: ValidationFinding[]): void {

@@ -517,10 +517,16 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       JsonTemplateInstanceReader.refuseChildWithoutContext(sourceObject, path);
     }
     if (JsonTemplateInstanceReader.isValueNode(sourceObject)) {
+      const unread = JsonTemplateInstanceReader.descriptionNotText(sourceObject);
+      if (unread !== undefined && !this.behavior.useWarningForKnownIssues())
+        throw new Error(
+          `Invalid ${unread} ${JSON.stringify(sourceObject[unread])} at ${path.add(unread).toPointer()}; expected a string or null.`,
+        );
       const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject, path.toPointer());
-      // A singleton datatype list and the spelling of a native number can normalize to
-      // strings. Keep their JSON shape when judging the stored document.
-      if (Array.isArray(sourceObject[JsonSchema.atType]) || typeof sourceObject[JsonSchema.atValue] === 'number')
+      // A singleton datatype list and the spelling of a native number can normalize to strings, and a
+      // label that is not text has no place in the model. Keep their JSON shape when judging the stored
+      // document.
+      if (unread !== undefined || Array.isArray(sourceObject[JsonSchema.atType]) || typeof sourceObject[JsonSchema.atValue] === 'number')
         StoredForm.recordMembers(atom, { ...sourceObject });
       JsonTemplateInstanceReader.reportNullIri(atom, path, parsingResult);
       return atom;
@@ -563,6 +569,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         ),
       );
     }
+  }
+
+  /**
+   * The first of a value's label, notation and preferred label that is neither text nor null, which a
+   * strict read refuses, as Java's reader does. The model holds only text there. A compatibility read
+   * leaves the property out, so that an editor can open the instance, and keeps it in the stored form,
+   * so that the document is judged with it.
+   */
+  private static descriptionNotText(content: JsonNode): string | undefined {
+    return [JsonSchema.rdfsLabel, CedarModel.skosNotation, CedarModel.skosPrefLabel].find((key) => {
+      const stated: unknown = Object.hasOwn(content, key) ? content[key] : null;
+      return stated !== null && stated !== undefined && typeof stated !== 'string';
+    });
   }
 
   /** The optional value properties a document may state as null, which the model keeps as no value. */

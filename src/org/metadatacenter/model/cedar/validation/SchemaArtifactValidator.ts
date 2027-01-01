@@ -111,6 +111,7 @@ export class SchemaArtifactValidator {
         }
       }
       this.occurrences(source, '', findings);
+      if (wrapped) this.attributeValueMinimum(node, node.items as ObjectNode, '', findings);
       this.serverRules(node, inferred, findings);
     } catch (error) {
       findings.push(ValidationPolicy.finding('schema.invalid', '', error instanceof Error ? error.message : 'Invalid schema artifact.'));
@@ -612,8 +613,19 @@ export class SchemaArtifactValidator {
       const multiple = input === 'checkbox' || input === 'attribute-value' || (input === 'list' && multipleChoice);
       if (multiple && !(object(declared) && declared.type === 'array'))
         this.refuse(findings, location + '/type', 'Checkbox, attribute-value and multiple-choice list fields must be declared as arrays.');
+      if (declared !== child) this.attributeValueMinimum(declared, child, location, findings);
       this.inherentlyMultiple(child, location, findings);
     }
+  }
+
+  /**
+   * An attribute-value field's list has no minimum but 0. Whoever fills in an instance names its
+   * attributes, so neither a parent nor a standalone field can require some.
+   */
+  private static attributeValueMinimum(list: unknown, field: ObjectNode, path: string, findings: ValidationFinding[]): void {
+    if (!object(list) || !object(field._ui) || field._ui.inputType !== 'attribute-value') return;
+    if (typeof list.minItems === 'number' && list.minItems >= 1)
+      this.refuse(findings, path + '/minItems', "An attribute-value field's minItems must be 0.");
   }
 
   private static propertyIris(container: ObjectNode, path: string, findings: ValidationFinding[]): void {

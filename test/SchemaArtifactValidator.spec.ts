@@ -540,4 +540,35 @@ describe('a field that holds a list of answers is declared as an array', () => {
     const artifact = structuredClone(writers.getFieldWriterForField(field as any).getAsJsonNode(field as any));
     expect(SchemaArtifactValidator.validate(artifact, 'field')).toMatchObject({ canSave: true, findings: [] });
   });
+
+  const minimumPaths = (artifact: any, kind: 'template' | 'element' | 'field') => {
+    const verdict = SchemaArtifactValidator.validate(artifact, kind);
+    return verdict.findings.filter((finding) => finding.message.includes('minItems must be 0')).map((finding) => finding.path);
+  };
+
+  test('an attribute-value list with a minimum above 0 is refused at every depth, as the server refuses it', () => {
+    const artifact = document();
+    artifact.properties.Attributes.minItems = 1;
+    artifact.properties.Group.items.properties.Attributes.minItems = 2;
+    expect(minimumPaths(artifact, 'template')).toEqual([
+      '/properties/Attributes/minItems',
+      '/properties/Group/properties/Attributes/minItems',
+    ]);
+    expect(SchemaArtifactValidator.validate(artifact, 'template').canSave).toBe(false);
+    expect(minimumPaths(artifact.properties.Group.items, 'element')).toEqual(['/properties/Attributes/minItems']);
+  });
+
+  test('a minimum of 0 on an attribute-value list, and one above 0 on the other lists, can be saved', () => {
+    const artifact = document();
+    artifact.properties.Attributes.minItems = 0;
+    for (const name of ['Checks', 'Multiple']) artifact.properties[name].minItems = 1;
+    expect(SchemaArtifactValidator.validate(artifact, 'template')).toMatchObject({ canSave: true, findings: [] });
+  });
+
+  test('a standalone attribute-value field inside a list takes the same minimum', () => {
+    const field = document().properties.Attributes.items;
+    const listed = (minItems: number) => ({ type: 'array', minItems, items: field });
+    expect(SchemaArtifactValidator.validate(listed(0), 'field')).toMatchObject({ canSave: true, findings: [] });
+    expect(minimumPaths(listed(1), 'field')).toEqual(['/minItems']);
+  });
 });

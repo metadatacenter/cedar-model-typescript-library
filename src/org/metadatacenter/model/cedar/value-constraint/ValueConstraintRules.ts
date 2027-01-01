@@ -9,6 +9,7 @@ import { ControlledTermClass } from '../field/dynamic/controlled-term/value-cons
 import { ControlledTermBranch } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
 import { ValueConstraintDatatype } from './ValueConstraintDatatype';
 import { JsonPath } from '../util/path/JsonPath';
+import { sameIri } from './IriEquality';
 import {
   assertCodedEntries,
   codedEntryListEquals,
@@ -195,7 +196,7 @@ export class ValueConstraintRules {
       entries.forEach((entry, index) => {
         const operands = entry instanceof ValueConstraintCodedIntersection ? entry.of : [entry];
         operands.forEach((operand, position) => {
-          if (!(operand instanceof ValueConstraintCodedReference) || operand.id !== id) return;
+          if (!(operand instanceof ValueConstraintCodedReference) || !sameIri(operand.id, id)) return;
           const at = operand === entry ? path.add(key, index) : path.add(key, index, 'of', position);
           throw new Error(`A value constraint cannot refer to itself at ${at.add('id').toPointer()}.`);
         });

@@ -173,6 +173,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
 
     // Read and strictly validate _valueConstraints
     m.rules = this.readRules(sourceObject, path);
+    ValueConstraintRules.assertNoSelfReference(m.rules, rawId ?? null, path.add(CedarModel.valueConstraints));
 
     this.readAnnotations(artifact, sourceObject, path);
 

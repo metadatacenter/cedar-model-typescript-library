@@ -10,6 +10,7 @@ import {
   ControlledTermOntologyBuilder,
   Iri,
   JsonNode,
+  JsonValueConstraintReader,
   ValueConstraint,
   ValueConstraintCodedEntry,
   ValueConstraintCodedIntersection,
@@ -506,6 +507,35 @@ describe('the standalone codec refuses malformed composition', () => {
     excluded(yaml).id = WITHDRAWN_ID;
     intersectionOf(yaml)[1] = { type: 'reference', id: COMPOSED_ID, version };
     expect(() => readMinimalDefinition(yaml)).toThrow('A value constraint cannot refer to itself at /values/0/of/1/id.');
+  });
+
+  it.each(['1.0.0', '1.1.0'])('refuses a JSON constraint that refers to itself at version %s', (version) => {
+    const json = definitionJson(composed());
+    json['@id'] = COMPOSED_ID;
+    Object.assign(excluded(vcOf(json)), { id: COMPOSED_ID, version });
+    const refusal = 'A value constraint cannot refer to itself at /_valueConstraints/exclude/0/id.';
+    expect(() => readJsonDefinition(json)).toThrow(refusal);
+    expect(() => JsonValueConstraintReader.getFebruary2024().readFromObject(json)).toThrow(refusal);
+    excluded(vcOf(json)).id = WITHDRAWN_ID;
+    intersectionOf(vcOf(json))[1] = { type: 'reference', id: COMPOSED_ID, version };
+    expect(() => readJsonDefinition(json)).toThrow('A value constraint cannot refer to itself at /_valueConstraints/values/0/of/1/id.');
+    // The Java validator admits the document, and its reader is what refuses it.
+    expect(SchemaArtifactValidator.validate(json).canSave).toBe(true);
+    delete json['@id'];
+    expect(readJsonDefinition(json).at_id.getValue()).toBeNull();
+  });
+
+  it('refuses a reference to the constraint itself when only the spelling of its host differs', () => {
+    const respelled = COMPOSED_ID.replace(/^https:\/\/[^/]+/, (origin) => origin.toUpperCase());
+    expect(respelled).not.toBe(COMPOSED_ID);
+    const json = definitionJson(composed());
+    json['@id'] = COMPOSED_ID;
+    excluded(vcOf(json)).id = respelled;
+    expect(() => readJsonDefinition(json)).toThrow(/cannot refer to itself/);
+    const yaml = YamlSourcePolicy.parse(DRAFT_MINIMAL_YAML) as JsonNode;
+    yaml.id = COMPOSED_ID;
+    excluded(yaml).id = respelled;
+    expect(() => readMinimalDefinition(yaml)).toThrow(/cannot refer to itself/);
   });
 
   it.each([

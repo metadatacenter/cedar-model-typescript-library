@@ -36,8 +36,9 @@ export class ValueConstraintResolutionError extends Error {
 }
 
 /**
- * Synchronous, offline lookup interface for exact `(id, version)` value constraint revisions.
- * Implementations never perform implicit network I/O.
+ * Synchronous, offline lookup interface for value constraint revisions. Each revision has an `id` of its
+ * own. A registry that holds the revision under another version returns it, and resolution then refuses
+ * the version the reference states. Implementations never perform implicit network I/O.
  */
 export interface ValueConstraintRegistry {
   get(id: string, version: string): ValueConstraint | undefined;
@@ -158,9 +159,6 @@ export class ValueConstraintCodedProjection {
         `Value constraint reference "${id}" at version "${version}" could not be resolved.`,
       );
     }
-    if (!definition.isPublished()) {
-      throw new ValueConstraintResolutionError('NOT_PUBLISHED', path, `Value constraint "${id}" at version "${version}" is not published.`);
-    }
     if (definition.at_id.getValue() !== id) {
       throw new ValueConstraintResolutionError(
         'ID_MISMATCH',
@@ -174,6 +172,9 @@ export class ValueConstraintCodedProjection {
         `${path}/version`,
         `Resolved value constraint version "${definition.pav_version.getValue()}" does not match requested "${version}".`,
       );
+    }
+    if (!definition.isPublished()) {
+      throw new ValueConstraintResolutionError('NOT_PUBLISHED', path, `Value constraint "${id}" at version "${version}" is not published.`);
     }
     ctx.cache.set(key, definition);
     return definition;

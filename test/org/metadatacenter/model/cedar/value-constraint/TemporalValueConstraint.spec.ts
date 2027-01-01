@@ -497,14 +497,26 @@ describe('Temporal value constraints', () => {
       expect(() => readYamlField(yaml)).toThrow(/does not support "constraint"/);
     });
 
-    it('refuses a draft, an unknown revision and a different version', () => {
+    it('refuses a draft and a different version, and names the version first when a draft has another', () => {
       const draft = temporalDefinition(DATE_VC_ID, ValueConstraintDatatype.DATE, BiboStatus.DRAFT, '0.0.1');
       const withDraft = ValueConstraintResolver.registryFrom([dateDef, draft]);
       const draftField = readYamlField(boundYaml({ id: DATE_VC_ID, version: '0.0.1' }, ['granularity: day']));
       expect(resolutionError(() => ValueConstraintResolver.resolveField(draftField, withDraft)).reason).toBe('NOT_PUBLISHED');
 
       const otherVersion = readYamlField(boundYaml({ id: DATE_VC_ID, version: '1.0.1' }, ['granularity: day']));
-      expect(resolutionError(() => ValueConstraintResolver.resolveField(otherVersion, registry)).reason).toBe('UNKNOWN_REFERENCE');
+      expect(resolutionError(() => ValueConstraintResolver.resolveField(otherVersion, registry)).reason).toBe('VERSION_MISMATCH');
+      const onlyDraft = ValueConstraintResolver.registryFrom([draft]);
+      for (const refused of [
+        () => ValueConstraintResolver.resolveField(otherVersion, onlyDraft),
+        () => ValueConstraintResolver.projectToField(otherVersion, draft),
+      ]) {
+        const error = resolutionError(refused);
+        expect([error.reason, error.path]).toEqual(['VERSION_MISMATCH', '/_valueConstraintRef/version']);
+      }
+      const unknown = readYamlField(boundYaml({ id: DATE_VC_ID, version: '1.0.0' }, ['granularity: day']));
+      expect(resolutionError(() => ValueConstraintResolver.resolveField(unknown, ValueConstraintResolver.registryFrom([]))).reason).toBe(
+        'UNKNOWN_REFERENCE',
+      );
     });
 
     it.each<[string, ValueConstraint, string[]]>([

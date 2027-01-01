@@ -604,11 +604,12 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           expectResolution(() => Resolver.resolveTemplate(template, lying), reason, `/properties/boundChild/_valueConstraintRef/${key}`);
           expectResolution(() => Resolver.projectToField(field, wrong), reason);
         }
-        // The exact pair is absent, unpublished, or published for another family.
+        // The id is absent, held under another version, unpublished, or published for another family.
         const draftDef = buildDef({ ...spec, status: BiboStatus.DRAFT });
         const crossDef = buildDef(defSpec(rng, rng.pick(FAMILIES.filter((f) => f !== family)), { id: spec.id, version: spec.version }));
         const refusals = [
-          [[wrongIdDef, wrongVersionDef], 'UNKNOWN_REFERENCE'],
+          [[wrongIdDef], 'UNKNOWN_REFERENCE'],
+          [[wrongIdDef, wrongVersionDef], 'VERSION_MISMATCH'],
           [[draftDef], 'NOT_PUBLISHED'],
           [[crossDef], 'INCOMPATIBLE_DATATYPE'],
         ] as const;
@@ -1297,12 +1298,8 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           .build();
         const dependencies = Resolver.registryFrom([earlierDef, siblingDef]);
         const full = Resolver.registryFrom([composed, earlierDef, siblingDef]);
-        expect([full.size, full.get(id, v1)?.pav_version.getValue(), full.get(id, v2)?.pav_version.getValue(), full.get(id, v3)]).toEqual([
-          3,
-          v1,
-          v2,
-          undefined,
-        ]);
+        // A version the registry does not hold is answered with a revision of that id, for resolution to refuse.
+        expect([full.size, ...[v1, v2, v3].map((version) => full.get(id, version)?.pav_version.getValue())]).toEqual([3, v1, v2, v2]);
         const field = unresolvedField(rng, { id, version: v2, datatype: Datatype.IRI });
         const earlierSnapshot = { id, version: v1, includeInactive: false, values: earlier.codedEntries, exclude: [] };
         const siblingSnapshot = { id: otherId, version: v2, includeInactive: false, values: sibling.codedEntries, exclude: [] };
@@ -1343,11 +1340,11 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           '/_valueConstraints/exclude/0',
         );
         const withoutEarlier = Resolver.registryFrom([composed, siblingDef]);
-        expectResolution(() => Resolver.resolveField(field, withoutEarlier), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
+        expectResolution(() => Resolver.resolveField(field, withoutEarlier), 'VERSION_MISMATCH', '/_valueConstraints/values/0/version');
         expectResolution(
           () => Resolver.verifyFieldProjection(projected, withoutEarlier),
-          'UNKNOWN_REFERENCE',
-          '/_valueConstraints/values/0',
+          'VERSION_MISMATCH',
+          '/_valueConstraints/values/0/version',
         );
         // A registry that matches on the id alone answers the earlier pair with the composed revision, and is refused.
         const idOnly: ValueConstraintRegistry = {

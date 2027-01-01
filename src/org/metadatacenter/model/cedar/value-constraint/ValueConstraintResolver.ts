@@ -63,10 +63,12 @@ export class ValueConstraintUpdateError extends Error {
 }
 
 /**
- * In-memory `ValueConstraintRegistry` backed by an exact `(id, version)` map.
+ * In-memory `ValueConstraintRegistry`. It answers with the revision of that `id` and `version`, or with a
+ * revision of that `id` when none has the version, so that resolution can say which version it holds.
  */
 export class MapValueConstraintRegistry implements ValueConstraintRegistry {
   private readonly entries: Map<string, ValueConstraint> = new Map();
+  private readonly byId: Map<string, ValueConstraint> = new Map();
 
   public constructor(definitions: Iterable<ValueConstraint> = []) {
     for (const def of definitions) {
@@ -85,12 +87,14 @@ export class MapValueConstraintRegistry implements ValueConstraintRegistry {
     if (existing !== undefined && !existing.equals(definition)) {
       throw new Error(`Conflicting value constraint already registered for ${key}.`);
     }
-    this.entries.set(key, ModelCopies.snapshot(definition));
+    const held = ModelCopies.snapshot(definition);
+    this.entries.set(key, held);
+    if (!this.byId.has(id)) this.byId.set(id, held);
     return this;
   }
 
   public get(id: string, version: string): ValueConstraint | undefined {
-    return this.entries.get(`${id}@${version}`);
+    return this.entries.get(`${id}@${version}`) ?? this.byId.get(id);
   }
 
   public get size(): number {
@@ -229,6 +233,21 @@ export class ValueConstraintResolver {
     ctx: ResolutionContext,
   ): T {
     const refPath = `${path}/_valueConstraintRef`;
+    const stated = field.valueConstraintRef;
+    if (stated && definition.at_id.getValue() !== stated.id.getValue()) {
+      throw new ValueConstraintResolutionError(
+        'ID_MISMATCH',
+        `${refPath}/id`,
+        `Resolved value constraint id "${definition.at_id.getValue()}" does not match requested "${stated.id.getValue()}".`,
+      );
+    }
+    if (stated && definition.pav_version.getValue() !== stated.version.getValue()) {
+      throw new ValueConstraintResolutionError(
+        'VERSION_MISMATCH',
+        `${refPath}/version`,
+        `Resolved value constraint version "${definition.pav_version.getValue()}" does not match requested "${stated.version.getValue()}".`,
+      );
+    }
     if (!definition.isPublished()) {
       throw new ValueConstraintResolutionError(
         'NOT_PUBLISHED',
@@ -236,21 +255,7 @@ export class ValueConstraintResolver {
         `Value constraint "${definition.at_id.getValue()}" is not published (status: "${definition.bibo_status.getYamlValue() ?? 'none'}").`,
       );
     }
-    const expectedRef = field.valueConstraintRef ?? definition.toReference();
-    if (definition.at_id.getValue() !== expectedRef.id.getValue()) {
-      throw new ValueConstraintResolutionError(
-        'ID_MISMATCH',
-        `${refPath}/id`,
-        `Resolved value constraint id "${definition.at_id.getValue()}" does not match requested "${expectedRef.id.getValue()}".`,
-      );
-    }
-    if (definition.pav_version.getValue() !== expectedRef.version.getValue()) {
-      throw new ValueConstraintResolutionError(
-        'VERSION_MISMATCH',
-        `${refPath}/version`,
-        `Resolved value constraint version "${definition.pav_version.getValue()}" does not match requested "${expectedRef.version.getValue()}".`,
-      );
-    }
+    const expectedRef = stated ?? definition.toReference();
 
     if (field instanceof TextFieldImpl) {
       if (!definition.rules.datatype.isText()) {

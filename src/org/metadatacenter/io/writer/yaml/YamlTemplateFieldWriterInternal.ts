@@ -36,8 +36,8 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     return {
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
-      ...constraintObject,
       ...this.macroSchemaIdentifier(field),
+      ...constraintObject,
       ...this.macroSkos(field),
       ...uiObject,
       ...vcObject,
@@ -76,8 +76,8 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     return {
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
-      ...constraintObject,
       ...this.macroSchemaIdentifier(field),
+      ...constraintObject,
       ...this.macroId(field, isCompact, isDocumentRoot),
       ...this.macroStatusAndVersion(field, isCompact),
       ...this.macroSkos(field),

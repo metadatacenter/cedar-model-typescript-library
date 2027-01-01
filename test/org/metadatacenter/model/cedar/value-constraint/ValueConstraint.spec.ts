@@ -282,6 +282,28 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
     });
 
+    it.each([
+      ['text-field', TEXT_VC_ID],
+      ['numeric-field', NUMERIC_VC_ID],
+      ['controlled-term-field', BRANCH_VC_ID],
+    ])('writes the identifier of a bound %s before its constraint in every form', (type, constraintId) => {
+      const yaml = [
+        `type: ${type}`,
+        'name: "Specimen code"',
+        'description: "A code."',
+        'identifier: "SC-1"',
+        'constraint:',
+        `  id: "${constraintId}"`,
+        '  version: 1.0.0',
+      ];
+      const full = [...yaml, `id: "${FIELD_ID_1}"`, 'status: draft', 'version: 0.0.1', 'modelVersion: 1.7.0'];
+      const field = yamlReaders.getTemplateFieldReader().readFromString(full.join('\n')).field;
+      const writer = yamlWriters.getFieldWriterForField(field);
+      expect(writer.getAsYamlString(field)).toBe(full.join('\n') + '\n');
+      expect(writer.getAsYamlString(field, true)).toBe([...yaml, `id: "${FIELD_ID_1}"`].join('\n') + '\n');
+      expect(writer.getAsMinimalYamlString(field)).toBe(yaml.join('\n') + '\n');
+    });
+
     it('VC02: binds two differently worded text fields to one exact revision with independent defaults and language', async () => {
       const collectionYaml = [
         'type: text-field',

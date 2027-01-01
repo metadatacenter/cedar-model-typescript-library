@@ -125,7 +125,21 @@ export const INPUT_DOCUMENTS: Record<InputScope, { json: JsonDocument; yaml: Yam
   element: { json: 'elementJson', yaml: 'elementYaml', jsonFromYaml: 'elementJsonFromYaml' },
 };
 
-const fixture = JSON.parse(fieldMatrixBytes.toString()) as { bases: Record<string, Base>; cases: Row[]; inputs: InputRow[] };
+/**
+ * A field bound to a value constraint, alone and as a child, in the documents Java wrote. Java writes no
+ * JSON for a bound field read from YAML until its constraint is supplied, so nothing is read back here.
+ */
+export type BoundField = Base & { id: string };
+
+const fixture = JSON.parse(fieldMatrixBytes.toString()) as {
+  bases: Record<string, Base>;
+  cases: Row[];
+  bound: BoundField[];
+  inputs: InputRow[];
+};
+
+/** Every bound field of the Java field matrix. */
+export const boundFields: BoundField[] = fixture.bound;
 
 /** Every case of the Java field matrix, rebuilt into the documents Java wrote. */
 export const fieldCases: Case[] = fixture.cases.map((row) => expand(row, fixture.bases[row.type]));

@@ -330,8 +330,10 @@ test('an answer that is not a duration keeps its spelling through YAML and is in
 });
 
 describe.each(['JSON', 'YAML'])('%s clock edits', (format) => {
-  const legacy = definition('xsd:time').withVersion('0.9.0').build();
-  const local = definition('xsd:time').withVersion('1.1.0').withGranularity('minute').withTimezoneEnabled(false).build();
+  // Each revision has an id of its own.
+  const revision = (digit: string) => definition('xsd:time').withAtId(id.slice(0, -1) + digit);
+  const legacy = revision('3').withVersion('0.9.0').build();
+  const local = revision('4').withVersion('1.1.0').withGranularity('minute').withTimezoneEnabled(false).build();
   const registry = () => V.registryFrom([legacy, time, local]);
   const read = (field: TemporalField): TemporalField => {
     if (format === 'JSON') return jr.getTemplateFieldReader().readFromObject(json(field)).field as TemporalField;

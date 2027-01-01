@@ -499,13 +499,12 @@ describe('Temporal value constraints', () => {
 
     it('refuses a draft and a different version, and names the version first when a draft has another', () => {
       const draft = temporalDefinition(DATE_VC_ID, ValueConstraintDatatype.DATE, BiboStatus.DRAFT, '0.0.1');
-      const withDraft = ValueConstraintResolver.registryFrom([dateDef, draft]);
+      const onlyDraft = ValueConstraintResolver.registryFrom([draft]);
       const draftField = readYamlField(boundYaml({ id: DATE_VC_ID, version: '0.0.1' }, ['granularity: day']));
-      expect(resolutionError(() => ValueConstraintResolver.resolveField(draftField, withDraft)).reason).toBe('NOT_PUBLISHED');
+      expect(resolutionError(() => ValueConstraintResolver.resolveField(draftField, onlyDraft)).reason).toBe('NOT_PUBLISHED');
 
       const otherVersion = readYamlField(boundYaml({ id: DATE_VC_ID, version: '1.0.1' }, ['granularity: day']));
       expect(resolutionError(() => ValueConstraintResolver.resolveField(otherVersion, registry)).reason).toBe('VERSION_MISMATCH');
-      const onlyDraft = ValueConstraintResolver.registryFrom([draft]);
       for (const refused of [
         () => ValueConstraintResolver.resolveField(otherVersion, onlyDraft),
         () => ValueConstraintResolver.projectToField(otherVersion, draft),

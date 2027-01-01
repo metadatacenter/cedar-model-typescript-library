@@ -1,6 +1,7 @@
 import {
   BiboStatus,
   BioportalTermType,
+  CedarArtifactId,
   CedarBuilders,
   CedarValueConstraintId,
   ControlledTermBranchBuilder,
@@ -246,11 +247,22 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(reg.get(TEXT_VC_ID, '1.2.3')?.equals(textDef)).toBe(true);
     });
 
-    it('keys entries by exact (id, version) so two revisions coexist', () => {
-      const reg = ValueConstraintResolver.registryFrom([textDef, textDefinition(BiboStatus.PUBLISHED, '2.0.0')]);
-      expect(reg).toBeInstanceOf(MapValueConstraintRegistry);
-      expect(reg.size).toBe(2);
-      expect(reg.get(TEXT_VC_ID, '2.0.0')?.pav_version.getValue()).toBe('2.0.0');
+    it('refuses two revisions that share an id, in whichever spelling, as the Java resolver does', () => {
+      const other = textDefinition(BiboStatus.PUBLISHED, '2.0.0');
+      const respelled = other.withChanges({ at_id: CedarArtifactId.forValue(TEXT_VC_ID.replace('https://', 'HTTPS://')) });
+      for (const second of [other, respelled])
+        expect(() => ValueConstraintResolver.registryFrom([textDef, second])).toThrow(/Conflicting value constraints share the id/);
+      expect(ValueConstraintResolver.registryFrom([textDef, textDef.clone()]).size).toBe(1);
+    });
+
+    it('answers and resolves a reference that spells the id another way', () => {
+      const spelled = TEXT_VC_ID.replace('https://', 'HTTPS://');
+      const reg = ValueConstraintResolver.registryFrom([textDef]);
+      expect(reg.get(spelled, '1.2.2')?.equals(textDef)).toBe(true);
+      const field = unresolvedText(ValueConstraintReference.of(spelled, '1.2.2'));
+      const resolved = ValueConstraintResolver.resolveField(field, reg);
+      expect(resolved.valueConstraintRef?.id.getValue()).toBe(spelled);
+      expect(() => ValueConstraintResolver.verifyFieldProjection(resolved, reg)).not.toThrow();
     });
 
     it.each([
@@ -429,14 +441,14 @@ describe('ValueConstraintResolver edge cases', () => {
         'an unknown pair',
         undefined,
         'UNKNOWN_REFERENCE',
-        '/_valueConstraintRef',
+        '/_valueConstraintRef/id',
         `Value constraint reference "${TEXT_VC_ID}" at version "1.2.2" could not be resolved.`,
       ],
       [
         'a draft revision',
         textDefinition(BiboStatus.DRAFT),
         'NOT_PUBLISHED',
-        '/_valueConstraintRef',
+        '/_valueConstraintRef/id',
         `Value constraint "${TEXT_VC_ID}" at version "1.2.2" is not published.`,
       ],
       [
@@ -519,7 +531,7 @@ describe('ValueConstraintResolver edge cases', () => {
       const error = expectResolutionError(
         () => ValueConstraintResolver.projectToField(inlineText(), textDefinition(BiboStatus.DRAFT), '/properties/code'),
         'NOT_PUBLISHED',
-        '/properties/code/_valueConstraintRef',
+        '/properties/code/_valueConstraintRef/id',
       );
       expect(error.message).toMatch(new RegExp(`^Value constraint "${TEXT_VC_ID}" is not published \\(status: "[^"]+"\\)\\.$`));
     });
@@ -645,7 +657,7 @@ describe('ValueConstraintResolver edge cases', () => {
       expectResolutionError(
         () => ValueConstraintResolver.verifyFieldProjection(bound, new MapValueConstraintRegistry(), '/properties/s'),
         'UNKNOWN_REFERENCE',
-        '/properties/s/_valueConstraintRef',
+        '/properties/s/_valueConstraintRef/id',
       );
     });
 
@@ -826,7 +838,7 @@ describe('ValueConstraintResolver edge cases', () => {
       expectResolutionError(
         () => ValueConstraintResolver.resolveTemplateElement(group, new MapValueConstraintRegistry()),
         'UNKNOWN_REFERENCE',
-        '/properties/code/_valueConstraintRef',
+        '/properties/code/_valueConstraintRef/id',
       );
     });
 
@@ -891,7 +903,7 @@ describe('ValueConstraintResolver edge cases', () => {
       const error = expectResolutionError(
         () => ValueConstraintResolver.resolveTemplate(nested, ValueConstraintResolver.registryFrom([])),
         'UNKNOWN_REFERENCE',
-        '/properties/group/properties/code/_valueConstraintRef',
+        '/properties/group/properties/code/_valueConstraintRef/id',
       );
       expect(error.message).toBe(`Value constraint reference "${TEXT_VC_ID}" at version "7.0.0" could not be resolved.`);
     });

@@ -735,10 +735,11 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           (pin) => pin.id === pinA.id,
         );
         const specV1 = defSpec(rng, 'iri', { language: null, codedEntries: [pinned, unpinned] });
-        // Revision v2 substitutes release B for A and pins the formerly unpinned entry.
+        // Revision v2, which has an id of its own, substitutes release B for A and pins the formerly unpinned entry.
         const v2 = other(rng.semVer, (version) => version === specV1.version);
         const specV2 = {
           ...specV1,
+          id: other(rng.vcId, (id) => id === specV1.id),
           version: v2,
           codedEntries: [
             { ...pinned, version: releaseB },
@@ -763,7 +764,9 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         Resolver.verifyFieldProjection(resolvedV1, registry);
         Resolver.verifyFieldProjection(Resolver.resolveField(unresolvedField(rng, specV2), registry), registry);
         // A registry that silently returns v2 when v1 was requested is refused.
-        expectResolution(() => Resolver.resolveField(fieldV1, only(specV1.id, specV1.version, defV2)), 'VERSION_MISMATCH');
+        expectResolution(() => Resolver.resolveField(fieldV1, only(specV1.id, specV1.version, defV2)), 'ID_MISMATCH');
+        const republished = buildDef({ ...specV2, id: specV1.id });
+        expectResolution(() => Resolver.resolveField(fieldV1, only(specV1.id, specV1.version, republished)), 'VERSION_MISMATCH');
         // A projection whose pin is swapped, dropped, or injected onto the unpinned entry fails verification.
         // `obj` refuses a missing item, so a projection that lost the entry fails here too.
         const projected = fieldJson(resolvedV1);
@@ -1054,15 +1057,19 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         expect([vcOf(obj(properties.first)), vcOf(obj(properties.second))]).toEqual([expectedRules, projectedRules(spec, secondDefault)]);
         // The exact pair is absent or unpublished.
         const draft = Resolver.registryFrom([buildDef({ ...spec, status: BiboStatus.DRAFT })]);
-        expectResolution(() => Resolver.resolveField(unresolved, Resolver.registryFrom([])), 'UNKNOWN_REFERENCE', '/_valueConstraintRef');
+        expectResolution(
+          () => Resolver.resolveField(unresolved, Resolver.registryFrom([])),
+          'UNKNOWN_REFERENCE',
+          '/_valueConstraintRef/id',
+        );
         expectResolution(
           () => Resolver.verifyFieldProjection(resolved, Resolver.registryFrom([])),
           'UNKNOWN_REFERENCE',
-          '/_valueConstraintRef',
+          '/_valueConstraintRef/id',
         );
-        expectResolution(() => Resolver.resolveField(unresolved, draft), 'NOT_PUBLISHED', '/_valueConstraintRef');
-        expectResolution(() => Resolver.resolveTemplate(template, draft), 'NOT_PUBLISHED', '/properties/first/_valueConstraintRef');
-        // A successor revision of the same id. An explicit rebind moves the pin and takes the successor's rules.
+        expectResolution(() => Resolver.resolveField(unresolved, draft), 'NOT_PUBLISHED', '/_valueConstraintRef/id');
+        expectResolution(() => Resolver.resolveTemplate(template, draft), 'NOT_PUBLISHED', '/properties/first/_valueConstraintRef/id');
+        // A successor revision, under an id of its own. An explicit rebind moves the pin and takes its rules.
         const successorRules = (): DurationSpec =>
           other(
             () => durationCase(rng).rules,
@@ -1070,6 +1077,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           );
         const next: DefSpec = {
           ...spec,
+          id: other(rng.vcId, (id) => id === spec.id),
           version: other(rng.semVer, (version) => version === spec.version),
           duration: family === 'duration' ? successorRules() : NO_DURATION,
         };
@@ -1085,12 +1093,13 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         Resolver.verifyFieldProjection(rebound, both);
         // Rebinding to the revision a field already carries verifies the stored projection against that definition alone.
         expect(Resolver.rebindField(rebound, nextDef)).toBe(rebound);
-        // A registry that answers the first pair with the successor is refused, on resolution and on verification.
-        const substituted = only(spec.id, spec.version, nextDef);
+        // A registry that answers the first pair with the first id at the successor's version is refused, on
+        // resolution and on verification.
+        const substituted = only(spec.id, spec.version, buildDef({ ...next, id: spec.id }));
         expectResolution(() => Resolver.resolveField(unresolved, substituted), 'VERSION_MISMATCH', '/_valueConstraintRef/version');
         expectResolution(() => Resolver.verifyFieldProjection(resolved, substituted), 'VERSION_MISMATCH', '/_valueConstraintRef/version');
         // A stored pin moved to the successor without a new projection keeps the first revision's rules.
-        const moved = readField(edited(fieldJson(plain), (n) => (obj(n._valueConstraintRef).version = next.version)));
+        const moved = readField(edited(fieldJson(plain), (n) => (n._valueConstraintRef = { id: next.id, version: next.version })));
         if (family === 'boolean') {
           // Both Boolean revisions project the datatype alone, so the moved pin still verifies.
           Resolver.verifyFieldProjection(moved, both);
@@ -1275,33 +1284,38 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
     });
   });
 
-  describe('Same-id revisions in layered and composed resolution (valid & invalid)', () => {
-    it('resolves a composed revision that references an earlier revision of its own id through the explicit definition and the fallback registry', () => {
+  describe('Revisions in layered and composed resolution (valid & invalid)', () => {
+    it('resolves a composed revision that references an earlier revision through the explicit definition and the fallback registry', () => {
       runSeeded('same-id-layered-composition', 28, (rng) => {
         const id = rng.vcId();
-        const otherId = other(rng.vcId, (candidate) => candidate === id);
+        const earlierId = other(rng.vcId, (candidate) => candidate === id);
+        const otherId = other(rng.vcId, (candidate) => candidate === id || candidate === earlierId);
         const v1 = rng.semVer();
         const v2 = other(rng.semVer, (version) => version === v1);
         const v3 = other(rng.semVer, (version) => version === v1 || version === v2);
-        // Two flat revisions the composed revision references: its own id at an earlier version, and
-        // another id at the composed revision's own version.
-        const earlier = defSpec(rng, 'iri', { id, version: v1 });
+        // Two flat revisions the composed revision references: an earlier one, and one at the composed
+        // revision's own version. Each revision has an id of its own.
+        const earlier = defSpec(rng, 'iri', { id: earlierId, version: v1 });
         const sibling = defSpec(rng, 'iri', { id: otherId, version: v2 });
         const [earlierDef, siblingDef] = [buildDef(earlier), buildDef(sibling)];
         const ownEntry = entrySpec(rng, 'class');
         const includeInactive = rng.bool();
         const composed = composedBuilder(rng, id, v2)
           .withIncludeInactive(includeInactive)
-          .addReference(id, v1)
+          .addReference(earlierId, v1)
           .addValue(buildEntry(ownEntry))
           .addExcludeReference(otherId, v2)
           .build();
         const dependencies = Resolver.registryFrom([earlierDef, siblingDef]);
         const full = Resolver.registryFrom([composed, earlierDef, siblingDef]);
-        // A version the registry does not hold is answered with a revision of that id, for resolution to refuse.
-        expect([full.size, ...[v1, v2, v3].map((version) => full.get(id, version)?.pav_version.getValue())]).toEqual([3, v1, v2, v2]);
+        // A version the registry does not hold is answered with the revision of that id, for resolution to refuse.
+        expect(
+          [full.size, full.get(earlierId, v1), full.get(id, v2), full.get(id, v3)].map((held) =>
+            typeof held === 'number' ? held : held?.pav_version.getValue(),
+          ),
+        ).toEqual([3, v1, v2, v2]);
         const field = unresolvedField(rng, { id, version: v2, datatype: Datatype.IRI });
-        const earlierSnapshot = { id, version: v1, includeInactive: false, values: earlier.codedEntries, exclude: [] };
+        const earlierSnapshot = { id: earlierId, version: v1, includeInactive: false, values: earlier.codedEntries, exclude: [] };
         const siblingSnapshot = { id: otherId, version: v2, includeInactive: false, values: sibling.codedEntries, exclude: [] };
         const expectProjection = (projected: TemplateField): void => {
           const vc = (projected as ControlledTermField).valueConstraints;
@@ -1312,12 +1326,12 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           expect([vc.ontologies, vc.classes, vc.branches, vc.actions]).toEqual([[], [], [], []]);
         };
         // The explicit definition answers for its own pair. The fallback answers for the earlier revision
-        // of the same id and for the other id at the same version, once each, and is asked for nothing else.
+        // and for the other id at the same version, once each, and is asked for nothing else.
         const fallback = recording(dependencies);
         const projected = Resolver.projectToField(field, composed, '', fallback.registry);
         expectProjection(projected);
         expect(fallback.lookups).toEqual([
-          [id, v1],
+          [earlierId, v1],
           [otherId, v2],
         ]);
         expectProjection(Resolver.resolveField(field, full));
@@ -1330,36 +1344,31 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         });
         expect([snapshot.includeInactive, snapshot.equals(expectedSnapshot)]).toEqual([includeInactive, true]);
         // With no fallback, or one that lacks a dependency, the missing pair is unknown at the operand that names it.
-        expectResolution(() => Resolver.projectToField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
-        expectResolution(() => Resolver.resolveCodedSnapshot(composed), 'UNKNOWN_REFERENCE', '/values/0');
-        expectResolution(() => Resolver.rebindField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0');
+        expectResolution(() => Resolver.projectToField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0/id');
+        expectResolution(() => Resolver.resolveCodedSnapshot(composed), 'UNKNOWN_REFERENCE', '/values/0/id');
+        expectResolution(() => Resolver.rebindField(field, composed), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0/id');
         const withoutSibling = Resolver.registryFrom([earlierDef]);
         expectResolution(
           () => Resolver.projectToField(field, composed, '', withoutSibling),
           'UNKNOWN_REFERENCE',
-          '/_valueConstraints/exclude/0',
+          '/_valueConstraints/exclude/0/id',
         );
-        const withoutEarlier = Resolver.registryFrom([composed, siblingDef]);
-        expectResolution(() => Resolver.resolveField(field, withoutEarlier), 'VERSION_MISMATCH', '/_valueConstraints/values/0/version');
+        const atAnotherVersion = Resolver.registryFrom([composed, buildDef({ ...earlier, version: v3 }), siblingDef]);
+        expectResolution(() => Resolver.resolveField(field, atAnotherVersion), 'VERSION_MISMATCH', '/_valueConstraints/values/0/version');
         expectResolution(
-          () => Resolver.verifyFieldProjection(projected, withoutEarlier),
+          () => Resolver.verifyFieldProjection(projected, atAnotherVersion),
           'VERSION_MISMATCH',
           '/_valueConstraints/values/0/version',
         );
-        // A registry that matches on the id alone answers the earlier pair with the composed revision, and is refused.
-        const idOnly: ValueConstraintRegistry = {
-          get: (requestedId, requestedVersion) => (requestedId === id ? composed : dependencies.get(requestedId, requestedVersion)),
-        };
-        expectResolution(() => Resolver.resolveField(field, idOnly), 'VERSION_MISMATCH', '/_valueConstraints/values/0/version');
-        // The same version under another id is no match either.
+        // A registry that matches on the version alone answers the other id with the composed revision, and is refused.
         const versionOnly: ValueConstraintRegistry = {
           get: (requestedId, requestedVersion) => (requestedVersion === v2 ? composed : dependencies.get(requestedId, requestedVersion)),
         };
         expectResolution(() => Resolver.resolveField(field, versionOnly), 'ID_MISMATCH', '/_valueConstraints/exclude/0/id');
-        // An earlier revision that references the composed one back is a cycle. Two versions of one id are not.
-        const loop = composedBuilder(rng, id, v1).addReference(id, v2).build();
+        // An earlier revision that references the composed one back is a cycle.
+        const loop = composedBuilder(rng, earlierId, v1).addReference(id, v2).build();
         const looped = Resolver.registryFrom([loop, siblingDef]);
-        const cyclePath = '/_valueConstraints/values/0/resolved/values/0';
+        const cyclePath = '/_valueConstraints/values/0/resolved/values/0/id';
         expectResolution(() => Resolver.projectToField(field, composed, '', looped), 'CYCLIC_REFERENCE', cyclePath);
         // A fallback holding another definition under the composed pair is not consulted for it: the
         // explicit definition verifies the stored projection, and the fallback alone does not.
@@ -1368,7 +1377,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         const shadowed = recording(shadowing);
         expect(Resolver.rebindField(projected, composed, shadowed.registry)).toBe(projected);
         expect(shadowed.lookups).toEqual([
-          [id, v1],
+          [earlierId, v1],
           [otherId, v2],
         ]);
         const firstStaleKind = KINDS.find((kind) => ofKind(stale.codedEntries, kind).length > 0);
@@ -1376,11 +1385,11 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           () => Resolver.verifyFieldProjection(projected, shadowing),
           `/_valueConstraints/${ARRAY_KEY[firstStaleKind ?? 'ontology']}`,
         );
-        // One template binds both revisions of the id. Each keeps its own pin and its own projection.
-        const flatField = unresolvedField(rng, { id, version: v1, datatype: Datatype.IRI });
+        // One template binds both revisions. Each keeps its own pin and its own projection.
+        const flatField = unresolvedField(rng, { id: earlierId, version: v1, datatype: Datatype.IRI });
         const template = CedarBuilders.templateBuilder()
           .withSchemaName('Seeded two-revision template')
-          .withSchemaDescription('Binds two revisions of one definition')
+          .withSchemaDescription('Binds two revisions')
           .addChild(
             field,
             (field.createDeploymentBuilder('composedRevision') as AbstractDynamicChildDeploymentInfoBuilder)
@@ -1396,18 +1405,21 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           .build();
         const resolvedTemplate = Resolver.resolveTemplate(template, full);
         Resolver.verifyArtifactProjections(resolvedTemplate, full);
-        expect(Resolver.collectReferences(resolvedTemplate).map((collected) => collected.key())).toEqual([`${id}@${v2}`, `${id}@${v1}`]);
+        expect(Resolver.collectReferences(resolvedTemplate).map((collected) => collected.key())).toEqual([
+          `${id}@${v2}`,
+          `${earlierId}@${v1}`,
+        ]);
         const templateJson = jsonWriters.getTemplateWriter().getAsJsonNode(resolvedTemplate);
         const properties = obj(templateJson.properties);
         const [composedJson, earlierJson] = [obj(properties.composedRevision), obj(properties.earlierRevision)];
         expect([composedJson._valueConstraintRef, earlierJson._valueConstraintRef]).toEqual([
           { id, version: v2 },
-          { id, version: v1 },
+          { id: earlierId, version: v1 },
         ]);
         const earlierValues = vcOf(vcJsonWriter.getAsJsonNode(earlierDef)).values;
         expect(objs(vcOf(composedJson).values)[0]).toEqual({
           type: 'reference',
-          id,
+          id: earlierId,
           version: v1,
           resolved: { includeInactive: false, values: earlierValues },
         });
@@ -1433,7 +1445,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         }
         // The earlier revision republished with other rules under the same pair no longer matches the stored snapshot.
         const republished = other(
-          () => defSpec(rng, 'iri', { id, version: v1 }),
+          () => defSpec(rng, 'iri', { id: earlierId, version: v1 }),
           (candidate) => JSON.stringify(candidate.codedEntries) === JSON.stringify(earlier.codedEntries),
         );
         const changed = Resolver.registryFrom([composed, buildDef(republished), siblingDef]);

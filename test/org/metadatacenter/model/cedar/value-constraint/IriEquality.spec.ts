@@ -1,4 +1,4 @@
-import { sameIri } from '../../../../../../src/org/metadatacenter/model/cedar/value-constraint/IriEquality';
+import { sameIri } from '../../../../../../src';
 
 // Each answer is the one java.net.URI.equals gives.
 test.each([

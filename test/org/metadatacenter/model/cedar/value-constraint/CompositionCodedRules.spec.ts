@@ -755,7 +755,7 @@ describe('a field bound to a composed definition', () => {
       expectResolutionError(
         () => ValueConstraintResolver.verifyFieldProjection(boundField(), ValueConstraintResolver.registryFrom([composed()])),
         'UNKNOWN_REFERENCE',
-        '/_valueConstraints/values/0/of/1',
+        '/_valueConstraints/values/0/of/1/id',
       );
     });
   });
@@ -846,7 +846,7 @@ describe('resolving a composed definition', () => {
 
   it('refuses a reference to itself', () => {
     const self = define({ id: COMPOSED_ID, version: '1.0.0', values: [epithelialBranch()], exclude: [ref(COMPOSED_ID, '1.0.0')] });
-    expectResolutionError(() => project(self), 'CYCLIC_REFERENCE', '/_valueConstraints/exclude/0');
+    expectResolutionError(() => project(self), 'CYCLIC_REFERENCE', '/_valueConstraints/exclude/0/id');
     expectResolutionError(() => ValueConstraintResolver.resolveCodedSnapshot(self), 'CYCLIC_REFERENCE');
   });
 
@@ -855,8 +855,26 @@ describe('resolving a composed definition', () => {
     const b = define({ id: APPROVED_ID, version: '2.0.0', values: [epithelialBranch(), ref(COMPOSED_ID, '1.0.0')] });
     const error = thrown(() => project(a, ValueConstraintResolver.registryFrom([b])));
     expect((error as ValueConstraintResolutionError).reason).toBe('CYCLIC_REFERENCE');
-    expect((error as ValueConstraintResolutionError).path).toBe('/_valueConstraints/values/0/resolved/values/1');
+    expect((error as ValueConstraintResolutionError).path).toBe('/_valueConstraints/values/0/resolved/values/1/id');
     expect(error.message).toContain(`${COMPOSED_ID}@1.0.0 -> ${APPROVED_ID}@2.0.0 -> ${COMPOSED_ID}@1.0.0`);
+  });
+
+  it('finds a cycle and counts a revision once, whichever way a reference spells the id', () => {
+    const respell = (id: string) => id.replace('https://', 'HTTPS://');
+    const a = define({ id: COMPOSED_ID, version: '1.0.0', values: [ref(APPROVED_ID, '2.0.0')] });
+    const b = define({ id: APPROVED_ID, version: '2.0.0', values: [epithelialBranch(), ref(respell(COMPOSED_ID), '1.0.0')] });
+    expectResolutionError(
+      () => project(a, ValueConstraintResolver.registryFrom([b])),
+      'CYCLIC_REFERENCE',
+      '/_valueConstraints/values/0/resolved/values/1/id',
+    );
+    const twice = define({
+      id: COMPOSED_ID,
+      version: '1.0.0',
+      values: [ref(RETIRED_ID, '1.0.0')],
+      exclude: [ref(respell(RETIRED_ID), '1.0.0')],
+    });
+    expect(() => project(twice, registry(), { maxDependencies: 1 })).not.toThrow();
   });
 
   it('accepts the same revision reached by two paths', () => {
@@ -874,7 +892,7 @@ describe('resolving a composed definition', () => {
     expectResolutionError(
       () => project(composed(), ValueConstraintResolver.registryFrom([draft, withdrawn(), retired()])),
       'NOT_PUBLISHED',
-      '/_valueConstraints/values/0/of/1',
+      '/_valueConstraints/values/0/of/1/id',
     );
   });
 
@@ -890,7 +908,7 @@ describe('resolving a composed definition', () => {
           ValueConstraintResolver.registryFrom([composed(BiboStatus.DRAFT), ...dependencies()]),
         ),
       'NOT_PUBLISHED',
-      '/_valueConstraintRef',
+      '/_valueConstraintRef/id',
     );
   });
 
@@ -905,11 +923,11 @@ describe('resolving a composed definition', () => {
   });
 
   it('refuses an unknown reference, with or without a registry', () => {
-    expectResolutionError(() => boundField(composed(), null), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0/of/1');
+    expectResolutionError(() => boundField(composed(), null), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0/of/1/id');
     expectResolutionError(
       () => project(composed(), ValueConstraintResolver.registryFrom([approved(), withdrawn()])),
       'UNKNOWN_REFERENCE',
-      '/_valueConstraints/exclude/0/resolved/values/1',
+      '/_valueConstraints/exclude/0/resolved/values/1/id',
     );
   });
 

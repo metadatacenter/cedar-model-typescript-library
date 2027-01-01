@@ -87,7 +87,7 @@ describe('projection diagnostics at the point of use', () => {
     const field = CedarBuilders.textFieldBuilder().withSchemaName('Code').withSchemaDescription('Code').build();
     fails(
       () => Resolver.projectToField(field, def, '/code'),
-      '/code/_valueConstraintRef',
+      '/code/_valueConstraintRef/id',
       /not published .*status: "none"/,
       'NOT_PUBLISHED',
     );

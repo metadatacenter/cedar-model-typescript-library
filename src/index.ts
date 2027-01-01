@@ -277,6 +277,8 @@ export { TemplateInstanceBuilder };
 export { ControlledTermDefaultValueBuilder };
 export { ControlledTermDefaultValue };
 export { IriSyntax };
+// How the readers compare a value constraint's identifier with the ones its rules refer to.
+export { sameIri } from './org/metadatacenter/model/cedar/value-constraint/IriEquality';
 export { ControlledTermBranchBuilder };
 export {
   BRANCH_OPERATORS,

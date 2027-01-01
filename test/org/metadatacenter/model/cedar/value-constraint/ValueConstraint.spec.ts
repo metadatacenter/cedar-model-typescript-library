@@ -509,7 +509,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
     const draftDef = buildSpecimenDefinition(BiboStatus.DRAFT, '0.0.1');
     let registry: ReturnType<typeof ValueConstraintResolver.registryFrom>;
     beforeEach(() => {
-      registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef, draftDef]);
+      registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
     });
 
     it('rejects all standalone definition schema and rule violations', async () => {
@@ -657,7 +657,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .readFromString(`type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: 0.0.1\n`).field;
       let draftErr: unknown;
       try {
-        ValueConstraintResolver.resolveField(draftTarget, registry);
+        ValueConstraintResolver.resolveField(draftTarget, ValueConstraintResolver.registryFrom([draftDef]));
       } catch (err) {
         draftErr = err;
       }
@@ -804,7 +804,10 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
             .withMinItems(1)
             .build(),
         )
-        .addChild(boundReceipt, boundReceipt.createDeploymentBuilder('receiptId').withIri('https://example.org/properties/receiptId').build())
+        .addChild(
+          boundReceipt,
+          boundReceipt.createDeploymentBuilder('receiptId').withIri('https://example.org/properties/receiptId').build(),
+        )
         .addChild(unboundSibling, unboundSibling.createDeploymentBuilder('notes').withIri('https://example.org/properties/notes').build())
         .build();
 

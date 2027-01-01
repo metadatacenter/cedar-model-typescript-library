@@ -6,7 +6,7 @@ const serverAuthority =
 const lowerCaseEscapes = (text: string): string => text.replace(/%[0-9A-Fa-f]{2}/g, (escape) => escape.toLowerCase());
 
 /** One spelling for every IRI java.net.URI holds equal. It serves comparison only and is never stored. */
-function comparisonForm(iri: string): string {
+export function comparisonForm(iri: string): string {
   const scheme = /^[A-Za-z][A-Za-z0-9+.-]*:/.exec(iri)?.[0] ?? '';
   const rest = iri.slice(scheme.length);
   const authority = /^\/\/([^/?#]*)/.exec(rest);

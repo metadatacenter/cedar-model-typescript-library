@@ -24,6 +24,7 @@ import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
 import { ValueConstraint } from './ValueConstraint';
 import { ValueConstraintReference } from './ValueConstraintReference';
+import { comparisonForm, sameIri } from './IriEquality';
 import { numericValueEquals } from './ValueConstraintRules';
 import { codedEntryListEquals, ValueConstraintCodedEntry, ValueConstraintCodedSnapshot } from './ValueConstraintComposition';
 import {
@@ -63,12 +64,11 @@ export class ValueConstraintUpdateError extends Error {
 }
 
 /**
- * In-memory `ValueConstraintRegistry`. It answers with the revision of that `id` and `version`, or with a
- * revision of that `id` when none has the version, so that resolution can say which version it holds.
+ * In-memory `ValueConstraintRegistry`. Each revision has an `id` of its own, so no two may share one, and
+ * the `id` alone identifies the revision it answers with. Resolution then compares the version.
  */
 export class MapValueConstraintRegistry implements ValueConstraintRegistry {
   private readonly entries: Map<string, ValueConstraint> = new Map();
-  private readonly byId: Map<string, ValueConstraint> = new Map();
 
   public constructor(definitions: Iterable<ValueConstraint> = []) {
     for (const def of definitions) {
@@ -78,23 +78,20 @@ export class MapValueConstraintRegistry implements ValueConstraintRegistry {
 
   public register(definition: ValueConstraint): this {
     const id = definition.at_id.getValue();
-    const version = definition.pav_version.getValue();
-    if (id === null || version === null) {
+    if (id === null || definition.pav_version.getValue() === null) {
       throw new Error('Cannot register a value constraint without both id and version.');
     }
-    const key = `${id}@${version}`;
+    const key = comparisonForm(id);
     const existing = this.entries.get(key);
     if (existing !== undefined && !existing.equals(definition)) {
-      throw new Error(`Conflicting value constraint already registered for ${key}.`);
+      throw new Error(`Conflicting value constraints share the id ${id}.`);
     }
-    const held = ModelCopies.snapshot(definition);
-    this.entries.set(key, held);
-    if (!this.byId.has(id)) this.byId.set(id, held);
+    this.entries.set(key, ModelCopies.snapshot(definition));
     return this;
   }
 
-  public get(id: string, version: string): ValueConstraint | undefined {
-    return this.entries.get(`${id}@${version}`) ?? this.byId.get(id);
+  public get(id: string, _version?: string): ValueConstraint | undefined {
+    return this.entries.get(comparisonForm(id));
   }
 
   public get size(): number {
@@ -113,7 +110,8 @@ class LayeredRegistry implements ValueConstraintRegistry {
   ) {}
 
   public get(id: string, version: string): ValueConstraint | undefined {
-    if (this.definition.at_id.getValue() === id && this.definition.pav_version.getValue() === version) return this.definition;
+    const ownId = this.definition.at_id.getValue();
+    if (ownId !== null && sameIri(ownId, id) && this.definition.pav_version.getValue() === version) return this.definition;
     return this.rest?.get(id, version);
   }
 }
@@ -234,11 +232,12 @@ export class ValueConstraintResolver {
   ): T {
     const refPath = `${path}/_valueConstraintRef`;
     const stated = field.valueConstraintRef;
-    if (stated && definition.at_id.getValue() !== stated.id.getValue()) {
+    const definitionId = definition.at_id.getValue();
+    if (stated && (definitionId === null || !sameIri(definitionId, stated.id.getValue()!))) {
       throw new ValueConstraintResolutionError(
         'ID_MISMATCH',
         `${refPath}/id`,
-        `Resolved value constraint id "${definition.at_id.getValue()}" does not match requested "${stated.id.getValue()}".`,
+        `Resolved value constraint id "${definitionId}" does not match requested "${stated.id.getValue()}".`,
       );
     }
     if (stated && definition.pav_version.getValue() !== stated.version.getValue()) {
@@ -251,8 +250,8 @@ export class ValueConstraintResolver {
     if (!definition.isPublished()) {
       throw new ValueConstraintResolutionError(
         'NOT_PUBLISHED',
-        refPath,
-        `Value constraint "${definition.at_id.getValue()}" is not published (status: "${definition.bibo_status.getYamlValue() ?? 'none'}").`,
+        `${refPath}/id`,
+        `Value constraint "${definitionId}" is not published (status: "${definition.bibo_status.getYamlValue() ?? 'none'}").`,
       );
     }
     const expectedRef = stated ?? definition.toReference();

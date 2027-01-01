@@ -181,7 +181,7 @@ describe('writers keep pending attribute rows out of artifacts', () => {
     expect(written.colour).toEqual({ '@value': 'blue' });
 
     const yaml = CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getYamlAsJsonNode(instanceWith(container));
-    expect(yaml._attributes).toEqual({ colour: { value: 'blue' } });
+    expect(yaml.attributeGroups).toEqual({ _attributes: { colour: { value: 'blue' } } });
   });
 });
 
@@ -202,6 +202,20 @@ describe('readers report names that cannot safely convert to JSON', () => {
     expect(result.parsingResult.wasSuccessful()).toBe(false);
   });
 
+  it.each(['', ' '])('reports a child or an attribute-value group named %j, as Java refuses it', (name) => {
+    const json = CedarReaders.json().getStrict().getTemplateInstanceReader();
+    const yaml = CedarReaders.yaml().getStrict().getTemplateInstanceReader();
+    const head = 'type: instance\nname: Blank\nisBasedOn: https://repo.metadatacenter.org/templates/blank\n';
+    for (const { parsingResult } of [
+      json.readFromObject(jsonInstance({ [name]: { '@value': 'x' } }) as never),
+      json.readFromObject(jsonInstance({ [name]: ['colour'], colour: { '@value': 'blue' } }) as never),
+      yaml.readFromString(`${head}children:\n  "${name}":\n    value: x\n`),
+      yaml.readFromString(`${head}attributeGroups:\n  "${name}":\n    colour:\n      value: blue\n`),
+    ]) {
+      expect(parsingResult.wasSuccessful()).toBe(false);
+    }
+  });
+
   it('reports a YAML attribute that collides with a child', () => {
     const result = CedarReaders.yaml().getStrict().getTemplateInstanceReader().readFromString(`
 type: instance
@@ -210,9 +224,10 @@ isBasedOn: https://repo.metadatacenter.org/templates/collisions
 children:
   _title:
     value: ordinary
-_attributes:
-  _title:
-    value: attribute
+attributeGroups:
+  _attributes:
+    _title:
+      value: attribute
 `);
     expect(result.parsingResult.wasSuccessful()).toBe(false);
   });

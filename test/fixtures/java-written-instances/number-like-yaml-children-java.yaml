@@ -13,10 +13,11 @@ children:
     value: "text"
   "9":
     value: "nine"
-"8":
-  b:
-    value: "bee"
-    propertyIri: "https://schema.metadatacenter.org/properties/b"
-  "2":
-    value: "two"
-    propertyIri: "https://schema.metadatacenter.org/properties/two"
+attributeGroups:
+  "8":
+    b:
+      value: "bee"
+      propertyIri: "https://schema.metadatacenter.org/properties/b"
+    "2":
+      value: "two"
+      propertyIri: "https://schema.metadatacenter.org/properties/two"

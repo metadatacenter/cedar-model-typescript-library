@@ -14,9 +14,7 @@ import { InstanceDataStringAtom } from '../../../../../src/org/metadatacenter/mo
  * that could reach the repository without its value and without a word. A key is also refused where
  * the form has it only for another type: a unit is a numeric field's, and a text field stating one
  * would otherwise have it read and lost. The keys a document chooses itself stay open: children,
- * annotations, and the attribute names of an attribute-value field. A key holding a mapping beside an
- * instance's `children` is read as an attribute-value field, because only the template can say
- * whether it is one.
+ * annotations, and the attribute-value groups and attributes under `attributeGroups`.
  */
 const TEMPLATE = `type: template
 name: "T"
@@ -55,12 +53,14 @@ children:
     children:
       Inner:
         value: "x"
-    More:
-      Weight:
-        value: "3"
-Extra:
-  Colour:
-    value: "red"
+    attributeGroups:
+      More:
+        Weight:
+          value: "3"
+attributeGroups:
+  Extra:
+    Colour:
+      value: "red"
 `;
 
 const template = (yaml: string) => YamlTemplateReader.getStrict().readFromString(yaml).template;
@@ -145,12 +145,12 @@ describe('a YAML key the form does not have', () => {
   });
 
   test('is refused where an attribute states it', () => {
-    expect(() => instance(INSTANCE.replace('value: "red"', 'valu: "red"'))).toThrow(refusal('valu', '/Extra/Colour/valu'));
-    expect(() => instance(INSTANCE.replace('value: "3"', 'valu: "3"'))).toThrow(refusal('valu', '/children/Block/More/Weight/valu'));
+    expect(() => instance(INSTANCE.replace('value: "red"', 'valu: "red"'))).toThrow(refusal('valu', '/attributeGroups/Extra/Colour/valu'));
+    expect(() => instance(INSTANCE.replace('value: "3"', 'valu: "3"'))).toThrow(refusal('valu', '/children/Block/attributeGroups/More/Weight/valu'));
   });
 
   test("is refused where a scalar sits beside an element's children", () => {
-    expect(() => instance(INSTANCE.replace('    More:\n', '    labl: "x"\n    More:\n'))).toThrow(refusal('labl', '/children/Block/labl'));
+    expect(() => instance(INSTANCE.replace('    attributeGroups:\n', '    labl: "x"\n    attributeGroups:\n'))).toThrow(refusal('labl', '/children/Block/labl'));
   });
 
   // A checkbox field, a multiple-choice list and an attribute-value field always take several answers,
@@ -188,6 +188,17 @@ describe('a YAML key the form does not have', () => {
     expect(() => field(day)).not.toThrow();
     expect(() => field(`${day}inputTimeFormat: 24h\n`)).toThrow(refusal('inputTimeFormat', '/inputTimeFormat'));
     expect(() => field('datatype: xsd:dateTime\ngranularity: minute\ninputTimeFormat: 24h\n')).not.toThrow();
+  });
+
+  test.each([
+    ['a template instance', `${INSTANCE}Group:\n  a:\n    value: "x"\n`, '/Group'],
+    [
+      'an element inside one',
+      INSTANCE.replace('    attributeGroups:\n', '    Group:\n      a:\n        value: "x"\n    attributeGroups:\n'),
+      '/children/Block/Group',
+    ],
+  ])('is refused with the key that holds attribute-value groups where a group is beside the children of %s', (_where, yaml, location) => {
+    expect(() => instance(yaml)).toThrow(`Unknown key "Group" at ${location}; an attribute-value group is written under "attributeGroups".`);
   });
 
   test("is never an attribute's name, which the document chooses", () => {

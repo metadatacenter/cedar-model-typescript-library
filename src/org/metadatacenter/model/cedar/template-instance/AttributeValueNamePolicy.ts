@@ -7,10 +7,11 @@ import { InstanceDataContainer } from './InstanceDataContainer';
 
 /**
  * What makes a name unusable: `reserved` and `reservedField` are {@link ReservedNames}' rules for an
- * attribute name and for the attribute-value field's own key, `blank` is a name of nothing or of
- * spaces alone in a document being read, and the other two are collisions within one object.
+ * attribute name and for the attribute-value field's own key, `blank` and `blankChild` are an attribute
+ * name and a child's key of nothing or of spaces alone in a document being read, and the other two are
+ * collisions within one object.
  */
-export type AttributeValueNameConflictKind = 'reserved' | 'reservedField' | 'blank' | 'sibling' | 'duplicate';
+export type AttributeValueNameConflictKind = 'reserved' | 'reservedField' | 'blank' | 'blankChild' | 'sibling' | 'duplicate';
 
 export interface AttributeValueNameConflict {
   readonly kind: AttributeValueNameConflictKind;
@@ -62,9 +63,9 @@ export class AttributeValueNamePolicy {
     return conflicts;
   }
 
-  /** Where a conflict sits: the field itself for a reserved field name, otherwise its attribute. */
+  /** Where a conflict sits: the field itself for a field's or child's own name, otherwise its attribute. */
   public static locationOf(conflict: AttributeValueNameConflict): Array<string | number> {
-    return conflict.kind === 'reservedField'
+    return conflict.kind === 'reservedField' || conflict.kind === 'blankChild'
       ? [...conflict.path, conflict.groupName]
       : [...conflict.path, conflict.groupName, conflict.name];
   }
@@ -119,6 +120,11 @@ export class AttributeValueNamePolicy {
     const unpackedNames = new Set(groups.filter((group) => group.unpacked).flatMap((group) => group.attributeNames));
     const siblingNames = new Set(Object.keys(container.values).filter((name) => !groupNames.has(name) && !unpackedNames.has(name)));
     const firstGroupForAttribute = new Map<string, string>();
+    if (reading) {
+      for (const name of [...groupNames, ...siblingNames]) {
+        if (TextPolicy.isBlank(name)) conflicts.push({ kind: 'blankChild', name, groupName: name, path });
+      }
+    }
 
     for (const group of groups) {
       if (ReservedNames.isReservedAttributeValueFieldName(group.name, parent)) {

@@ -1,7 +1,7 @@
 import { YamlKeys } from './constants/YamlKeys';
 import { ModelCopies } from './ModelCopies';
 
-/** The artifact an attribute-value field is a child of, which decides the YAML keys beside it. */
+/** The artifact an attribute-value field is a child of, which decides the metadata keys it may not take. */
 export type AttributeValueFieldParent = 'template' | 'element';
 
 /**
@@ -12,10 +12,9 @@ export type AttributeValueFieldParent = 'template' | 'element';
  * Such a name therefore may not be a JSON-LD keyword, a CEDAR instance property or an object
  * internal that a JavaScript object cannot hold as an ordinary key.
  *
- * An attribute-value field's own key has one more constraint. The YAML form writes it beside its
- * parent's metadata rather than under `children`, so it may not be one of the metadata keys that
- * parent's YAML mapping carries. Elements reserve both nested and standalone metadata keys so the same
- * instance remains writable in either form.
+ * An attribute-value field's own key has one more constraint. It may not be one of the metadata keys
+ * below, which an instance of its parent carries in YAML. An element reserves the keys of its
+ * standalone mapping, which include those of its nested one.
  *
  * The Java artifact library's `ReservedNames` answers the same two questions with the same sets,
  * and the editors ask whichever library they are built on.
@@ -109,10 +108,5 @@ export abstract class ReservedNames {
       ReservedNames.isReservedName(name) ||
       (parent === 'template' ? ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS : ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS).has(name)
     );
-  }
-
-  /** The metadata keys the YAML form writes beside an attribute-value field of `parent`. */
-  public static yamlKeys(parent: AttributeValueFieldParent): ReadonlySet<string> {
-    return parent === 'template' ? ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS : ReservedNames.NESTED_ELEMENT_INSTANCE_YAML_KEYS;
   }
 }

@@ -34,7 +34,7 @@ describe('reserved instance names are refused before dictionary insertion', () =
             type: 'instance',
             name: 'Audit',
             isBasedOn: 'https://example.org/t',
-            ...group,
+            attributeGroups: group,
           }),
       ).toThrow('reserved');
     }

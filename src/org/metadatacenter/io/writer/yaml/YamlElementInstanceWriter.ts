@@ -5,14 +5,13 @@ import { ElementInstance } from '../../../model/cedar/template-instance/ElementI
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
 import { SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { CedarYamlWriters } from './CedarYamlWriters';
-import { mergedInOrder } from '../orderedView';
 import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
 
 /**
  * Write an element instance that stands on its own, as Java's `YamlArtifactRenderer.renderElementInstanceArtifact`
  * writes one: `type: element-instance`, its name and description when it has them, its identifier, its
  * classes under `instanceType`, the four provenance keys outside the compact form, then its children and
- * its attribute-value fields as a template instance's root writes them.
+ * its attribute-value groups as a template instance's root writes them.
  */
 export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
   private constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
@@ -37,7 +36,7 @@ export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
     if (types.length > 0) {
       node[YamlKeys.instanceType] = types.length === 1 ? types[0] : [...types];
     }
-    return mergedInOrder<JsonNode>(node, this.macroProvenance(instance, isCompact), data);
+    return Object.assign(node, this.macroProvenance(instance, isCompact), data);
   }
 
   public getAsYamlString(instance: ElementInstance, isCompact: boolean = false): string {

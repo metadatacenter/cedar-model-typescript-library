@@ -35,7 +35,8 @@ children:
           notation: "NEAN"
   Trailer:
     value: "last"
-Extras:
-  Colour:
-    value: "blue"
-    propertyIri: "https://schema.metadatacenter.org/properties/colour"
+attributeGroups:
+  Extras:
+    Colour:
+      value: "blue"
+      propertyIri: "https://schema.metadatacenter.org/properties/colour"

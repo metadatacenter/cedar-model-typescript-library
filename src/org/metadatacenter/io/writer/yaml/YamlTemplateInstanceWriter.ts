@@ -1,5 +1,4 @@
 import { TextPolicy } from '../../../policy/TextPolicy';
-import { ReservedNames } from '../../../model/cedar/ReservedNames';
 import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance/InstanceDataNotationAtom';
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
@@ -22,7 +21,7 @@ import { InstanceDataAttributeValueFieldName } from '../../../model/cedar/templa
 import { WriterUtil } from '../WriterUtil';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { StoredForm } from '../../../model/cedar/template-instance/StoredForm';
-import { mergedInOrder, orderedView } from '../orderedView';
+import { orderedView } from '../orderedView';
 import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
 
 const ELEMENT_INSTANCE_TYPE = 'element-instance';
@@ -49,8 +48,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       throw new Error('A template instance must name the template it is based on.');
     }
     AttributeValueNamePolicy.assertValid(instance.dataContainer);
-    // build the final object, in which an attribute-value field named like an array index keeps its place
-    return mergedInOrder<JsonNode>(
+    return Object.assign(
       this.macroType(instance),
       this.macroNameAndDescription(instance),
       this.macroId(instance, isCompact, true),
@@ -68,33 +66,24 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
   }
 
   /**
-   * A standalone element instance's identifier, children and attribute-value fields, written as a
-   * template instance's root data is, except that the keys of the standalone envelope are reserved
-   * rather than a template instance's. `YamlElementInstanceWriter` writes the rest of the document.
+   * A standalone element instance's identifier, children and attribute-value groups, written as a
+   * template instance's root data is. `YamlElementInstanceWriter` writes the rest of the document.
    */
   public getElementInstanceDataTree(dataContainer: InstanceDataContainer, isCompact: boolean): JsonNode {
     AttributeValueNamePolicy.assertValid(dataContainer, 'element');
-    const ret: JsonNode = JsonNode.getEmpty();
-    return this.serializeDataLevelInto(dataContainer, ret, isCompact, 0, ReservedNames.STANDALONE_ELEMENT_INSTANCE_YAML_KEYS);
+    return this.serializeDataLevelInto(dataContainer, JsonNode.getEmpty(), isCompact, 0);
   }
 
   private getDataTree(instance: TemplateInstance, isCompact: boolean): JsonNode {
-    const ret: JsonNode = JsonNode.getEmpty();
-    return this.serializeDataLevelInto(instance.dataContainer, ret, isCompact, 0);
+    return this.serializeDataLevelInto(instance.dataContainer, JsonNode.getEmpty(), isCompact, 0);
   }
 
   /**
-   * One container's identifier, classes, children and attribute-value fields, written into `into`. What
-   * comes back is a view of `into` that lists the attribute-value fields after the rest, in the order
-   * they were written, since an ordinary object lists one named like an array index first.
+   * One container's identifier, classes, children and attribute-value groups, written into `into`. Children
+   * and groups are views listing their keys in the order they were written, since an ordinary object lists
+   * one named like an array index first.
    */
-  private serializeDataLevelInto(
-    dataContainer: InstanceDataContainer,
-    into: JsonNode,
-    isCompact: boolean,
-    elementDepth: number,
-    rootReservedKeys: ReadonlySet<string> = ReservedNames.TEMPLATE_INSTANCE_YAML_KEYS,
-  ): JsonNode {
+  private serializeDataLevelInto(dataContainer: InstanceDataContainer, into: JsonNode, isCompact: boolean, elementDepth: number): JsonNode {
     // Bound the recursion while building the tree. The serializer checks the exact YAML depth,
     // including children mappings and sequence entries, after empty values have been omitted.
     assertYamlDepth(elementDepth);
@@ -105,7 +94,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     const childOrder = StoredForm.keysInOrder(dataContainer.values);
     childOrder.forEach((key) => {
       // CEE edits attribute-value fields as a list of name slots plus sibling
-      // value atoms. They belong at the container level under their field name,
+      // value atoms. They belong in `attributeGroups` under their field name,
       // not in `children` as unrelated ordinary fields.
       if (unpackedAttributeValueGroups.has(key) || unpackedAttributeNames.has(key)) {
         return;
@@ -141,19 +130,13 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     // root's are written beside its other metadata.
     const types = isDocumentRoot ? JsonNode.getEmpty() : YamlTemplateInstanceWriter.typesNode(dataContainer);
     const annotations = this.annotationsWriter.write(dataContainer.annotations)[YamlKeys.annotations];
-    const attributes = JsonNode.getEmpty();
-    const attributeOrder = this.serializeAttributeValueFields(
-      dataContainer,
-      attributes,
-      unpackedAttributeValueGroups,
-      isDocumentRoot ? rootReservedKeys : ReservedNames.yamlKeys('element'),
-    );
+    const groups = this.serializeAttributeGroups(dataContainer, unpackedAttributeValueGroups);
     // An empty element's original id is irreplaceable. Include the discriminator so
     // the reader can distinguish it from a link field even without children.
     const writeId = !isCompact && this.hasId(dataContainer.id);
     const hasChildren = JsonNode.hasEntries(target);
     if (!isDocumentRoot) {
-      if (!writeId && !hasChildren && !JsonNode.hasEntries(attributes) && !JsonNode.hasEntries(types) && !annotations) {
+      if (!writeId && !hasChildren && groups === null && !JsonNode.hasEntries(types) && !annotations) {
         return into;
       }
       if (!hasChildren) {
@@ -169,9 +152,10 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       if (hasChildren) {
         into[YamlKeys.children] = orderedView(target, childOrder);
       }
-      const written = Object.keys(into);
-      Object.assign(into, attributes);
-      return orderedView(into, [...written, ...attributeOrder]);
+      if (groups !== null) {
+        into[YamlKeys.attributeGroups] = groups;
+      }
+      return into;
     }
     if (hasChildren) {
       if (this.hasId(dataContainer.id)) {
@@ -179,13 +163,13 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
       }
       into[YamlKeys.children] = orderedView(target, childOrder);
     }
-    const written = Object.keys(into);
-    Object.assign(into, attributes);
+    if (groups !== null) {
+      into[YamlKeys.attributeGroups] = groups;
+    }
     if (annotations) {
       into[YamlKeys.annotations] = annotations;
-      return orderedView(into, [...written, ...attributeOrder, YamlKeys.annotations]);
     }
-    return orderedView(into, [...written, ...attributeOrder]);
+    return into;
   }
 
   /**
@@ -198,18 +182,15 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
     return { [YamlKeys.instanceType]: types.length === 1 ? types[0] : [...types] } as JsonNode;
   }
 
-  private serializeAttributeValueFields(
-    dataContainer: InstanceDataContainer,
-    into: JsonNode,
-    unpackedGroups: ReadonlyMap<string, string[]>,
-    reservedKeys: ReadonlySet<string>,
-  ): string[] {
+  /**
+   * A container's attribute-value groups by group key, or null when it has none to write. The reader refuses
+   * an empty mapping, so a group whose attributes are all unset is left out, as an unset child is.
+   */
+  private serializeAttributeGroups(dataContainer: InstanceDataContainer, unpackedGroups: ReadonlyMap<string, string[]>): JsonNode | null {
+    const groups: JsonNode = JsonNode.getEmpty();
     const order: string[] = [];
     StoredForm.keysInOrder(dataContainer.values).forEach((key) => {
       const dataAtom: InstanceDataAtomType = dataContainer.values[key];
-      if ((dataAtom instanceof InstanceDataAttributeValueField || unpackedGroups.has(key)) && reservedKeys.has(key)) {
-        throw new Error(`Attribute-value field key "${key}" is reserved for CEDAR YAML metadata.`);
-      }
       if (dataAtom instanceof InstanceDataAttributeValueField) {
         const wrapper: JsonNode = JsonNode.getEmpty();
         let addedav = false;
@@ -222,7 +203,7 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
           }
         });
         if (addedav) {
-          into[key] = orderedView(wrapper, attributeOrder);
+          groups[key] = orderedView(wrapper, attributeOrder);
           order.push(key);
         }
       }
@@ -238,11 +219,11 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
         }
       }
       if (JsonNode.hasEntries(wrapper)) {
-        into[groupName] = orderedView(wrapper, attributeNames);
+        groups[groupName] = orderedView(wrapper, attributeNames);
         order.push(groupName);
       }
     }
-    return order;
+    return order.length === 0 ? null : orderedView(groups, order);
   }
 
   /**

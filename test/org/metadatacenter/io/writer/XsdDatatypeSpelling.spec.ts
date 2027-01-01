@@ -55,7 +55,7 @@ const fromYaml = (type: string, shape: string, position: Position): TemplateInst
     .getTemplateInstanceReader()
     .readFromString(
       'type: instance\nname: Typed\nisBasedOn: "https://repo.metadatacenter.org/templates/t1"\n' +
-        `${position === 'field' ? 'children' : 'A'}:\n  F:\n    ${yamlTypeKey(shape)}: ${JSON.stringify(type)}\n` +
+        `${position === 'field' ? 'children' : 'attributeGroups:\n A'}:\n  F:\n    ${yamlTypeKey(shape)}: ${JSON.stringify(type)}\n` +
         shapeFor(shape).yaml,
     ).instance;
 

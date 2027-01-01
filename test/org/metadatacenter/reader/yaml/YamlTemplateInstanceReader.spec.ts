@@ -110,7 +110,7 @@ describe('YamlTemplateInstanceReader on an unquoted value', () => {
         'type: instance\nname: X\nisBasedOn: "https://repo.metadatacenter.org/templates/abc"\n' +
         `children:\n  Count:\n    value: ${spelling}\n  Typed:\n    value: ${spelling}\n    datatype: xsd:int\n` +
         `  Counts:\n    - value: ${spelling}\n  Element:\n    children:\n      Nested:\n        value: ${spelling}\n` +
-        `Group:\n  Attribute:\n    value: ${spelling}\n`;
+        `attributeGroups:\n  Group:\n    Attribute:\n      value: ${spelling}\n`;
       const values = yamlReader.readFromString(yaml).instance.dataContainer.values;
       const element = values['Element'];
       if (!(element instanceof InstanceDataContainer)) throw new Error('expected an element');
@@ -173,7 +173,7 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
       'children: {E: {children: {F: {value: null}}}}',
       /null is not a valid value at \/children\/E\/children\/F\/value;/,
     ],
-    ['a null value in an attribute', 'G: {A: {value: null}}', /null is not a valid value at \/G\/A\/value;/],
+    ['a null value in an attribute', 'attributeGroups: {G: {A: {value: null}}}', /null is not a valid value at \/attributeGroups\/G\/A\/value;/],
     [
       'a null value beside an id',
       'children: {F: {id: "https://example.org/x", value: null}}',
@@ -215,15 +215,15 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
       /An empty mapping \(\{\}\) is not a valid value at \/children\/E\/children;/,
     ],
     ['a null element id', 'children: {E: {id: null, children: {F: {value: x}}}}', /null is not a valid value at \/children\/E\/id;/],
-    ['a null attribute-value field', 'G: null', /null is not a valid value at \/G;/],
-    ['an empty attribute-value field', 'G: {}', /An empty mapping \(\{\}\) is not a valid value at \/G;/],
-    ['an empty list where an attribute-value field may be', 'G: []', /An empty list \(\[\]\) is not a valid value at \/G;/],
-    ['a null attribute', 'G: {A: null}', /null is not a valid value at \/G\/A;/],
-    ['an empty attribute', 'G: {A: {}}', /An empty mapping \(\{\}\) is not a valid value at \/G\/A;/],
+    ['a null attribute-value field', 'attributeGroups: {G: null}', /null is not a valid value at \/attributeGroups\/G;/],
+    ['an empty attribute-value field', 'attributeGroups: {G: {}}', /An empty mapping \(\{\}\) is not a valid value at \/attributeGroups\/G;/],
+    ['an empty list where an attribute-value field may be', 'attributeGroups: {G: []}', /An empty list \(\[\]\) is not a valid value at \/attributeGroups\/G;/],
+    ['a null attribute', 'attributeGroups: {G: {A: null}}', /null is not a valid value at \/attributeGroups\/G\/A;/],
+    ['an empty attribute', 'attributeGroups: {G: {A: {}}}', /An empty mapping \(\{\}\) is not a valid value at \/attributeGroups\/G\/A;/],
     [
       'a null attribute-value field in an element',
-      'children: {E: {children: {F: {value: x}}, G: null}}',
-      /null is not a valid value at \/children\/E\/G;/,
+      'children: {E: {children: {F: {value: x}}, attributeGroups: {G: null}}}',
+      /null is not a valid value at \/children\/E\/attributeGroups\/G;/,
     ],
   ])('%s', (_name, body, refusal) => {
     expect(read(body)).toThrow(refusal);
@@ -244,8 +244,8 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
       'children: {E: {children: {F: {value: {a: 1}}}}}',
       /Expected a string, number or boolean at \/children\/E\/children\/F\/value\./,
     ],
-    ['a mapping in an attribute', 'G: {A: {value: {a: 1}}}', /Expected a string, number or boolean at \/G\/A\/value\./],
-    ['a sequence in an attribute', 'G: {A: {value: [a]}}', /Expected a string, number or boolean at \/G\/A\/value\./],
+    ['a mapping in an attribute', 'attributeGroups: {G: {A: {value: {a: 1}}}}', /Expected a string, number or boolean at \/attributeGroups\/G\/A\/value\./],
+    ['a sequence in an attribute', 'attributeGroups: {G: {A: {value: [a]}}}', /Expected a string, number or boolean at \/attributeGroups\/G\/A\/value\./],
   ])('a value that is %s', (_name, body, refusal) => {
     expect(read(body)).toThrow(refusal);
   });
@@ -254,7 +254,7 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
   test.each(['label', 'notation', 'prefLabel', 'language', 'datatype'])('a %s that is not a string', (key) => {
     expect(read(`children: {F: {value: x, ${key}: 42}}`)).toThrow(new RegExp(`Expected a string at /children/F/${key}\\.`));
     expect(read(`children: {F: {value: x, ${key}: {a: 1}}}`)).toThrow(new RegExp(`Expected a string at /children/F/${key}\\.`));
-    expect(read(`G: {A: {value: x, ${key}: 42}}`)).toThrow(new RegExp(`Expected a string at /G/A/${key}\\.`));
+    expect(read(`attributeGroups: {G: {A: {value: x, ${key}: 42}}}`)).toThrow(new RegExp(`Expected a string at /attributeGroups/G/A/${key}\\.`));
   });
 
   test.each([
@@ -312,21 +312,21 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
       'children: {E: {children: x}}',
       /Expected a mapping of child instances at \/children\/E\/children\./,
     ],
-    ['an attribute written as a bare string', 'G: {A: x}', /Expected a mapping for the attribute-value field at \/G\/A\./],
-    ['an attribute written as a bare number', 'G: {A: 7}', /Expected a mapping for the attribute-value field at \/G\/A\./],
-    ['an attribute written as a list', 'G: {A: [x]}', /Expected a mapping for the attribute-value field at \/G\/A\./],
+    ['an attribute written as a bare string', 'attributeGroups: {G: {A: x}}', /Expected a mapping for the attribute-value field at \/attributeGroups\/G\/A\./],
+    ['an attribute written as a bare number', 'attributeGroups: {G: {A: 7}}', /Expected a mapping for the attribute-value field at \/attributeGroups\/G\/A\./],
+    ['an attribute written as a list', 'attributeGroups: {G: {A: [x]}}', /Expected a mapping for the attribute-value field at \/attributeGroups\/G\/A\./],
     [
       'an attribute in an element written as a bare string',
-      'children: {E: {children: {F: {value: x}}, G: {A: x}}}',
-      /Expected a mapping for the attribute-value field at \/children\/E\/G\/A\./,
+      'children: {E: {children: {F: {value: x}}, attributeGroups: {G: {A: x}}}}',
+      /Expected a mapping for the attribute-value field at \/children\/E\/attributeGroups\/G\/A\./,
     ],
     [
       'an attribute with both an id and a value',
-      'G: {A: {id: "https://example.org/x", value: x}}',
+      'attributeGroups: {G: {A: {id: "https://example.org/x", value: x}}}',
       /A field cannot contain both id and value\./,
     ],
-    ['an attribute with an id that is not an IRI', 'G: {A: {id: "a b"}}', /Invalid URI\/IRI at "id"/],
-    ['an attribute with an empty datatype list', 'G: {A: {value: x, datatype: []}}', /An empty list \(\[\]\) is not a valid value at \/G\/A\/datatype/],
+    ['an attribute with an id that is not an IRI', 'attributeGroups: {G: {A: {id: "a b"}}}', /Invalid URI\/IRI at "id"/],
+    ['an attribute with an empty datatype list', 'attributeGroups: {G: {A: {value: x, datatype: []}}}', /An empty list \(\[\]\) is not a valid value at \/attributeGroups\/G\/A\/datatype/],
     [
       'a child written as a number too large for JavaScript',
       'children: {F: 9007199254740993}',
@@ -336,13 +336,17 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
     expect(read(body)).toThrow(refusal);
   });
 
-  // A number beside `children` is not an attribute-value field. One too large for a JavaScript
-  // number arrives as an exact decimal, an object, which was read as a field whose attributes were
-  // that object's own properties.
+  // A number is not an attribute-value group. One too large for a JavaScript number arrives as an exact
+  // decimal, an object, which was read as a group whose attributes were that object's own properties.
   test.each(['7', '1.50', '9007199254740993'])(
-    'a number %s where an attribute-value field may be is refused, as Java refuses it',
+    'a number %s where an attribute-value group may be is refused, as Java refuses it',
     (number) => {
-      // Only a mapping there can be an attribute-value field, so a number is no key of the form.
+      expect(read(`children: {E: {children: {F: {value: x}}, attributeGroups: {G: ${number}}}}\n`)).toThrow(
+        'Expected a mapping of attributes at /children/E/attributeGroups/G.',
+      );
+      expect(read(`attributeGroups: {G: ${number}}\n`)).toThrow('Expected a mapping of attributes at /attributeGroups/G.');
+      expect(read(`attributeGroups: ${number}\n`)).toThrow('Expected a mapping of attribute-value groups at /attributeGroups.');
+      // Beside `children` it is no key of the form.
       expect(read(`children: {E: {children: {F: {value: x}}, G: ${number}}}\n`)).toThrow('Unknown key "G" at /children/E/G');
       expect(read(`children: {F: {value: x}}\nG: ${number}\n`)).toThrow('Unknown key "G" at /G');
     },
@@ -361,7 +365,7 @@ describe('YamlTemplateInstanceReader refuses what the Java reader refuses', () =
     ['label', '', (atom: InstanceDataStringAtom) => atom.label],
   ])('a null value beside a %s %j reads as no value', (key, text, described) => {
     const values = read(
-      `children: {F: {value: null, ${key}: ${JSON.stringify(text)}}}\nG: {A: {value: null, ${key}: ${JSON.stringify(text)}}}\n`,
+      `children: {F: {value: null, ${key}: ${JSON.stringify(text)}}}\nattributeGroups: {G: {A: {value: null, ${key}: ${JSON.stringify(text)}}}}\n`,
     )().instance.dataContainer.values;
     const field = values['F'];
     if (!(field instanceof InstanceDataStringAtom)) throw new Error(`expected a literal, got ${String(field)}`);

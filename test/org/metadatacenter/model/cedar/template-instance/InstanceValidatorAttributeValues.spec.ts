@@ -209,9 +209,8 @@ describe("an attribute's name", () => {
 
 describe("an attribute-value field's own key", () => {
   /**
-   * The YAML form writes an attribute-value field beside its parent's metadata, so its key may not be
-   * one of that parent's metadata keys. A template instance's mapping carries `isBasedOn`; an element
-   * occurrence's does not.
+   * An attribute-value field's key may not be one of its parent's YAML metadata keys. A template
+   * instance's mapping carries `isBasedOn`; an element occurrence's does not.
    */
   const based = named(CedarBuilders.attributeValueFieldBuilder(), 'isBasedOn').build();
   const element = CedarBuilders.templateElementBuilder()

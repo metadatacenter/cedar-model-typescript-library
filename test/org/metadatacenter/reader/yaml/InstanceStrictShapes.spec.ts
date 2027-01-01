@@ -200,11 +200,11 @@ describe('Strict instance values and canonical long keys', () => {
     expect(document('children:\n  Block: {type: element-instance, children: {}}\n')).toThrow('/children/Block/children');
   });
   test('refuses an attribute-value group that has the name of a child, at the root and in an element', () => {
-    expect(document('children:\n  G: {value: "x"}\nG:\n  a: {value: "1"}\n')).toThrow(
-      'An attribute-value group has the name of a child at /G.',
+    expect(document('children:\n  G: {value: "x"}\nattributeGroups:\n  G:\n    a: {value: "1"}\n')).toThrow(
+      'An attribute-value group has the name of a child at /attributeGroups/G.',
     );
-    expect(document('children:\n  Block:\n    children:\n      G: {value: "x"}\n    G:\n      a: {value: "1"}\n')).toThrow(
-      'An attribute-value group has the name of a child at /children/Block/G.',
+    expect(document('children:\n  Block:\n    children:\n      G: {value: "x"}\n    attributeGroups:\n      G:\n        a: {value: "1"}\n')).toThrow(
+      'An attribute-value group has the name of a child at /children/Block/attributeGroups/G.',
     );
   });
 });

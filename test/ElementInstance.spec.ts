@@ -71,24 +71,29 @@ test('writes YAML that reads back to the same instance, and leaves provenance ou
 test.each([
   ['an empty name', 'type: element-instance\nname: ""\nchildren:\n  Title:\n    value: "x"\n', null],
   ['no name', 'type: element-instance\nchildren:\n  Title:\n    value: "x"\n', null],
-  ['only an attribute-value field', 'type: element-instance\nGroup:\n  Colour:\n    value: "blue"\n', null],
-  ['an attribute-value field named isBasedOn', 'type: element-instance\nisBasedOn:\n  x:\n    value: "y"\n', null],
+  ['only an attribute-value field', 'type: element-instance\nattributeGroups:\n  Group:\n    Colour:\n      value: "blue"\n', null],
+  ['an attribute-value field named isBasedOn', 'type: element-instance\nattributeGroups:\n  isBasedOn:\n    x:\n      value: "y"\n', null],
+  [
+    'an attribute-value field beside the children',
+    'type: element-instance\nGroup:\n  Colour:\n    value: "blue"\n',
+    'Unknown key "Group" at /Group; an attribute-value group is written under "attributeGroups".',
+  ],
   ['an annotation block', 'type: element-instance\nannotations:\n  "https://example.org/note":\n    value: "y"\n', null],
   ['an annotation block with a non-IRI key', 'type: element-instance\nannotations:\n  x:\n    value: "y"\n', 'An annotation key must be an absolute IRI'],
   ['no type', 'children:\n  Title:\n    value: "x"\n', 'No type present'],
   ['a template instance', 'type: instance\nname: "a"\nchildren:\n  Title:\n    value: "x"\n', 'Invalid artifact type'],
   ['the template it is based on', 'type: element-instance\nisBasedOn: "https://example.org/t"\n', 'Unknown key "isBasedOn"'],
   ['what it is derived from', 'type: element-instance\nderivedFrom: "https://example.org/x"\n', 'Unknown key "derivedFrom"'],
-  ['an attribute-value field named name', 'type: element-instance\nname:\n  Colour:\n    value: "blue"\n', 'Expected a string at /name'],
+  ['a name that is a mapping', 'type: element-instance\nname:\n  Colour:\n    value: "blue"\n', 'Expected a string at /name'],
 ])('reads YAML stating %s as the Java reader does', (_what, yaml, refusal) => {
   const read = () => YamlElementInstanceReader.getStrict().readFromString(yaml);
   if (refusal === null) expect(read().instance.dataContainer).toBeDefined();
   else expect(read).toThrow(refusal);
 });
 
-test('refuses to write an attribute-value field named for a key of the standalone envelope', () => {
+test('refuses to write an attribute-value field named for a key no element lets one take', () => {
   const instance = YamlElementInstanceReader.getStrict().readFromString(
-    'type: element-instance\nGroup:\n  Colour:\n    value: "blue"\n',
+    'type: element-instance\nattributeGroups:\n  Group:\n    Colour:\n      value: "blue"\n',
   ).instance;
   const draft = ModelDrafts.copyOf(instance);
   const group = draft.dataContainer.values['Group'];

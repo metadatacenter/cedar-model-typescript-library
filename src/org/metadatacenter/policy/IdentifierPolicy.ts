@@ -131,6 +131,22 @@ export abstract class IdentifierPolicy {
   }
 
   /**
+   * Whether the JSON readers refuse this `@language` of a template, element or field. Java reads every
+   * text entry of a context as an IRI, so text that `assertIri` refuses, such as "a b", is refused. A
+   * value that is not text, and the empty string, are read as no language. Whether text that is read
+   * is a language tag is for validation.
+   */
+  public static isRefusedSchemaLanguage(language: unknown): boolean {
+    if (typeof language !== 'string') return false;
+    try {
+      this.assertIri(language, '@language');
+      return false;
+    } catch {
+      return true;
+    }
+  }
+
+  /**
    * An identifier, as the Java readers judge one: an IRI `assertIri` takes that is also absolute.
    * Every IRI outside a field's value is one, except a nested child's temporary `@id`, which the
    * server replaces on a write, and an action's `sourceUri`, where the legacy editor writes

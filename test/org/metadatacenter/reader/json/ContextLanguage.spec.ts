@@ -1,4 +1,4 @@
-import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, JsonValueConstraintReader } from '../../../../../src';
+import { CedarBuilders, CedarReaders, CedarWriters, IdentifierPolicy, JsonNode, JsonValueConstraintReader } from '../../../../../src';
 import { SchemaArtifactValidator } from '../../../../../src/schema';
 
 /**
@@ -74,6 +74,7 @@ describe.each(Object.keys(KINDS))('a %s', (kind) => {
     ['the empty string', ''],
     ['null', null],
   ])('reads a language stated as %s as none', (_what, language) => {
+    expect(IdentifierPolicy.isRefusedSchemaLanguage(language)).toBe(false);
     expect(Object.hasOwn(readBack(stating(write(), language))['@context'] as JsonNode, '@language')).toBe(false);
   });
 
@@ -81,6 +82,7 @@ describe.each(Object.keys(KINDS))('a %s', (kind) => {
   test.each(['english language', ' ', '\u00a0', 'en\n', '<en>', '[en]', 'a%zz', 'a#b#c', '1:2', ':'])(
     'refuses a language stated as %j, naming where it is',
     (language) => {
+      expect(IdentifierPolicy.isRefusedSchemaLanguage(language)).toBe(true);
       expect(() => readBack(stating(write(), language))).toThrow(
         `Invalid language "${language}" at /@context/@language; a language is a tag such as "en".`,
       );
@@ -89,6 +91,7 @@ describe.each(Object.keys(KINDS))('a %s', (kind) => {
 
   test.each(['en_US', '%20', '\u00e9', 'a#b', 'a:b', 'http://x'])('reads %j, which validation then refuses', (language) => {
     const document = stating(write(), language);
+    expect(IdentifierPolicy.isRefusedSchemaLanguage(language)).toBe(false);
     expect((readBack(document)['@context'] as JsonNode)['@language']).toBe(language);
     expect(SchemaArtifactValidator.validate(document).canSave).toBe(false);
   });

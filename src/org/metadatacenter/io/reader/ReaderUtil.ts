@@ -124,15 +124,12 @@ export abstract class ReaderUtil {
   }
 
   /**
-   * The language a template, element or field states in its context. Java reads every text entry of a
-   * context as an IRI, so text an IRI cannot hold, such as a space, is refused there and here. Whether
-   * the text is a language tag is for validation.
+   * The language a template, element or field states in its context, where
+   * `IdentifierPolicy.isRefusedSchemaLanguage` does not refuse it.
    */
   public static getSchemaLanguage(context: JsonNode, path: JsonPath): string | null {
     const language = ReaderUtil.getContextText(context, JsonSchema.atLanguage);
-    try {
-      ReaderUtil.assertIri(language, JsonSchema.atLanguage);
-    } catch {
+    if (IdentifierPolicy.isRefusedSchemaLanguage(language)) {
       const at = path.add(JsonSchema.atContext, JsonSchema.atLanguage).toPointer();
       throw new Error(`Invalid language "${language}" at ${at}; a language is a tag such as "en".`);
     }

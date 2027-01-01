@@ -163,7 +163,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     }
     JsonObjectComparator.compareBothWays(
       parsingResult,
-      JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM,
+      JsonTemplateFieldContentDynamic.contextFor(topContextNode),
       topContextNode,
       path.add(JsonSchema.atContext),
       this.behavior,

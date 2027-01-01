@@ -115,7 +115,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
 
     JsonObjectComparator.compareBothWays(parsingResult, blueprintAtContext, topContextNode, path.add(JsonSchema.atContext), this.behavior, [
       JsonSchema.atLanguage,
-      ...JsonArtifactShape.admittedContextEntries(topContextNode, 'container', path),
+      ...JsonArtifactShape.annotationNesting(topContextNode, path),
     ]);
 
     // Read and validate, but do not store top level type

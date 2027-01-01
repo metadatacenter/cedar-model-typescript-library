@@ -18,4 +18,9 @@ export class JsonTemplateFieldContentStatic {
     ReaderUtil.deleteNodeKey(this.CONTEXT_VERBATIM_NO_BIBO, 'bibo');
     ReaderUtil.deepFreeze(this.CONTEXT_VERBATIM_NO_BIBO);
   }
+
+  /** The `@context` a stated one is compared with. The meta-schema lets a field's leave out `bibo`. */
+  static contextFor(stated: JsonNode): JsonNode {
+    return ReaderUtil.states(stated, 'bibo') ? this.CONTEXT_VERBATIM : this.CONTEXT_VERBATIM_NO_BIBO;
+  }
 }

@@ -288,20 +288,18 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
 
     // Read and validate, but do not store top level @context
     const topContextNode: JsonNode = ReaderUtil.getNode(fieldSourceObject, JsonSchema.atContext);
-    let blueprintAtContext: JsonNode = JsonNode.getEmpty();
-    if (field.cedarArtifactType == CedarArtifactType.TEMPLATE_FIELD) {
-      blueprintAtContext = JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM;
-    } else if (field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD) {
-      blueprintAtContext = JsonTemplateFieldContentStatic.CONTEXT_VERBATIM;
-    }
-    JsonObjectComparator.compareBothWays(parsingResult, blueprintAtContext, topContextNode, path.add(JsonSchema.atContext), this.behavior, [
-      JsonSchema.atLanguage,
-      ...JsonArtifactShape.admittedContextEntries(
+    const isStatic = field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD;
+    // The meta-schema lets a static field leave out its whole @context.
+    if (!isStatic || ReaderUtil.states(fieldSourceObject, JsonSchema.atContext)) {
+      JsonObjectComparator.compareBothWays(
+        parsingResult,
+        (isStatic ? JsonTemplateFieldContentStatic : JsonTemplateFieldContentDynamic).contextFor(topContextNode),
         topContextNode,
-        field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD ? 'static' : 'field',
-        path,
-      ),
-    ]);
+        path.add(JsonSchema.atContext),
+        this.behavior,
+        [JsonSchema.atLanguage, ...JsonArtifactShape.annotationNesting(topContextNode, path)],
+      );
+    }
 
     // Read and validate, but do not store top level type
     // Attribute value requires string, the others object

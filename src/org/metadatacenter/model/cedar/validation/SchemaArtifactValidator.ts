@@ -25,6 +25,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const core = 'https://schema.metadatacenter.org/core/';
 const temporalTypes: ReadonlySet<string> = new Set(['xsd:date', 'xsd:time', 'xsd:dateTime']);
 const iriInputs = new Set(['link', 'ext-orcid', 'ext-ror', 'ext-pfas', 'ext-rrid', 'ext-pubmed', 'ext-nih-grant-id', 'ext-doi']);
+const choiceInputs: ReadonlySet<string> = new Set(['radio', 'checkbox', 'list']);
 const termConstraintKeys = ['ontologies', 'classes', 'branches', 'valueSets', 'values'] as const;
 /** The lists of a field or a definition whose entries choose terms. A nonempty `valueSets` is refused. */
 const termLists = ['ontologies', 'branches', 'classes', 'values', 'exclude'] as const;
@@ -273,6 +274,7 @@ export class SchemaArtifactValidator {
     this.derivedFrom(node, [], findings);
     this.annotations(node, '', false, findings);
     this.iriDefaults(node, '', findings);
+    this.choiceOptions(node, '', findings);
     this.inactiveTerms(node, '', findings);
     this.compositions(node, '', findings);
     this.identifiers(node, '', true, findings);
@@ -722,6 +724,39 @@ export class SchemaArtifactValidator {
       if (!IdentifierPolicy.isValid(value))
         this.refuse(findings, path + '/_valueConstraints/defaultValue', 'This default value must be an IRI.');
     for (const [key, child] of this.children(node)) this.iriDefaults(child, ValidationPolicy.child(path + '/properties', key), findings);
+  }
+
+  /**
+   * Each label of a choice field identifies one option, so no two are the same. A radio field and a single-choice
+   * list hold one answer, so at most one option is a default. A list that does not state `multipleChoice` is
+   * multiple-choice when its parent declares it as an array. The meta-schemas refuse two identical options with
+   * `uniqueItems`, which cannot compare labels alone or count defaults. The YAML readers hold a field to the same
+   * rules.
+   */
+  private static choiceOptions(declared: unknown, path: string, findings: ValidationFinding[]): void {
+    const node = definition(declared);
+    if (node === null) return;
+    if (node !== declared) path += '/items';
+    const input = text(object(node._ui) ? node._ui.inputType : undefined);
+    const rules = object(node._valueConstraints) ? node._valueConstraints : {};
+    if (choiceInputs.has(input) && Array.isArray(rules.literals)) {
+      const multiple = Object.hasOwn(rules, 'multipleChoice') ? rules.multipleChoice === true : node !== declared;
+      const single = input === 'radio' || (input === 'list' && !multiple);
+      const labels = new Set<string>();
+      let selected = false;
+      rules.literals.forEach((option: unknown, i) => {
+        if (!object(option)) return;
+        const at = `${path}/_valueConstraints/literals/${i}`;
+        if (typeof option.label === 'string') {
+          if (labels.has(option.label)) this.refuse(findings, at + '/label', 'Option labels must be unique.');
+          labels.add(option.label);
+        }
+        if (!single || option.selectedByDefault !== true) return;
+        if (selected) this.refuse(findings, at + '/selectedByDefault', 'A single-choice field can select only one option.');
+        selected = true;
+      });
+    }
+    for (const [key, child] of this.children(node)) this.choiceOptions(child, ValidationPolicy.child(path + '/properties', key), findings);
   }
 
   /**

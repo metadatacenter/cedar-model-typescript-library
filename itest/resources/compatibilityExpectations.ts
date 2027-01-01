@@ -28,16 +28,13 @@ export const CEE_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticExpecta
   '012': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
   '016': { errors: 0, warnings: 2, reason: 'known production blueprint variations' },
   '041': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
-  '043': { errors: 0, warnings: 69, reason: 'legacy context and UI metadata variations' },
-  '045': { errors: 0, warnings: 13, reason: 'legacy context and UI metadata variations' },
+  '043': { errors: 0, warnings: 2, reason: 'legacy UI metadata variations' },
   '063': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
   '071': { errors: 0, warnings: 6, reason: 'legacy context and UI metadata variations' },
   '072': { errors: 0, warnings: 5, reason: 'legacy context and UI metadata variations' },
   '073': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
   '075': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
-  '076': { errors: 0, warnings: 7, reason: 'legacy context and UI metadata variations' },
   '085': { errors: 0, warnings: 4, reason: 'legacy context and UI metadata variations' },
-  '087': { errors: 0, warnings: 7, reason: 'legacy context and UI metadata variations' },
 };
 
 const CEE_INSTANCE_SIX_WARNING_CASES = [
@@ -83,7 +80,7 @@ export const CEE_INSTANCE_DIAGNOSTICS: Readonly<Record<string, DiagnosticExpecta
 
 export const EXTERNAL_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticExpectation>> = {
   'ADVANCETemplate.json': { errors: 0, warnings: 3, reason: 'known production blueprint variations' },
-  'NullPropertyLabelsTemplate.json': { errors: 1, warnings: 12, reason: 'null property-label metadata' },
+  'NullPropertyLabelsTemplate.json': { errors: 1, warnings: 4, reason: 'null property-label metadata' },
   'RADx2.0CLIGeneratedTemplate.json': {
     errors: 0,
     warnings: 3,
@@ -91,9 +88,7 @@ export const EXTERNAL_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticEx
   },
   'RADxCLIGeneratedTemplate.json': { errors: 0, warnings: 2, reason: 'element @context closed to further IRIs' },
   'SimpleTemplateWithType.json': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
-  'TemplateWithOverrideLabels.json': { errors: 0, warnings: 7, reason: 'legacy label metadata variations' },
   'template-029.json': { errors: 0, warnings: 6, reason: 'legacy deeply nested schema shape' },
-  'template-037.json': { errors: 0, warnings: 5, reason: 'legacy static-field metadata variations' },
 };
 
 export const JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, RoundTripExpectation>> = {

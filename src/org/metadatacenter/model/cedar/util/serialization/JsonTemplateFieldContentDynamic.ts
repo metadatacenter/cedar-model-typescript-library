@@ -198,4 +198,9 @@ export class JsonTemplateFieldContentDynamic {
     ReaderUtil.deepFreeze(this.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_OUTSIDE);
     ReaderUtil.deepFreeze(this.ADDITIONAL_PROPERTIES_VERBATIM_ATTRIBUTE_VALUE_INSIDE);
   }
+
+  /** The `@context` a stated one is compared with. The meta-schema lets a field's leave out `bibo`. */
+  static contextFor(stated: JsonNode): JsonNode {
+    return ReaderUtil.states(stated, 'bibo') ? this.CONTEXT_VERBATIM : this.CONTEXT_VERBATIM_NO_BIBO;
+  }
 }

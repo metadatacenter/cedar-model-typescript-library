@@ -32,6 +32,12 @@ const matrices = [
     root: resolve(root, '../cedar-model-validation-library'),
   },
   {
+    fixture: 'src/test/resources/concordance/choice-options.json',
+    name: 'choice-options',
+    what: 'choice option',
+    root: resolve(root, '../cedar-model-validation-library'),
+  },
+  {
     fixture: 'src/test/resources/concordance/regex-policy.json',
     name: 'regex-policy',
     what: 'regex policy',
@@ -49,6 +55,7 @@ const matrices = [
     what: 'numeric policy',
     root: resolve(root, '../cedar-model-validation-library'),
   },
+  { fixture: 'src/test/resources/concordance/context-entries.json', name: 'context-entries', what: 'context entry' },
   { fixture: 'src/test/resources/concordance/source-policy.json', name: 'source-policy', what: 'source policy' },
   {
     fixture: 'src/test/resources/concordance/text-policy.json',

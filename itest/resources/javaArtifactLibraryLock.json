@@ -7,7 +7,7 @@
   },
   "sharedCorpus": {
     "repository": "https://github.com/metadatacenter/cedar-test-artifacts.git",
-    "gitCommit": "4d81d3bbd482d7c8450e085e12267b1d3526e700"
+    "gitCommit": "83c3130cac1fabf603b434ff3c5b0112f02d4d56"
   },
   "collections": {
     "javaReferenceTemplates": {
@@ -20,11 +20,11 @@
     },
     "sharedJavaJsonFixtures": {
       "fileCount": 229,
-      "sha256": "b7e83fb1c8843a183c77de8938da406980448836d0f068ba8c8f13ec8cd3d1b3"
+      "sha256": "3f50879f27f632f350a5f0f9a3a4a73e85309a2f9b4f09dfd483a06a61217ed5"
     },
     "sharedJavaYamlFixtures": {
       "fileCount": 458,
-      "sha256": "7f526d1b918c18c90e77054c05e6e1081e4d30a2e8712dadbbe5072bacf6dc60"
+      "sha256": "8783d33309bcdbada3ceb6c88ad0f84d708b6da8a0c6f751394b763321073037"
     },
     "ceeSuite": {
       "fileCount": 143,

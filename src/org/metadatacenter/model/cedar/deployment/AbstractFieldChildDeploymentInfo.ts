@@ -20,7 +20,6 @@ export abstract class AbstractFieldChildDeploymentInfo extends AbstractDynamicCh
   protected _requiredValue: boolean = false;
   protected _recommendedValue: boolean = false;
   protected _continuePreviousLine: boolean = false;
-  protected _valueRecommendationEnabled: boolean = false;
 
   protected constructor(name: string) {
     super(name);
@@ -56,13 +55,5 @@ export abstract class AbstractFieldChildDeploymentInfo extends AbstractDynamicCh
 
   set continuePreviousLine(value: boolean) {
     this._continuePreviousLine = value;
-  }
-
-  get valueRecommendationEnabled(): boolean {
-    return this._valueRecommendationEnabled;
-  }
-
-  set valueRecommendationEnabled(value: boolean) {
-    this._valueRecommendationEnabled = value;
   }
 }

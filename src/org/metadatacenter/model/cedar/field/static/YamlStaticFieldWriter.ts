@@ -2,12 +2,12 @@ import { JsonNode } from '../../types/basic-types/JsonNode';
 import { TemplateField } from '../TemplateField';
 import { YamlTemplateFieldWriterInternal } from '../../../../io/writer/yaml/YamlTemplateFieldWriterInternal';
 import { YamlWriterBehavior } from '../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../io/writer/yaml/SchemaYamlWriters';
 import { AbstractChildDeploymentInfo } from '../../deployment/AbstractChildDeploymentInfo';
 import { ChildDeploymentInfo } from '../../deployment/ChildDeploymentInfo';
 
 export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
-  constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
@@ -22,6 +22,19 @@ export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
 
   protected buildUIObject(field: TemplateField): JsonNode {
     return this.expandUINodeForYAML(field);
+  }
+
+  override getMinimalYamlAsJsonNode(field: TemplateField): JsonNode {
+    return {
+      ...this.macroType(field),
+      ...this.macroNameAndDescription(field),
+      ...this.macroSchemaIdentifier(field),
+      ...this.macroSkos(field),
+      ...this.expandUINodeForYAML(field),
+      ...this.macroAnnotations(field),
+      ...this.macroStandaloneFieldFlags(field),
+      ...this.expandSizeForYAML(field),
+    };
   }
 
   override getYamlAsJsonNode(field: TemplateField): JsonNode;

@@ -24,16 +24,3 @@ export function orderedView<T extends object>(value: T, keys: readonly string[])
     },
   });
 }
-
-/**
- * The keys of several objects in one object, for a serializer to read, listed in the order the objects
- * list them, each object's keys after those of the objects before it. Merging the objects into an
- * ordinary one would list an array-index key first.
- */
-export function mergedInOrder<T extends object>(...parts: readonly T[]): T {
-  const merged = Object.assign({}, ...parts) as T;
-  return orderedView(
-    merged,
-    parts.flatMap((part) => Object.keys(part)),
-  );
-}

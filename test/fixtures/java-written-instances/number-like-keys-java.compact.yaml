@@ -13,13 +13,13 @@ children:
         value: "Main Street"
       "12":
         value: "Twelve"
-Extra:
-  x:
-    value: "ex"
-    propertyIri: "https://schema.metadatacenter.org/properties/x"
-  "7":
-    value: "seven"
-    propertyIri: "https://schema.metadatacenter.org/properties/seven"
-  "3":
-    value: "three"
-    propertyIri: "https://schema.metadatacenter.org/properties/three"
+  Extra:
+    x:
+      value: "ex"
+      propertyIri: "https://schema.metadatacenter.org/properties/x"
+    "7":
+      value: "seven"
+      propertyIri: "https://schema.metadatacenter.org/properties/seven"
+    "3":
+      value: "three"
+      propertyIri: "https://schema.metadatacenter.org/properties/three"

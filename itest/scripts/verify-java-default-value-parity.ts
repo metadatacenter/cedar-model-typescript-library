@@ -269,13 +269,13 @@ for (const [javaClass, factories] of Object.entries(CORRESPONDENCE)) {
     const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(field).getAsYamlString(field);
 
     if (shape === 'controlledTerm') {
-      // Java renders `{termUri, rdfs:label}` in JSON and `{value, label}` in YAML.
+      // Java renders `{termUri, rdfs:label}` in JSON and `{id, label}` in YAML.
       if (typeof written !== 'object' || written === null || typeof written.termUri !== 'string') {
         fail(`${factory} writes ${JSON.stringify(written)} as its JSON default; Java writes a termUri and label pair.`);
       } else if (typeof written['rdfs:label'] !== 'string') {
         fail(`${factory} writes a JSON default with no rdfs:label; Java's carries one.`);
-      } else if (!/\n\s*default:\n\s*value:/.test(yaml)) {
-        fail(`${factory} does not write a YAML default of a value and a label; Java does.`);
+      } else if (!/\n\s*default:\n\s*id:/.test(yaml)) {
+        fail(`${factory} does not write a YAML default of an id and a label; Java does.`);
       } else {
         checked++;
       }

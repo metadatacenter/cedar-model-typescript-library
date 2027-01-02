@@ -9,10 +9,10 @@ modifiedBy: "https://metadatacenter.org/users/c7dcc3ca-55fe-4ca8-b448-ab110bfe4c
 children:
   Textfield:
     value: "text"
-"8":
-  b:
-    value: "bee"
-    propertyIri: "https://schema.metadatacenter.org/properties/b"
-  "2":
-    value: "two"
-    propertyIri: "https://schema.metadatacenter.org/properties/two"
+  "8":
+    b:
+      value: "bee"
+      propertyIri: "https://schema.metadatacenter.org/properties/b"
+    "2":
+      value: "two"
+      propertyIri: "https://schema.metadatacenter.org/properties/two"

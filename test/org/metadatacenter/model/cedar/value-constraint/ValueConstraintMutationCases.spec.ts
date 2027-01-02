@@ -1,10 +1,8 @@
 import {
   BiboStatus,
-  BioportalTermType,
   CedarBuilders,
   CedarReaders,
   CedarWriters,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   Iri,
   JsonNode,
@@ -20,7 +18,6 @@ import {
   ValueConstraintResolutionError,
   ValueConstraintResolver as Resolver,
   ValueConstraintUpdateError,
-  ValueConstraintVerificationError,
 } from '../../../../../../src/index';
 
 // Targets resolver behavior that the seeded and edge-case suites leave unchecked: the time zone
@@ -162,41 +159,23 @@ describe('ValueConstraintResolver mutation cases', () => {
     const fieldReader = CedarReaders.json().getStrict().getTemplateFieldReader();
     const toJson = (field: TemplateField): JsonNode => jsonWriters.getFieldWriterForField(field).getAsJsonNode(field);
 
-    it('fails verification when a stored snapshot carries actions the definition never projects', () => {
+    it('refuses a stored snapshot that carries retired actions', () => {
       const bound = CedarBuilders.controlledTermFieldBuilder()
         .withSchemaName('Cell type')
         .withSchemaDescription('Observed epithelial cell type')
         .withBoundValueConstraint(cellDef)
         .build();
-      // A legacy editor stores an action next to the branch; take its serialized form from an inline field.
-      const legacyAction = new ControlledTermActionBuilder()
-        .withAction('delete')
-        .withTermUri(new Iri('http://purl.obolibrary.org/obo/CL_0000082'))
-        .withSourceUri(new Iri('https://data.bioontology.org/ontologies/CL'))
-        .withSource('CL')
-        .withType(BioportalTermType.ONTOLOGY_CLASS)
-        .build();
-      const inline = CedarBuilders.controlledTermFieldBuilder()
-        .withSchemaName('Cell type')
-        .withSchemaDescription('Observed epithelial cell type')
-        .addBranch(epithelialBranch)
-        .addAction(legacyAction)
-        .build();
-      const actions = objectAt(toJson(inline), '_valueConstraints').actions;
-      expect(Array.isArray(actions) && actions.length).toBe(1);
-
       const stored = structuredClone(toJson(bound));
-      objectAt(stored, '_valueConstraints').actions = actions;
-      const reread = fieldReader.readFromObject(stored).field;
-      expect(reread.valueConstraintRef?.equals(cellDef.toReference())).toBe(true);
-      const error = expectErrorAt(
-        () => Resolver.verifyFieldProjection(reread, registry, '/properties/cellType'),
-        ValueConstraintVerificationError,
-        '/properties/cellType/_valueConstraints/actions',
-      );
-      expect(error.message).toContain('legacy actions');
-      // Re-resolving the stored field drops the actions and yields a verifiable projection.
-      expect(() => Resolver.verifyFieldProjection(Resolver.resolveField(reread, registry), registry)).not.toThrow();
+      objectAt(stored, '_valueConstraints').actions = [
+        {
+          action: 'delete',
+          termUri: 'http://purl.obolibrary.org/obo/CL_0000082',
+          sourceUri: 'https://data.bioontology.org/ontologies/CL',
+          source: 'CL',
+          type: 'OntologyClass',
+        },
+      ];
+      expect(() => fieldReader.readFromObject(stored)).toThrow(/actions are not supported/);
     });
   });
 

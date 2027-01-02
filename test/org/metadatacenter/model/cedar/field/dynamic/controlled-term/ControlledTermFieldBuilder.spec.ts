@@ -10,7 +10,6 @@ import {
   ControlledTermField,
   ControlledTermFieldBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   Iri,
   IsoDate,
   JsonTemplateElementWriter,
@@ -69,14 +68,6 @@ describe('ControlledTermFieldBuilder', () => {
           .withName('Medical Subject Headings')
           .withNumTerms(353825)
           .withUri(new Iri('https://data.bioontology.org/ontologies/MESH'))
-          .build(),
-      )
-      .addValueSet(
-        new ControlledTermValueSetBuilder()
-          .withName('Progressive Disease')
-          .withNumTerms(0)
-          .withUri(new Iri('https://cadsr.nci.nih.gov/metadata/CADSR-VS/ad5886076616ec6c35558648aca5abf942d6147a'))
-          .withVsCollection('CADSR-VS')
           .build(),
       )
       .build();
@@ -151,12 +142,6 @@ describe('ControlledTermFieldBuilder', () => {
       },
     ]);
     expect(backparsed['_valueConstraints']['valueSets']).toStrictEqual([
-      {
-        name: 'Progressive Disease',
-        vsCollection: 'CADSR-VS',
-        uri: 'https://cadsr.nci.nih.gov/metadata/CADSR-VS/ad5886076616ec6c35558648aca5abf942d6147a',
-        numTerms: 0,
-      },
     ]);
   });
 

@@ -886,14 +886,7 @@
           },
           "_valueConstraints": {
             "ontologies": [],
-            "valueSets": [
-              {
-                "uri": "http://data.bioontology.org/provisional_classes/71d8deb0-3457-0136-2939-005056010074",
-                "vsCollection": "CEDARVS",
-                "name": "Negative Values",
-                "numTerms": 3
-              }
-            ],
+            "valueSets": [],
             "classes": [],
             "branches": [
               {
@@ -2210,23 +2203,48 @@
               "inputType": "textfield"
             },
             "_valueConstraints": {
-              "ontologies": [
-                {
-                  "uri": "http://data.bioontology.org/ontologies/NCBITAXON-GNA",
-                  "acronym": "NCBITAXON-GNA",
-                  "name": "NCBITAXON Gnathostomata Module",
-                  "numTerms": 68674
-                }
-              ],
+              "ontologies": [],
               "valueSets": [],
               "classes": [],
-              "branches": [],
+              "branches": [
+                {
+                  "uri": "http://purl.obolibrary.org/obo/NCBITaxon_7776",
+                  "source": "NCBI organismal classification",
+                  "acronym": "NCBITAXON",
+                  "name": "Gnathostomata <vertebrates>",
+                  "maxDepth": 0,
+                  "sourceSystem": "bioportal",
+                  "version": {
+                    "id": "0075bf9505ffab5467144b98f37694fcf17873a30ce0cc48b02b7546ea709fc7"
+                  },
+                  "operator": "is-a"
+                }
+              ],
               "requiredValue": true
             },
             "properties": {
               "@type": {
-                "type": "string",
-                "format": "uri"
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "uri",
+                    "enum": [
+                      "http://data.bioontology.org/ontologies/NCIT/classes/http%3A%2F%2Fncicb.nci.nih.gov%2Fxml%2Fowl%2FEVS%2FThesaurus.owl%23C70713"
+                    ]
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "format": "uri",
+                      "enum": [
+                        "http://data.bioontology.org/ontologies/NCIT/classes/http%3A%2F%2Fncicb.nci.nih.gov%2Fxml%2Fowl%2FEVS%2FThesaurus.owl%23C70713"
+                      ]
+                    },
+                    "uniqueItems": true
+                  }
+                ]
               },
               "@id": {
                 "type": "string",

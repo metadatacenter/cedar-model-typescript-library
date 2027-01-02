@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import * as YAML from 'yaml';
 import { CedarReaders, CedarWriters, CedarFieldType, JsonNode } from '../src';
 import {
+  boundFields,
   fieldCase,
   fieldCases as cases,
   fieldInputs as inputs,
@@ -48,7 +48,7 @@ for (const row of cases) {
       it(`${compact ? 'compact' : 'full'} field YAML agrees and reader JSON follows the Java lifecycle policy`, () => {
         const original = jsonReaders.getTemplateFieldReader().readFromObject(row.json).field;
         const written = yamlWriters.getFieldWriterForField(original).getAsYamlString(original, compact);
-        expect(YAML.parse(written)).toEqual(YAML.parse(fieldYaml));
+        expect(written).toBe(fieldYaml);
         const read = yamlReaders.getTemplateFieldReader().readFromString(fieldYaml).field;
         const actual = jsonWriters.getFieldWriterForField(read).getAsJsonNode(read);
         expect(actual).toEqual(compact ? row.jsonFromCompactYaml : row.jsonFromYaml);
@@ -56,7 +56,7 @@ for (const row of cases) {
       it(`${compact ? 'compact' : 'full'} template YAML agrees and reader JSON preserves deployment under the Java lifecycle policy`, () => {
         const original = jsonReaders.getTemplateReader().readFromObject(row.templateJson).template;
         const written = yamlWriters.getTemplateWriter().getAsYamlString(original, compact);
-        expect(YAML.parse(written)).toEqual(YAML.parse(templateYaml));
+        expect(written).toBe(templateYaml);
         const read = yamlReaders.getTemplateReader().readFromString(templateYaml).template;
         const actual = jsonWriters.getTemplateWriter().getAsJsonNode(read);
         expect(actual).toEqual(compact ? row.templateJsonFromCompactYaml : row.templateJsonFromYaml);
@@ -64,12 +64,57 @@ for (const row of cases) {
       it(`${compact ? 'compact' : 'full'} element YAML agrees and reader JSON preserves deployment under the Java lifecycle policy`, () => {
         const original = jsonReaders.getTemplateElementReader().readFromObject(row.elementJson).element;
         const written = yamlWriters.getTemplateElementWriter().getAsYamlString(original, compact);
-        expect(YAML.parse(written)).toEqual(YAML.parse(elementYaml));
+        expect(written).toBe(elementYaml);
         const read = yamlReaders.getTemplateElementReader().readFromString(elementYaml).element;
         const actual = jsonWriters.getTemplateElementWriter().getAsJsonNode(read);
         expect(actual).toEqual(compact ? row.elementJsonFromCompactYaml : row.elementJsonFromYaml);
       });
     }
+  });
+}
+
+/*
+ * A bound field. Each document is compared as text, so the order of `identifier` and `constraint` is
+ * held to Java's wherever a field states both.
+ */
+for (const row of boundFields) {
+  describe(row.id, () => {
+    for (const compact of [false, true]) {
+      const readers = compact ? CedarReaders.yaml().getStrictForCompact() : yamlReaders;
+      const form = compact ? 'compact' : 'full';
+      it(`writes the ${form} field YAML Java writes, from JSON and from YAML`, () => {
+        const yaml = compact ? row.compactYaml : row.yaml;
+        for (const field of [
+          jsonReaders.getTemplateFieldReader().readFromObject(row.json).field,
+          readers.getTemplateFieldReader().readFromString(yaml).field,
+        ])
+          expect(yamlWriters.getFieldWriterForField(field).getAsYamlString(field, compact)).toBe(yaml);
+      });
+      it(`writes the ${form} template YAML Java writes, from JSON and from YAML`, () => {
+        const yaml = compact ? row.templateCompactYaml : row.templateYaml;
+        for (const template of [
+          jsonReaders.getTemplateReader().readFromObject(row.templateJson).template,
+          readers.getTemplateReader().readFromString(yaml).template,
+        ])
+          expect(yamlWriters.getTemplateWriter().getAsYamlString(template, compact)).toBe(yaml);
+      });
+      it(`writes the ${form} element YAML Java writes, from JSON and from YAML`, () => {
+        const yaml = compact ? row.elementCompactYaml : row.elementYaml;
+        for (const element of [
+          jsonReaders.getTemplateElementReader().readFromObject(row.elementJson).element,
+          readers.getTemplateElementReader().readFromString(yaml).element,
+        ])
+          expect(yamlWriters.getTemplateElementWriter().getAsYamlString(element, compact)).toBe(yaml);
+      });
+    }
+    it('writes back the JSON Java writes', () => {
+      const field = jsonReaders.getTemplateFieldReader().readFromObject(row.json).field;
+      expect(jsonWriters.getFieldWriterForField(field).getAsJsonNode(field)).toEqual(row.json);
+      const template = jsonReaders.getTemplateReader().readFromObject(row.templateJson).template;
+      expect(jsonWriters.getTemplateWriter().getAsJsonNode(template)).toEqual(row.templateJson);
+      const element = jsonReaders.getTemplateElementReader().readFromObject(row.elementJson).element;
+      expect(jsonWriters.getTemplateElementWriter().getAsJsonNode(element)).toEqual(row.elementJson);
+    });
   });
 }
 
@@ -133,7 +178,7 @@ for (const input of inputs) {
         const expected = fieldCase(input.against);
         const written = readInput(input.scope, source);
         expect(written.json).toEqual(format === 'json' ? expected[documents.json] : expected[documents.jsonFromYaml]);
-        expect(YAML.parse(written.yaml)).toEqual(YAML.parse(expected[documents.yaml]));
+        expect(written.yaml).toBe(expected[documents.yaml]);
       });
     }
   });

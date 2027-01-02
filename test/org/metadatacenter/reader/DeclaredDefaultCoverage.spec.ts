@@ -110,6 +110,7 @@ const withDeclaredDefault = (type: TypeUnderTest): TemplateField => {
       return builder.withDefaultValue(false).build();
     case 'temporal':
       return builder
+        .withConstraintRules()
         .withTemporalType(TemporalType.DATE)
         .withTemporalGranularity(TemporalGranularity.DAY)
         .withDefaultValue('2026-08-20')
@@ -123,7 +124,9 @@ const withDeclaredDefault = (type: TypeUnderTest): TemplateField => {
        * and it is why this case names an ontology.
        */
       return builder
-        .addOntology(new ControlledTermOntologyBuilder().withAcronym('DOID').withName('Human Disease Ontology').build())
+        .addOntology(
+          new ControlledTermOntologyBuilder().withAcronym('DOID').withSourceSystem('bioportal').withName('Human Disease Ontology').build(),
+        )
         .withDefaultValue(
           new ControlledTermDefaultValueBuilder().withTermUri(new Iri('https://example.org/term/1')).withRdfsLabel('Melanoma').build(),
         )
@@ -235,12 +238,9 @@ describe('an absent default stays absent', () => {
   });
 
   test.each(defaultable.filter((type) => type.shape === 'literal').map((type) => [type.label, type] as const))(
-    '%s writes no default for an empty one',
+    '%s refuses an empty default',
     (_label, type) => {
-      const field = named(type.builder()).withDefaultValue('').build();
-      const json = JSON.parse(jsonWriterFor(field).getAsJsonString(field));
-      expect(json._valueConstraints?.defaultValue).toBeUndefined();
-      expect(yamlWriterFor(field).getAsYamlString(field)).not.toContain('default:');
+      expect(() => named(type.builder()).withDefaultValue('').build()).toThrow(/defaultValue must not be empty/);
     },
   );
 

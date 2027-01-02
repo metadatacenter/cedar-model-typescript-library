@@ -73,16 +73,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "NCIT"
-            sourceName: "National Cancer Institute Thesaurus (NCIT)"
             termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C15320"
             termBaseLabel: "Study Design"
-            termMaxDepth: 0
-          - type: valueSet
-            sourceAcronym: "CEDARVS"
-            termBaseIri: "http://data.bioontology.org/provisional_classes/71d8deb0-3457-0136-2939-005056010074"
-            termBaseLabel: "Negative Values"
-            termCount: 3
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+              name: "National Cancer Institute Thesaurus (NCIT)"
         createdOn: "2019-06-10T15:27:13-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2019-06-10T15:27:13-07:00"
@@ -211,16 +207,22 @@ children:
         description: "Binomial designation of experimental subject's species (Example: 'Homo sapiens')"
         id: "https://repo.staging.metadatacenter.net/template-fields/f80b9bf1-4a31-49fb-8a2b-cc1753178479"
         modelVersion: 1.6.0
+        instanceType: "http://data.bioontology.org/ontologies/NCIT/classes/http%3A%2F%2Fncicb.nci.nih.gov%2Fxml%2Fowl%2FEVS%2FThesaurus.owl%23C70713"
         datatype: iri
         default:
-          value: "http://purl.bioontology.org/ontology/NCBITAXON/9606"
+          id: "http://purl.obolibrary.org/obo/NCBITaxon_9606"
           label: "Homo sapiens"
         values:
-          - type: ontology
-            sourceAcronym: "NCBITAXON-GNA"
-            sourceName: "NCBITAXON Gnathostomata Module"
-            sourceUri: "http://data.bioontology.org/ontologies/NCBITAXON-GNA"
-            termCount: 68674
+          - type: branch
+            termBaseIri: "http://purl.obolibrary.org/obo/NCBITaxon_7776"
+            termBaseLabel: "Gnathostomata <vertebrates>"
+            vocabulary:
+              acronym: "NCBITAXON"
+              system: "bioportal"
+              name: "NCBI organismal classification"
+              version:
+                id: "0075bf9505ffab5467144b98f37694fcf17873a30ce0cc48b02b7546ea709fc7"
+            operator: is-a
         createdOn: "2019-06-10T21:33:31-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2019-06-10T21:33:31-07:00"
@@ -300,11 +302,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "BTO"
-            sourceName: "BRENDA Tissue and Enzyme Source Ontology (BTO)"
             termBaseIri: "http://purl.obolibrary.org/obo/BTO_0000000"
             termBaseLabel: "tissues, cell types and enzyme sources"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "BTO"
+              system: "bioportal"
+              name: "BRENDA Tissue and Enzyme Source Ontology (BTO)"
         createdOn: "2019-06-10T21:33:31-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2019-06-10T21:33:31-07:00"
@@ -321,9 +324,11 @@ children:
         datatype: iri
         values:
           - type: ontology
-            sourceAcronym: "CLO"
-            sourceName: "Cell Line Ontology"
-            sourceUri: "http://data.bioontology.org/ontologies/CLO"
+            vocabulary:
+              acronym: "CLO"
+              system: "bioportal"
+              name: "Cell Line Ontology"
+              serviceUri: "http://data.bioontology.org/ontologies/CLO"
             termCount: 44874
         createdOn: "2019-06-10T21:33:31-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
@@ -340,9 +345,11 @@ children:
         datatype: iri
         values:
           - type: ontology
-            sourceAcronym: "CL"
-            sourceName: "Cell Ontology"
-            sourceUri: "http://data.bioontology.org/ontologies/CL"
+            vocabulary:
+              acronym: "CL"
+              system: "bioportal"
+              name: "Cell Ontology"
+              serviceUri: "http://data.bioontology.org/ontologies/CL"
             termCount: 10586
         createdOn: "2019-06-10T21:33:31-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
@@ -359,9 +366,11 @@ children:
         datatype: iri
         values:
           - type: ontology
-            sourceAcronym: "CL"
-            sourceName: "Cell Ontology"
-            sourceUri: "http://data.bioontology.org/ontologies/CL"
+            vocabulary:
+              acronym: "CL"
+              system: "bioportal"
+              name: "Cell Ontology"
+              serviceUri: "http://data.bioontology.org/ontologies/CL"
             termCount: 10586
         createdOn: "2019-06-10T21:33:31-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
@@ -402,9 +411,11 @@ children:
         datatype: iri
         values:
           - type: ontology
-            sourceAcronym: "DOID"
-            sourceName: "Human Disease Ontology"
-            sourceUri: "http://data.bioontology.org/ontologies/DOID"
+            vocabulary:
+              acronym: "DOID"
+              system: "bioportal"
+              name: "Human Disease Ontology"
+              serviceUri: "http://data.bioontology.org/ontologies/DOID"
             termCount: 12694
         createdOn: "2019-06-10T21:33:31-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
@@ -493,11 +504,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "NCIT"
-            sourceName: "National Cancer Institute Thesaurus (NCIT)"
             termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C17049"
             termBaseLabel: "Race"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+              name: "National Cancer Institute Thesaurus (NCIT)"
         createdOn: "2019-06-10T21:33:31-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2019-06-10T21:33:31-07:00"
@@ -790,8 +802,6 @@ children:
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2019-06-06T16:44:09-07:00"
         modifiedBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
-        configuration:
-          minItems: 0
       - key: "File Type"
         type: radio-field
         name: "File Type"
@@ -823,8 +833,6 @@ children:
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2019-06-06T16:44:09-07:00"
         modifiedBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
-        configuration:
-          minItems: 0
     configuration:
       propertyIri: "https://schema.metadatacenter.org/properties/478c8001-c214-47be-a42c-8aa2e0f9267b"
       multiple: true

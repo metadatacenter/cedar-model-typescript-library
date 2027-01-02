@@ -10,7 +10,6 @@ import {
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   FieldValuePolicy,
   Iri,
@@ -283,6 +282,21 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
     });
 
+    it.each([
+      ['text-field', TEXT_VC_ID],
+      ['numeric-field', NUMERIC_VC_ID],
+      ['controlled-term-field', BRANCH_VC_ID],
+    ])('writes the identifier and envelope of a bound %s before its constraint in every form', (type, constraintId) => {
+      const head = [`type: ${type}`, 'name: "Specimen code"', 'description: "A code."', 'identifier: "SC-1"'];
+      const constraint = ['constraint:', `  id: "${constraintId}"`, '  version: 1.0.0'];
+      const full = [...head, `id: "${FIELD_ID_1}"`, 'status: draft', 'version: 0.0.1', 'modelVersion: 1.7.0', ...constraint];
+      const field = yamlReaders.getTemplateFieldReader().readFromString(full.join('\n')).field;
+      const writer = yamlWriters.getFieldWriterForField(field);
+      expect(writer.getAsYamlString(field)).toBe(full.join('\n') + '\n');
+      expect(writer.getAsYamlString(field, true)).toBe([...head, `id: "${FIELD_ID_1}"`, ...constraint].join('\n') + '\n');
+      expect(writer.getAsMinimalYamlString(field)).toBe([...head, ...constraint].join('\n') + '\n');
+    });
+
     it('VC02: binds two differently worded text fields to one exact revision with independent defaults and language', async () => {
       const collectionYaml = [
         'type: text-field',
@@ -488,7 +502,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
     const draftDef = buildSpecimenDefinition(BiboStatus.DRAFT, '0.0.1');
     let registry: ReturnType<typeof ValueConstraintResolver.registryFrom>;
     beforeEach(() => {
-      registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef, draftDef]);
+      registry = ValueConstraintResolver.registryFrom([textDef, numericDef, branchDef]);
     });
 
     it('rejects all standalone definition schema and rule violations', async () => {
@@ -561,7 +575,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       // missing-pin-id
       const noPinId = structuredClone(baseBranchJson);
       delete asObject(asObjectArray(fieldValueConstraints(noPinId).values, 'values')[0].version, 'version').id;
-      expect(() => reader.readFromObject(noPinId)).toThrow(/pinned version/i);
+      expect(() => reader.readFromObject(noPinId)).toThrow(/Missing required key at \/_valueConstraints\/values\/0\/version\/id/);
 
       // bad-operator
       const badOp = structuredClone(baseBranchJson);
@@ -579,7 +593,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
 
       const withUnion = structuredClone(baseBranchJson);
       fieldValueConstraints(withUnion).values = [{ type: 'union', of: [] }];
-      expect(() => reader.readFromObject(withUnion)).toThrow(/Unsupported value constraint operator "union"/);
+      expect(() => reader.readFromObject(withUnion)).toThrow(/Unsupported entry type "union"/);
 
       // experimental aliases rejected
       const withAlias = structuredClone(baseTextJson);
@@ -636,7 +650,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .readFromString(`type: text-field\nname: X\nmodelVersion: 1.7.0\nconstraint:\n  id: ${TEXT_VC_ID}\n  version: 0.0.1\n`).field;
       let draftErr: unknown;
       try {
-        ValueConstraintResolver.resolveField(draftTarget, registry);
+        ValueConstraintResolver.resolveField(draftTarget, ValueConstraintResolver.registryFrom([draftDef]));
       } catch (err) {
         draftErr = err;
       }
@@ -733,10 +747,10 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         const builder = CedarBuilders.templateBuilder()
           .withSchemaName('Intake')
           .withSchemaDescription('Specimen intake')
-          .addChild(child, child.createDeploymentBuilder(key).build());
+          .addChild(child, child.createDeploymentBuilder(key).withIri(`https://example.org/properties/${key}`).build());
         if (duplicate) {
           const second = field(id, true);
-          builder.addChild(second, second.createDeploymentBuilder('another').build());
+          builder.addChild(second, second.createDeploymentBuilder('another').withIri('https://example.org/properties/another').build());
         }
         return builder.build();
       };
@@ -776,17 +790,36 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .withSchemaDescription('Repeated group')
         .addChild(
           repeatedBoundCollection,
-          repeatedBoundCollection.createDeploymentBuilder('collectionId').withMultiInstance(true).withMinItems(1).build(),
+          repeatedBoundCollection
+            .createDeploymentBuilder('collectionId')
+            .withIri('https://example.org/properties/collectionId')
+            .withMultiInstance(true)
+            .withMinItems(1)
+            .build(),
         )
-        .addChild(boundReceipt, boundReceipt.createDeploymentBuilder('receiptId').build())
-        .addChild(unboundSibling, unboundSibling.createDeploymentBuilder('notes').build())
+        .addChild(
+          boundReceipt,
+          boundReceipt.createDeploymentBuilder('receiptId').withIri('https://example.org/properties/receiptId').build(),
+        )
+        .addChild(unboundSibling, unboundSibling.createDeploymentBuilder('notes').withIri('https://example.org/properties/notes').build())
         .build();
 
       const template = CedarBuilders.templateBuilder()
         .withSchemaName('Specimen protocol')
         .withSchemaDescription('Protocol with nested and repeated bound fields')
-        .addChild(nestedElement, nestedElement.createDeploymentBuilder('specimens').withMultiInstance(true).withMinItems(1).build())
-        .addChild(boundViability, boundViability.createDeploymentBuilder('viability').build())
+        .addChild(
+          nestedElement,
+          nestedElement
+            .createDeploymentBuilder('specimens')
+            .withIri('https://example.org/properties/specimens')
+            .withMultiInstance(true)
+            .withMinItems(1)
+            .build(),
+        )
+        .addChild(
+          boundViability,
+          boundViability.createDeploymentBuilder('viability').withIri('https://example.org/properties/viability').build(),
+        )
         .build();
 
       // Deduplicated lookup counter
@@ -931,17 +964,6 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
         .withSourceSystem('bioportal')
         .withNumTerms(8)
         .withVersion(new ControlledTermVersion(HASH_B, '2025-04-01', '2025-04-01'))
-        .withExclusions(exclusions)
-        .build();
-
-    const buildExternal = (exclusions: readonly string[] = []) =>
-      new ControlledTermValueSetBuilder()
-        .withVsCollection('VS')
-        .withUri(new Iri('https://example.org/sets/colours'))
-        .withName('Colours')
-        .withNumTerms(3)
-        .withSourceSystem('bioportal')
-        .withVersion(new ControlledTermVersion(HASH_C, '2026-09-29', '2026-09-29'))
         .withExclusions(exclusions)
         .build();
 
@@ -1116,15 +1138,13 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
 
     it('VC11: preserves per-source exclusions inline and the field-wide exclude that replaces them on standalone and bound round trips', () => {
       const ontologyExclusions = ['https://example.org/ontology/cell#Cell2', 'https://example.org/ontology/cell#Cell1'];
-      const valueSetExclusions = ['https://example.org/sets/colours#red', 'https://example.org/sets/colours#blue'];
 
-      // 1. Inline ControlledTermField JSON -> YAML -> JSON (keeps 1.6.0, no field-wide exclude or actions)
+      // 1. Legacy inline ControlledTermField JSON -> JSON (keeps 1.6.0, no field-wide exclude or actions)
       const inlineField = CedarBuilders.controlledTermFieldBuilder()
         .withAtId(FIELD_ID_3)
         .withSchemaName('Scoped exclusions inline')
-        .withSchemaDescription('Inline ontology and valueSet with per-source exclusions')
+        .withSchemaDescription('Inline ontology with per-source exclusions')
         .addOntology(buildOntology(ontologyExclusions))
-        .addValueSet(buildExternal(valueSetExclusions))
         .build();
 
       const inlineJson1 = jsonWriters.getFieldWriterForField(inlineField).getAsJsonNode(inlineField);
@@ -1132,20 +1152,23 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       expect(Object.hasOwn(fieldValueConstraints(inlineJson1), 'actions')).toBe(false);
       expect(Object.hasOwn(fieldValueConstraints(inlineJson1), 'exclude')).toBe(false);
       expect(asObjectArray(fieldValueConstraints(inlineJson1).ontologies, 'ontologies')[0].exclusions).toEqual(ontologyExclusions);
-      expect(asObjectArray(fieldValueConstraints(inlineJson1).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
 
       const inlineFromJson = jsonReaders.getTemplateFieldReader().readFromObject(inlineJson1).field;
-      const inlineYaml = yamlWriters.getFieldWriterForField(inlineFromJson).getAsYamlString(inlineFromJson);
-      const inlineFromYaml = yamlReaders.getTemplateFieldReader().readFromString(inlineYaml).field;
-      const inlineJson2 = jsonWriters.getFieldWriterForField(inlineFromYaml).getAsJsonNode(inlineFromYaml);
+      const inlineJson2 = jsonWriters.getFieldWriterForField(inlineFromJson).getAsJsonNode(inlineFromJson);
       expect(asObjectArray(fieldValueConstraints(inlineJson2).ontologies, 'ontologies')[0].exclusions).toEqual(ontologyExclusions);
-      expect(asObjectArray(fieldValueConstraints(inlineJson2).valueSets, 'valueSets')[0].exclusions).toEqual(valueSetExclusions);
       expect(inlineJson2['schema:schemaVersion']).toBe('1.6.0');
+
+      const inlineYaml = yamlWriters.getFieldWriterForField(inlineFromJson).getAsYamlString(inlineFromJson);
+      expect(inlineYaml).toContain('exclusions:');
+      const roundTrip = yamlReaders.getTemplateFieldReader().readFromString(inlineYaml).field;
+      const restoredJson = jsonWriters.getFieldWriterForField(roundTrip).getAsJsonNode(roundTrip);
+      expect(fieldValueConstraints(restoredJson)).toEqual(fieldValueConstraints(inlineJson1));
 
       // 2. A standalone definition states no per-ontology exclusions. Its field-wide exclude removes the same terms.
       const excludedClass = (uri: string) =>
         new ControlledTermClassBuilder()
           .withSource('SYN')
+          .withSourceSystem('bioportal')
           .withUri(new Iri(uri))
           .withType(BioportalTermType.ONTOLOGY_CLASS)
           .withPrefLabel(uri.slice(uri.indexOf('#') + 1))
@@ -1160,7 +1183,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
           .withVersion('1.0.0')
           .withDatatype(ValueConstraintDatatype.IRI);
       expect(() => standaloneBuilder().addOntology(buildOntology(ontologyExclusions)).build()).toThrow(
-        /Per-ontology "exclusions" are retired on standalone value constraints at _valueConstraints\/values\/0\/exclusions/,
+        /not with "exclusions" on an ontology entry, at _valueConstraints\/values\/0\/exclusions/,
       );
       const standaloneDef = standaloneBuilder()
         .addOntology(buildOntology())
@@ -1216,22 +1239,6 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       fieldValueConstraints(reorderedJson).exclude = [...asObjectArray(fieldValueConstraints(boundJson).exclude, 'exclude')].reverse();
       const reordered = jsonReaders.getTemplateFieldReader().readFromObject(reorderedJson).field;
       expect(() => ValueConstraintResolver.verifyFieldProjection(reordered, registry)).toThrow(ValueConstraintVerificationError);
-
-      // 4. Ordinary ontology and valueSet without exclusions omit the exclusions key in JSON and YAML
-      const plainField = CedarBuilders.controlledTermFieldBuilder()
-        .withAtId(FIELD_ID_3)
-        .withSchemaName('Ordinary sources')
-        .withSchemaDescription('No exclusions')
-        .addOntology(buildOntology())
-        .addValueSet(buildExternal())
-        .build();
-      const plainJson = jsonWriters.getFieldWriterForField(plainField).getAsJsonNode(plainField);
-      expect(Object.hasOwn(asObjectArray(fieldValueConstraints(plainJson).ontologies, 'ontologies')[0], 'exclusions')).toBe(false);
-      expect(Object.hasOwn(asObjectArray(fieldValueConstraints(plainJson).valueSets, 'valueSets')[0], 'exclusions')).toBe(false);
-      const plainYaml = YamlSourcePolicy.parse(yamlWriters.getFieldWriterForField(plainField).getAsYamlString(plainField));
-      const plainYamlValues = asObjectArray(plainYaml.values, 'values');
-      expect(Object.hasOwn(plainYamlValues[0], 'exclusions')).toBe(false);
-      expect(Object.hasOwn(plainYamlValues[1], 'exclusions')).toBe(false);
     });
   });
 });

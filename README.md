@@ -117,9 +117,8 @@ A nonempty annotation map requires `"_annotations": "@nest"` in the same object'
 context. Writers regenerate the term from the annotations. Readers accept older documents
 without it so an editor can correct them.
 
-In YAML, templates and template instances use `annotations`. An element occurrence uses
-`_annotations` because `annotations` is already a legal attribute group in that position.
-Both represent a map from predicate IRIs to a single `id` or `value`. A template must permit
+In YAML, every artifact, an element occurrence included, states them under `annotations`, which
+is a map from predicate IRIs to a single `id` or `value`. A template must permit
 the annotation and context entries before an annotated occurrence can be saved.
 
 Existing JavaScript `number` inputs keep the decimal spelling Java gives the same double. Raw JSON/YAML
@@ -153,8 +152,9 @@ the value constraint builder refuse the same patterns.
 The YAML readers refuse a key they do not read, as the Java readers do, and the error names the key
 and its path. A misspelled key, or a key the form has only for another field type, such as a `unit`
 on a text field, is refused rather than dropped. The keys a document names itself stay open: an
-instance's children, annotation names and an attribute-value field's attributes. Beside an
-instance's `children`, a mapping is read as an attribute-value field and anything else is refused.
+instance's children, annotation names, and the attributes of an attribute-value field. An attribute
+may not take a key that an answer or an element occurrence can have, such as `value` or `type`, since
+those keys tell a reader what a mapping under `children` is.
 
 A YAML instance leaves out the `@context` property IRIs of its children, because the template states
 them, and the inflater takes them from the template. An attribute of an attribute-value field is the
@@ -209,7 +209,7 @@ existing URI rules.
 
 ## Building
 
-Use Node 24.24.0, which `.nvmrc` and CI both specify:
+Use Node 26.15.1, which `.nvmrc` and CI both specify:
 
 ```shell
 nvm use
@@ -301,18 +301,19 @@ Release preparation and publication are documented in the
 which covers this library and the embeddable editor together. The release
 command publishes `dist/`, not the repository root.
 
-## License
+## YAML Vocabulary and Precision
 
-The CEDAR Model TypeScript Library is released under the
-[BSD 2-Clause License](https://github.com/metadatacenter/cedar-model-typescript-library/blob/main/license.txt).
+Each choice uses `type: term`, `termIri` and `termLabel`. Add `vocabulary: {acronym: CL, system: bioportal}`
+for a lookup. Omit `vocabulary` for a listed answer. Optional `source` text records
+the list's origin and defaults to `CEDAR`. JSON keeps its explicit types.
+A listed value with a vocabulary identity, system or release needs review before export.
 
-A controlled-term ontology constraint identifies its ontology by acronym and
-source system. Its service address, `uri` in JSON, is retired. A newly built
-constraint carries none, and a stored constraint that states one keeps it. YAML
-states any address the constraint has, verbatim, as `sourceUri`, separately
-from the canonical `sourceIri`, so JSON survives a trip through YAML exactly.
-The readers read an absent address as none and never derive one from the
-acronym.
+`vocabulary.iri` identifies a vocabulary and `vocabulary.serviceUri` is an ontology
+service address. `vocabulary.version` pins a release. An answer
+pins one in the same place. Artifact versions, bindings and references keep `version`.
+Temporal and duration granularities use `fractional-second` in YAML and `decimalSecond` in JSON.
+
+## Pattern matching
 
 A field's pattern is an ECMAScript regular expression without flags, held to the whole value as
 `^(?:pattern)$`. The library answers it with a matcher of its own, which the Java validator also runs. The
@@ -438,3 +439,8 @@ CEDAR snapshot on every run, so a cached jar cannot stand in for the Java librar
 local install newer than the latest published build still takes precedence. CED tests its actual coordinator and
 serialized outputs with this oracle; the Designer host tests its final outgoing bodies with it.
 The deployed server remains authoritative, including its checks after write-time normalization.
+
+## License
+
+The CEDAR Model TypeScript Library is released under the
+[BSD 2-Clause License](https://github.com/metadatacenter/cedar-model-typescript-library/blob/main/license.txt).

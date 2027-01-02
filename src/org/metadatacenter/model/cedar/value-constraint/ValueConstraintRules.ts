@@ -8,7 +8,16 @@ import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-c
 import { ControlledTermClass } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
 import { ValueConstraintDatatype } from './ValueConstraintDatatype';
-import { assertCodedEntries, codedEntryListEquals, isComposedCodedEntry, ValueConstraintCodedEntry } from './ValueConstraintComposition';
+import { JsonPath } from '../util/path/JsonPath';
+import { sameIri } from './IriEquality';
+import {
+  assertCodedEntries,
+  codedEntryListEquals,
+  isComposedCodedEntry,
+  ValueConstraintCodedEntry,
+  ValueConstraintCodedIntersection,
+  ValueConstraintCodedReference,
+} from './ValueConstraintComposition';
 
 export { codedEntryEquals } from './ValueConstraintComposition';
 export type { ValueConstraintAtomicCodedEntry, ValueConstraintCodedEntry } from './ValueConstraintComposition';
@@ -172,6 +181,27 @@ export class ValueConstraintRules {
     }
     if (this.includeInactive !== other.includeInactive) return false;
     return codedEntryListEquals(this.values, other.values) && codedEntryListEquals(this.exclude, other.exclude);
+  }
+
+  /**
+   * Refuse a value constraint whose rules refer to the constraint `id` itself, at any version. `path` is
+   * where `values` and `exclude` sit in the document.
+   */
+  public static assertNoSelfReference(rules: ValueConstraintRules, id: string | null, path: JsonPath = new JsonPath()): void {
+    if (id === null) return;
+    for (const [key, entries] of [
+      ['values', rules.values],
+      ['exclude', rules.exclude],
+    ] as const) {
+      entries.forEach((entry, index) => {
+        const operands = entry instanceof ValueConstraintCodedIntersection ? entry.of : [entry];
+        operands.forEach((operand, position) => {
+          if (!(operand instanceof ValueConstraintCodedReference) || !sameIri(operand.id, id)) return;
+          const at = operand === entry ? path.add(key, index) : path.add(key, index, 'of', position);
+          throw new Error(`A value constraint cannot refer to itself at ${at.add('id').toPointer()}.`);
+        });
+      });
+    }
   }
 
   /** Validate rule coherence for a standalone value constraint (schema & rule stages). */

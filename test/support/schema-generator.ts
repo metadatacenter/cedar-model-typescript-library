@@ -12,12 +12,10 @@ import {
   ChildDeploymentInfoBuilder,
   ChildDeploymentInfoElementBuilder,
   ChildDeploymentInfoStaticBuilder,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermDefaultValueBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   Language,
@@ -79,6 +77,7 @@ const IRIS = [
   'https://example.org/a:b/c,d;e=f',
   'mailto:a@example.org',
 ];
+const SYSTEMS = ['bioportal', 'bioportal-current', 'fhir', 'a1-'];
 const DATES = ['2024-01-31T10:20:30Z', '2024-01-31T10:20:30-08:00', '2024-02-29T23:59:59.123456789+14:00', '0001-01-01T00:00:00Z'];
 const DURATIONS = ['P0D', 'P1D', 'P2D', 'P10D', 'P400D'];
 const INTEGERS = ['0', '1', '-1', '10', '127', '-128'];
@@ -347,7 +346,10 @@ function temporalExamples(type: TemporalType): [TemporalGranularity, string][] {
 }
 
 function temporalField(expected: Expectations): FieldType {
-  const builder = CedarBuilders.temporalFieldBuilder().withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY);
+  const builder = CedarBuilders.temporalFieldBuilder()
+    .withConstraintRules()
+    .withTemporalType(TemporalType.DATE)
+    .withTemporalGranularity(TemporalGranularity.DAY);
   return {
     builder,
     settings: [
@@ -358,13 +360,13 @@ function temporalField(expected: Expectations): FieldType {
         const format = timed ? d.optional(2, () => d.pick(TimeFormat.values())) : null;
         const zoned = timed && d.chance(2);
         const value = d.optional(2, () => example + (zoned ? d.pick(['', 'Z', '-08:00']) : ''));
-        builder.withTemporalType(type).withTemporalGranularity(granularity).withDefaultValue(value);
-        builder.withInputTimeFormat(format ?? TimeFormat.NULL).withTimezoneEnabled(zoned);
+        builder.withConstraintRules().withTemporalType(type).withTemporalGranularity(granularity).withDefaultValue(value);
+        builder.withInputTimeFormat(format ?? TimeFormat.NULL).withTimezoneEnabled(timed ? zoned : null);
         expected.own('_valueConstraints', 'temporalType', type.getValue());
         expected.own('_valueConstraints', 'defaultValue', value ?? undefined);
-        expected.own('_ui', 'temporalGranularity', granularity.getValue());
+        expected.own('_valueConstraints', 'temporalGranularity', granularity.getValue());
+        expected.own('_valueConstraints', 'timezoneEnabled', timed ? zoned : undefined);
         expected.own('_ui', 'inputTimeFormat', format?.getValue() ?? undefined);
-        expected.own('_ui', 'timezoneEnabled', timed ? zoned : undefined);
       },
     ],
   };
@@ -402,14 +404,14 @@ function controlledTermField(expected: Expectations): FieldType {
     expected.own('_valueConstraints', kind, [...held[kind]]);
   };
   // The keys every kind of source can carry. Absent ones are left out of what the document must hold.
-  const source = (d: Decisions) => {
-    const version = d.optional(3, () => [d.text(), d.optional(2, () => d.text()), d.optional(2, () => d.text())] as const);
+  const source = (d: Decisions, listed = false) => {
+    const version = listed ? null : d.optional(3, () => [d.text(), d.optional(2, () => d.text()), d.optional(2, () => d.text())] as const);
     const links: ConstraintLinks | null = d.optional(3, () => ({
       landingPage: 'https://example.org/page',
       ...(d.chance(2) ? { icon: 'https://example.org/icon.png' } : {}),
     }));
-    const iri = d.optional(3, () => d.iri());
-    const system = d.optional(3, () => d.text());
+    const iri = listed ? null : d.optional(3, () => d.iri());
+    const system = listed ? null : (d.optional(3, () => d.pick(SYSTEMS)) ?? 'bioportal');
     return {
       iri: iri === null ? null : new Iri(iri),
       system,
@@ -423,9 +425,8 @@ function controlledTermField(expected: Expectations): FieldType {
       }),
     };
   };
-  const exclusions = (d: Decisions) => d.optional(3, () => d.several(() => d.iri()));
   const ontology: Setting = (d) => {
-    const [acronym, name, shared, excluded] = [d.text(), d.text(), source(d), exclusions(d)];
+    const [acronym, name, shared] = [d.text(), d.text(), source(d)];
     const [uri, numTerms] = [d.optional(2, () => d.iri()), d.optional(3, () => d.below(100))];
     builder.addOntology(
       new ControlledTermOntologyBuilder()
@@ -437,10 +438,9 @@ function controlledTermField(expected: Expectations): FieldType {
         .withSourceSystem(shared.system)
         .withVersion(shared.version)
         .withLinks(shared.links)
-        .withExclusions(excluded)
         .build(),
     );
-    hold('ontologies', { ...present({ acronym, name, uri, numTerms, exclusions: excluded }), ...shared.json });
+    hold('ontologies', { ...present({ acronym, name, uri, numTerms }), ...shared.json });
   };
   // A controlled-term field with no source is a text field in the document.
   ontology(new Decisions(0));
@@ -449,26 +449,9 @@ function controlledTermField(expected: Expectations): FieldType {
     settings: [
       ontology,
       (d) => {
-        const [uri, name, shared, excluded] = [d.iri(), d.text(), source(d), exclusions(d)];
-        const [vsCollection, numTerms] = [d.pick(['CADSR-VS', d.iri()]), d.optional(3, () => d.below(100))];
-        builder.addValueSet(
-          new ControlledTermValueSetBuilder()
-            .withUri(new Iri(uri))
-            .withName(name)
-            .withVsCollection(vsCollection)
-            .withNumTerms(numTerms)
-            .withIri(shared.iri)
-            .withSourceSystem(shared.system)
-            .withVersion(shared.version)
-            .withLinks(shared.links)
-            .withExclusions(excluded)
-            .build(),
-        );
-        hold('valueSets', { ...present({ uri, name, vsCollection, numTerms, exclusions: excluded }), ...shared.json });
-      },
-      (d) => {
-        const [uri, label, prefLabel, acronym, shared] = [d.iri(), d.text(), d.text(), d.text(), source(d)];
-        const type = d.pick(BioportalTermType.values());
+        const [uri, label, prefLabel, acronym] = [d.iri(), d.text(), d.text(), d.pick(['LOCAL', d.text()])];
+        const type = d.pick([BioportalTermType.VALUE, BioportalTermType.ONTOLOGY_CLASS]);
+        const shared = source(d, type === BioportalTermType.VALUE);
         builder.addClass(
           new ControlledTermClassBuilder()
             .withUri(new Iri(uri))
@@ -502,22 +485,6 @@ function controlledTermField(expected: Expectations): FieldType {
             .build(),
         );
         hold('branches', { uri, name, acronym, source: label, maxDepth, ...present({ operator }), ...shared.json });
-      },
-      (d) => {
-        const [termUri, sourceUri, acronym] = [d.iri(), d.iri(), d.text()];
-        const type = d.pick(BioportalTermType.values());
-        const [action, to] = [d.pick(['move', 'delete']), d.optional(2, () => d.below(5))];
-        builder.addAction(
-          new ControlledTermActionBuilder()
-            .withTermUri(new Iri(termUri))
-            .withSourceUri(new Iri(sourceUri))
-            .withSource(acronym)
-            .withType(type)
-            .withAction(action)
-            .withTo(to)
-            .build(),
-        );
-        hold('actions', { termUri, sourceUri, source: acronym, type: type.getJsonValue(), action, ...present({ to }) });
       },
       () => {
         builder.withIncludeInactive(true);
@@ -817,8 +784,6 @@ function fieldPlacement(node: GeneratedNode, probe: DeploymentBuilder): Setting[
     flag(node, ['_valueConstraints', 'requiredValue'], (deployment) => deployment.withRequiredValue(true)),
     flag(node, ['_valueConstraints', 'recommendedValue'], (deployment) => deployment.withRecommendedValue(true)),
   ];
-  if (node.type === 'textfield' || node.type === 'controlled-term')
-    settings.push(flag(node, ['_ui', 'valueRecommendationEnabled'], (deployment) => deployment.withValueRecommendationEnabled(true)));
   if (probe instanceof ChildDeploymentInfoBuilder) settings.push(multiplicity(node));
   if (probe instanceof ChildDeploymentInfoAlwaysMultipleBuilder)
     settings.push((d) => {
@@ -908,12 +873,9 @@ function containerNode(key: string, name: string, root: boolean, index: number, 
 }
 
 /** Child names are any text the validator takes: no dot, no leading `$` or `@`, none reserved and none repeated. */
-function childKey(taken: Set<string>, wanted: string, attributeValue: boolean, parentIsRoot: boolean): string {
+function childKey(taken: Set<string>, wanted: string): string {
   let key = wanted.replace(/\./g, '_');
-  const reserved = attributeValue
-    ? ReservedNames.isReservedAttributeValueFieldName(key, parentIsRoot ? 'template' : 'element')
-    : ReservedNames.isReservedName(key);
-  if (reserved || /^[$@]/.test(key)) key = `a${key}`;
+  if (ReservedNames.isReservedName(key) || /^[$@]/.test(key)) key = `a${key}`;
   while (taken.has(key)) key += 'a';
   taken.add(key);
   return key;
@@ -925,6 +887,9 @@ function finish(node: GeneratedNode): GeneratedArtifact {
   for (const { node: child, built } of children ?? []) {
     if (artifact instanceof TemplateField || built.artifact instanceof Template) throw new Error('A field has no children.');
     const deployment = built.artifact.createDeploymentBuilder(child.key).withLabel(child.key).withDescription('');
+    if (deployment instanceof AbstractDynamicChildDeploymentInfoBuilder && child.type !== 'attribute-value') {
+      deployment.withIri('https://example.org/properties/default');
+    }
     child.deployment.forEach((deploy) => deploy(deployment));
     artifact = artifact.withChild(built.artifact, deployment.build());
   }
@@ -960,7 +925,7 @@ export function generateTemplate(history: readonly Command[]): GeneratedArtifact
     const decisions = new Decisions(command.c);
     const element = command.op === 0 && parent.depth < 3;
     const type = FIELD_TYPE_NAMES[command.b % FIELD_TYPE_NAMES.length];
-    const key = childKey(taken.get(parent)!, decisions.text(), !element && type === 'attribute-value', parent === root);
+    const key = childKey(taken.get(parent)!, decisions.text());
     const name = decisions.text();
     latest = element
       ? containerNode(key, name, false, index + 1, parent.depth + 1)

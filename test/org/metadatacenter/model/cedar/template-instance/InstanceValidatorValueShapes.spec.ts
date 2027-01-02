@@ -50,3 +50,62 @@ describe('a link value judged against its stored template', () => {
     expect(written).toEqual(value);
   });
 });
+
+describe('the language of a text answer judged against its stored template', () => {
+  const suite = path.join(CASE, '..', '001');
+  const load = (name: string) => JSON.parse(fs.readFileSync(path.join(suite, name), 'utf8')) as JsonNode;
+  const canSave = (answer: JsonNode): boolean => {
+    const template = CedarReaders.json().getFebruary2024().getTemplateReader().readFromObject(load('template-001.json')).template;
+    const document = { ...load('instance-001.json'), 'Single Text Field': answer } as JsonNode;
+    const instance = CedarReaders.json().getFebruary2024().getTemplateInstanceReader().readFromObject(document).instance;
+    return InstanceValidator.validateReport(instance, template, load('template-001.json')).canSave;
+  };
+
+  test.each([
+    [{ '@value': null }, true],
+    [{ '@value': null, '@language': null }, true],
+    [{ '@value': null, '@language': 'en' }, true],
+    [{ '@value': null, '@language': '' }, false],
+    [{ '@value': 'text', '@language': 'en' }, true],
+    [{ '@value': 'text', '@language': '' }, false],
+  ])('%j: can be saved is %s', (answer, expected) => {
+    expect(canSave(answer as JsonNode)).toBe(expected);
+  });
+
+  test.each([[5], [true], [['en']], [{}]])('a language stated as %j is refused when read, not dropped', (language) => {
+    expect(() => canSave({ '@value': null, '@language': language } as unknown as JsonNode)).toThrow(
+      `Invalid language ${JSON.stringify(language)} at /Single Text Field/@language; expected a string or null.`,
+    );
+  });
+
+  describe.each(['rdfs:label', 'skos:notation', 'skos:prefLabel'])('%s', (key) => {
+    const reading = (answer: object, mode: 'getStrict' | 'getFebruary2024' = 'getFebruary2024') =>
+      CedarReaders.json()
+        [mode]()
+        .getTemplateInstanceReader()
+        .readFromObject({ ...load('instance-001.json'), 'Single Text Field': answer } as JsonNode);
+
+    test.each([[5], [true], [['x']], [{}]])('stated as %j is refused by a strict read', (stated) => {
+      for (const answer of [{ '@value': 'text', [key]: stated }, { [key]: stated }, { '@id': 'https://example.org/t', [key]: stated }])
+        expect(() => reading(answer, 'getStrict')).toThrow(
+          `Invalid ${key} ${JSON.stringify(stated)} at /Single Text Field/${key}; expected a string or null.`,
+        );
+    });
+
+    test('that is not text opens in a compatibility read, which judges the document with it', () => {
+      const answer = { '@value': 'text', [key]: 5 };
+      const { instance } = reading(answer);
+      expect(JsonTemplateInstanceWriter.writeValueNode(instance.dataContainer.values['Single Text Field'] as never)).toEqual({
+        '@value': 'text',
+      });
+      expect(canSave(answer as unknown as JsonNode)).toBe(false);
+      const template = CedarReaders.json().getFebruary2024().getTemplateReader().readFromObject(load('template-001.json')).template;
+      expect(InstanceValidator.validateReport(instance, template, load('template-001.json'), { asWritten: true }).canSave).toBe(true);
+    });
+
+    test('stated as null reads in both modes', () => {
+      for (const mode of ['getStrict', 'getFebruary2024'] as const)
+        expect(() => reading({ '@value': 'text', [key]: null }, mode)).not.toThrow();
+    });
+  });
+});

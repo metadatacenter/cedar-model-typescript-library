@@ -10,6 +10,7 @@ import {
   ControlledTermOntologyBuilder,
   Iri,
   JsonNode,
+  JsonValueConstraintReader,
   ValueConstraint,
   ValueConstraintCodedEntry,
   ValueConstraintCodedIntersection,
@@ -28,6 +29,7 @@ import { codedEntryEquals } from '../../../../../../src/org/metadatacenter/model
 import { ControlledTermClass } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
 import { YamlSourcePolicy } from '../../../../../../src/org/metadatacenter/io/reader/yaml/YamlSourcePolicy';
+import { VocabularySystem } from '../../../../../../src/org/metadatacenter/policy/VocabularySystem';
 
 const BASE = 'https://repo.metadatacenter.org/value-constraints/';
 const COMPOSED_ID = BASE + '10000000-0000-4000-8000-000000000003';
@@ -52,18 +54,20 @@ values:
   - type: intersection
     of:
       - type: branch
-        sourceAcronym: CL
-        sourceName: Cell Ontology
+        vocabulary:
+          acronym: CL
+          system: bioportal
+          name: Cell Ontology
         termBaseIri: http://purl.obolibrary.org/obo/CL_0000066
         termBaseLabel: epithelial cell
-        termMaxDepth: 0
       - type: reference
         id: https://repo.metadatacenter.org/value-constraints/10000000-0000-4000-8000-000000000004
         version: 2.0.0
-  - type: class
-    sourceAcronym: CL
+  - type: term
+    vocabulary:
+      acronym: CL
+      system: bioportal
     termIri: http://purl.obolibrary.org/obo/CL_0000540
-    termType: class
     termLabel: neuron
 exclude:
   - type: reference
@@ -81,6 +85,7 @@ const DRAFT_FRAGMENT: JsonNode = {
         of: [
           {
             type: 'branch',
+            sourceSystem: 'bioportal',
             sourceAcronym: 'CL',
             sourceName: 'Cell Ontology',
             termBaseIri: 'http://purl.obolibrary.org/obo/CL_0000066',
@@ -92,6 +97,7 @@ const DRAFT_FRAGMENT: JsonNode = {
       },
       {
         type: 'class',
+        sourceSystem: 'bioportal',
         sourceAcronym: 'CL',
         termIri: 'http://purl.obolibrary.org/obo/CL_0000540',
         termType: 'class',
@@ -111,6 +117,7 @@ const compactYamlReaders = CedarReaders.yaml().getStrictForCompact();
 function cls(code: string, label: string): ControlledTermClass {
   return new ControlledTermClassBuilder()
     .withSource('CL')
+    .withSourceSystem('bioportal')
     .withUri(new Iri(OBO + code))
     .withType(BioportalTermType.ONTOLOGY_CLASS)
     .withPrefLabel(label)
@@ -122,6 +129,7 @@ function epithelialBranch(maxDepth: number = 0): ControlledTermBranch {
   return new ControlledTermBranchBuilder()
     .withSource('Cell Ontology')
     .withAcronym('CL')
+    .withSourceSystem('bioportal')
     .withName('epithelial cell')
     .withUri(new Iri(OBO + 'CL_0000066'))
     .withMaxDepth(maxDepth)
@@ -327,6 +335,74 @@ describe('the drafted composition contract', () => {
   });
 });
 
+describe('the system of a vocabulary', () => {
+  /** The pointer of every `sourceSystem` in a document's rules. */
+  function systemPointers(node: unknown, at: string): string[] {
+    if (node === null || typeof node !== 'object') return [];
+    return Object.entries(node).flatMap(([key, value]) =>
+      key === 'sourceSystem' ? [`${at}/${key}`] : systemPointers(value, `${at}/${key}`),
+    );
+  }
+
+  function withSystem(source: JsonNode, pointer: string, system: string): JsonNode {
+    const changed = structuredClone(source);
+    const entry = pointer
+      .split('/')
+      .slice(1, -1)
+      .reduce((node, key) => node[key] as JsonNode, changed);
+    entry.sourceSystem = system;
+    return changed;
+  }
+
+  function expectRefusedAt(source: JsonNode, pointer: string): void {
+    const result = SchemaArtifactValidator.validate(source);
+    expect(result.findings.filter((finding) => finding.message === VocabularySystem.MESSAGE).map((finding) => finding.path)).toEqual([
+      pointer,
+    ]);
+    expect(result.canSave).toBe(false);
+  }
+
+  it('is a token wherever a rule states one', () => {
+    const excluded = `exclude:
+  - type: term
+    vocabulary:
+      acronym: CL
+      system: bioportal
+    termIri: http://purl.obolibrary.org/obo/CL_0000084
+    termLabel: T cell
+`;
+    const source = DRAFT_MINIMAL_YAML.replace('exclude:\n', excluded);
+    const json = { ...definitionJson(readMinimalDefinition(source)), '@id': COMPOSED_ID };
+    const pointers = systemPointers(vcOf(json), '/_valueConstraints');
+    expect(pointers).toEqual([
+      '/_valueConstraints/values/0/of/0/sourceSystem',
+      '/_valueConstraints/values/1/sourceSystem',
+      '/_valueConstraints/exclude/0/sourceSystem',
+    ]);
+    const parts = source.split('system: bioportal');
+    pointers.forEach((pointer, i) => {
+      const changed = withSystem(json, pointer, 'BioPortal');
+      expectRefusedAt(changed, pointer);
+      expect(() => readJsonDefinition(changed)).toThrow(VocabularySystem.MESSAGE.replace(/\.$/, ''));
+      const yaml = parts
+        .slice(1)
+        .reduce((text, part, at) => text + (at === i ? 'system: BioPortal' : 'system: bioportal') + part, parts[0]);
+      expect(() => readMinimalDefinition(yaml)).toThrow(VocabularySystem.MESSAGE.replace(/\.$/, ''));
+    });
+  });
+
+  it('is a token in the snapshot a bound field holds', () => {
+    const json = fieldJson(boundField());
+    const pointers = systemPointers(vcOf(json), '/_valueConstraints');
+    expect(pointers.some((pointer) => pointer.includes('/resolved/'))).toBe(true);
+    for (const pointer of pointers) {
+      const changed = withSystem(json, pointer, 'BioPortal');
+      expectRefusedAt(changed, pointer);
+      expect(() => readJsonField(changed)).toThrow(VocabularySystem.MESSAGE.replace(/\.$/, ''));
+    }
+  });
+});
+
 describe('the composition model', () => {
   it('pins a reference to an exact semantic version of a value constraint', () => {
     expect(() => ref(APPROVED_ID, 'latest')).toThrow(/never "latest"/);
@@ -408,7 +484,7 @@ describe('the composition model', () => {
       .withExclusions([OBO + 'CL_0000540'])
       .build();
     expect(() => new ValueConstraintRules({ datatype: ValueConstraintDatatype.IRI, values: [withExclusions] })).toThrow(
-      /Per-ontology "exclusions" are retired/,
+      /removes terms with "?exclude"?, not with "?exclusions"? on an ontology entry/,
     );
   });
 
@@ -456,15 +532,15 @@ describe('the standalone codec refuses malformed composition', () => {
       /resolved/,
     ],
     ['a reference with an unknown key', (rules) => (excluded(rules).label = 'withdrawn'), /label/],
-    ['an unknown operator', (rules) => (listOf(rules, 'values')[0].type = 'union'), /Unsupported value constraint operator "union"/],
-    [
-      'an unknown operand operator',
-      (rules) => (intersectionOf(rules)[0].type = 'difference'),
-      /Unsupported value constraint operator "difference"/,
-    ],
+    ['an unknown operator', (rules) => (listOf(rules, 'values')[0].type = 'union'), /Unsupported entry type "union"/],
+    ['an unknown operand operator', (rules) => (intersectionOf(rules)[0].type = 'difference'), /Unsupported entry type "difference"/],
     ['an empty exclude', (rules) => (rules.exclude = []), /exclude/],
     ['an exclude that is not a list', (rules) => (rules.exclude = excluded(rules)), /exclude/],
-    ['per-ontology exclusions', (rules) => listOf(rules, 'values').push(ontologyWithExclusions()), /Per-ontology "exclusions" are retired/],
+    [
+      'per-ontology exclusions',
+      (rules) => listOf(rules, 'values').push(ontologyWithExclusions()),
+      /removes terms with "?exclude"?, not with "?exclusions"? on an ontology entry/,
+    ],
   ];
 
   function ontologyWithExclusions(): JsonNode {
@@ -487,6 +563,47 @@ describe('the standalone codec refuses malformed composition', () => {
     const yaml = YamlSourcePolicy.parse(DRAFT_MINIMAL_YAML) as JsonNode;
     edit(yaml);
     expect(() => readMinimalDefinition(yaml)).toThrow(message);
+  });
+
+  // An identifier names every version of a constraint, so another version of it is still itself.
+  it.each(['1.0.0', '1.1.0'])('refuses a YAML constraint that refers to itself at version %s', (version) => {
+    const yaml = YamlSourcePolicy.parse(DRAFT_MINIMAL_YAML) as JsonNode;
+    yaml.id = COMPOSED_ID;
+    excluded(yaml).id = COMPOSED_ID;
+    excluded(yaml).version = version;
+    expect(() => readMinimalDefinition(yaml)).toThrow('A value constraint cannot refer to itself at /exclude/0/id.');
+    excluded(yaml).id = WITHDRAWN_ID;
+    intersectionOf(yaml)[1] = { type: 'reference', id: COMPOSED_ID, version };
+    expect(() => readMinimalDefinition(yaml)).toThrow('A value constraint cannot refer to itself at /values/0/of/1/id.');
+  });
+
+  it.each(['1.0.0', '1.1.0'])('refuses a JSON constraint that refers to itself at version %s', (version) => {
+    const json = definitionJson(composed());
+    json['@id'] = COMPOSED_ID;
+    Object.assign(excluded(vcOf(json)), { id: COMPOSED_ID, version });
+    const refusal = 'A value constraint cannot refer to itself at /_valueConstraints/exclude/0/id.';
+    expect(() => readJsonDefinition(json)).toThrow(refusal);
+    expect(() => JsonValueConstraintReader.getFebruary2024().readFromObject(json)).toThrow(refusal);
+    excluded(vcOf(json)).id = WITHDRAWN_ID;
+    intersectionOf(vcOf(json))[1] = { type: 'reference', id: COMPOSED_ID, version };
+    expect(() => readJsonDefinition(json)).toThrow('A value constraint cannot refer to itself at /_valueConstraints/values/0/of/1/id.');
+    // The Java validator admits the document, and its reader is what refuses it.
+    expect(SchemaArtifactValidator.validate(json).canSave).toBe(true);
+    delete json['@id'];
+    expect(readJsonDefinition(json).at_id.getValue()).toBeNull();
+  });
+
+  it('refuses a reference to the constraint itself when only the spelling of its host differs', () => {
+    const respelled = COMPOSED_ID.replace(/^https:\/\/[^/]+/, (origin) => origin.toUpperCase());
+    expect(respelled).not.toBe(COMPOSED_ID);
+    const json = definitionJson(composed());
+    json['@id'] = COMPOSED_ID;
+    excluded(vcOf(json)).id = respelled;
+    expect(() => readJsonDefinition(json)).toThrow(/cannot refer to itself/);
+    const yaml = YamlSourcePolicy.parse(DRAFT_MINIMAL_YAML) as JsonNode;
+    yaml.id = COMPOSED_ID;
+    excluded(yaml).id = respelled;
+    expect(() => readMinimalDefinition(yaml)).toThrow(/cannot refer to itself/);
   });
 
   it.each([
@@ -526,7 +643,7 @@ describe('a field bound to a composed definition', () => {
   it('projects values and exclude, resolving every reference recursively', () => {
     const rules = boundField().valueConstraints;
     expect(rules.isComposed).toBe(true);
-    expect([rules.ontologies, rules.classes, rules.branches, rules.valueSets]).toEqual([[], [], [], []]);
+    expect([rules.ontologies, rules.classes, rules.branches]).toEqual([[], [], []]);
     expect(rules.includeInactive).toBe(false);
 
     const intersection = rules.values[0] as ValueConstraintCodedIntersection;
@@ -706,7 +823,7 @@ describe('a field bound to a composed definition', () => {
       expectResolutionError(
         () => ValueConstraintResolver.verifyFieldProjection(boundField(), ValueConstraintResolver.registryFrom([composed()])),
         'UNKNOWN_REFERENCE',
-        '/_valueConstraints/values/0/of/1',
+        '/_valueConstraints/values/0/of/1/id',
       );
     });
   });
@@ -726,7 +843,7 @@ describe('a field bound to a composed definition', () => {
         /must carry its resolved snapshot/,
       ],
       ['a snapshot without values', (json) => delete (listOf(vcOf(json), 'exclude')[0].resolved as JsonNode).values, /values/],
-      ['an unknown operator', (json) => (listOf(vcOf(json), 'values')[1].type = 'union'), /Unsupported value constraint operator "union"/],
+      ['an unknown operator', (json) => (listOf(vcOf(json), 'values')[1].type = 'union'), /Unsupported entry type "union"/],
       [
         'a nested intersection',
         (json) => listOf(listOf(vcOf(json), 'values')[0], 'of').push({ type: 'intersection', of: [] }),
@@ -797,7 +914,7 @@ describe('resolving a composed definition', () => {
 
   it('refuses a reference to itself', () => {
     const self = define({ id: COMPOSED_ID, version: '1.0.0', values: [epithelialBranch()], exclude: [ref(COMPOSED_ID, '1.0.0')] });
-    expectResolutionError(() => project(self), 'CYCLIC_REFERENCE', '/_valueConstraints/exclude/0');
+    expectResolutionError(() => project(self), 'CYCLIC_REFERENCE', '/_valueConstraints/exclude/0/id');
     expectResolutionError(() => ValueConstraintResolver.resolveCodedSnapshot(self), 'CYCLIC_REFERENCE');
   });
 
@@ -806,8 +923,26 @@ describe('resolving a composed definition', () => {
     const b = define({ id: APPROVED_ID, version: '2.0.0', values: [epithelialBranch(), ref(COMPOSED_ID, '1.0.0')] });
     const error = thrown(() => project(a, ValueConstraintResolver.registryFrom([b])));
     expect((error as ValueConstraintResolutionError).reason).toBe('CYCLIC_REFERENCE');
-    expect((error as ValueConstraintResolutionError).path).toBe('/_valueConstraints/values/0/resolved/values/1');
+    expect((error as ValueConstraintResolutionError).path).toBe('/_valueConstraints/values/0/resolved/values/1/id');
     expect(error.message).toContain(`${COMPOSED_ID}@1.0.0 -> ${APPROVED_ID}@2.0.0 -> ${COMPOSED_ID}@1.0.0`);
+  });
+
+  it('finds a cycle and counts a revision once, whichever way a reference spells the id', () => {
+    const respell = (id: string) => id.replace('https://', 'HTTPS://');
+    const a = define({ id: COMPOSED_ID, version: '1.0.0', values: [ref(APPROVED_ID, '2.0.0')] });
+    const b = define({ id: APPROVED_ID, version: '2.0.0', values: [epithelialBranch(), ref(respell(COMPOSED_ID), '1.0.0')] });
+    expectResolutionError(
+      () => project(a, ValueConstraintResolver.registryFrom([b])),
+      'CYCLIC_REFERENCE',
+      '/_valueConstraints/values/0/resolved/values/1/id',
+    );
+    const twice = define({
+      id: COMPOSED_ID,
+      version: '1.0.0',
+      values: [ref(RETIRED_ID, '1.0.0')],
+      exclude: [ref(respell(RETIRED_ID), '1.0.0')],
+    });
+    expect(() => project(twice, registry(), { maxDependencies: 1 })).not.toThrow();
   });
 
   it('accepts the same revision reached by two paths', () => {
@@ -825,7 +960,7 @@ describe('resolving a composed definition', () => {
     expectResolutionError(
       () => project(composed(), ValueConstraintResolver.registryFrom([draft, withdrawn(), retired()])),
       'NOT_PUBLISHED',
-      '/_valueConstraints/values/0/of/1',
+      '/_valueConstraints/values/0/of/1/id',
     );
   });
 
@@ -841,7 +976,7 @@ describe('resolving a composed definition', () => {
           ValueConstraintResolver.registryFrom([composed(BiboStatus.DRAFT), ...dependencies()]),
         ),
       'NOT_PUBLISHED',
-      '/_valueConstraintRef',
+      '/_valueConstraintRef/id',
     );
   });
 
@@ -856,11 +991,11 @@ describe('resolving a composed definition', () => {
   });
 
   it('refuses an unknown reference, with or without a registry', () => {
-    expectResolutionError(() => boundField(composed(), null), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0/of/1');
+    expectResolutionError(() => boundField(composed(), null), 'UNKNOWN_REFERENCE', '/_valueConstraints/values/0/of/1/id');
     expectResolutionError(
       () => project(composed(), ValueConstraintResolver.registryFrom([approved(), withdrawn()])),
       'UNKNOWN_REFERENCE',
-      '/_valueConstraints/exclude/0/resolved/values/1',
+      '/_valueConstraints/exclude/0/resolved/values/1/id',
     );
   });
 

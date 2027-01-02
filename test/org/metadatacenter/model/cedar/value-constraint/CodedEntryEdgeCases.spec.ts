@@ -35,6 +35,10 @@ const INT_RANGE = 'Expected an integer from -2147483648 to 2147483647.';
 const CL_NEURON = 'http://purl.obolibrary.org/obo/CL_0000540';
 const CL_EPITHELIAL = 'http://purl.obolibrary.org/obo/CL_0000066';
 
+function termEntry(overrides: Entry = {}): Entry {
+  return { type: 'term', sourceAcronym: 'CL', termIri: CL_NEURON, termLabel: 'neuron', ...overrides };
+}
+
 function classEntry(overrides: Entry = {}): Entry {
   return { type: 'class', sourceAcronym: 'CL', termIri: CL_NEURON, termType: 'class', termLabel: 'neuron', ...overrides };
 }
@@ -62,6 +66,20 @@ const FACTORIES: Record<string, (overrides?: Entry) => Entry> = {
 
 /** Read one flat entry: an ontology, class or branch, which carry the shared source keys. */
 function read(entry: unknown, format: Format): ControlledTermAbstractValueConstraint {
+  if (format === 'yaml' && entry && typeof entry === 'object' && 'sourceAcronym' in entry) {
+    const { sourceAcronym, sourceName, sourceIri, sourceSystem, sourceServiceUri, sourceVersion, ...rest } = entry as Entry;
+    entry = {
+      ...rest,
+      vocabulary: {
+        acronym: sourceAcronym,
+        ...(sourceName !== undefined && { name: sourceName }),
+        ...(sourceIri !== undefined && { iri: sourceIri }),
+        system: sourceSystem === undefined ? 'bioportal' : sourceSystem,
+        ...(sourceServiceUri !== undefined && { serviceUri: sourceServiceUri }),
+        ...(sourceVersion !== undefined && { version: sourceVersion }),
+      },
+    };
+  }
   return ValueConstraintCodedEntryCodec.readEntry(entry, ENTRY_PATH, format) as ControlledTermAbstractValueConstraint;
 }
 
@@ -96,6 +114,7 @@ function buildBranch(maxDepth: number = 0): ControlledTermBranch {
 
 function buildOntology(): ControlledTermOntology {
   return new ControlledTermOntologyBuilder()
+    .withSourceSystem('bioportal')
     .withAcronym('OBI')
     .withName('Ontology for Biomedical Investigations')
     .withUri(new Iri('https://data.bioontology.org/ontologies/OBI'))
@@ -149,7 +168,9 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['a null type', { type: null }],
       ['an inherited type', Object.create({ type: 'class' }) as Entry],
     ])('refuses %s', (_label, raw) => {
-      expect(() => read(raw, 'json')).toThrow('Missing or invalid "type" at /values/0/type.');
+      expect(() => read(raw, 'json')).toThrow(
+        'An entry states its type: ontology, class, branch, reference or intersection at /values/0/type.',
+      );
     });
 
     it.each(['Class', 'ValueSet', 'valueSet', 'union', 'value-set', 'Intersection', 'ref', 'exclude'])(
@@ -157,7 +178,7 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       (type) => {
         for (const format of FORMATS) {
           expect(() => readAny({ type }, format)).toThrow(
-            `Unsupported value constraint operator "${type}" at /values/0/type. Expected one of ontology, class, branch, reference or intersection.`,
+            `Unsupported entry type "${type}" at /values/0/type. Expected one of ontology, ${format === 'yaml' ? 'term' : 'class'}, branch, reference or intersection.`,
           );
         }
       },
@@ -177,7 +198,7 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     ])('a %s entry refuses %s in JSON but YAML reads the entry', (type, key, value) => {
       const entry = FACTORIES[type]({ [key]: value });
       expect(() => read(entry, 'json')).toThrow(`Unexpected key "${key}" in ${type} entry at /values/0/${key}.`);
-      expect(read(entry, 'yaml').className).toMatch(/^ControlledTerm/);
+      expect(read(type === 'class' ? termEntry({ [key]: value }) : entry, 'yaml').className).toMatch(/^ControlledTerm/);
     });
 
     it.each(['class', 'branch', 'ontology'])('a %s entry accepts every shared key in JSON', (type) => {
@@ -215,13 +236,12 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     it('requires a source name through the ontology builder', () => {
       const entry = ontologyEntry();
       delete entry.sourceName;
-      expect(() => read(entry, 'yaml')).toThrow('An ontology constraint requires a name.');
+      expect(() => read(entry, 'yaml')).toThrow('Missing required key at /values/0/vocabulary/name');
     });
 
     it.each([
       ['absent', {}],
       ['null', { sourceUri: null }],
-      ['not a string', { sourceUri: 5 }],
     ])('reads no address, and derives none from the acronym, when sourceUri is %s', (_label, overrides) => {
       const ontology = read(ontologyEntry(overrides), 'json') as ControlledTermOntology;
       expect(ontology).toBeInstanceOf(ControlledTermOntology);
@@ -234,10 +254,14 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       expect(ontology.links).toBeNull();
     });
 
+    it('refuses a sourceUri that is not a string', () => {
+      expect(() => read(ontologyEntry({ sourceUri: 5 }), 'json')).toThrow('Expected a string, not a number at /values/0/sourceUri.');
+    });
+
     it('keeps a stated sourceUri in both formats', () => {
       for (const format of FORMATS) {
         const ontology = read(
-          ontologyEntry({ sourceUri: 'https://ols.example.org/obi', termCount: 4200 }),
+          ontologyEntry({ [format === 'yaml' ? 'sourceServiceUri' : 'sourceUri']: 'https://ols.example.org/obi', termCount: 4200 }),
           format,
         ) as ControlledTermOntology;
         expect(ontology.uri?.getValue()).toBe('https://ols.example.org/obi');
@@ -249,20 +273,20 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['empty', ''],
       ['blank', '  '],
     ])('YAML refuses an %s sourceUri as an optional key', (_label, value) => {
-      expect(() => read(ontologyEntry({ sourceUri: value }), 'yaml')).toThrow(
-        'An empty string is not a URI at "sourceUri"; omit the key if the value is unknown.',
+      expect(() => read(ontologyEntry({ sourceServiceUri: value }), 'yaml')).toThrow(
+        'An empty string is not a URI at /values/0/vocabulary/serviceUri; omit the key if the value is unknown.',
       );
     });
 
     it('JSON refuses an empty sourceUri with the JSON advice', () => {
       expect(() => read(ontologyEntry({ sourceUri: '' }), 'json')).toThrow(
-        'An empty string is not a URI at "sourceUri"; write null or leave the key out where there is no value.',
+        'An empty string is not a URI at /values/0/sourceUri; write null or leave the key out where there is no value.',
       );
     });
 
     it('refuses a relative sourceUri as an identifier', () => {
       expect(() => read(ontologyEntry({ sourceUri: 'ontologies/OBI' }), 'json')).toThrow(
-        'Invalid URI at "sourceUri": an identifier must be an absolute IRI.',
+        'Invalid URI at /values/0/sourceUri: an identifier must be an absolute IRI.',
       );
     });
   });
@@ -285,24 +309,26 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     ])('refuses a termType that is %s', (_label, termType) => {
       const entry = classEntry({ termType });
       if (termType === undefined) delete entry.termType;
-      expect(() => read(entry, 'json')).toThrow('A class constraint requires a term type.');
+      expect(() => read(entry, 'json')).toThrow('A class constraint requires a term type at /values/0.');
     });
 
-    it('uses termLabel as the display label when termDisplayLabel is absent or not a string', () => {
+    it('uses termLabel as the display label when termDisplayLabel is absent, and refuses one that is not a string', () => {
       expect((read(classEntry(), 'json') as ControlledTermClass).label).toBe('neuron');
-      expect((read(classEntry({ termDisplayLabel: 4 }), 'yaml') as ControlledTermClass).label).toBe('neuron');
+      expect(() => read(termEntry({ termDisplayLabel: 4 }), 'yaml')).toThrow(
+        'Expected a string, not a number at /values/0/termDisplayLabel.',
+      );
       const displayed = read(classEntry({ termDisplayLabel: 'Neuron (display)' }), 'json') as ControlledTermClass;
       expect(displayed.label).toBe('Neuron (display)');
       expect(displayed.prefLabel).toBe('neuron');
     });
 
     it('keeps a stated empty termDisplayLabel, which the builder refuses', () => {
-      expect(() => read(classEntry({ termDisplayLabel: '' }), 'json')).toThrow('A class constraint requires a label.');
+      expect(() => read(classEntry({ termDisplayLabel: '' }), 'json')).toThrow('A class constraint requires a label at /values/0.');
     });
 
     it.each([
-      ['termLabel', 'A class constraint requires a label.'],
-      ['sourceAcronym', 'A class constraint requires a source.'],
+      ['termLabel', 'Missing required key at /values/0/termLabel.'],
+      ['sourceAcronym', 'A class constraint requires a source at /values/0.'],
     ])('requires %s through the class builder', (key, message) => {
       const entry = classEntry();
       delete entry[key];
@@ -313,8 +339,8 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['empty', ''],
       ['blank', ' \t'],
     ])('YAML refuses an %s termIri as a required key', (_label, value) => {
-      expect(() => read(classEntry({ termIri: value }), 'yaml')).toThrow(
-        'An empty string is not a URI at "termIri"; the key requires one.',
+      expect(() => read(termEntry({ termIri: value }), 'yaml')).toThrow(
+        'An empty string is not a URI at /values/0/termIri; the key requires one.',
       );
     });
 
@@ -326,23 +352,25 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       const entry = classEntry(overrides);
       if (overrides.termIri === undefined) delete entry.termIri;
       expect(() => read(entry, 'json')).toThrow(
-        'An empty string is not a URI at "termIri"; write null or leave the key out where there is no value.',
+        'An empty string is not a URI at /values/0/termIri; write null or leave the key out where there is no value.',
       );
     });
 
     it('an absent termIri passes the YAML blank guard and fails the identifier check', () => {
-      const entry = classEntry();
+      const entry = termEntry();
       delete entry.termIri;
-      expect(() => read(entry, 'yaml')).toThrow('An empty string is not a URI at "termIri"; write null');
+      expect(() => read(entry, 'yaml')).toThrow('Missing required key at /values/0/termIri');
     });
 
     it('JSON refuses a blank termIri as an invalid URI rather than an empty one', () => {
-      expect(() => read(classEntry({ termIri: '  ' }), 'json')).toThrow('Invalid URI/IRI at "termIri"');
+      expect(() => read(classEntry({ termIri: '  ' }), 'json')).toThrow(
+        'Invalid URI/IRI at /values/0/termIri: unescaped space, control or forbidden character',
+      );
     });
 
     it('refuses a relative termIri', () => {
-      expect(() => read(classEntry({ termIri: 'CL_0000540' }), 'yaml')).toThrow(
-        'Invalid URI at "termIri": an identifier must be an absolute IRI.',
+      expect(() => read(termEntry({ termIri: 'CL_0000540' }), 'yaml')).toThrow(
+        'Invalid URI at /values/0/termIri: an identifier must be an absolute IRI.',
       );
     });
   });
@@ -387,20 +415,20 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
 
     it('YAML refuses a termMaxDepth written as a float and accepts one written in hexadecimal', () => {
       const floatEntry = yamlEntry(
-        `type: branch\nsourceAcronym: CL\nsourceName: Cell Ontology\ntermBaseIri: ${CL_EPITHELIAL}\ntermBaseLabel: epithelial cell\ntermMaxDepth: 2.0\n`,
+        `type: branch\nvocabulary: {acronym: CL, system: bioportal, name: Cell Ontology}\ntermBaseIri: ${CL_EPITHELIAL}\ntermBaseLabel: epithelial cell\ntermMaxDepth: 2.0\n`,
       );
       expect(() => read(floatEntry, 'yaml')).toThrow(`Invalid termMaxDepth 2.0 at /values/0/termMaxDepth. ${INT_RANGE}`);
 
       const hexEntry = yamlEntry(
-        `type: branch\nsourceAcronym: CL\nsourceName: Cell Ontology\ntermBaseIri: ${CL_EPITHELIAL}\ntermBaseLabel: epithelial cell\ntermMaxDepth: 0x2\n`,
+        `type: branch\nvocabulary: {acronym: CL, system: bioportal, name: Cell Ontology}\ntermBaseIri: ${CL_EPITHELIAL}\ntermBaseLabel: epithelial cell\ntermMaxDepth: 0x2\n`,
       );
       expect((read(hexEntry, 'yaml') as ControlledTermBranch).maxDepth).toBe(2);
     });
 
     it.each([
-      ['sourceName', 'A branch constraint requires a source.'],
-      ['sourceAcronym', 'A branch constraint requires an acronym.'],
-      ['termBaseLabel', 'A branch constraint requires a name.'],
+      ['sourceName', 'A branch constraint requires a source at /values/0.'],
+      ['sourceAcronym', 'A branch constraint requires an acronym at /values/0.'],
+      ['termBaseLabel', 'Missing required key at /values/0/termBaseLabel.'],
     ])('requires %s through the branch builder', (key, message) => {
       const entry = branchEntry();
       delete entry[key];
@@ -409,10 +437,10 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
 
     it('YAML refuses an empty termBaseIri, while JSON gives the JSON advice', () => {
       expect(() => read(branchEntry({ termBaseIri: '' }), 'yaml')).toThrow(
-        'An empty string is not a URI at "termBaseIri"; the key requires one.',
+        'An empty string is not a URI at /values/0/termBaseIri; the key requires one.',
       );
       expect(() => read(branchEntry({ termBaseIri: '' }), 'json')).toThrow(
-        'An empty string is not a URI at "termBaseIri"; write null or leave the key out where there is no value.',
+        'An empty string is not a URI at /values/0/termBaseIri; write null or leave the key out where there is no value.',
       );
     });
   });
@@ -433,14 +461,16 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     ])('refuses exclusions stated as %s in both formats, pointing at the field-wide exclude', (_label, exclusions) => {
       for (const format of FORMATS) {
         expect(() => read(ontologyEntry({ exclusions }), format)).toThrow(
-          'Per-ontology "exclusions" are retired on standalone value constraints at /values/0/exclusions. Use the top-level "exclude" list.',
+          'A standalone value constraint removes terms with "exclude", not with "exclusions" on an ontology entry, at /values/0/exclusions.',
         );
       }
     });
 
     it('refuses them inside an intersection and inside an exclude list', () => {
       const intersection = { type: 'intersection', of: [ontologyEntry({ exclusions: ['https://e.org/a'] }), classEntry()] };
-      expect(() => readAny(intersection, 'json')).toThrow(/retired on standalone value constraints at \/values\/0\/of\/0\/exclusions/);
+      expect(() => readAny(intersection, 'json')).toThrow(
+        /A standalone value constraint removes terms with "exclude", not with "exclusions" on an ontology entry, at \/values\/0\/of\/0\/exclusions/,
+      );
       expect(() =>
         ValueConstraintCodedEntryCodec.readExclude([ontologyEntry({ exclusions: ['https://e.org/a'] })], new JsonPath('exclude'), 'yaml'),
       ).toThrow(/at \/exclude\/0\/exclusions/);
@@ -459,14 +489,16 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['blank', '\t'],
     ])('YAML refuses an %s sourceIri as an optional key', (_label, sourceIri) => {
       for (const type of Object.keys(FACTORIES)) {
-        expect(() => read(FACTORIES[type]({ sourceIri }), 'yaml')).toThrow(
-          'An empty string is not a URI at "sourceIri"; omit the key if the value is unknown.',
+        expect(() => read((type === 'class' ? termEntry : FACTORIES[type])({ sourceIri }), 'yaml')).toThrow(
+          'An empty string is not a URI at /values/0/vocabulary/iri; omit the key if the value is unknown.',
         );
       }
     });
 
     it('JSON refuses a blank sourceIri as an invalid URI', () => {
-      expect(() => read(branchEntry({ sourceIri: ' ' }), 'json')).toThrow('at "sourceIri"');
+      expect(() => read(branchEntry({ sourceIri: ' ' }), 'json')).toThrow(
+        'Invalid URI/IRI at /values/0/sourceIri: unescaped space, control or forbidden character',
+      );
     });
 
     it('reads a sourceSystem that is not a string as none', () => {
@@ -494,13 +526,15 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       expect(full).toBeInstanceOf(ControlledTermVersion);
       expect([full.id, full.effectiveDate, full.declaredVersion]).toEqual([PIN, '2026-07-01', 'v2026']);
 
-      const idOnly = read(ontologyEntry({ version: { id: PIN, effectiveDate: null } }), 'yaml').version as ControlledTermVersion;
+      const idOnly = read(ontologyEntry({ sourceVersion: { id: PIN, effectiveDate: null } }), 'yaml').version as ControlledTermVersion;
       expect([idOnly.id, idOnly.effectiveDate, idOnly.declaredVersion]).toEqual([PIN, null, null]);
     });
 
     it.each(['json', 'yaml'] as const)('reads the literal latest as an unpinned source in %s', (format) => {
-      expect(read(branchEntry({ version: 'latest' }), format).version).toBeNull();
-      expect(() => read(branchEntry({ version: 'Latest' }), format)).toThrow('A pinned source version must be an object');
+      expect(read(branchEntry({ [format === 'yaml' ? 'sourceVersion' : 'version']: 'latest' }), format).version).toBeNull();
+      expect(() => read(branchEntry({ [format === 'yaml' ? 'sourceVersion' : 'version']: 'Latest' }), format)).toThrow(
+        'A pinned source version must be an object',
+      );
     });
 
     it('reads an absent version as no pin', () => {
@@ -523,25 +557,27 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
 
     it.each([
-      ['absent', {}],
-      ['empty', { id: '' }],
-      ['a number', { id: 42 }],
-      ['null', { id: null }],
-    ])('refuses a version id that is %s', (_label, version) => {
-      expect(() => read(branchEntry({ version }), 'yaml')).toThrow('A pinned version needs a non-empty string at "/values/0/version/id".');
+      ['absent', {}, 'Missing required key'],
+      ['empty', { id: '' }, 'Expected a nonempty string'],
+      ['a number', { id: 42 }, 'Expected a string, not a number'],
+      ['null', { id: null }, 'Expected a nonempty string'],
+    ])('refuses a version id that is %s', (_label, version, refusal) => {
+      expect(() => read(branchEntry({ sourceVersion: version }), 'yaml')).toThrow(`${refusal} at /values/0/vocabulary/version/id.`);
     });
 
     it.each([' ', '\t\n'])('refuses the blank version id %p', (id) => {
       expect(() => read(ontologyEntry({ version: { id } }), 'json')).toThrow(
-        'A pinned version\'s id at "/values/0/version/id" must not be blank.',
+        "A pinned version's id must not be blank at /values/0/version/id.",
       );
     });
 
     it.each([
-      ['effectiveDate', 20260701],
-      ['declaredVersion', true],
-    ])('refuses a version %s that is not text', (key, value) => {
-      expect(() => read(classEntry({ version: { id: PIN, [key]: value } }), 'json')).toThrow(`Value at "${key}" must be a string.`);
+      ['effectiveDate', 20260701, 'a number'],
+      ['declaredVersion', true, 'a Boolean'],
+    ])('refuses a version %s that is not text', (key, value, kind) => {
+      expect(() => read(classEntry({ version: { id: PIN, [key]: value } }), 'json')).toThrow(
+        `Expected a string, not ${kind} at /values/0/version/${key}.`,
+      );
     });
   });
 
@@ -556,21 +592,22 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       const pinned = new ControlledTermVersion(PIN, '2026-07-01', null);
       const entries: ValueConstraintCodedEntry[] = [
         new ControlledTermOntologyBuilder()
+          .withSourceSystem('bioportal')
           .withAcronym('OBI')
           .withName('Ontology for Biomedical Investigations')
           .withUri(new Iri('https://ols.example.org/obi'))
           .withNumTerms(10)
           .build(),
         new ControlledTermClassBuilder()
-          .withSource('CL')
+          .withSource('LOCAL')
           .withUri(new Iri(CL_NEURON))
           .withType(BioportalTermType.VALUE)
           .withPrefLabel('neuron')
           .withLabel('Nerve cell')
-          .withSourceSystem('ols')
           .build(),
         new ControlledTermBranchBuilder()
           .withSource('Cell Ontology')
+          .withSourceSystem('bioportal')
           .withAcronym('CL')
           .withName('epithelial cell')
           .withUri(new Iri(CL_EPITHELIAL))
@@ -580,11 +617,10 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
           .build(),
       ];
 
-      const nodes = ValueConstraintCodedEntryCodec.writeEntries(entries, yamlWriters);
-      expect(nodes.map((node) => node.type)).toEqual(['ontology', 'class', 'branch']);
-      expect(nodes[0].sourceUri).toBe('https://ols.example.org/obi');
-
       for (const format of FORMATS) {
+        const nodes = ValueConstraintCodedEntryCodec.writeEntries(entries, yamlWriters, format);
+        expect(nodes.map((node) => node.type)).toEqual(['ontology', format === 'yaml' ? 'term' : 'class', 'branch']);
+        expect(format === 'yaml' ? (nodes[0].vocabulary as Entry).serviceUri : nodes[0].sourceUri).toBe('https://ols.example.org/obi');
         const restored = ValueConstraintCodedEntryCodec.readEntries(structuredClone(nodes), VALUES_PATH, format);
         expect(restored).toHaveLength(entries.length);
         restored.forEach((entry, index) => expect(codedEntryEquals(entry, entries[index])).toBe(true));
@@ -596,8 +632,12 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     it.each(FORMATS)('states a BioPortal address for the entry acronym, in %s', (format) => {
       const ontology = buildOntology();
       const [node] = ValueConstraintCodedEntryCodec.writeEntries([ontology], yamlWriters, format);
-      expect(Object.keys(node)).toEqual(['type', 'sourceAcronym', 'sourceName', 'sourceUri']);
-      expect(node.sourceUri).toBe('https://data.bioontology.org/ontologies/OBI');
+      expect(Object.keys(node)).toEqual(
+        format === 'yaml' ? ['type', 'vocabulary'] : ['type', 'sourceSystem', 'sourceAcronym', 'sourceName', 'sourceUri'],
+      );
+      expect(format === 'yaml' ? (node.vocabulary as Entry).serviceUri : node.sourceUri).toBe(
+        'https://data.bioontology.org/ontologies/OBI',
+      );
       const restored = read(node, format) as ControlledTermOntology;
       expect(restored.uri?.getValue()).toBe('https://data.bioontology.org/ontologies/OBI');
       expect(codedEntryEquals(restored, ontology)).toBe(true);
@@ -605,6 +645,7 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
 
     it.each(FORMATS)('states an address outside BioPortal after sourceIri, in %s', (format) => {
       const ontology = new ControlledTermOntologyBuilder()
+        .withSourceSystem('bioportal')
         .withAcronym('OBI')
         .withName('Ontology for Biomedical Investigations')
         .withUri(new Iri('http://purl.obolibrary.org/obo/obi.owl'))
@@ -612,17 +653,25 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
         .withNumTerms(4200)
         .build();
       const [node] = ValueConstraintCodedEntryCodec.writeEntries([ontology], yamlWriters, format);
-      expect(Object.keys(node)).toEqual(['type', 'sourceAcronym', 'sourceName', 'sourceIri', 'sourceUri', 'termCount']);
+      expect(Object.keys(node)).toEqual(
+        format === 'yaml'
+          ? ['type', 'vocabulary', 'termCount']
+          : ['type', 'sourceSystem', 'sourceAcronym', 'sourceName', 'sourceIri', 'sourceUri', 'termCount'],
+      );
       const restored = read(node, format) as ControlledTermOntology;
       expect(restored.uri?.getValue()).toBe('http://purl.obolibrary.org/obo/obi.owl');
       expect(codedEntryEquals(restored, ontology)).toBe(true);
     });
 
     it('writes no address in either format for an entry that states none', () => {
-      const ontology = new ControlledTermOntologyBuilder().withAcronym('OBI').withName('Ontology for Biomedical Investigations').build();
+      const ontology = new ControlledTermOntologyBuilder()
+        .withSourceSystem('bioportal')
+        .withAcronym('OBI')
+        .withName('Ontology for Biomedical Investigations')
+        .build();
       for (const format of FORMATS) {
         const [node] = ValueConstraintCodedEntryCodec.writeEntries([ontology], yamlWriters, format);
-        expect(Object.hasOwn(node, 'sourceUri')).toBe(false);
+        expect(format === 'yaml' ? Object.hasOwn(node.vocabulary as Entry, 'serviceUri') : Object.hasOwn(node, 'sourceUri')).toBe(false);
         const restored = read(node, format) as ControlledTermOntology;
         expect(restored.uri).toBeNull();
         expect(codedEntryEquals(restored, ontology)).toBe(true);

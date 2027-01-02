@@ -3,10 +3,25 @@ import { ValueConstraints } from './ValueConstraints';
 import { CedarFieldType } from '../types/cedar-types/CedarFieldType';
 import { AbstractSchemaArtifact } from '../AbstractSchemaArtifact';
 import { ValueConstraintReference } from '../value-constraint/ValueConstraintReference';
+import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+
+const NO_INSTANCE_TYPE_FIELD_TYPES: ReadonlySet<CedarFieldType> = new Set([
+  CedarFieldType.NUMERIC,
+  CedarFieldType.TEMPORAL,
+  CedarFieldType.DURATION,
+  CedarFieldType.BOOLEAN,
+  CedarFieldType.ATTRIBUTE_VALUE,
+  CedarFieldType.STATIC_PAGE_BREAK,
+  CedarFieldType.STATIC_SECTION_BREAK,
+  CedarFieldType.STATIC_IMAGE,
+  CedarFieldType.STATIC_RICH_TEXT,
+  CedarFieldType.STATIC_YOUTUBE,
+]);
 
 export abstract class TemplateField extends AbstractSchemaArtifact {
   public readonly skos_altLabel: ReadonlyArray<string> | null = null;
   public readonly skos_prefLabel: string | null = null;
+  private instanceTypes: string[] = [];
 
   /**
    * Presentation flags a standalone field retains on itself, where a child field
@@ -43,7 +58,32 @@ export abstract class TemplateField extends AbstractSchemaArtifact {
     return false;
   }
 
-  supportsValueRecommendation(): boolean {
-    return false;
+  public supportsInstanceType(): boolean {
+    return this.cedarFieldType !== CedarFieldType.NULL && !NO_INSTANCE_TYPE_FIELD_TYPES.has(this.cedarFieldType);
+  }
+
+  get instanceTypeSpecifications(): string[] {
+    return [...this.instanceTypes];
+  }
+
+  set instanceTypeSpecifications(types: string[]) {
+    if (!Array.isArray(types)) {
+      throw new Error('Instance types must be unique absolute IRIs');
+    }
+    if (types.length > 0 && !this.supportsInstanceType()) {
+      throw new Error(`Field type "${this.cedarFieldType.getValue()}" cannot restrict answer @type / instanceType.`);
+    }
+    if (types.some((type) => !IdentifierPolicy.isValid(type)) || new Set(types).size !== types.length) {
+      throw new Error('Instance types must be unique absolute IRIs');
+    }
+    this.instanceTypes = [...types];
+  }
+
+  get instanceTypeSpecification(): string | null {
+    return this.instanceTypeSpecifications[0] ?? null;
+  }
+
+  set instanceTypeSpecification(value: string | null) {
+    this.instanceTypeSpecifications = value === null ? [] : [value];
   }
 }

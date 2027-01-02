@@ -128,6 +128,9 @@ test('a complete instance meets its stored template without a finding', () => {
 });
 
 describe('the stored schema subset, as a @context entry meets it', () => {
+  /** An entry of text is a property IRI, so each text value a row admits is an IRI written in full. */
+  const IRI = 'https://example.org/x';
+
   /** The finding codes for an `xsd` prefix of `value` where the stored template holds it to `schema`. */
   const term = (schema: JsonNode, value: unknown) => {
     const document = written();
@@ -137,11 +140,11 @@ describe('the stored schema subset, as a @context entry meets it', () => {
 
   test.each<[string, JsonNode, unknown, boolean]>([
     ['type null', { type: 'null' }, null, true],
-    ['type null', { type: 'null' }, 'x', false],
+    ['type null', { type: 'null' }, IRI, false],
     ['type boolean', { type: 'boolean' }, true, true],
-    ['type boolean', { type: 'boolean' }, 'true', false],
+    ['type boolean', { type: 'boolean' }, IRI, false],
     ['type number', { type: 'number' }, 5.5, true],
-    ['type number', { type: 'number' }, '5.5', false],
+    ['type number', { type: 'number' }, IRI, false],
     ['type integer', { type: 'integer' }, 5, true],
     ['type integer', { type: 'integer' }, 5.5, false],
     ['type object', { type: 'object' }, {}, true],
@@ -149,30 +152,30 @@ describe('the stored schema subset, as a @context entry meets it', () => {
     ['type object', { type: 'object' }, null, false],
     ['type array', { type: 'array' }, [], true],
     ['type array', { type: 'array' }, {}, false],
-    ['type string', { type: 'string' }, 'x', true],
+    ['type string', { type: 'string' }, IRI, true],
     ['type string', { type: 'string' }, 5, false],
     ['a list of types', { type: ['string', 'null'] }, null, true],
     ['a list of types', { type: ['string', 'null'] }, 5, false],
-    ['a type JSON Schema does not define', { type: 'any' }, 'x', true],
-    ['enum', { enum: ['a', 'b'] }, 'b', true],
-    ['enum', { enum: ['a', 'b'] }, 'c', false],
+    ['a type JSON Schema does not define', { type: 'any' }, IRI, true],
+    ['enum', { enum: ['urn:a:1', IRI] }, IRI, true],
+    ['enum', { enum: ['urn:a:1', 'urn:a:2'] }, IRI, false],
     ['enum, by value rather than key order', { enum: [{ a: 1, b: 2 }] }, { b: 2, a: 1 }, true],
     ['enum, by value rather than key order', { enum: [[{ a: 1, b: 2 }]] }, [{ b: 2, a: 1 }], true],
     ['enum, by value', { enum: [{ a: 1 }] }, { a: 2 }, false],
     ['enum, by value', { enum: [{ a: 1 }] }, { b: 1 }, false],
     ['enum, by value', { enum: [['a']] }, ['b'], false],
-    ['minLength', { minLength: 3 }, 'abc', true],
-    ['minLength', { minLength: 3 }, 'ab', false],
-    ['minLength, in code points', { minLength: 3 }, '😀😀', false],
+    ['minLength', { minLength: IRI.length }, IRI, true],
+    ['minLength', { minLength: IRI.length + 1 }, IRI, false],
+    ['minLength, in code points', { minLength: IRI.length + 2 }, IRI + '😀', false],
     ['minLength, of a string only', { minLength: 3 }, ['a'], true],
     ['format uri', { format: 'uri' }, 'https://example.org/x', true],
     ['format uri', { format: 'uri' }, 'not a uri', false],
     ['format uri, of a string only', { format: 'uri' }, 5, true],
-    ['format date-time', { format: 'date-time' }, '2020-01-01T00:00:00Z', true],
-    ['format date-time', { format: 'date-time' }, '2020-01-01', false],
+    ['format date-time', { items: { format: 'date-time' } }, ['2020-01-01T00:00:00Z'], true],
+    ['format date-time', { items: { format: 'date-time' } }, ['2020-01-01'], false],
     ['minItems', { minItems: 2 }, ['a', 'b'], true],
     ['minItems', { minItems: 2 }, ['a'], false],
-    ['minItems, of a list only', { minItems: 2 }, 'x', true],
+    ['minItems, of a list only', { minItems: 2 }, IRI, true],
     ['maxItems', { maxItems: 2 }, ['a', 'b'], true],
     ['maxItems', { maxItems: 2 }, ['a', 'b', 'c'], false],
     ['uniqueItems', { uniqueItems: true }, ['a', 'b'], true],
@@ -192,7 +195,7 @@ describe('the stored schema subset, as a @context entry meets it', () => {
     ['items', { items: { type: 'string' } }, ['a', 5], false],
     ['required', { required: ['a', 'b'] }, { a: 1, b: 2 }, true],
     ['required', { required: ['a', 'b'] }, { a: 1 }, false],
-    ['required, of an object only', { required: ['a'] }, 'x', true],
+    ['required, of an object only', { required: ['a'] }, IRI, true],
     ['required, a number entry as its digits', { required: [5] }, {}, false],
     ['required, a number entry as its digits', { required: [5] }, { '5': 1 }, true],
     ['required, a decimal entry as its digits', { required: [5.5] }, { '5.5': 1 }, true],
@@ -227,26 +230,23 @@ describe('the stored schema subset, as a @context entry meets it', () => {
     ['additionalProperties false', { properties: { x: {} }, additionalProperties: false }, { x: 1 }, true],
     ['additionalProperties as a schema', { additionalProperties: { type: 'string' } }, { x: 'a' }, true],
     ['additionalProperties as a schema', { additionalProperties: { type: 'string' } }, { x: 5 }, false],
-    ['oneOf', { oneOf: [{ type: 'string' }, { type: 'number' }] }, 'a', true],
+    ['oneOf', { oneOf: [{ type: 'string' }, { type: 'number' }] }, IRI, true],
     ['oneOf', { oneOf: [{ type: 'string' }, { type: 'number' }] }, true, false],
-    ['oneOf, exactly one', { oneOf: [{ type: 'string' }, { minLength: 1 }] }, '', true],
-    ['oneOf, exactly one', { oneOf: [{ type: 'string' }, { minLength: 1 }] }, 'a', false],
+    ['oneOf, exactly one', { oneOf: [{ type: 'string' }, { minLength: 100 }] }, IRI, true],
+    ['oneOf, exactly one', { oneOf: [{ type: 'string' }, { minLength: 1 }] }, IRI, false],
   ])('%s: %j meets %j: %s', (_keyword, schema, value, conforms) => {
     expect(term(schema, value)).toEqual(conforms ? [] : ['valueShape']);
   });
 });
 
 describe("the @context's own schema", () => {
-  test.each(['xsd', 'rdfs', 'skos', 'pav', 'schema', 'oslc', '@language'])(
-    'an element with dynamic mappings cannot redefine %s',
-    (key) => {
-      const document = written();
-      member(document, 'properties', '_addr', 'properties', '@context').additionalProperties = { type: 'string', format: 'uri' };
-      const source = stored();
-      member(source, '_addr', '@context')[key] = 'https://example.org/redirect/';
-      expect(at('/_addr/@context/' + key, source, document, { verbatim: true })).toEqual(['valueShape']);
-    },
-  );
+  test.each(['xsd', 'rdfs', 'skos', 'pav', 'schema', 'oslc', '@language'])('an element with dynamic mappings cannot redefine %s', (key) => {
+    const document = written();
+    member(document, 'properties', '_addr', 'properties', '@context').additionalProperties = { type: 'string', format: 'uri' };
+    const source = stored();
+    member(source, '_addr', '@context')[key] = 'https://example.org/redirect/';
+    expect(at('/_addr/@context/' + key, source, document, { verbatim: true })).toEqual(['valueShape']);
+  });
 
   /** The template with no schema for the `xsd` prefix, and `additionalProperties` as given. */
   const undeclared = (additional: Json | undefined) => {

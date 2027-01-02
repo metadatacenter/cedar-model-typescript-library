@@ -6,12 +6,12 @@ import { TemporalField } from './TemporalField';
 import { JsonTemplateFieldWriterInternal } from '../../../../../io/writer/json/JsonTemplateFieldWriterInternal';
 import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 import { JsonSchema } from '../../../constants/JsonSchema';
 import { TemporalDefaultValueValidator } from './TemporalDefaultValueValidator';
 
 export class JsonFieldWriterTemporal extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

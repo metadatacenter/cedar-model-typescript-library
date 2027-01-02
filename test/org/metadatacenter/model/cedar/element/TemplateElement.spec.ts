@@ -1,6 +1,7 @@
 import {
   BiboStatus,
   CedarBuilders,
+  CedarReaders,
   CedarJsonWriters,
   CedarWriters,
   IsoDate,
@@ -13,6 +14,24 @@ import {
 } from '../../../../../../src';
 
 describe('TemplateElement', () => {
+  test('reads either key order of the legacy element identifier without relaxing its type or format', () => {
+    const element = CedarBuilders.templateElementBuilder()
+      .withAtId('https://repo.metadatacenter.org/template-elements/00000000-0000-0000-0000-000000000000')
+      .withSchemaName('Location')
+      .build();
+    const writer = CedarWriters.json().getStrict().getTemplateElementWriter();
+    const reader = CedarReaders.json().getStrict().getTemplateElementReader();
+    const accepts = (declaration: object) => {
+      const source = JSON.parse(writer.getAsJsonString(element));
+      source.properties['@id'] = declaration;
+      return reader.readFromObject(source).parsingResult.wasSuccessful();
+    };
+    expect(accepts({ format: 'uri', type: 'string' })).toBe(true);
+    expect(accepts({ type: 'string', format: 'uri' })).toBe(true);
+    expect(accepts({ format: 'uri', type: 'integer' })).toBe(false);
+    expect(accepts({ format: 'email', type: 'string' })).toBe(false);
+  });
+
   test('creates element with one field', () => {
     const now = IsoDate.now();
     const textFieldBuilder: TextFieldBuilder = CedarBuilders.textFieldBuilder();
@@ -45,8 +64,7 @@ describe('TemplateElement', () => {
       .withMinItems(0)
       .withMaxItems(123)
       .withRequiredValue(true)
-      .withHidden(true)
-      .withValueRecommendationEnabled(true);
+      .withHidden(true);
 
     const textFieldDeployment = textFieldDeploymentBuilder.build();
 
@@ -96,7 +114,6 @@ describe('TemplateElement', () => {
 
     expect(backparsed['properties']['_text_field']['items']['_ui']['inputType']).toBe('textfield');
     expect(backparsed['properties']['_text_field']['items']['_ui']['hidden']).toBe(true);
-    expect(backparsed['properties']['_text_field']['items']['_ui']['valueRecommendationEnabled']).toBe(true);
 
     expect(backparsed['properties']['_text_field']['items']['_valueConstraints']['requiredValue']).toBe(true);
     expect(backparsed['properties']['_text_field']['items']['_valueConstraints']['defaultValue']).toBe('default text');

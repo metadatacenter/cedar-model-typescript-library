@@ -1,3 +1,6 @@
+import { positioned } from '../../../../../io/reader/yaml/YamlRefusals';
+import { assertDatatypeName } from '../../../../../io/reader/yaml/YamlFieldValues';
+import { readYamlGranularity } from '../../../constants/YamlGranularity';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
@@ -18,43 +21,49 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): TemporalField {
     const field = TemporalFieldImpl.buildEmpty();
 
-    const granularity = Object.hasOwn(fieldSourceObject, YamlKeys.granularity) ? fieldSourceObject[YamlKeys.granularity] : null;
+    const hasGranularity = Object.hasOwn(fieldSourceObject, YamlKeys.granularity);
+    const granularity = hasGranularity ? fieldSourceObject[YamlKeys.granularity] : null;
     const bound = Object.hasOwn(fieldSourceObject, YamlKeys.constraint);
-    const hasZone = Object.hasOwn(fieldSourceObject, 'timezoneEnabled');
-    const marked = Object.hasOwn(fieldSourceObject, YamlKeys.temporalRules);
-    // Both profiles use granularity. A date has no timezone key to identify the inline rule profile.
-    if (
-      marked &&
-      (fieldSourceObject[YamlKeys.temporalRules] !== true || bound || hasZone || Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeZone))
-    ) {
-      throw new Error('Expected temporalRules: true only on inline fields without a timezone setting.');
+    const hasZone = Object.hasOwn(fieldSourceObject, YamlKeys.timezoneEnabled);
+    if (hasZone && typeof fieldSourceObject[YamlKeys.timezoneEnabled] !== 'boolean') {
+      throw new Error('Expected a Boolean at "timezoneEnabled".');
     }
-    const migrated = hasZone || marked;
-    if (bound && hasZone) throw new Error('Cannot override timezoneEnabled on a reference.');
-    if (!bound || Object.hasOwn(fieldSourceObject, 'granularity')) {
-      const precision = TemporalGranularity.forGranularity(granularity);
-      if (migrated) mutable(field.valueConstraints).temporalGranularity = precision;
-      else field.temporalGranularity = precision;
+    const zone: boolean | null = hasZone ? (fieldSourceObject[YamlKeys.timezoneEnabled] as boolean) : null;
+    // A year, month or day has no time to format, so `inputTimeFormat` is read only where the precision has one.
+    let hasTime = true;
+    if (bound && !hasGranularity) {
+      if (hasZone) {
+        throw new Error('Cannot override timezoneEnabled on a reference at "timezoneEnabled".');
+      }
+    } else {
+      const at = path.add(YamlKeys.granularity).toPointer();
+      if (!hasGranularity) throw new Error(`Missing required key at ${at}.`);
+      const precision = positioned(at, () =>
+        TemporalGranularity.forGranularity(typeof granularity === 'string' ? readYamlGranularity(granularity) : granularity),
+      );
+      const isDatePrecision =
+        precision === TemporalGranularity.YEAR || precision === TemporalGranularity.MONTH || precision === TemporalGranularity.DAY;
+      hasTime = !isDatePrecision;
+      if (!bound && !isDatePrecision && fieldSourceObject[YamlKeys.datatype] === TemporalType.DATE.getValue())
+        throw new Error(`A date cannot have clock precision at ${at}.`);
+      if (!bound && (isDatePrecision || hasZone)) {
+        mutable(field.valueConstraints).temporalGranularity = precision;
+        mutable(field.valueConstraints).timezoneEnabled = zone;
+      } else {
+        field.temporalGranularity = precision;
+        field.timezoneEnabled = isDatePrecision ? null : zone;
+      }
     }
-    const inputTimeFormat = Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeFormat) ? fieldSourceObject[YamlKeys.inputTimeFormat] : null;
+    const inputTimeFormat =
+      hasTime && Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeFormat) ? fieldSourceObject[YamlKeys.inputTimeFormat] : null;
     if (inputTimeFormat !== null) {
-      field.inputTimeFormat = TimeFormat.forInputTimeFormat(inputTimeFormat);
-    }
-    // The writer writes the key whenever the field states it, false included, so an absent key states
-    // nothing, as an absent `timezoneEnabled` states nothing in the JSON.
-    const legacy = ReaderUtil.getBooleanOrNull(fieldSourceObject, YamlKeys.inputTimeZone);
-    if (hasZone) {
-      const zone = fieldSourceObject.timezoneEnabled;
-      if (typeof zone !== 'boolean' || (Object.hasOwn(fieldSourceObject, 'inputTimeZone') && legacy !== zone))
-        throw new Error('Invalid or conflicting timezoneEnabled and inputTimeZone.');
-      mutable(field.valueConstraints).timezoneEnabled = zone;
-    } else if (!marked) {
-      if (bound && legacy !== null && granularity === null) throw new Error('inputTimeZone requires legacy granularity.');
-      field.timezoneEnabled = legacy;
+      field.inputTimeFormat = positioned(path.add(YamlKeys.inputTimeFormat).toPointer(), () =>
+        TimeFormat.forInputTimeFormat(inputTimeFormat),
+      );
     }
 
     // A bound field takes its datatype from the definition it names. The field reader refuses an inline
@@ -63,7 +72,9 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     if (!bound) {
       const temporalType = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
       if (temporalType !== null) {
-        mutable(field.valueConstraints).temporalType = TemporalType.forDatatype(temporalType);
+        const type = TemporalType.forDatatype(temporalType, path.add(YamlKeys.datatype));
+        assertDatatypeName(fieldSourceObject, type.getValue(), path);
+        mutable(field.valueConstraints).temporalType = type;
       }
     }
     mutable(field.valueConstraints).defaultValue = ReaderUtil.getText(fieldSourceObject, YamlKeys.default);

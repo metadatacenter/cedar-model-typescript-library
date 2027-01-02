@@ -425,7 +425,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "completion": [
     {
      "op": "add",
@@ -620,7 +620,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -889,7 +889,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -1158,7 +1158,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -1313,7 +1313,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -1468,7 +1468,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -1623,7 +1623,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -1781,7 +1781,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -1935,7 +1935,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -2095,7 +2095,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -2255,7 +2255,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -2410,7 +2410,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -2565,7 +2565,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -2722,7 +2722,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -2877,7 +2877,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -3131,7 +3131,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -3283,7 +3283,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -3551,7 +3551,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -3783,7 +3783,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -3988,7 +3988,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -4195,7 +4195,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -4405,7 +4405,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -4497,7 +4497,8 @@
     "/@type: must have only unique items in the array"
    ],
    "javaLocations": [
-    "/@type"
+    "/@type",
+    "/@type/1"
    ],
    "written": {
     "document": {
@@ -4626,7 +4627,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -4722,7 +4723,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -4820,7 +4821,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -5030,7 +5031,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -5241,7 +5242,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -5446,7 +5447,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -5651,7 +5652,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -5862,7 +5863,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "instance": [
      {
@@ -5958,7 +5959,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6052,7 +6053,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6143,7 +6144,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6238,7 +6239,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6333,7 +6334,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6428,7 +6429,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6523,7 +6524,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6617,7 +6618,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6708,7 +6709,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6802,7 +6803,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6896,7 +6897,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -6991,7 +6992,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7085,7 +7086,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7176,7 +7177,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7267,7 +7268,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7362,7 +7363,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7457,7 +7458,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7552,7 +7553,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7647,7 +7648,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7742,7 +7743,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7837,7 +7838,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -7932,7 +7933,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -8027,7 +8028,7 @@
    "instance": "cee-suite/008/instance-008.json",
    "template": "cee-suite/008/template-008.json",
    "instanceSha256": "9568933e8817ce90ef79f5a6ccd0a9fc2d9166bc1a2f78c09f548c5f19d18152",
-   "templateSha256": "47fa3cf095b126c52e9e487a45ea82c18b16388df887ab425b78401bcab921cd",
+   "templateSha256": "f6e61ea99b77812704b8dd4887a449cb946430633bc7ddb2a552df31734602e6",
    "patch": {
     "stored": [
      {
@@ -8315,7 +8316,7 @@
    "instance": "cee-suite/011/instance-011.json",
    "template": "cee-suite/011/template-011.json",
    "instanceSha256": "5c67b11c06f5b932ef709876a6c0c412d107fc8460e74ef33c46a2bdd43b5b66",
-   "templateSha256": "57c0185c9bcc732e58787adda3ee09e9b52983dd1496f1a3e1e3f9b7a1ffb161",
+   "templateSha256": "38fb7c754d9d73400bbf50bdf5de5086ce0c80edb3528e7fadf33d726c55094d",
    "completion": [
     {
      "op": "add",
@@ -8468,7 +8469,7 @@
    "instance": "cee-suite/012/instance-012.json",
    "template": "cee-suite/012/template-012.json",
    "instanceSha256": "8fdebbd3b279b6731c40f8bde54a52dfc9e172111d4a57ce9c670ace52f37ece",
-   "templateSha256": "85369ba334b7f4b916cbe45be817bf90cf54d17ea8537805d0f671f57f5fb8e8",
+   "templateSha256": "2782400e819f06bbb6177138c16e1ad5d5141f574fd66c7aa8eda7c60260a0dd",
    "completion": [
     {
      "op": "add",
@@ -8889,7 +8890,7 @@
    "instance": "cee-suite/015/instance-015.json",
    "template": "cee-suite/015/template-015.json",
    "instanceSha256": "1676a168e5df07f25d3c5598b0152819b3bbddca85a3f07820654afc806b8043",
-   "templateSha256": "6218ddee11f4263c4332def07d794b8989e5077514b0c1a684d2000a4a2aa40e",
+   "templateSha256": "31b6777ee9a486e5016256df3fbb119f7cf5b76ebaa43231b83f843bdb5f0b18",
    "completion": [
     {
      "op": "add",
@@ -9040,7 +9041,7 @@
    "instance": "cee-suite/015/instance-015.json",
    "template": "cee-suite/015/template-015.json",
    "instanceSha256": "1676a168e5df07f25d3c5598b0152819b3bbddca85a3f07820654afc806b8043",
-   "templateSha256": "6218ddee11f4263c4332def07d794b8989e5077514b0c1a684d2000a4a2aa40e",
+   "templateSha256": "31b6777ee9a486e5016256df3fbb119f7cf5b76ebaa43231b83f843bdb5f0b18",
    "patch": {
     "instance": [
      {
@@ -9201,7 +9202,7 @@
    "instance": "cee-suite/015/instance-015.json",
    "template": "cee-suite/015/template-015.json",
    "instanceSha256": "1676a168e5df07f25d3c5598b0152819b3bbddca85a3f07820654afc806b8043",
-   "templateSha256": "6218ddee11f4263c4332def07d794b8989e5077514b0c1a684d2000a4a2aa40e",
+   "templateSha256": "31b6777ee9a486e5016256df3fbb119f7cf5b76ebaa43231b83f843bdb5f0b18",
    "patch": {
     "instance": [
      {
@@ -9447,7 +9448,7 @@
    "instance": "cee-suite/017/instance-017.json",
    "template": "cee-suite/017/template-017.json",
    "instanceSha256": "ec3c53e640acce3b322514c9d8c1eab01816b0619124d7c044d68e87c07eb899",
-   "templateSha256": "d8688701632a73de110aa84e500b19c15a263d554f7dfc1526fea6540f7a24cf",
+   "templateSha256": "c9d25d73790c6ed5c87ae2d0eb70c73aaf43c869d654a67b803a832bdc7c8a68",
    "completion": [
     {
      "op": "add",
@@ -9577,7 +9578,7 @@
    "instance": "cee-suite/017/instance-017.json",
    "template": "cee-suite/017/template-017.json",
    "instanceSha256": "ec3c53e640acce3b322514c9d8c1eab01816b0619124d7c044d68e87c07eb899",
-   "templateSha256": "d8688701632a73de110aa84e500b19c15a263d554f7dfc1526fea6540f7a24cf",
+   "templateSha256": "c9d25d73790c6ed5c87ae2d0eb70c73aaf43c869d654a67b803a832bdc7c8a68",
    "patch": {
     "instance": [
      {
@@ -9717,7 +9718,7 @@
    "instance": "cee-suite/017/instance-017.json",
    "template": "cee-suite/017/template-017.json",
    "instanceSha256": "ec3c53e640acce3b322514c9d8c1eab01816b0619124d7c044d68e87c07eb899",
-   "templateSha256": "d8688701632a73de110aa84e500b19c15a263d554f7dfc1526fea6540f7a24cf",
+   "templateSha256": "c9d25d73790c6ed5c87ae2d0eb70c73aaf43c869d654a67b803a832bdc7c8a68",
    "patch": {
     "instance": [
      {
@@ -9859,11 +9860,158 @@
    }
   },
   {
+   "id": "cee-suite/017#literal-label-number",
+   "instance": "cee-suite/017/instance-017.json",
+   "template": "cee-suite/017/template-017.json",
+   "instanceSha256": "ec3c53e640acce3b322514c9d8c1eab01816b0619124d7c044d68e87c07eb899",
+   "templateSha256": "c9d25d73790c6ed5c87ae2d0eb70c73aaf43c869d654a67b803a832bdc7c8a68",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Datetime Field 1 (month~1year)",
+      "value": {
+       "@value": "2023-08-31",
+       "@type": "xsd:date",
+       "rdfs:label": 5
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "/Datetime Field 1 (month~1year)/rdfs:label: integer found, [string, null] expected"
+   ],
+   "javaLocations": [
+    "/Datetime Field 1 (month~1year)/rdfs:label"
+   ],
+   "written": {
+    "document": {
+     "@id": null,
+     "schema:name": "Corpus instance",
+     "schema:description": "",
+     "Datetime Field 1 (month/year)": {
+      "@value": "2023-08-31",
+      "@type": "xsd:date"
+     },
+     "Datetime Field 2 (time)": {
+      "@value": "13:02:03.456+04:00",
+      "@type": "xsd:time"
+     },
+     "Datetime Field 3 (datetime no timezone)": {
+      "@value": "2023-08-31T22:11:12.1314",
+      "@type": "xsd:dateTime"
+     },
+     "Datetime Field 4 (datetime multiple)": [
+      {
+       "@value": "2023-08-30T13:02:03-10:00",
+       "@type": "xsd:dateTime"
+      },
+      {
+       "@value": "2023-08-31T16:05:06-09:00",
+       "@type": "xsd:dateTime"
+      }
+     ],
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Datetime Field 2 (time)": "https://schema.metadatacenter.org/properties/2047eba8-6958-47de-b168-dfb8f6faf861",
+      "Datetime Field 1 (month/year)": "https://schema.metadatacenter.org/properties/8a8ece1e-4328-46df-84c8-c92f1bf0a071",
+      "Datetime Field 4 (datetime multiple)": "https://schema.metadatacenter.org/properties/eb3c0942-3dba-4464-91ab-d7221f342de0",
+      "Datetime Field 3 (datetime no timezone)": "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/3f78868d-76f4-4c12-adc6-c508308736a1",
+     "pav:createdOn": null,
+     "pav:createdBy": null,
+     "pav:lastUpdatedOn": null,
+     "oslc:modifiedBy": null
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
+  },
+  {
    "id": "cee-suite/017#label-null-required",
    "instance": "cee-suite/017/instance-017.json",
    "template": "cee-suite/017/template-017.json",
    "instanceSha256": "ec3c53e640acce3b322514c9d8c1eab01816b0619124d7c044d68e87c07eb899",
-   "templateSha256": "d8688701632a73de110aa84e500b19c15a263d554f7dfc1526fea6540f7a24cf",
+   "templateSha256": "c9d25d73790c6ed5c87ae2d0eb70c73aaf43c869d654a67b803a832bdc7c8a68",
    "patch": {
     "instance": [
      {
@@ -10017,7 +10165,7 @@
    "instance": "cee-suite/017/instance-017.json",
    "template": "cee-suite/017/template-017.json",
    "instanceSha256": "ec3c53e640acce3b322514c9d8c1eab01816b0619124d7c044d68e87c07eb899",
-   "templateSha256": "d8688701632a73de110aa84e500b19c15a263d554f7dfc1526fea6540f7a24cf",
+   "templateSha256": "c9d25d73790c6ed5c87ae2d0eb70c73aaf43c869d654a67b803a832bdc7c8a68",
    "patch": {
     "instance": [
      {
@@ -10175,7 +10323,7 @@
    "instance": "cee-suite/018/instance-018.json",
    "template": "cee-suite/018/template-018.json",
    "instanceSha256": "8917178c93946fc9b129242f9c46a6513fd63888b72b8cb8a9c2740aab237bd1",
-   "templateSha256": "bb734158dbcf2ce19b3d4715b3e3face88c0d87b45722961cfdda3bbd78b22fa",
+   "templateSha256": "7c1b08a221c3ed33a71d63a9220da8424d5e349b9a3757848132f0dd9b766d0d",
    "completion": [
     {
      "op": "add",
@@ -11846,6 +11994,637 @@
     "/Untitled/@id"
    ],
    "written": null
+  },
+  {
+   "id": "cee-suite/021#id-null",
+   "instance": "cee-suite/021/instance-021.json",
+   "template": "cee-suite/021/template-021.json",
+   "instanceSha256": "faba94f4e4a42d1821969ea1bc99b34499011e6878333442b1f7ba568db29cdf",
+   "templateSha256": "e42619a748e652e21d2d912b331b50fdad7a57281ead9db124d466fe05f9e679",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Untitled",
+      "value": {
+       "@id": null
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "/Untitled/@id: null found, string expected",
+    "The stored IRI is empty or malformed."
+   ],
+   "javaLocations": [
+    "/Untitled/@id"
+   ],
+   "written": {
+    "document": {
+     "@id": null,
+     "schema:name": "Corpus instance",
+     "schema:description": "",
+     "Untitled": {
+      "@id": null
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
+     "pav:createdOn": null,
+     "pav:createdBy": null,
+     "pav:lastUpdatedOn": null,
+     "oslc:modifiedBy": null
+    },
+    "javaValid": false,
+    "javaErrors": [
+     "/Untitled/@id: null found, string expected",
+     "The stored IRI is empty or malformed."
+    ]
+   }
+  },
+  {
+   "id": "cee-suite/021#id-null-with-label",
+   "instance": "cee-suite/021/instance-021.json",
+   "template": "cee-suite/021/template-021.json",
+   "instanceSha256": "faba94f4e4a42d1821969ea1bc99b34499011e6878333442b1f7ba568db29cdf",
+   "templateSha256": "e42619a748e652e21d2d912b331b50fdad7a57281ead9db124d466fe05f9e679",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Untitled",
+      "value": {
+       "@id": null,
+       "rdfs:label": "Probe"
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "/Untitled/@id: null found, string expected",
+    "A controlled-term label requires an IRI.",
+    "The stored IRI is empty or malformed."
+   ],
+   "javaLocations": [
+    "/Untitled",
+    "/Untitled/@id"
+   ],
+   "written": {
+    "document": {
+     "@id": null,
+     "schema:name": "Corpus instance",
+     "schema:description": "",
+     "Untitled": {
+      "@id": null,
+      "rdfs:label": "Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
+     "pav:createdOn": null,
+     "pav:createdBy": null,
+     "pav:lastUpdatedOn": null,
+     "oslc:modifiedBy": null
+    },
+    "javaValid": false,
+    "javaErrors": [
+     "/Untitled/@id: null found, string expected",
+     "A controlled-term label requires an IRI.",
+     "The stored IRI is empty or malformed."
+    ]
+   }
+  },
+  {
+   "id": "cee-suite/021#label-number",
+   "instance": "cee-suite/021/instance-021.json",
+   "template": "cee-suite/021/template-021.json",
+   "instanceSha256": "faba94f4e4a42d1821969ea1bc99b34499011e6878333442b1f7ba568db29cdf",
+   "templateSha256": "e42619a748e652e21d2d912b331b50fdad7a57281ead9db124d466fe05f9e679",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Untitled",
+      "value": {
+       "@id": "https://example.org/classes/Probe",
+       "rdfs:label": 5
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "/Untitled/rdfs:label: integer found, [string, null] expected"
+   ],
+   "javaLocations": [
+    "/Untitled/rdfs:label"
+   ],
+   "written": {
+    "document": {
+     "@id": null,
+     "schema:name": "Corpus instance",
+     "schema:description": "",
+     "Untitled": {
+      "@id": "https://example.org/classes/Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
+     "pav:createdOn": null,
+     "pav:createdBy": null,
+     "pav:lastUpdatedOn": null,
+     "oslc:modifiedBy": null
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
+  },
+  {
+   "id": "cee-suite/021#notation-number",
+   "instance": "cee-suite/021/instance-021.json",
+   "template": "cee-suite/021/template-021.json",
+   "instanceSha256": "faba94f4e4a42d1821969ea1bc99b34499011e6878333442b1f7ba568db29cdf",
+   "templateSha256": "e42619a748e652e21d2d912b331b50fdad7a57281ead9db124d466fe05f9e679",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Untitled",
+      "value": {
+       "@id": "https://example.org/classes/Probe",
+       "skos:notation": 5
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "object instance has properties which are not allowed by the schema: ['skos:notation']"
+   ],
+   "javaLocations": [
+    "/Untitled/skos:notation"
+   ],
+   "written": {
+    "document": {
+     "@id": null,
+     "schema:name": "Corpus instance",
+     "schema:description": "",
+     "Untitled": {
+      "@id": "https://example.org/classes/Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
+     "pav:createdOn": null,
+     "pav:createdBy": null,
+     "pav:lastUpdatedOn": null,
+     "oslc:modifiedBy": null
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
+  },
+  {
+   "id": "cee-suite/021#preferred-label-number",
+   "instance": "cee-suite/021/instance-021.json",
+   "template": "cee-suite/021/template-021.json",
+   "instanceSha256": "faba94f4e4a42d1821969ea1bc99b34499011e6878333442b1f7ba568db29cdf",
+   "templateSha256": "e42619a748e652e21d2d912b331b50fdad7a57281ead9db124d466fe05f9e679",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Untitled",
+      "value": {
+       "@id": "https://example.org/classes/Probe",
+       "skos:prefLabel": 5
+      }
+     }
+    ]
+   },
+   "completion": [
+    {
+     "op": "add",
+     "path": "/schema:isBasedOn",
+     "value": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28"
+    },
+    {
+     "op": "add",
+     "path": "/schema:name",
+     "value": "Corpus instance"
+    },
+    {
+     "op": "add",
+     "path": "/schema:description",
+     "value": ""
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:lastUpdatedOn",
+     "value": "2026-01-01T00:00:00-08:00"
+    },
+    {
+     "op": "add",
+     "path": "/pav:createdBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/oslc:modifiedBy",
+     "value": "https://metadatacenter.org/users/00000000-0000-4000-8000-000000000000"
+    },
+    {
+     "op": "add",
+     "path": "/@id",
+     "value": "https://repo.metadatacenter.org/template-instances/00000000-0000-4000-8000-000000000001"
+    }
+   ],
+   "javaValid": false,
+   "javaErrors": [
+    "object instance has properties which are not allowed by the schema: ['skos:prefLabel']"
+   ],
+   "javaLocations": [
+    "/Untitled/skos:prefLabel"
+   ],
+   "written": {
+    "document": {
+     "@id": null,
+     "schema:name": "Corpus instance",
+     "schema:description": "",
+     "Untitled": {
+      "@id": "https://example.org/classes/Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Untitled": "https://schema.metadatacenter.org/properties/97e1bf28-ebf3-457f-9155-7cdbb48b5860"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/a2028e54-17b5-421e-99af-3c5492005a28",
+     "pav:createdOn": null,
+     "pav:createdBy": null,
+     "pav:lastUpdatedOn": null,
+     "oslc:modifiedBy": null
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
   },
   {
    "id": "cee-suite/021#undeclared-key",
@@ -14649,6 +15428,424 @@
    "written": null
   },
   {
+   "id": "cee-suite/027#id-null",
+   "instance": "cee-suite/027/instance-027.json",
+   "template": "cee-suite/027/template-027.json",
+   "instanceSha256": "7010359c414b1d880b6cb28c2e2be69384b6668898491646f890a184917b6b2c",
+   "templateSha256": "6dfaa7f812d3a7e2d18bdb760355d5f276d35937b3c9cbf5c83b0d0192624484",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Link here",
+      "value": {
+       "@id": null
+      }
+     }
+    ]
+   },
+   "javaValid": false,
+   "javaErrors": [
+    "/Link here/@id: null found, string expected",
+    "The stored IRI is empty or malformed."
+   ],
+   "javaLocations": [
+    "/Link here/@id"
+   ],
+   "written": {
+    "document": {
+     "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
+     "schema:name": "27 - link metadata",
+     "schema:description": "",
+     "Link here": {
+      "@id": null
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Link here": "https://schema.metadatacenter.org/properties/e41fa76f-3e3b-4ee1-b0f0-913a9f7a5e62"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/dc1090d9-9cbf-48c7-bb41-66254531d033",
+     "pav:createdOn": "2020-08-06T15:36:36-07:00",
+     "pav:createdBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d",
+     "pav:lastUpdatedOn": "2020-08-06T15:36:36-07:00",
+     "oslc:modifiedBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d"
+    },
+    "javaValid": false,
+    "javaErrors": [
+     "/Link here/@id: null found, string expected",
+     "The stored IRI is empty or malformed."
+    ]
+   }
+  },
+  {
+   "id": "cee-suite/027#id-null-with-label",
+   "instance": "cee-suite/027/instance-027.json",
+   "template": "cee-suite/027/template-027.json",
+   "instanceSha256": "7010359c414b1d880b6cb28c2e2be69384b6668898491646f890a184917b6b2c",
+   "templateSha256": "6dfaa7f812d3a7e2d18bdb760355d5f276d35937b3c9cbf5c83b0d0192624484",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Link here",
+      "value": {
+       "@id": null,
+       "rdfs:label": "Probe"
+      }
+     }
+    ]
+   },
+   "javaValid": false,
+   "javaErrors": [
+    "/Link here/@id: null found, string expected",
+    "The stored IRI is empty or malformed."
+   ],
+   "javaLocations": [
+    "/Link here/@id"
+   ],
+   "written": {
+    "document": {
+     "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
+     "schema:name": "27 - link metadata",
+     "schema:description": "",
+     "Link here": {
+      "@id": null,
+      "rdfs:label": "Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Link here": "https://schema.metadatacenter.org/properties/e41fa76f-3e3b-4ee1-b0f0-913a9f7a5e62"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/dc1090d9-9cbf-48c7-bb41-66254531d033",
+     "pav:createdOn": "2020-08-06T15:36:36-07:00",
+     "pav:createdBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d",
+     "pav:lastUpdatedOn": "2020-08-06T15:36:36-07:00",
+     "oslc:modifiedBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d"
+    },
+    "javaValid": false,
+    "javaErrors": [
+     "/Link here/@id: null found, string expected",
+     "The stored IRI is empty or malformed."
+    ]
+   }
+  },
+  {
+   "id": "cee-suite/027#label-number",
+   "instance": "cee-suite/027/instance-027.json",
+   "template": "cee-suite/027/template-027.json",
+   "instanceSha256": "7010359c414b1d880b6cb28c2e2be69384b6668898491646f890a184917b6b2c",
+   "templateSha256": "6dfaa7f812d3a7e2d18bdb760355d5f276d35937b3c9cbf5c83b0d0192624484",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Link here",
+      "value": {
+       "@id": "https://example.org/classes/Probe",
+       "rdfs:label": 5
+      }
+     }
+    ]
+   },
+   "javaValid": false,
+   "javaErrors": [
+    "/Link here/rdfs:label: integer found, [string, null] expected"
+   ],
+   "javaLocations": [
+    "/Link here/rdfs:label"
+   ],
+   "written": {
+    "document": {
+     "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
+     "schema:name": "27 - link metadata",
+     "schema:description": "",
+     "Link here": {
+      "@id": "https://example.org/classes/Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Link here": "https://schema.metadatacenter.org/properties/e41fa76f-3e3b-4ee1-b0f0-913a9f7a5e62"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/dc1090d9-9cbf-48c7-bb41-66254531d033",
+     "pav:createdOn": "2020-08-06T15:36:36-07:00",
+     "pav:createdBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d",
+     "pav:lastUpdatedOn": "2020-08-06T15:36:36-07:00",
+     "oslc:modifiedBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d"
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
+  },
+  {
+   "id": "cee-suite/027#notation-number",
+   "instance": "cee-suite/027/instance-027.json",
+   "template": "cee-suite/027/template-027.json",
+   "instanceSha256": "7010359c414b1d880b6cb28c2e2be69384b6668898491646f890a184917b6b2c",
+   "templateSha256": "6dfaa7f812d3a7e2d18bdb760355d5f276d35937b3c9cbf5c83b0d0192624484",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Link here",
+      "value": {
+       "@id": "https://example.org/classes/Probe",
+       "skos:notation": 5
+      }
+     }
+    ]
+   },
+   "javaValid": false,
+   "javaErrors": [
+    "object instance has properties which are not allowed by the schema: ['skos:notation']"
+   ],
+   "javaLocations": [
+    "/Link here/skos:notation"
+   ],
+   "written": {
+    "document": {
+     "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
+     "schema:name": "27 - link metadata",
+     "schema:description": "",
+     "Link here": {
+      "@id": "https://example.org/classes/Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Link here": "https://schema.metadatacenter.org/properties/e41fa76f-3e3b-4ee1-b0f0-913a9f7a5e62"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/dc1090d9-9cbf-48c7-bb41-66254531d033",
+     "pav:createdOn": "2020-08-06T15:36:36-07:00",
+     "pav:createdBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d",
+     "pav:lastUpdatedOn": "2020-08-06T15:36:36-07:00",
+     "oslc:modifiedBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d"
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
+  },
+  {
+   "id": "cee-suite/027#preferred-label-number",
+   "instance": "cee-suite/027/instance-027.json",
+   "template": "cee-suite/027/template-027.json",
+   "instanceSha256": "7010359c414b1d880b6cb28c2e2be69384b6668898491646f890a184917b6b2c",
+   "templateSha256": "6dfaa7f812d3a7e2d18bdb760355d5f276d35937b3c9cbf5c83b0d0192624484",
+   "patch": {
+    "instance": [
+     {
+      "op": "add",
+      "path": "/Link here",
+      "value": {
+       "@id": "https://example.org/classes/Probe",
+       "skos:prefLabel": 5
+      }
+     }
+    ]
+   },
+   "javaValid": false,
+   "javaErrors": [
+    "object instance has properties which are not allowed by the schema: ['skos:prefLabel']"
+   ],
+   "javaLocations": [
+    "/Link here/skos:prefLabel"
+   ],
+   "written": {
+    "document": {
+     "@id": "https://repo.metadatacenter.org/template-instances/00d373b1-571c-46bb-b560-b6a3253d8d72",
+     "schema:name": "27 - link metadata",
+     "schema:description": "",
+     "Link here": {
+      "@id": "https://example.org/classes/Probe"
+     },
+     "@context": {
+      "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+      "xsd": "http://www.w3.org/2001/XMLSchema#",
+      "pav": "http://purl.org/pav/",
+      "schema": "http://schema.org/",
+      "oslc": "http://open-services.net/ns/core#",
+      "skos": "http://www.w3.org/2004/02/skos/core#",
+      "rdfs:label": {
+       "@type": "xsd:string"
+      },
+      "schema:isBasedOn": {
+       "@type": "@id"
+      },
+      "schema:name": {
+       "@type": "xsd:string"
+      },
+      "schema:description": {
+       "@type": "xsd:string"
+      },
+      "pav:derivedFrom": {
+       "@type": "@id"
+      },
+      "pav:createdOn": {
+       "@type": "xsd:dateTime"
+      },
+      "pav:createdBy": {
+       "@type": "@id"
+      },
+      "pav:lastUpdatedOn": {
+       "@type": "xsd:dateTime"
+      },
+      "oslc:modifiedBy": {
+       "@type": "@id"
+      },
+      "skos:notation": {
+       "@type": "xsd:string"
+      },
+      "Link here": "https://schema.metadatacenter.org/properties/e41fa76f-3e3b-4ee1-b0f0-913a9f7a5e62"
+     },
+     "schema:isBasedOn": "https://repo.metadatacenter.org/templates/dc1090d9-9cbf-48c7-bb41-66254531d033",
+     "pav:createdOn": "2020-08-06T15:36:36-07:00",
+     "pav:createdBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d",
+     "pav:lastUpdatedOn": "2020-08-06T15:36:36-07:00",
+     "oslc:modifiedBy": "https://metadatacenter.org/users/2fa8910d-96e7-4e2f-ae60-4dfa8ec9877d"
+    },
+    "javaValid": true,
+    "javaErrors": []
+   }
+  },
+  {
    "id": "cee-suite/027#undeclared-key",
    "instance": "cee-suite/027/instance-027.json",
    "template": "cee-suite/027/template-027.json",
@@ -16591,7 +17788,7 @@
    "instance": "cee-suite/056/instance-056.json",
    "template": "cee-suite/056/template-056.json",
    "instanceSha256": "209b477278f683ede4c47bf5191675e8f34afc2fef4e23414627b5cb01f347d4",
-   "templateSha256": "00a16e5cae648086ebd804a7a017b26aea4fc4bd0b1a65a3b559729f4eb7630d",
+   "templateSha256": "c4fa13dd22a4f576b0344ac524201b171266e5720b11497a2d90e6e11278dd73",
    "javaValid": true,
    "javaErrors": [],
    "javaLocations": [],
@@ -16878,7 +18075,7 @@
    "instance": "cee-suite/058/instance-058.json",
    "template": "cee-suite/058/template-058.json",
    "instanceSha256": "f2d1ecdaaf6060d092da30082bf4287bf0c2ae4abf551c174d3b8ab1e58f028f",
-   "templateSha256": "79d5f358bcc57cd929cd0cff9e25ff45e42dfaaeafcb5a6a4ea489f7bf60ccd5",
+   "templateSha256": "603a9b6901d4ae55810ca7e70d914d3f351d64dedc19de84a969ae0b7a3a4795",
    "javaValid": true,
    "javaErrors": [],
    "javaLocations": [],
@@ -17587,7 +18784,7 @@
    "instance": "cee-suite/066/instance-066.json",
    "template": "cee-suite/066/template-066.json",
    "instanceSha256": "afdb2993915b32a717c09c6256cef5ed44147b8af811660672a83e428d04b18c",
-   "templateSha256": "17f79f0cec048a753bbcab6bccc8b2d336f096c0de90c31c0bbf18db1dafdb00",
+   "templateSha256": "dc7edbc0c15925f0b3fbdc3f92e2598d58a577ed5d0c3dc62f66c61af6b49bc1",
    "completion": [
     {
      "op": "add",
@@ -17838,7 +19035,7 @@
    "instance": "cee-suite/071/instance-071.json",
    "template": "cee-suite/071/template-071.json",
    "instanceSha256": "c4e69a11ebcac9b24b7a389e117a237846db426f0c7875e8c36b2bf0689218a6",
-   "templateSha256": "c33d2cb4c598bfbe2330ca94482210a307fceab0e087ef4461f86d2ec847b9a5",
+   "templateSha256": "16080d98656b7c62aa1757b6baa174ca0fe3ebfd3e81858e8f463acba31e9d14",
    "completion": [
     {
      "op": "add",
@@ -18758,7 +19955,7 @@
    "instance": "cee-suite/072/instance-072.json",
    "template": "cee-suite/072/template-072.json",
    "instanceSha256": "6503c8394971f5d83181daae900d46f36b4abb99f8f999162d90f8fd0a49f196",
-   "templateSha256": "2eb866f3ad5015eae406ee430018986b8e0a7d34bee575bb8b9117ae8945cba7",
+   "templateSha256": "0d3aa16bf4c23bf13325d66a22e7ecae4a85b8ece5143b8be702fe537fb53859",
    "javaValid": true,
    "javaErrors": [],
    "javaLocations": [],
@@ -18976,7 +20173,7 @@
    "instance": "cee-suite/085/instance-085.json",
    "template": "cee-suite/085/template-085.json",
    "instanceSha256": "266895d5c9a0d484ca3f52de495e6e7ac208d039ef2e4c4fa9dbd93301f21ee5",
-   "templateSha256": "6ade5cf651f16c249627d02d03d52c8d80ec44467e70d26881298cc759304e20",
+   "templateSha256": "9d45e5890257e95322ce4aa18945792a2c4891a01aeee9ef4f3ec52428b60c08",
    "completion": [
     {
      "op": "add",

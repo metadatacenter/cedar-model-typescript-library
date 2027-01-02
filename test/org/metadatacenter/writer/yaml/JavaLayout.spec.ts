@@ -20,7 +20,7 @@ const jsonOf = (field: TemplateField) => JSON.parse(json.getFieldWriterForField(
 const lines = (...text: string[]) => text.join('\n') + '\n';
 
 describe('YAML is laid out as the Java library lays it out', () => {
-  test('a numeric default comes before the bounds', () => {
+  test('a numeric unit follows the datatype and default comes before the bounds', () => {
     const field = CedarBuilders.numericFieldBuilder()
       .withSchemaName('Dose')
       .withNumberType(NumberType.DECIMAL)
@@ -35,11 +35,11 @@ describe('YAML is laid out as the Java library lays it out', () => {
         'type: numeric-field',
         'name: "Dose"',
         'datatype: xsd:decimal',
+        'unit: "mg"',
         'default: 2.5',
         'minValue: 0',
         'maxValue: 10',
         'decimalPlaces: 1',
-        'unit: "mg"',
       ),
     );
   });
@@ -62,10 +62,12 @@ describe('YAML is laid out as the Java library lays it out', () => {
         'includeInactive: true',
         'values:',
         '  - type: branch',
-        '    sourceAcronym: "DOID"',
-        '    sourceName: "DOID"',
         '    termBaseIri: "https://example.org/b"',
         '    termBaseLabel: "Disease"',
+        '    vocabulary:',
+        '      acronym: "DOID"',
+        '      system: "bioportal"',
+        '      name: "DOID"',
         '    termMaxDepth: 2',
         '    operator: is-a',
       ),
@@ -103,18 +105,7 @@ describe('YAML is laid out as the Java library lays it out', () => {
       SimpleYamlSerializer.serialize({
         note: { '': 1, 'a\nb': { value: 'c' }, 'a\u2028b': ['c', 'd'] },
       }),
-    ).toBe(
-      lines(
-        'note:',
-        '  ? ""',
-        '  : 1',
-        '  ? "a\\nb"',
-        '  : value: "c"',
-        '  ? "a\\Lb"',
-        '  :   - "c"',
-        '      - "d"',
-      ),
-    );
+    ).toBe(lines('note:', '  ? ""', '  : 1', '  ? "a\\nb"', '  : value: "c"', '  ? "a\\Lb"', '  :   - "c"', '      - "d"'));
   });
 
   test('a list held directly by a list is indented by four columns', () => {

@@ -23,6 +23,10 @@ import { CedarReaders } from '../../../../../../src';
  * the other forms, which is the point of having two behaviors. The difference
  * is never discarded either way: a warning stays retrievable through
  * `getBlueprintComparisonWarnings`.
+ *
+ * A field that leaves out `bibo`, and a static field that leaves out its whole
+ * `@context`, are in no older form. The meta-schema makes both optional, so
+ * neither is recorded.
  */
 const CORPUS = path.resolve(__dirname, '../../../../../../cedar-test-artifacts/artifacts');
 
@@ -92,7 +96,7 @@ describe('reading the shared template corpus', () => {
         .readFromObject(JSON.parse(fs.readFileSync(file, 'utf8'))).parsingResult;
       return result.getBlueprintComparisonWarningCount() > 0;
     });
-    expect(warned.length).toBeGreaterThan(15);
+    expect(warned.length).toBeGreaterThan(10);
   });
 
   /**
@@ -112,7 +116,7 @@ describe('reading the shared template corpus', () => {
       })
       .filter(({ result }) => result.getBlueprintComparisonWarningCount() > 0);
 
-    expect(warned.length).toBeGreaterThan(15);
+    expect(warned.length).toBeGreaterThan(10);
     for (const { name, result } of warned) {
       expect(`${name}: successful=${result.wasSuccessful()} adheres=${result.adheresToBlueprint()}`).toBe(
         `${name}: successful=true adheres=false`,
@@ -159,6 +163,6 @@ describe('reading the shared template corpus', () => {
         return true;
       }
     });
-    expect(rejected.length).toBeGreaterThan(5);
+    expect(rejected.length).toBeGreaterThan(4);
   });
 });

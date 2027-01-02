@@ -11,10 +11,10 @@ export class YamlFieldReaderMultiSelectList extends YamlTemplateFieldTypeSpecifi
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): MultipleChoiceListField {
     const field = MultipleChoiceListFieldImpl.buildEmpty();
-    YamlTemplateFieldTypeSpecificReader.readAndStoreListValueConstraints(fieldSourceObject, field);
+    YamlTemplateFieldTypeSpecificReader.readAndStoreListValueConstraints(fieldSourceObject, field, path);
     return field;
   }
 }

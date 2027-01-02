@@ -20,18 +20,53 @@ for (const kind of ['template', 'element'] as const) {
   });
 }
 
-test('a field the context does not map reads as one with no property IRI, as Java reads it', () => {
+test('ordinary child fields and elements require a property IRI in JSON and full YAML, while compact YAML omits it', () => {
   const field = CedarBuilders.textFieldBuilder().withSchemaName('value').build();
-  const template = CedarBuilders.templateBuilder()
+  const nested = CedarBuilders.templateElementBuilder()
+    .withSchemaName('group')
+    .addChild(field, field.createDeploymentBuilder('value').withIri('https://example.org/properties/value').build())
+    .build();
+  const templateMissingField = CedarBuilders.templateBuilder()
     .withSchemaName('Test')
     .addChild(field, field.createDeploymentBuilder('value').build())
     .build();
-  const writer = CedarWriters.json().getStrict().getTemplateWriter();
-  const source = writer.getAsJsonNode(template);
-  const read = CedarReaders.json().getStrict().getTemplateReader().readFromObject(source);
-  expect(read.parsingResult.getBlueprintComparisonErrors().filter((e) => e.errorLocation === 'jtr06')).toEqual([]);
-  expect((read.template.getChildInfo('value') as { iri?: string | null }).iri ?? null).toBeNull();
-  expect(writer.getAsJsonNode(read.template)).toEqual(source);
+  const templateMissingElement = CedarBuilders.templateBuilder()
+    .withSchemaName('Test')
+    .addChild(nested, nested.createDeploymentBuilder('group').build())
+    .build();
+
+  const jsonWriter = CedarWriters.json().getStrict().getTemplateWriter();
+  const jsonReader = CedarReaders.json().getStrict().getTemplateReader();
+  const fullYamlWriter = CedarWriters.yaml().getStrict().getTemplateWriter();
+  const fullYamlReader = CedarReaders.yaml().getStrict().getTemplateReader();
+  const compactYamlReader = CedarReaders.yaml().getStrictForCompact().getTemplateReader();
+
+  const fieldJson = jsonWriter.getAsJsonNode(templateMissingField);
+  const fieldRead = jsonReader.readFromObject(fieldJson);
+  expect(fieldRead.parsingResult.getBlueprintComparisonErrors().filter((e) => e.errorLocation === 'jtr06')).toHaveLength(1);
+  expect((fieldRead.template.getChildInfo('value') as { iri?: string | null }).iri ?? null).toBeNull();
+
+  const elementJson = jsonWriter.getAsJsonNode(templateMissingElement);
+  const elementRead = jsonReader.readFromObject(elementJson);
+  expect(elementRead.parsingResult.getBlueprintComparisonErrors().filter((e) => e.errorLocation === 'jtr06')).toHaveLength(1);
+
+  expect(() => fullYamlReader.readFromString(fullYamlWriter.getAsYamlString(templateMissingField, false))).toThrow(
+    /Missing propertyIri for child field "value"/,
+  );
+  expect(() => fullYamlReader.readFromString(fullYamlWriter.getAsYamlString(templateMissingElement, false))).toThrow(
+    /Missing propertyIri for child element "group"/,
+  );
+
+  // Compact YAML omits propertyIri as a read-only display form.
+  const validTemplate = CedarBuilders.templateBuilder()
+    .withSchemaName('Test')
+    .addChild(field, field.createDeploymentBuilder('value').withIri('https://example.org/properties/value').build())
+    .addChild(nested, nested.createDeploymentBuilder('group').withIri('https://example.org/properties/group').build())
+    .build();
+  const compactYaml = fullYamlWriter.getAsYamlString(validTemplate, true);
+  const fromCompact = compactYamlReader.readFromString(compactYaml).template;
+  expect((fromCompact.getChildInfo('value') as { iri?: string | null }).iri ?? null).toBeNull();
+  expect((fromCompact.getChildInfo('group') as { iri?: string | null }).iri ?? null).toBeNull();
 });
 
 test('explicit attribute-group mappings are preserved, and malformed declarations still report errors', () => {

@@ -48,6 +48,7 @@ function branch(operator: BranchOperator | null = null): ControlledTermBranch {
   return new ControlledTermBranchBuilder()
     .withSource('Cell Ontology')
     .withAcronym('CL')
+    .withSourceSystem('bioportal')
     .withName('epithelial cell')
     .withUri(new Iri(CL_EPITHELIAL))
     .withMaxDepth(2)
@@ -284,8 +285,9 @@ describe('Branch operators', () => {
       for (const format of ['json', 'yaml'] as const) {
         const entry = {
           type: 'branch',
-          sourceAcronym: 'CL',
-          sourceName: 'Cell Ontology',
+          ...(format === 'yaml'
+            ? { vocabulary: { acronym: 'CL', system: 'bioportal', name: 'Cell Ontology' } }
+            : { sourceAcronym: 'CL', sourceName: 'Cell Ontology' }),
           termBaseIri: CL_EPITHELIAL,
           termBaseLabel: 'epithelial cell',
           termMaxDepth: 0,

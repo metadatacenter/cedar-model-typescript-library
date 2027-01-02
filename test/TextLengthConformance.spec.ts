@@ -68,11 +68,29 @@ test('nested repeated paragraphs keep character limits separate from occurrence 
   const paragraph = CedarBuilders.textAreaBuilder().withSchemaName('Paragraph').withMinLength(20).withMaxLength(500).build();
   const element = CedarBuilders.templateElementBuilder()
     .withSchemaName('Section')
-    .addChild(paragraph, paragraph.createDeploymentBuilder('Paragraph').withMultiInstance(true).withMinItems(1).withMaxItems(3).build())
+    .addChild(
+      paragraph,
+      paragraph
+        .createDeploymentBuilder('Paragraph')
+        .withIri('https://example.org/properties/paragraph')
+        .withMultiInstance(true)
+        .withMinItems(1)
+        .withMaxItems(3)
+        .build(),
+    )
     .build();
   const template = CedarBuilders.templateBuilder()
     .withSchemaName('Template')
-    .addChild(element, element.createDeploymentBuilder('Section').withMultiInstance(true).withMinItems(0).withMaxItems(2).build())
+    .addChild(
+      element,
+      element
+        .createDeploymentBuilder('Section')
+        .withIri('https://example.org/properties/section')
+        .withMultiInstance(true)
+        .withMinItems(0)
+        .withMaxItems(2)
+        .build(),
+    )
     .build();
   const writer = jsonWriters.getTemplateWriter();
   const expected = JSON.parse(writer.getAsJsonString(template));

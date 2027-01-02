@@ -1,16 +1,16 @@
 import { TextPolicy } from '../../../policy/TextPolicy';
-import { AttributeValueFieldParent, ReservedNames } from '../ReservedNames';
+import { ReservedNames } from '../ReservedNames';
 import { InstanceDataAtomType } from './InstanceDataAtomType';
 import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
 import { InstanceDataAttributeValueFieldName } from './InstanceDataAttributeValueFieldName';
 import { InstanceDataContainer } from './InstanceDataContainer';
 
 /**
- * What makes a name unusable: `reserved` and `reservedField` are {@link ReservedNames}' rules for an
- * attribute name and for the attribute-value field's own key, `blank` is a name of nothing or of
- * spaces alone in a document being read, and the other two are collisions within one object.
+ * What makes a name unusable: `reserved` is {@link ReservedNames}' rule for an attribute's name, `blank` and
+ * `blankChild` are an attribute name and a child's key of nothing or of spaces alone in a document being
+ * read, and the other two are collisions within one object.
  */
-export type AttributeValueNameConflictKind = 'reserved' | 'reservedField' | 'blank' | 'sibling' | 'duplicate';
+export type AttributeValueNameConflictKind = 'reserved' | 'blank' | 'blankChild' | 'sibling' | 'duplicate';
 
 export interface AttributeValueNameConflict {
   readonly kind: AttributeValueNameConflictKind;
@@ -29,21 +29,16 @@ export class AttributeValueNamePolicy {
   private constructor() {}
 
   public static isReserved(name: string): boolean {
-    return ReservedNames.isReservedName(name);
+    return ReservedNames.isReservedAttributeName(name);
   }
 
   /**
-   * `parent` says what `container` is: a template instance's root, or an element inside its parent.
    * A model may hold an attribute row nobody has named yet, which an editor adds and a writer leaves
    * out. A document cannot, so a reader passes `reading` and a blank name is then a conflict.
    */
-  public static findConflicts(
-    container: InstanceDataContainer,
-    parent: AttributeValueFieldParent = 'template',
-    reading = false,
-  ): AttributeValueNameConflict[] {
+  public static findConflicts(container: InstanceDataContainer, reading = false): AttributeValueNameConflict[] {
     const conflicts: AttributeValueNameConflict[] = [];
-    AttributeValueNamePolicy.scanContainer(container, [], conflicts, parent, reading);
+    AttributeValueNamePolicy.scanContainer(container, [], conflicts, reading);
     return conflicts;
   }
 
@@ -52,32 +47,23 @@ export class AttributeValueNamePolicy {
    * that visits every container itself asks for these, since asking {@link findConflicts} at each one
    * scans the innermost container once for every level above it.
    */
-  public static findOwnConflicts(
-    container: InstanceDataContainer,
-    parent: AttributeValueFieldParent = 'template',
-    reading = false,
-  ): AttributeValueNameConflict[] {
+  public static findOwnConflicts(container: InstanceDataContainer, reading = false): AttributeValueNameConflict[] {
     const conflicts: AttributeValueNameConflict[] = [];
-    AttributeValueNamePolicy.scanOwnNames(container, [], conflicts, parent, reading);
+    AttributeValueNamePolicy.scanOwnNames(container, [], conflicts, reading);
     return conflicts;
   }
 
-  /** Where a conflict sits: the field itself for a reserved field name, otherwise its attribute. */
+  /** Where a conflict sits: the field itself for a field's or child's own name, otherwise its attribute. */
   public static locationOf(conflict: AttributeValueNameConflict): Array<string | number> {
-    return conflict.kind === 'reservedField'
-      ? [...conflict.path, conflict.groupName]
-      : [...conflict.path, conflict.groupName, conflict.name];
+    return conflict.kind === 'blankChild' ? [...conflict.path, conflict.groupName] : [...conflict.path, conflict.groupName, conflict.name];
   }
 
-  public static assertValid(container: InstanceDataContainer, parent: AttributeValueFieldParent = 'template'): void {
-    const conflict = AttributeValueNamePolicy.findConflicts(container, parent)[0];
+  public static assertValid(container: InstanceDataContainer): void {
+    const conflict = AttributeValueNamePolicy.findConflicts(container)[0];
     if (conflict === undefined) {
       return;
     }
     const location = AttributeValueNamePolicy.locationOf(conflict).join('/');
-    if (conflict.kind === 'reservedField') {
-      throw new Error(`Attribute-value field name "${conflict.name}" at /${location} is reserved for CEDAR instance metadata`);
-    }
     const reason =
       conflict.kind === 'reserved'
         ? 'is reserved for instance metadata'
@@ -93,10 +79,9 @@ export class AttributeValueNamePolicy {
     container: InstanceDataContainer,
     path: Array<string | number>,
     conflicts: AttributeValueNameConflict[],
-    parent: AttributeValueFieldParent,
     reading: boolean,
   ): void {
-    const attributeNames = AttributeValueNamePolicy.scanOwnNames(container, path, conflicts, parent, reading);
+    const attributeNames = AttributeValueNamePolicy.scanOwnNames(container, path, conflicts, reading);
     for (const [name, value] of Object.entries(container.values)) {
       if (attributeNames.has(name)) {
         continue;
@@ -110,7 +95,6 @@ export class AttributeValueNamePolicy {
     container: InstanceDataContainer,
     path: Array<string | number>,
     conflicts: AttributeValueNameConflict[],
-    parent: AttributeValueFieldParent,
     reading: boolean,
   ): ReadonlySet<string> {
     for (const name of Object.keys(container.values)) ReservedNames.requireChildName(name);
@@ -119,11 +103,13 @@ export class AttributeValueNamePolicy {
     const unpackedNames = new Set(groups.filter((group) => group.unpacked).flatMap((group) => group.attributeNames));
     const siblingNames = new Set(Object.keys(container.values).filter((name) => !groupNames.has(name) && !unpackedNames.has(name)));
     const firstGroupForAttribute = new Map<string, string>();
+    if (reading) {
+      for (const name of [...groupNames, ...siblingNames]) {
+        if (TextPolicy.isBlank(name)) conflicts.push({ kind: 'blankChild', name, groupName: name, path });
+      }
+    }
 
     for (const group of groups) {
-      if (ReservedNames.isReservedAttributeValueFieldName(group.name, parent)) {
-        conflicts.push({ kind: 'reservedField', name: group.name, groupName: group.name, path });
-      }
       const namesInGroup = new Set<string>();
       for (const name of group.attributeNames) {
         if (TextPolicy.isBlank(name)) {
@@ -160,7 +146,7 @@ export class AttributeValueNamePolicy {
     reading: boolean,
   ): void {
     if (value instanceof InstanceDataContainer) {
-      AttributeValueNamePolicy.scanContainer(value, path, conflicts, 'element', reading);
+      AttributeValueNamePolicy.scanContainer(value, path, conflicts, reading);
     } else if (Array.isArray(value)) {
       value.forEach((item, index) => AttributeValueNamePolicy.scanValue(item, [...path, index], conflicts, reading));
     }

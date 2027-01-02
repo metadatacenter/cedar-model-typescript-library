@@ -131,6 +131,22 @@ export abstract class IdentifierPolicy {
   }
 
   /**
+   * Whether the JSON readers refuse this `@language` of a template, element or field. Java reads every
+   * text entry of a context as an IRI, so text that `assertIri` refuses, such as "a b", is refused. A
+   * value that is not text, and the empty string, are read as no language. Whether text that is read
+   * is a language tag is for validation.
+   */
+  public static isRefusedSchemaLanguage(language: unknown): boolean {
+    if (typeof language !== 'string') return false;
+    try {
+      this.assertIri(language, '@language');
+      return false;
+    } catch {
+      return true;
+    }
+  }
+
+  /**
    * An identifier, as the Java readers judge one: an IRI `assertIri` takes that is also absolute.
    * Every IRI outside a field's value is one, except a nested child's temporary `@id`, which the
    * server replaces on a write, and an action's `sourceUri`, where the legacy editor writes
@@ -166,16 +182,21 @@ export abstract class IdentifierPolicy {
   }
 
   /**
-   * As in Java AnnotationPolicy, a bare scheme:word could be a CURIE. Accept slash-led
-   * hierarchical IRIs, URNs (including short ones) and recognizable opaque forms.
+   * Syntax check for a standalone absolute IRI: slash-led hierarchical IRIs, URNs (including short
+   * ones), and recognizable opaque forms, refusing bare `prefix:name` CURIEs.
+   */
+  public static matchesStandaloneSyntax(value: string): boolean {
+    return /^(?:https?:\/\/[^/?#]+|(?!https?:)[a-z][a-z0-9+.-]*:\/|urn:[^/?#]|mailto:[^@]+@.+|did:[a-z0-9]+:.+|doi:10\.[0-9]+\/.+|tag:[^,]+,[0-9]{4}[^:]*:.+|tel:\+[0-9]|data:[^,]*,)/i.test(
+      value,
+    );
+  }
+
+  /**
+   * As in Java's `IdentifierPolicy.isStandalone`, a bare scheme:word could be a prefixed name. Accept
+   * slash-led hierarchical IRIs, URNs (including short ones) and recognizable opaque forms.
    */
   public static isValidAnnotationKey(value: string): boolean {
-    return (
-      this.isValid(value) &&
-      /^(?:https?:\/\/[^/?#]+|(?!https?:)[a-z][a-z0-9+.-]*:\/|urn:[^/?#]|mailto:[^@]+@.+|did:[a-z0-9]+:.+|doi:10\.[0-9]+\/.+|tag:[^,]+,[0-9]{4}[^:]*:.+|tel:\+[0-9]|data:[^,]*,)/i.test(
-        value,
-      )
-    );
+    return this.isValid(value) && this.matchesStandaloneSyntax(value);
   }
 
   /** Field values retain the RFC 3987 spelling, including Unicode spaces. */
@@ -190,12 +211,14 @@ export abstract class IdentifierPolicy {
   }
 
   /**
-   * The existing editor contract also requires an HTTP(S) address to have a host.
+   * The existing editor contract also requires an HTTP(S) address to have a host, and every IRI must
+   * be written in full (refusing prefixed names such as `schema:name`).
    * URL is used only for that check: its normalized serialization is never stored.
    */
   public static isValidAuthoringIri(value: string, fieldValue = false): boolean {
     if (!iriScheme.test(value)) return false;
     if (!(fieldValue ? this.isValidFieldValue(value) : this.isValid(value))) return false;
+    if (!this.matchesStandaloneSyntax(value)) return false;
     if (!/^https?:/i.test(value)) return true;
     if (!/^https?:\/\//i.test(value)) return false;
     try {

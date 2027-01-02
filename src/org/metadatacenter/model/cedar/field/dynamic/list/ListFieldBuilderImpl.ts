@@ -28,6 +28,9 @@ export abstract class ListFieldBuilderImpl extends TemplateFieldBuilder implemen
   }
 
   public build(): ListField {
+    if (this.defaultValue === '') {
+      throw new Error('defaultValue must not be empty; omit it when there is no default. (/_valueConstraints/defaultValue)');
+    }
     let listField: ListField;
     if (this.multipleChoice) {
       listField = ModelDrafts.create(() => MultipleChoiceListFieldImpl.buildEmpty());

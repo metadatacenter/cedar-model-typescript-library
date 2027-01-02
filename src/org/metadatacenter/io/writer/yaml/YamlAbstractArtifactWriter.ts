@@ -15,9 +15,7 @@ import { AbstractContainerArtifact } from '../../../model/cedar/AbstractContaine
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
 import { Template } from '../../../model/cedar/template/Template';
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from './CedarYamlWriters';
-import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
-import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
+import { SchemaYamlWriters } from './SchemaYamlWriters';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
 import { SchemaVersion } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
@@ -27,12 +25,12 @@ import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueCons
 
 export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter {
   protected behavior: YamlWriterBehavior;
-  protected writers: CedarYamlWriters;
+  protected writers: SchemaYamlWriters;
 
   protected atomicWriter: YamlAtomicWriter;
   protected annotationsWriter: YamlAnnotationsWriter;
 
-  protected constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  protected constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super();
     this.behavior = behavior;
     this.writers = writers;
@@ -84,13 +82,13 @@ export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter 
    * where both libraries read it from; the YAML says it in a key. Kept in the compact form too, since
    * it is part of what the artifact says rather than something the system recorded about it.
    */
-  protected macroInstanceType(container: AbstractContainerArtifact): JsonNode {
+  protected macroInstanceType(artifact: AbstractContainerArtifact | TemplateField): JsonNode {
     const ret: JsonNode = JsonNode.getEmpty();
-    if (container.instanceTypeSpecifications.length > 0) {
+    if (artifact.instanceTypeSpecifications.length > 0) {
       ret[YamlKeys.instanceType] =
-        container.instanceTypeSpecifications.length === 1
-          ? container.instanceTypeSpecifications[0]
-          : [...container.instanceTypeSpecifications];
+        artifact.instanceTypeSpecifications.length === 1
+          ? artifact.instanceTypeSpecifications[0]
+          : [...artifact.instanceTypeSpecifications];
     }
     return ret;
   }
@@ -119,16 +117,6 @@ export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter 
     }
     if (field.continuePreviousLine) {
       ret[YamlKeys.continuePreviousLine] = true;
-    }
-    return ret;
-  }
-
-  protected macroValueRecommendation(field: TemplateField): JsonNode {
-    const ret: JsonNode = JsonNode.getEmpty();
-    if (field instanceof ControlledTermFieldImpl || field instanceof TextFieldImpl) {
-      if (field.valueRecommendationEnabled) {
-        ret[YamlKeys.valueRecommendation] = field.valueRecommendationEnabled;
-      }
     }
     return ret;
   }

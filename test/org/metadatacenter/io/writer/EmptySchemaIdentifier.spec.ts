@@ -21,7 +21,8 @@ const childYaml = (type: string, identifier: string) =>
   'children:\n' +
   `  - key: "C"\n    type: ${type}\n    name: "C"\n` +
   `    id: "https://repo.metadatacenter.org/${type === 'element' ? 'template-elements' : 'template-fields'}/c1"\n` +
-  `    modelVersion: 1.6.0\n    identifier: ${JSON.stringify(identifier)}\n`;
+  `    modelVersion: 1.6.0\n    identifier: ${JSON.stringify(identifier)}\n` +
+  '    configuration:\n      propertyIri: "https://example.org/properties/c"\n';
 
 /** Each place an identifier can be: on the artifact itself, or on a child a container holds. */
 const PLACES: Record<string, { kind: Kind; yaml: (identifier: string) => string; child: boolean }> = {

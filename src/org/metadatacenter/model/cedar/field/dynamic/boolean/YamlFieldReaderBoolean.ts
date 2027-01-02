@@ -1,6 +1,7 @@
 import { BooleanPolicy } from '../../../../../policy/BooleanPolicy';
 import { mutable } from '../../../ModelCopies';
 import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
+import { assertSingleDatatype } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
 import { BooleanField } from './BooleanField';
@@ -19,9 +20,8 @@ export class YamlFieldReaderBoolean extends YamlTemplateFieldTypeSpecificReader 
   ): BooleanField {
     const field = BooleanFieldImpl.buildEmpty();
     const source = fieldSourceObject;
-    // An inline field states its datatype. A bound one takes it from the definition it names.
-    if (!YamlKeyTracking.hasExtension(source, YamlKeys.constraint) && !BooleanPolicy.isDatatype(source[YamlKeys.datatype]))
-      throw new Error(`Expected datatype xsd:boolean at ${path.add(YamlKeys.datatype).toPointer()}.`);
+    // A bound field takes its datatype from the definition it names.
+    if (!YamlKeyTracking.hasExtension(source, YamlKeys.constraint)) assertSingleDatatype(source, BooleanPolicy.DATATYPE, path);
     // The YAML 1.2 core schema reads only true and false spellings as Booleans, so "yes" or a quoted
     // "false" arrives here as a string and is refused. An absent key states no default.
     if (Object.hasOwn(source, YamlKeys.default)) {

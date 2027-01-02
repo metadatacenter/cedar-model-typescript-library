@@ -1,7 +1,7 @@
 import { finishModel, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
-import { AttributeValueFieldParent, ReservedNames } from '../../../model/cedar/ReservedNames';
+import { ReservedNames } from '../../../model/cedar/ReservedNames';
 import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance/InstanceDataNotationAtom';
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
@@ -166,11 +166,11 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
    * with the same method. `JsonElementInstanceReader` reads the rest of the document.
    */
   public readElementInstanceData(sourceObject: JsonNode, path: JsonPath, parsingResult: JsonArtifactParsingResult): InstanceDataContainer {
-    return finishModel(this.parseContainer(sourceObject, path, parsingResult, 'element'));
+    return finishModel(this.parseContainer(sourceObject, path, parsingResult));
   }
 
   private readInstanceContainer(sourceObject: JsonNode, path: JsonPath, parsingResult: JsonArtifactParsingResult): InstanceDataContainer {
-    return this.parseContainer(sourceObject, path, parsingResult, 'template');
+    return this.parseContainer(sourceObject, path, parsingResult, true);
   }
 
   protected isKnownKey(key: string): boolean {
@@ -181,10 +181,10 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     sourceObject: JsonNode,
     path: JsonPath,
     parsingResult: JsonArtifactParsingResult,
-    parent: AttributeValueFieldParent = 'element',
+    isRoot = false,
   ): InstanceDataContainer {
     const ret: InstanceDataContainer = ModelDrafts.create(() => new InstanceDataContainer());
-    if (parent === 'element') this.readAnnotations(ret, sourceObject, path);
+    if (!isRoot) this.readAnnotations(ret, sourceObject, path);
     Object.keys(sourceObject).forEach((key) => {
       if (!this.isKnownKey(key)) {
         const content: JsonNode = ReaderUtil.getNode(sourceObject, key);
@@ -228,7 +228,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     // Nested containers run through this method in their own right. Report
     // only this level here so a nested conflict is not repeated once for every
     // ancestor on the way back out of the recursive parse.
-    const conflicts = AttributeValueNamePolicy.findOwnConflicts(ret, parent, true);
+    const conflicts = AttributeValueNamePolicy.findOwnConflicts(ret, true);
     StoredForm.recordAttributeNameConflicts(ret, conflicts);
     for (const conflict of conflicts) {
       parsingResult.addBlueprintComparisonError(
@@ -256,7 +256,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         stated.filter((key) => Object.hasOwn(ret.values, key)),
       );
     }
-    ret.types = JsonTemplateInstanceReader.readTypes(sourceObject);
+    ret.types = JsonTemplateInstanceReader.readTypes(sourceObject, this.lenient);
     StoredForm.recordMembers(
       ret,
       Object.fromEntries(
@@ -301,6 +301,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         if (typeof atContext[key] !== 'string' || key === JsonTemplateInstanceReader.NEST_TERM) {
           return;
         }
+        if (!this.lenient && key !== JsonSchema.atLanguage)
+          ReaderUtil.assertStandaloneIri(atContext[key], path.add(JsonSchema.atContext, key).toPointer());
         ret.setIri(key, atContext[key]);
       });
       const contextOrder = JsonSourcePolicy.statedKeyOrder(atContext);
@@ -342,7 +344,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         } else if (this.lenient) {
           ReaderUtil.assertIri(atId, JsonSchema.atId);
         } else {
-          ReaderUtil.assertIdentifier(atId, JsonSchema.atId);
+          ReaderUtil.assertStandaloneIri(atId, JsonSchema.atId);
         }
         ret.id = atId;
       }
@@ -365,15 +367,20 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
 
   /**
    * The classes a container states as its `@type`, as Java's model reads them: a string is one, a list
-   * is several in order, and null or no key is none. Each must be an absolute IRI.
+   * is several in order, and null or no key is none. Each must be a standalone IRI, though a
+   * compatibility read opens a container that states a prefixed name.
    */
-  private static readTypes(sourceObject: JsonNode): string[] {
+  private static readTypes(sourceObject: JsonNode, lenient: boolean): string[] {
     const stated: unknown = Object.hasOwn(sourceObject, JsonSchema.atType) ? sourceObject[JsonSchema.atType] : null;
     if (stated === null) return [];
     const types = Array.isArray(stated) ? stated : [stated];
+    const seen = new Set<string>();
     return types.map((type, index) => {
       if (typeof type !== 'string') throw new Error(`Invalid @type at index ${index}: expected an IRI.`);
-      ReaderUtil.assertIdentifier(type, JsonSchema.atType);
+      if (lenient) ReaderUtil.assertIdentifier(type, JsonSchema.atType);
+      else ReaderUtil.assertStandaloneIri(type, JsonSchema.atType);
+      if (!lenient && seen.has(type)) throw new Error(`Repeated @type "${type}" at index ${index}.`);
+      seen.add(type);
       return type;
     });
   }
@@ -517,10 +524,32 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       JsonTemplateInstanceReader.refuseChildWithoutContext(sourceObject, path);
     }
     if (JsonTemplateInstanceReader.isValueNode(sourceObject)) {
-      const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject, path.toPointer());
-      // A singleton datatype list and the spelling of a native number can normalize to
-      // strings. Keep their JSON shape when judging the stored document.
-      if (Array.isArray(sourceObject[JsonSchema.atType]) || typeof sourceObject[JsonSchema.atValue] === 'number')
+      const unread = JsonTemplateInstanceReader.descriptionNotText(sourceObject);
+      if (unread !== undefined && !this.behavior.useWarningForKnownIssues())
+        throw new Error(
+          `Invalid ${unread} ${JSON.stringify(sourceObject[unread])} at ${path.add(unread).toPointer()}; expected a string or null.`,
+        );
+      // A literal's type is a single datatype, and any other answer's is unique standalone classes.
+      if (!this.lenient) {
+        if (Object.hasOwn(sourceObject, JsonSchema.atValue)) {
+          if (Array.isArray(sourceObject[JsonSchema.atType])) {
+            throw new Error(`A literal can have only one @type at ${path.add(JsonSchema.atType).toPointer()}.`);
+          }
+        } else {
+          const types = ReaderUtil.getTypes(sourceObject, JsonSchema.atType);
+          const seen = new Set<string>();
+          types.forEach((type) => {
+            ReaderUtil.assertStandaloneIri(type, path.add(JsonSchema.atType).toPointer());
+            if (seen.has(type)) throw new Error(`Repeated @type "${type}" at ${path.add(JsonSchema.atType).toPointer()}.`);
+            seen.add(type);
+          });
+        }
+      }
+      const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject, path.toPointer(), this.lenient);
+      // A singleton datatype list and the spelling of a native number can normalize to strings, and a
+      // label that is not text has no place in the model. Keep their JSON shape when judging the stored
+      // document.
+      if (unread !== undefined || Array.isArray(sourceObject[JsonSchema.atType]) || typeof sourceObject[JsonSchema.atValue] === 'number')
         StoredForm.recordMembers(atom, { ...sourceObject });
       JsonTemplateInstanceReader.reportNullIri(atom, path, parsingResult);
       return atom;
@@ -565,6 +594,19 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     }
   }
 
+  /**
+   * The first of a value's label, notation and preferred label that is neither text nor null, which a
+   * strict read refuses, as Java's reader does. The model holds only text there. A compatibility read
+   * leaves the property out, so that an editor can open the instance, and keeps it in the stored form,
+   * so that the document is judged with it.
+   */
+  private static descriptionNotText(content: JsonNode): string | undefined {
+    return [JsonSchema.rdfsLabel, CedarModel.skosNotation, CedarModel.skosPrefLabel].find((key) => {
+      const stated: unknown = Object.hasOwn(content, key) ? content[key] : null;
+      return stated !== null && stated !== undefined && typeof stated !== 'string';
+    });
+  }
+
   /** The optional value properties a document may state as null, which the model keeps as no value. */
   private static readonly NULLABLE_VALUE_KEYS = [
     JsonSchema.rdfsLabel,
@@ -573,14 +615,18 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     JsonSchema.atLanguage,
   ];
 
-  private static parseDataAtom(content: JsonNode, path: string = ''): InstanceDataAtomType {
+  private static parseDataAtom(content: JsonNode, path: string = '', lenient: boolean = false): InstanceDataAtomType {
     if (Object.hasOwn(content, JsonSchema.atId) && Object.hasOwn(content, JsonSchema.atValue)) {
       throw new Error('A field cannot contain both @id and @value.');
     }
     // Refused before anything is built: provenance on a value without an IRI, and a null or malformed
     // provenance key, as the Java reader refuses them.
     const provenance = TermProvenancePolicy.read(content, path, typeof content[JsonSchema.atId] === 'string');
-    const atom = this.parseDataAtomWithoutNotation(content);
+    // A language that is not text was dropped, so the answer was saved without it. Java refuses one.
+    const language: unknown = content[JsonSchema.atLanguage] ?? null;
+    if (language !== null && typeof language !== 'string')
+      throw new Error(`Invalid language ${JSON.stringify(language)} at ${path}/${JsonSchema.atLanguage}; expected a string or null.`);
+    const atom = this.parseDataAtomWithoutNotation(content, lenient);
     StoredForm.recordNulls(
       atom,
       JsonTemplateInstanceReader.NULLABLE_VALUE_KEYS.filter((key) => Object.hasOwn(content, key) && content[key] === null),
@@ -605,7 +651,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     return ReaderUtil.getTypes(content, JsonSchema.atType)[0] ?? null;
   }
 
-  private static parseDataAtomWithoutNotation(content: JsonNode): InstanceDataAtomType {
+  private static parseDataAtomWithoutNotation(content: JsonNode, lenient: boolean = false): InstanceDataAtomType {
     if (Object.hasOwn(content, JsonSchema.atValue)) {
       const rawValue: unknown = content[JsonSchema.atValue];
       if (rawValue !== null && typeof rawValue === 'object') {
@@ -627,7 +673,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
     }
     if (Object.hasOwn(content, JsonSchema.atId)) {
       const rawId = content[JsonSchema.atId] as string | null;
-      ReaderUtil.assertFieldIri(rawId, JsonSchema.atId);
+      if (lenient) ReaderUtil.assertFieldIri(rawId, JsonSchema.atId);
+      else ReaderUtil.assertStandaloneReference(rawId, JsonSchema.atId);
       const id = rawId;
       const label = ReaderUtil.getString(content, JsonSchema.rdfsLabel);
       // `fromParsedNode` on both: a document that arrives with a null `@id` is
@@ -687,8 +734,15 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
             const avName: string | null = arrayElement.name;
             if (avName !== null) {
               if (Object.hasOwn(values, avName)) {
-                const avValue: InstanceDataStringAtom = values[avName] as InstanceDataStringAtom;
-                avField.addValue(avName, avValue);
+                const avValue: InstanceDataAtomType = values[avName];
+                if (
+                  !this.lenient &&
+                  (avValue instanceof InstanceDataBooleanAtom ||
+                    (avValue instanceof InstanceDataTypedAtom && BooleanPolicy.isDatatype(avValue.type)))
+                ) {
+                  throw new Error(`An attribute cannot have datatype xsd:boolean at "${avName}".`);
+                }
+                avField.addValue(avName, avValue as InstanceDataStringAtom);
                 names.push(avName);
               } else missing.push(avName);
             }

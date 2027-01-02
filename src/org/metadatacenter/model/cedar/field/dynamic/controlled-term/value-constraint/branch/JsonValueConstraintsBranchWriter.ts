@@ -3,10 +3,10 @@ import { CedarModel } from '../../../../../constants/CedarModel';
 import { JsonWriterBehavior } from '../../../../../../../behavior/JsonWriterBehavior';
 import { AbstractJsonControlledTermValueConstraintWriter } from '../AbstractJsonControlledTermValueConstraintWriter';
 import { ControlledTermBranch } from './ControlledTermBranch';
-import { CedarJsonWriters } from '../../../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../../../io/writer/json/SchemaJsonWriters';
 
 export class JsonValueConstraintsBranchWriter extends AbstractJsonControlledTermValueConstraintWriter {
-  public constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  public constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

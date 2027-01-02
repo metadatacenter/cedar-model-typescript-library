@@ -62,10 +62,7 @@ export class JsonTemplateElementReader extends JsonContainerArtifactReader {
     const parsingResult: JsonArtifactParsingResult = new JsonArtifactParsingResult();
     const element = ModelDrafts.create(() => TemplateElement.buildEmptyWithNullValues());
 
-    // A nested element's `@id` may be a temporary one the server replaces on a write.
-    if (topPath.getLastComponent() === null) {
-      ReaderUtil.getArtifactIdentifier(elementSourceObject, JsonSchema.atId, this.lenient);
-    }
+    ReaderUtil.getArtifactIdentifier(elementSourceObject, JsonSchema.atId, this.lenient);
     if (!this.lenient) this.assertTitleNameAndDescription(elementSourceObject, topPath);
     this.readNonReportableAttributes(element, elementSourceObject);
     applySchemaReaderDefaults(element, elementSourceObject, topPath, 'json');

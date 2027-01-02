@@ -17,21 +17,21 @@ import { AbstractContainerArtifact, TemplateElement } from '../../src';
  *   the trip regenerates them.
  * - `uiEntryFilled`: YAML has no place for an absent `_ui.propertyLabels` or
  *   `_ui.propertyDescriptions` entry, so the trip fills it from the child's own label or description.
- * - `instanceCompletion`: a YAML instance states neither an empty value nor a property IRI, and the
- *   instance is completed against its template on the way back. Empty content is dropped, or
- *   re-added where the stored instance omitted a child, an empty value takes its datatype from the
- *   template, and every `@context` property IRI is the template's. A property IRI counts as completed
- *   only where a child the template maps comes back with the template's IRI for it, or a key the
- *   template does not map, such as an attribute, comes back with none, since YAML carries no IRI;
- *   any other IRI, or a mapped child without its own, is a defect.
+ * - `instanceCompletion`: the template supplies empty slots and property IRIs for its declared
+ *   children. A dynamic attribute carries its own property IRI in YAML even when unanswered.
+ *   Its mapping cannot be recovered from the template, so losing one is always a defect.
  *   An element instance holding nothing but an identifier loses the identifier, since the element
  *   itself is dropped.
  * - `numberSpelling`: YAML writes a number in its shortest spelling, so a number can come back with
  *   the same value written another way: a decimal bound stored as `5.0` comes back as `5`. The two
  *   are equal as decimals. A JavaScript number keeps no spelling, so this library writes `5.0` as
  *   `5` on both paths and its own trip does not show the family. Java's does.
+ * - `vocabularySystem`: the YAML form makes a legacy JSON constraint’s implicit BioPortal system explicit.
+ * - `temporalRules`: reading temporal YAML produces the current `_valueConstraints` temporal rules
+ *   profile, moving legacy `_ui.temporalGranularity` and `_ui.timezoneEnabled` into
+ *   `_valueConstraints` with identical values.
  */
-export type TripFamily = 'schemaText' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling';
+export type TripFamily = 'schemaText' | 'uiEntryFilled' | 'instanceCompletion' | 'numberSpelling' | 'temporalRules' | 'vocabularySystem';
 
 export interface TripDifference {
   path: string;
@@ -82,7 +82,7 @@ export const isEmptyContent = (value: unknown): boolean => {
 
 export function compareSchemaTrip(direct: unknown, viaYaml: unknown): TripDifference[] {
   const out: TripDifference[] = [];
-  walkSchema(direct, viaYaml, [], out);
+  walkSchema(direct, viaYaml, null, null, [], out);
   return out;
 }
 
@@ -107,31 +107,81 @@ function record(out: TripDifference[], at: Segment[], direct: unknown, viaYaml: 
   out.push({ path: pointer(at), direct, viaYaml, family });
 }
 
-function schemaFamily(parent: JsonObject, at: Segment[], direct: unknown, viaYaml: unknown): TripFamily | null {
+function schemaFamily(
+  parent: JsonObject,
+  fieldDirect: JsonObject | null,
+  fieldViaYaml: JsonObject | null,
+  at: Segment[],
+  direct: unknown,
+  viaYaml: unknown,
+): TripFamily | null {
   const key = at[at.length - 1];
+  if (
+    direct === undefined &&
+    viaYaml === 'bioportal' &&
+    (endsWith(at, ['_valueConstraints', 'ontologies', '*', 'sourceSystem']) ||
+      endsWith(at, ['_valueConstraints', 'branches', '*', 'sourceSystem']) ||
+      (endsWith(at, ['_valueConstraints', 'classes', '*', 'sourceSystem']) && parent.type === 'OntologyClass'))
+  ) {
+    return 'vocabularySystem';
+  }
   if ('$schema' in parent && (key === 'title' || key === 'description') && isString(direct) && isString(viaYaml)) {
     return 'schemaText';
   }
   if (endsWith(at, ['_ui', 'propertyLabels', '*']) || endsWith(at, ['_ui', 'propertyDescriptions', '*'])) {
     return direct === undefined && isString(viaYaml) ? 'uiEntryFilled' : null;
   }
+  if (
+    fieldDirect !== null &&
+    fieldViaYaml !== null &&
+    isObject(fieldDirect['_ui']) &&
+    isObject(fieldViaYaml['_ui']) &&
+    fieldDirect['_ui']['inputType'] === 'temporal' &&
+    fieldViaYaml['_ui']['inputType'] === 'temporal' &&
+    isObject(fieldViaYaml['_valueConstraints']) &&
+    typeof key === 'string'
+  ) {
+    if (
+      (endsWith(at, ['_ui', 'temporalGranularity']) || endsWith(at, ['_ui', 'timezoneEnabled'])) &&
+      direct !== undefined &&
+      viaYaml === undefined &&
+      isDeepStrictEqual(direct, fieldViaYaml['_valueConstraints'][key])
+    ) {
+      return 'temporalRules';
+    }
+    if (
+      (endsWith(at, ['_valueConstraints', 'temporalGranularity']) || endsWith(at, ['_valueConstraints', 'timezoneEnabled'])) &&
+      direct === undefined &&
+      viaYaml !== undefined &&
+      isDeepStrictEqual(viaYaml, fieldDirect['_ui'][key])
+    ) {
+      return 'temporalRules';
+    }
+  }
   return null;
 }
 
-function walkSchema(direct: unknown, viaYaml: unknown, at: Segment[], out: TripDifference[]) {
+function walkSchema(
+  direct: unknown,
+  viaYaml: unknown,
+  parentDirect: JsonObject | null,
+  parentViaYaml: JsonObject | null,
+  at: Segment[],
+  out: TripDifference[],
+) {
   if (isDeepStrictEqual(direct, viaYaml)) return;
   if (isObject(direct) && isObject(viaYaml)) {
     for (const key of keysOf(direct, viaYaml)) {
       const here = [...at, key];
       if (isDeepStrictEqual(direct[key], viaYaml[key])) continue;
-      const family = schemaFamily(direct, here, direct[key], viaYaml[key]);
+      const family = schemaFamily(direct, parentDirect, parentViaYaml, here, direct[key], viaYaml[key]);
       if (family) record(out, here, direct[key], viaYaml[key], family);
-      else walkSchema(direct[key], viaYaml[key], here, out);
+      else walkSchema(direct[key], viaYaml[key], direct, viaYaml, here, out);
     }
     return;
   }
   if (Array.isArray(direct) && Array.isArray(viaYaml) && direct.length === viaYaml.length) {
-    direct.forEach((item, i) => walkSchema(item, viaYaml[i], [...at, i], out));
+    direct.forEach((item, i) => walkSchema(item, viaYaml[i], null, null, [...at, i], out));
     return;
   }
   record(out, at, direct, viaYaml, valueFamily(direct, viaYaml));
@@ -187,9 +237,7 @@ function walkInstance(
   record(out, at, direct, viaYaml, valueFamily(direct, viaYaml));
 }
 
-// A child's property IRI is the template's on the YAML path. An attribute's is the instance's own, which
-// the YAML form carries, so it has to survive, unless the attribute was dropped for holding nothing. Any
-// other `@context` entry has to survive too.
+// Only declared children take their property IRIs from a template.
 function compareContext(
   container: JsonObject,
   containerViaYaml: JsonObject,
@@ -205,8 +253,7 @@ function compareContext(
     const [x, y] = [context[key], contextViaYaml[key]];
     if (isDeepStrictEqual(x, y)) continue;
     if (attributes.has(key)) {
-      const dropped = y === undefined && !(key in containerViaYaml) && isEmptyContent(container[key]);
-      record(out, [...at, key], x, y, dropped ? 'instanceCompletion' : null);
+      record(out, [...at, key], x, y, null);
       continue;
     }
     // Completion gives each child the template maps exactly the template's IRI, and drops the IRI of
@@ -227,11 +274,11 @@ function attributeNames(container: JsonObject): string[] {
     });
 }
 
-// An attribute-value field lists the names of its attributes. One whose value is empty is dropped.
+// An attribute-value field lists the names of its attributes. Only unmapped empty values can be omitted.
 function compareAttributeNames(container: JsonObject, names: string[], namesViaYaml: string[], at: Segment[], out: TripDifference[]) {
   const dropped = names.filter((name) => !namesViaYaml.includes(name));
   const onlyEmptiesDropped =
-    dropped.every((name) => isEmptyValue(container[name])) &&
+    dropped.every((name) => isEmptyValue(container[name]) && !Object.hasOwn(container['@context'] ?? {}, name)) &&
     isDeepStrictEqual(
       names.filter((name) => !dropped.includes(name)),
       namesViaYaml,

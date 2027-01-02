@@ -1,3 +1,4 @@
+import { readInstanceTypes } from './YamlInstanceTypes';
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -5,7 +6,6 @@ import { applySchemaReaderDefaults } from '../SchemaReaderDefaults';
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { TemplateElement } from '../../../model/cedar/element/TemplateElement';
 import { ChildDeploymentInfo } from '../../../model/cedar/deployment/ChildDeploymentInfo';
 import { YamlContainerArtifactReader } from './YamlContainerArtifactReader';
@@ -18,12 +18,12 @@ import { SchemaVersion } from '../../../model/cedar/types/wrapped-types/SchemaVe
 export class YamlTemplateElementReader extends YamlContainerArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.TEMPLATE_ELEMENT;
 
-  private constructor(behavior: YamlReaderBehavior, isCompact: boolean = false) {
-    super(behavior, isCompact);
+  private constructor(isCompact: boolean) {
+    super(isCompact);
   }
 
   public static getStrict(): YamlTemplateElementReader {
-    return new YamlTemplateElementReader(YamlReaderBehavior.STRICT);
+    return new YamlTemplateElementReader(false);
   }
 
   /**
@@ -31,11 +31,12 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
    * records about an artifact. Asking for it is the only way to read that form.
    */
   public static getStrictForCompact(): YamlTemplateElementReader {
-    return new YamlTemplateElementReader(YamlReaderBehavior.STRICT, true);
+    return new YamlTemplateElementReader(true);
   }
 
-  public static getForBehavior(behavior: YamlReaderBehavior, isCompact: boolean = false): YamlTemplateElementReader {
-    return new YamlTemplateElementReader(behavior, isCompact);
+  /** The reader of the compact form where `isCompact`, and of the full form otherwise. */
+  public static getForForm(isCompact: boolean): YamlTemplateElementReader {
+    return new YamlTemplateElementReader(isCompact);
   }
 
   protected override getElementReader(): YamlTemplateElementReader {
@@ -58,11 +59,9 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
 
       this.assertSchemaMetadata(elementSourceObject, topPath);
       // A nested element's `id` may be a temporary one the server replaces on a write.
-      if (topPath.getLastComponent() === null) {
-        YamlTemplateElementReader.refuseEmptyUri(elementSourceObject, YamlKeys.id);
-        ReaderUtil.getIdentifier(elementSourceObject, YamlKeys.id);
-      }
-      this.readNonReportableAttributes(element, elementSourceObject);
+      YamlTemplateElementReader.refuseEmptyUri(elementSourceObject, YamlKeys.id);
+      ReaderUtil.getStandaloneIri(elementSourceObject, YamlKeys.id);
+      this.readNonReportableAttributes(element, elementSourceObject, topPath);
       applySchemaReaderDefaults(element, elementSourceObject, topPath, 'yaml');
       this.readAnnotations(element, elementSourceObject, parsingResult, topPath);
       super.readAndValidateChildrenInfo(element, elementSourceObject, parsingResult, topPath);
@@ -78,14 +77,11 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
     });
   }
 
-  protected readNonReportableAttributes(element: TemplateElement, elementSourceObject: JsonNode) {
-    super.readNonReportableAttributes(element, elementSourceObject);
-    const types = elementSourceObject[YamlKeys.instanceType];
-    if (types != null && typeof types !== 'string' && (!Array.isArray(types) || types.length === 0))
-      throw new Error('Instance types must be an IRI or a nonempty array of IRIs');
-    element.instanceTypeSpecifications = Array.isArray(types) ? (types as string[]) : typeof types === 'string' ? [types] : [];
+  protected readNonReportableAttributes(element: TemplateElement, elementSourceObject: JsonNode, topPath: JsonPath) {
+    super.readNonReportableAttributes(element, elementSourceObject, topPath);
+    element.instanceTypeSpecifications = readInstanceTypes(elementSourceObject, topPath.toPointer());
     mutable(element).skos_prefLabel = ReaderUtil.getString(elementSourceObject, YamlKeys.prefLabel);
-    mutable(element).skos_altLabel = YamlTemplateElementReader.readAltLabels(elementSourceObject);
+    mutable(element).skos_altLabel = YamlTemplateElementReader.readAltLabels(elementSourceObject, topPath);
     mutable(element).header = ReaderUtil.getString(elementSourceObject, YamlKeys.header);
     mutable(element).footer = ReaderUtil.getString(elementSourceObject, YamlKeys.footer);
   }

@@ -35,7 +35,7 @@ children:
           id: "http://purl.obolibrary.org/obo/NCBITaxon_63221"
           label: "Homo sapiens neanderthalensis"
           notation: "NEAN"
-Extras:
-  Colour:
-    value: "blue"
-    propertyIri: "https://schema.metadatacenter.org/properties/colour"
+  Extras:
+    Colour:
+      value: "blue"
+      propertyIri: "https://schema.metadatacenter.org/properties/colour"

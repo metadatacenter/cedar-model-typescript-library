@@ -1,4 +1,4 @@
-import { CedarJsonWriters } from '../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../io/writer/json/SchemaJsonWriters';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
 import { AbstractChildDeploymentInfo } from '../deployment/AbstractChildDeploymentInfo';
 import { TemplateField } from '../field/TemplateField';
@@ -19,7 +19,7 @@ export function validationFieldSchema(
     maxValue: null,
   });
   // A reusable field can be required in one parent and optional in another.
-  const writer = CedarJsonWriters.getStrict().getFieldWriterForField(projected);
+  const writer = SchemaJsonWriters.getStrict().getFieldWriterForField(projected);
   const schema = (childInfo ? writer.getAsJsonNode(projected, childInfo) : writer.getAsJsonNode(projected)) as ValidationField;
   for (const key of ['minValue', 'maxValue']) {
     if (constraints[key] != null) (schema._valueConstraints ??= {})[key] = constraints[key];

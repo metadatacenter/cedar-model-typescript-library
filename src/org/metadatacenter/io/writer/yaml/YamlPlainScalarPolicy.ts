@@ -1,6 +1,6 @@
+import { yamlGranularity } from '../../../model/cedar/constants/YamlGranularity';
 import { YamlValues } from '../../../model/cedar/constants/YamlValues';
 import { BRANCH_OPERATORS } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
-import { BioportalTermTypeYamlValues } from '../../../model/cedar/types/bioportal-types/BioportalTermType';
 import { BiboStatusYamlValues } from '../../../model/cedar/types/wrapped-types/BiboStatus';
 import { NumberTypeValues } from '../../../model/cedar/types/wrapped-types/NumberType';
 import { SemVer } from '../../../model/cedar/types/wrapped-types/SemVer';
@@ -54,11 +54,9 @@ export function plainScalarNeedsQuoting(text: string): boolean {
 const typeValues = new Set<string>([
   ...Object.values(YamlArtifactTypeValues),
   'element-instance',
-  YamlValues.Controlled.class,
-  BioportalTermTypeYamlValues.VALUE,
+  YamlValues.Controlled.term,
   YamlValues.Controlled.ontology,
   YamlValues.Controlled.branch,
-  YamlValues.Controlled.valueSet,
   YamlValues.Controlled.reference,
   YamlValues.Controlled.intersection,
 ]);
@@ -73,7 +71,7 @@ const datatypeValues = new Set<string>([
   YamlValues.iri,
 ]);
 
-const granularities = new Set(Object.values(TemporalGranularityValues));
+const granularities = new Set(Object.values(TemporalGranularityValues).map(yamlGranularity));
 
 // These are the only string-valued YAML positions owned completely by CEDAR. Every other string is
 // left double-quoted, even when its current spelling happens to be safe as a plain scalar.
@@ -85,7 +83,6 @@ const closedVocabularies: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['granularity', granularities],
   ['coarsestGranularity', granularities],
   ['finestGranularity', granularities],
-  ['termType', new Set(Object.values(BioportalTermTypeYamlValues))],
   ['operator', new Set<string>(BRANCH_OPERATORS)],
   ['inputTimeFormat', new Set(Object.values(TimeFormatValues))],
 ]);

@@ -206,6 +206,7 @@ describe('numeric and temporal declared defaults', () => {
     const fields: Array<NumericField | TemporalField> = [
       base(CedarBuilders.numericFieldBuilder()).withNumberType(NumberType.DECIMAL).withDefaultValue(0.125).build() as NumericField,
       base(CedarBuilders.temporalFieldBuilder())
+        .withConstraintRules()
         .withTemporalType(TemporalType.DATE)
         .withTemporalGranularity(TemporalGranularity.DAY)
         .withDefaultValue('2026-08-20')

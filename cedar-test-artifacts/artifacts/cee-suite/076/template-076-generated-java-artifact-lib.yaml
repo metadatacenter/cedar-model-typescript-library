@@ -19,11 +19,11 @@ children:
     status: draft
     version: 0.0.1
     modelVersion: 1.6.0
+    prefLabel: "Dataset name"
     createdOn: "2024-02-05T10:35:11-08:00"
     createdBy: "https://metadatacenter.org/users/dc97235e-b510-4f0c-b416-c9e76b280f74"
     modifiedOn: "2024-02-05T10:35:11-08:00"
     modifiedBy: "https://metadatacenter.org/users/dc97235e-b510-4f0c-b416-c9e76b280f74"
-    prefLabel: "Dataset name"
     children:
       - key: "resolvableDatasetID"
         type: text-field
@@ -81,14 +81,18 @@ children:
     description: "Type of injury associated with the field"
     id: "https://repo.metadatacenter.net/template-fields/06294f54-d1fa-440e-b014-7330f4644193"
     modelVersion: 1.6.0
+    instanceType:
+      - "http://data.bioontology.org/ontologies/LOINC/classes/http%3A%2F%2Fpurl.bioontology.org%2Fontology%2FLNC%2FLA17713-1"
+      - "http://data.bioontology.org/ontologies/NCIT/classes/http%3A%2F%2Fncicb.nci.nih.gov%2Fxml%2Fowl%2FEVS%2FThesaurus.owl%23C3671"
     datatype: iri
     values:
       - type: branch
-        sourceAcronym: "NCIT"
-        sourceName: "National Cancer Institute Thesaurus (NCIT)"
         termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3671"
         termBaseLabel: "Injury"
-        termMaxDepth: 0
+        vocabulary:
+          acronym: "NCIT"
+          system: "bioportal"
+          name: "National Cancer Institute Thesaurus (NCIT)"
     createdOn: "2024-02-05T10:35:11-08:00"
     createdBy: "https://metadatacenter.org/users/dc97235e-b510-4f0c-b416-c9e76b280f74"
     modifiedOn: "2024-02-05T10:35:11-08:00"
@@ -149,11 +153,12 @@ children:
     datatype: iri
     values:
       - type: branch
-        sourceAcronym: "EFO"
-        sourceName: "Experimental Factor Ontology (EFO)"
         termBaseIri: "http://www.ebi.ac.uk/efo/EFO_0000324"
         termBaseLabel: "cell type"
-        termMaxDepth: 0
+        vocabulary:
+          acronym: "EFO"
+          system: "bioportal"
+          name: "Experimental Factor Ontology (EFO)"
     createdOn: "2024-02-05T10:35:11-08:00"
     createdBy: "https://metadatacenter.org/users/dc97235e-b510-4f0c-b416-c9e76b280f74"
     modifiedOn: "2024-02-05T10:35:11-08:00"

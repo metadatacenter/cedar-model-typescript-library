@@ -1,6 +1,7 @@
+import { notOneOf } from '../../util/NotOneOf';
+import { JsonPath } from '../../util/path/JsonPath';
 import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
-import { JsonSourcePolicy } from '../../../../policy/JsonSourcePolicy';
 
 export const NumberTypeValues = {
   DECIMAL: 'xsd:decimal',
@@ -52,15 +53,16 @@ export class NumberType {
   /**
    * The constant a document's datatype names. Java's readers match the spelling to a constant ignoring
    * case and refuse any other, a full XSD IRI among them, and so does this. A spelling that `forValue`
-   * did not know was read as no datatype, and the writers wrote it back as null.
+   * did not know was read as no datatype, and the writers wrote it back as null. A reader passes the
+   * position of the datatype, and the refusal states it.
    */
-  public static forDatatype(value: unknown): NumberType {
+  public static forDatatype(value: unknown, at?: JsonPath): NumberType {
     const match = NumberType.values().find((numberType) => {
       const constant = numberType.getValue();
       return typeof value === 'string' && constant !== null && TextPolicy.equalsIgnoreCase(constant, value);
     });
     if (match === undefined) {
-      throw new Error(`No numeric datatype constant ${JsonSourcePolicy.shown(value)} found`);
+      throw new Error(notOneOf('numeric datatype', value, Object.values(NumberTypeValues), at));
     }
     return match;
   }

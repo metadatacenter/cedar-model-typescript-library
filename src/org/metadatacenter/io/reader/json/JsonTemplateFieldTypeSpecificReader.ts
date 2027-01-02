@@ -44,9 +44,11 @@ export abstract class JsonTemplateFieldTypeSpecificReader {
     }
     const uiNode: JsonNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.ui);
     if (uiNode) {
+      if (Object.hasOwn(uiNode, 'valueRecommendationEnabled')) {
+        throw new Error('valueRecommendationEnabled is not supported.');
+      }
       childInfo.hidden = ReaderUtil.getBoolean(uiNode, CedarModel.Ui.hidden);
       childInfo.continuePreviousLine = ReaderUtil.getBoolean(uiNode, CedarModel.Ui.continuePreviousLine);
-      childInfo.valueRecommendationEnabled = ReaderUtil.getBoolean(uiNode, CedarModel.Ui.valueRecommendationEnabled);
     }
   }
 }

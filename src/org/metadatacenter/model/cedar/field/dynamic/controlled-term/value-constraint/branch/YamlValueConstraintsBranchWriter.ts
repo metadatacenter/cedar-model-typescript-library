@@ -4,28 +4,35 @@ import { AbstractYamlControlledTermValueConstraintWriter } from '../AbstractYaml
 import { YamlKeys } from '../../../../../constants/YamlKeys';
 import { YamlValues } from '../../../../../constants/YamlValues';
 import { YamlWriterBehavior } from '../../../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../../../io/writer/yaml/SchemaYamlWriters';
 
 export class YamlValueConstraintsBranchWriter extends AbstractYamlControlledTermValueConstraintWriter {
-  public constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  public constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
-  override getAsJsonNode(branch: ControlledTermBranch): JsonNode {
+  override getAsJsonNode(branch: ControlledTermBranch, format: 'yaml' | 'json' = 'yaml'): JsonNode {
     const ret = JsonNode.getEmpty();
     ret[YamlKeys.type] = YamlValues.Controlled.branch;
-    this.writeSourceSystem(ret, branch);
-    ret[YamlKeys.Controlled.sourceAcronym] = branch.acronym;
-    ret[YamlKeys.Controlled.sourceName] = branch.source;
-    this.writeSourceIri(ret, branch);
-    ret[YamlKeys.Controlled.termBaseIri] = this.atomicWriter.write(branch.uri);
-    ret[YamlKeys.Controlled.termBaseLabel] = branch.name;
-    ret[YamlKeys.Controlled.termMaxDepth] = branch.maxDepth;
+    if (format === 'yaml') {
+      ret[YamlKeys.Controlled.termBaseIri] = this.atomicWriter.write(branch.uri);
+      ret[YamlKeys.Controlled.termBaseLabel] = branch.name;
+    }
+    const binding = this.binding(ret, format, branch.acronym, false, branch.sourceSystem);
+    binding[format === 'yaml' ? YamlKeys.name : YamlKeys.Controlled.sourceName] = branch.source;
+    this.writeIdentity(binding, branch, format);
+    if (format === 'json') {
+      ret[YamlKeys.Controlled.termBaseIri] = this.atomicWriter.write(branch.uri);
+      ret[YamlKeys.Controlled.termBaseLabel] = branch.name;
+    }
+    if (format === 'json' || branch.maxDepth !== 0) {
+      ret[YamlKeys.Controlled.termMaxDepth] = branch.maxDepth;
+    }
     // A branch that states no operator is written without one, as it was before operators existed.
     if (branch.operator !== null) {
       ret[YamlKeys.Controlled.operator] = branch.operator;
     }
-    this.writeVersion(ret, branch);
+    this.writeVersion(ret, binding, branch);
     return ret;
   }
 }

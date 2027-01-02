@@ -1,3 +1,4 @@
+import { notOneOf } from '../../util/NotOneOf';
 import { immutableValue } from '../../ModelCopies';
 export const TemporalGranularityValues = {
   YEAR: 'year',
@@ -70,7 +71,7 @@ export class TemporalGranularity {
     }
     const match = TemporalGranularity.values().find((granularity) => granularity.getValue() === value);
     if (match === undefined) {
-      throw new Error(`No temporal granularity constant with name ${typeof value === 'string' ? value : JSON.stringify(value)} found`);
+      throw new Error(notOneOf('granularity', value, Object.values(TemporalGranularityValues)));
     }
     return match;
   }

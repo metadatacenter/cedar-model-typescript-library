@@ -21,7 +21,6 @@ import { UiInputType } from '../types/wrapped-types/UiInputType';
 import { InstanceDataAttributeValueField } from './InstanceDataAttributeValueField';
 import { InstanceDataAttributeValueFieldName } from './InstanceDataAttributeValueFieldName';
 import { AttributeValueNameConflict, AttributeValueNamePolicy } from './AttributeValueNamePolicy';
-import { CedarArtifactType } from '../types/cedar-types/CedarArtifactType';
 import { TemplateField } from '../field/TemplateField';
 import { JsonTemplateInstanceWriter } from '../../../io/writer/json/JsonTemplateInstanceWriter';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
@@ -33,6 +32,7 @@ import { ReservedNames } from '../ReservedNames';
 import { ContainerArtifactChildrenInfo } from '../deployment/ContainerArtifactChildrenInfo';
 import { JsonTemplateInstanceContent } from '../util/serialization/JsonTemplateInstanceContent';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { TimestampPolicy } from '../../../policy/TimestampPolicy';
 import { JsonAnnotationsWriter } from '../../../io/writer/json/JsonAnnotationsWriter';
 import { CedarModel } from '../constants/CedarModel';
@@ -41,6 +41,7 @@ import { JsonSchema } from '../constants/JsonSchema';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
 import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 
 const LOCATION = 'InstanceValidator';
 
@@ -158,9 +159,9 @@ export class InstanceValidator {
    * verbatim write judges it among the container's own keys.
    */
   private static validateIdentifier(name: string, value: unknown, path: JsonPath, result: JsonArtifactParsingResult): void {
-    if (typeof value === 'string' && !IdentifierPolicy.isValid(value)) {
+    if (typeof value === 'string' && !StandaloneIriPolicy.isStandalone(value)) {
       result.addValidationFinding(
-        ValidationPolicy.finding('valueShape', path.add(name).toPointer(), 'The server requires an absolute IRI here.'),
+        ValidationPolicy.finding('valueShape', path.add(name).toPointer(), `${name} ${StandaloneIriPolicy.requirement(value)}.`),
       );
     }
   }
@@ -228,11 +229,10 @@ export class InstanceValidator {
       }
     }
 
-    const parent = template.cedarArtifactType === CedarArtifactType.TEMPLATE ? 'template' : 'element';
     // The model's own names, and, judged as stored, those the document gave that the model could not hold.
     const conflicts = new Map<string, AttributeValueNameConflict>();
     for (const conflict of [
-      ...AttributeValueNamePolicy.findOwnConflicts(container, parent),
+      ...AttributeValueNamePolicy.findOwnConflicts(container),
       ...(options.asWritten === true ? [] : StoredForm.attributeNameConflictsOf(container)),
     ])
       conflicts.set(ValidationPolicy.pointer(AttributeValueNamePolicy.locationOf(conflict)) + ' ' + conflict.kind, conflict);
@@ -285,12 +285,46 @@ export class InstanceValidator {
             ValidationPolicy.finding('valueShape', path.add('@context', key).toPointer(), 'A populated answer requires a property IRI.'),
           );
       };
+      // Every named attribute-value member requires a valid property IRI in the immediate parent's
+      // local `@context` when stored (even if its answer is null). On an ordinary editor save
+      // (`asWritten: true`), the server assigns missing local IRIs before validating, while any
+      // supplied local IRI is preserved and therefore still validated here.
+      const namedAttributes = new Set([
+        ...attributeNames,
+        ...(options.asWritten === true ? [] : StoredForm.missingAttributesOf(container)),
+      ]);
+      for (const key of namedAttributes) {
+        if (key.trim().length === 0) continue;
+        if (options.asWritten !== true) {
+          if (!Object.hasOwn(container.iris, key) || !IdentifierPolicy.isValid(container.iris[key]))
+            result.addValidationFinding(
+              ValidationPolicy.finding('valueShape', path.add('@context', key).toPointer(), 'A named attribute requires a property IRI.'),
+            );
+        } else if (Object.hasOwn(container.iris, key) && !IdentifierPolicy.isValid(container.iris[key])) {
+          result.addValidationFinding(
+            ValidationPolicy.finding('valueShape', path.add('@context', key).toPointer(), 'A named attribute requires a property IRI.'),
+          );
+        }
+      }
+      // The checks above report a name or a populated answer without an absolute IRI. Any other entry
+      // of the `@context` but its language maps a term to an IRI written in full.
+      for (const [key, iri] of Object.entries(container.iris)) {
+        const answered = (child: InstanceDataAtomType | undefined) =>
+          child !== undefined && (Array.isArray(child) ? child : [child]).some((item) => !InstanceValidator.isEmpty(item));
+        if (key === JsonSchema.atLanguage || StandaloneIriPolicy.isStandalone(iri)) continue;
+        if (!IdentifierPolicy.isValid(iri) && (namedAttributes.has(key) || answered(container.values[key]))) continue;
+        result.addValidationFinding(
+          ValidationPolicy.finding(
+            'valueShape',
+            path.add('@context', key).toPointer(),
+            `A property IRI ${StandaloneIriPolicy.requirement(iri)}.`,
+          ),
+        );
+      }
       for (const [name, value] of Object.entries(container.values)) {
         if (value instanceof InstanceDataAttributeValueField) {
-          // The server assigns IRIs to new attributes before validating an ordinary editor save.
           const dynamic = InstanceValidator.object(stored?.additionalProperties);
           for (const [key, atom] of Object.entries(value.values)) {
-            if (options.asWritten !== true || Object.hasOwn(mappings, key)) requireMapping(key, atom);
             const node =
               Array.isArray(atom) || atom instanceof InstanceDataContainer
                 ? null
@@ -298,10 +332,21 @@ export class InstanceValidator {
                   ? JsonTemplateInstanceWriter.writeValueNode(atom)
                   : InstanceValidator.asStored(atom);
             const type = node?.['@type'];
-            if (
+            if (typeof type === 'string' && BooleanPolicy.isDatatype(type)) {
+              result.addValidationFinding(
+                ValidationPolicy.finding(
+                  'valueShape',
+                  path.add(key, '@type').toPointer(),
+                  'An attribute cannot have datatype xsd:boolean.',
+                ),
+              );
+            } else if (
               node === null ||
               (dynamic !== null && !InstanceValidator.conformsTo(dynamic, node)) ||
-              (typeof type === 'string' && !IdentifierPolicy.isValid(type))
+              (typeof type === 'string' &&
+                !(Object.hasOwn(node, '@value') && !Object.hasOwn(node, '@id')
+                  ? IdentifierPolicy.isValid(type)
+                  : StandaloneIriPolicy.isStandalone(type)))
             )
               result.addValidationFinding(
                 ValidationPolicy.finding(
@@ -311,7 +356,8 @@ export class InstanceValidator {
                 ),
               );
           }
-        } else if (info.get(name) !== null && info.get(name)?.uiInputType !== UiInputType.ATTRIBUTE_VALUE) requireMapping(name, value);
+        } else if (info.get(name) !== null && info.get(name)?.uiInputType !== UiInputType.ATTRIBUTE_VALUE && !attributeNames.has(name))
+          requireMapping(name, value);
       }
       // The writer supplies the standard terms at the root. Below it, and over them at the root, it
       // writes the IRIs the container keeps, standard prefixes the document stated among them.
@@ -489,15 +535,21 @@ export class InstanceValidator {
 
   /**
    * What the model cannot read in a `@type` or `_annotations`, wherever the schema would admit it: each
-   * class, each annotation's key and each annotation's IRI is an absolute IRI, and a literal annotation
-   * is a string.
+   * class and each annotation's key is a standalone IRI, each annotation's IRI is an absolute one, and a
+   * literal annotation is a string.
    */
   private static unreadableOwnTerms(name: string, value: unknown): Array<[string[], string]> {
     const found: Array<[string[], string]> = [];
     if (name === JsonSchema.atType) {
+      const seen = new Set<string>();
       (Array.isArray(value) ? value : [value]).forEach((type, index) => {
-        if (typeof type === 'string' && !IdentifierPolicy.isValid(type)) {
-          found.push([Array.isArray(value) ? [String(index)] : [], 'A class must be an absolute IRI.']);
+        const at = Array.isArray(value) ? [String(index)] : [];
+        if (typeof type === 'string' && !StandaloneIriPolicy.isStandalone(type)) {
+          found.push([at, `A class ${StandaloneIriPolicy.requirement(type)}.`]);
+        } else if (typeof type === 'string' && seen.has(type)) {
+          found.push([at, `@type states the class ${type} more than once.`]);
+        } else if (typeof type === 'string') {
+          seen.add(type);
         }
       });
     }
@@ -578,9 +630,9 @@ export class InstanceValidator {
     const identifiers = path.toPointer() === '' ? InstanceValidator.ROOT_IDENTIFIERS : InstanceValidator.OCCURRENCE_IDENTIFIERS;
     for (const name of identifiers) {
       const value = members[name];
-      if (typeof value === 'string' && !IdentifierPolicy.isValid(value)) {
+      if (typeof value === 'string' && !StandaloneIriPolicy.isStandalone(value)) {
         result.addValidationFinding(
-          ValidationPolicy.finding('valueShape', path.add(name).toPointer(), 'The server requires an absolute IRI here.'),
+          ValidationPolicy.finding('valueShape', path.add(name).toPointer(), `${name} ${StandaloneIriPolicy.requirement(value)}.`),
         );
       }
     }

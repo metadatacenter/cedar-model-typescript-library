@@ -1,6 +1,6 @@
 import { JsonTemplateFieldWriterInternal } from '../../../../../io/writer/json/JsonTemplateFieldWriterInternal';
 import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { CedarModel } from '../../../constants/CedarModel';
@@ -8,7 +8,7 @@ import { DefaultValueSerialization } from '../../DefaultValueSerialization';
 import { PhoneNumberField } from './PhoneNumberField';
 
 export class JsonFieldWriterPhoneNumber extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

@@ -36,15 +36,18 @@ const element = CedarBuilders.templateElementBuilder()
   .withAtId('https://repo.metadatacenter.org/template-elements/00000000-0000-0000-0000-000000000002')
   .withSchemaName('Group')
   .withSchemaDescription('A group')
-  .addChild(field, field.createDeploymentBuilder('inner').build())
+  .addChild(field, field.createDeploymentBuilder('inner').withIri('https://example.org/properties/inner').build())
   .build();
 const template = CedarBuilders.templateBuilder()
   .withAtId('https://repo.metadatacenter.org/templates/00000000-0000-0000-0000-000000000000')
   .withSchemaName('Samples')
   .withSchemaDescription('Samples')
-  .addChild(field, field.createDeploymentBuilder('sample').build())
-  .addChild(element, element.createDeploymentBuilder('group').build())
-  .addChild(field, field.createDeploymentBuilder('many').withMultiInstance(true).build())
+  .addChild(field, field.createDeploymentBuilder('sample').withIri('https://example.org/properties/sample').build())
+  .addChild(element, element.createDeploymentBuilder('group').withIri('https://example.org/properties/group').build())
+  .addChild(
+    field,
+    field.createDeploymentBuilder('many').withIri('https://example.org/properties/many').withMultiInstance(true).build(),
+  )
   .addChild(pageBreak, pageBreak.createDeploymentBuilder('break').build())
   .build();
 

@@ -37,9 +37,9 @@ export class TemporalFieldBuilderImpl extends TemplateFieldBuilder implements Te
     return new TemporalFieldBuilderImpl();
   }
 
-  public withTimezoneEnabled(timezoneEnabled: boolean): TemporalFieldBuilder {
-    this.zoneExplicit = true;
-    this.timezoneEnabled = timezoneEnabled;
+  public withTimezoneEnabled(timezoneEnabled: boolean | null): TemporalFieldBuilder {
+    this.zoneExplicit = timezoneEnabled !== null;
+    this.timezoneEnabled = timezoneEnabled ?? false;
     return this;
   }
 

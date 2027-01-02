@@ -12,20 +12,22 @@ children:
         description: "Help Text"
         datatype: iri
         default:
-          value: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C131506"
+          id: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C131506"
           label: "Childhood Melanoma"
         values:
-          - type: class
-            sourceAcronym: "NCIT"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3224"
-            termType: class
             termLabel: "Melanoma"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
           - type: branch
-            sourceAcronym: "NCIT"
-            sourceName: "National Cancer Institute Thesaurus (NCIT)"
             termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3224"
             termBaseLabel: "Melanoma"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+              name: "National Cancer Institute Thesaurus (NCIT)"
         configuration:
           multiple: true
           minItems: 1

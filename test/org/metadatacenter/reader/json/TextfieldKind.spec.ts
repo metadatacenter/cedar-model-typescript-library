@@ -6,7 +6,7 @@ import { TextFieldImpl } from '../../../../../src/org/metadatacenter/model/cedar
  * Whether a JSON textfield is literal text or a controlled-term field.
  *
  * Both are written with the input type `textfield`. The Java library makes one a controlled-term field
- * when it states any term constraint: ontologies, value sets, classes or branches, each on its own. A
+ * when it states any term constraint: ontologies, classes or branches, each on its own. A
  * field with no constraint is still a controlled-term field when its instance schema takes an IRI and
  * no literal, since that is how one is written before a vocabulary is chosen. Actions alone modify a
  * selection and constrain nothing. Every test here stated all four lists or none, so a reader that
@@ -26,7 +26,6 @@ const read = (json: JsonNode) => JsonTemplateFieldReader.getStrict().readFromStr
 
 const ENTRY: Record<string, JsonNode> = {
   ontologies: { uri: 'https://data.bioontology.org/ontologies/DOID', acronym: 'DOID', name: 'Human Disease Ontology', numTerms: 5 },
-  valueSets: { uri: 'https://example.org/value-sets/colours', vsCollection: 'VS', name: 'Colours', numTerms: 4 },
   classes: { uri: 'http://purl.obolibrary.org/obo/DOID_4', prefLabel: 'disease', type: 'OntologyClass', label: 'disease', source: 'DOID' },
   branches: {
     uri: 'http://purl.obolibrary.org/obo/DOID_4',
@@ -70,9 +69,9 @@ describe('a textfield', () => {
     expect(read(json)).toBeInstanceOf(ControlledTermFieldImpl);
   });
 
-  test('stating only actions reads as a text field', () => {
+  test('refuses retired actions on a text field', () => {
     const json = literal();
     (json._valueConstraints as JsonNode).actions = [];
-    expect(read(json)).toBeInstanceOf(TextFieldImpl);
+    expect(() => read(json)).toThrow(/actions are not supported/);
   });
 });

@@ -4,9 +4,10 @@ description: "Musical genre, bound to one MeSH class and shown under the form's 
 id: "https://repo.metadatacenter.org/template-fields/9f1c2b7a-0d5e-4b2f-8f3a-2c6d41e7b8a0"
 datatype: iri
 values:
-  - type: class
-    sourceAcronym: "MESH"
+  - type: term
     termIri: "http://purl.bioontology.org/ontology/MESH/D009146"
-    termType: class
     termLabel: "Music"
+    vocabulary:
+      acronym: "MESH"
+      system: "bioportal"
     termDisplayLabel: "Music (as the form words it)"

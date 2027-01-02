@@ -1,3 +1,4 @@
+import { assertDatatypeName } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
 import { mutable } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
@@ -12,6 +13,7 @@ import { YamlKeys } from '../../../constants/YamlKeys';
 import { NumericFieldImpl } from './NumericFieldImpl';
 import { YamlArtifactParsingResult } from '../../../util/compare/YamlArtifactParsingResult';
 import { NumericDefaultValueValidator } from './NumericDefaultValueValidator';
+import { TextPolicy } from '../../../../../policy/TextPolicy';
 
 export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader {
   override read(
@@ -35,7 +37,9 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
     // the YAML side, so the same numeric field read as JSON and as YAML disagreed.
     const datatype = Object.hasOwn(fieldSourceObject, YamlKeys.datatype) ? fieldSourceObject[YamlKeys.datatype] : null;
     if (datatype !== null) {
-      mutable(field.valueConstraints).numberType = NumberType.forDatatype(datatype);
+      const numberType = NumberType.forDatatype(datatype, path.add(YamlKeys.datatype));
+      assertDatatypeName(fieldSourceObject, numberType.getValue(), path);
+      mutable(field.valueConstraints).numberType = numberType;
     }
     mutable(field.valueConstraints).minValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.minValue);
     mutable(field.valueConstraints).maxValue = ReaderUtil.getExactNumber(fieldSourceObject, YamlKeys.maxValue);
@@ -45,7 +49,11 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
       path,
       yamlNumberSpelling(fieldSourceObject, YamlKeys.decimalPlaces),
     );
-    mutable(field.valueConstraints).unitOfMeasure = ReaderUtil.getText(fieldSourceObject, YamlKeys.unit);
+    const unit = ReaderUtil.getText(fieldSourceObject, YamlKeys.unit);
+    if (unit !== null && TextPolicy.isBlank(unit)) {
+      throw new Error(`unit must not be blank at ${path.add(YamlKeys.unit).toPointer()}.`);
+    }
+    mutable(field.valueConstraints).unitOfMeasure = unit;
     mutable(field.valueConstraints).defaultValue = ReaderUtil.getNumericDefault(fieldSourceObject, YamlKeys.default);
     NumericDefaultValueValidator.assertValid(
       field.valueConstraints.numberType,

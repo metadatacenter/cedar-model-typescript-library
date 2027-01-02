@@ -6,21 +6,21 @@ import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
 import { JsonSchema } from '../../../constants/JsonSchema';
 import { JsonTemplateFieldContentDynamic } from '../../../util/serialization/JsonTemplateFieldContentDynamic';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
-import { CedarYamlWriters } from '../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
+import { SchemaYamlWriters } from '../../../../../io/writer/yaml/SchemaYamlWriters';
 import { ValueConstraintCodedEntryCodec } from '../../../value-constraint/ValueConstraintCodedEntryCodec';
 
 export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterInternal {
-  private yamlWriters: CedarYamlWriters | null = null;
+  private yamlWriters: SchemaYamlWriters | null = null;
 
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 
   /** Composed entries use the standalone rule keys, which the YAML entry writers produce. */
-  private getYamlWriters(): CedarYamlWriters {
+  private getYamlWriters(): SchemaYamlWriters {
     if (this.yamlWriters === null) {
-      this.yamlWriters = CedarYamlWriters.getStrict();
+      this.yamlWriters = SchemaYamlWriters.getStrict();
     }
     return this.yamlWriters;
   }
@@ -66,7 +66,7 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
       throw new Error('Composed coded rules are permitted only on a field bound to a value constraint.');
     }
     const vc = field.valueConstraints;
-    if (vc.ontologies.length || vc.classes.length || vc.branches.length || vc.valueSets.length || vc.actions.length) {
+    if (vc.ontologies.length || vc.classes.length || vc.branches.length) {
       throw new Error('A composed field states its rules in "values" alone, not also in the grouped arrays.');
     }
     if (vc.values.length === 0) {
@@ -85,11 +85,7 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
     });
     vcNode[CedarModel.ontologies] = ontologiesList;
 
-    const valueSetList: Array<JsonNode> = JsonNode.getEmptyList();
-    field.valueConstraints.valueSets.forEach((clazz) => {
-      valueSetList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
-    });
-    vcNode[CedarModel.valueSets] = valueSetList;
+    vcNode[CedarModel.valueSets] = JsonNode.getEmptyList();
 
     const classesList: Array<JsonNode> = JsonNode.getEmptyList();
     field.valueConstraints.classes.forEach((clazz) => {
@@ -102,13 +98,5 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
       branchesList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
     });
     vcNode[CedarModel.branches] = branchesList;
-
-    const actionsList: Array<JsonNode> = JsonNode.getEmptyList();
-    field.valueConstraints.actions.forEach((clazz) => {
-      actionsList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
-    });
-    if (actionsList.length > 0) {
-      vcNode[CedarModel.actions] = actionsList;
-    }
   }
 }

@@ -10,7 +10,7 @@ describe('instance label preservation', () => {
     { '@value': null, 'rdfs:label': '', '@type': 'xsd:string' },
     { 'rdfs:label': 'Category' },
     { 'rdfs:label': '' },
-    { 'rdfs:label': 'Category', '@type': '@id' },
+    { 'rdfs:label': 'Category', '@type': 'https://example.org/Class' },
   ];
   test.each(fields)('preserves %j in JSON and both YAML forms', (field) => {
     const source = { 'schema:name': 'Example', 'schema:isBasedOn': 'https://example.org/template', field };

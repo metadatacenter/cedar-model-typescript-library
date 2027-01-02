@@ -120,6 +120,9 @@ export class ValueConstraintCodedIntersection {
       if (!isAtomicCodedEntry(operand)) {
         throw new Error(`An intersection operand must be an ontology, class, branch or reference at "${location}/of/${index}".`);
       }
+      if (of.slice(0, index).some((earlier) => codedEntryEquals(earlier, operand))) {
+        throw new Error(`This entry repeats an earlier one at "${location}/of/${index}".`);
+      }
     });
     this.of = [...of];
     if (new.target === ValueConstraintCodedIntersection) return finishModel(this);
@@ -154,7 +157,7 @@ const MAX_JAVA_INT = 2147483647;
 
 /**
  * Check the structure of a coded `values` or `exclude` list at `path` (a JSON pointer to the list).
- * Per-ontology `exclusions` are retired on standalone rules: the top-level `exclude` is their one
+ * An ontology entry of a standalone rule takes no `exclusions`: the top-level `exclude` is their one
  * exclusion mechanism, so an ontology entry here never carries any.
  */
 export function assertCodedEntries(entries: ReadonlyArray<ValueConstraintCodedEntry>, path: string, context: CodedEntryContext): void {
@@ -184,7 +187,7 @@ function assertCodedEntry(entry: unknown, path: string, context: CodedEntryConte
   if (entry instanceof ControlledTermOntology) {
     if (entry.exclusions.length > 0) {
       throw new Error(
-        `Per-ontology "exclusions" are retired on standalone value constraints at ${path}/exclusions. Use the top-level "exclude" list.`,
+        `A standalone value constraint removes terms with "exclude", not with "exclusions" on an ontology entry, at ${path}/exclusions.`,
       );
     }
     return;

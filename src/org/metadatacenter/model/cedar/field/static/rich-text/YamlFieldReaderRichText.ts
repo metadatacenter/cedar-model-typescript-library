@@ -1,6 +1,6 @@
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
-import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
+import { optionalText } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { StaticRichTextField } from './StaticRichTextField';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { YamlTemplateFieldTypeSpecificReader } from '../../../../../io/reader/yaml/YamlTemplateFieldTypeSpecificReader';
@@ -13,10 +13,10 @@ export class YamlFieldReaderRichText extends YamlTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): StaticRichTextField {
     const field = StaticRichTextFieldImpl.buildEmpty();
-    field.content = ReaderUtil.getString(fieldSourceObject, YamlKeys.content);
+    field.content = optionalText(fieldSourceObject, YamlKeys.content, path);
     return field;
   }
 }

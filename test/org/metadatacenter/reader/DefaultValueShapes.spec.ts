@@ -77,10 +77,10 @@ describe('a literal default in JSON', () => {
     });
   });
 
-  test('reads text as the default, and the empty string as the empty string', () => {
+  test('reads text as the default, and refuses the empty string', () => {
     const field = () => named(CedarBuilders.textFieldBuilder());
     expect((readJson(withJsonDefault(field(), 'Example')) as TextField).valueConstraints.defaultValue).toBe('Example');
-    expect((readJson(withJsonDefault(field(), '')) as TextField).valueConstraints.defaultValue).toBe('');
+    expect(() => readJson(withJsonDefault(field(), ''))).toThrow('must not be empty');
   });
 });
 
@@ -91,12 +91,12 @@ describe('a literal default in YAML', () => {
       ['a boolean', 'true'],
       ['a list', '[Example]'],
     ])('refuses %s', (_shape, value) => {
-      expect(() => readYaml(`${yamlOf(build())}default: ${value}\n`)).toThrow('A default value at "default" must be a string.');
+      expect(() => readYaml(`${yamlOf(build())}default: ${value}\n`)).toThrow('A default value at /default must be a string.');
     });
 
     test('refuses the empty string', () => {
       expect(() => readYaml(`${yamlOf(build())}default: ""\n`)).toThrow(
-        'A default value at "default" must not be empty; leave the key out where there is none.',
+        'A default value at /default must not be empty; leave the key out where there is none.',
       );
     });
   });
@@ -143,7 +143,7 @@ describe('a temporal default in YAML', () => {
 
   test('refuses the empty string', () => {
     expect(() => readYaml(`${yamlOf(temporal())}default: ""\n`)).toThrow(
-      'A default value at "default" must not be empty; leave the key out where there is none.',
+      'A default value at /default must not be empty; leave the key out where there is none.',
     );
   });
 
@@ -215,13 +215,11 @@ describe('a controlled-term default in YAML', () => {
     expect(value?.rdfsLabel).toBe('Term');
   });
 
-  test.each<[string, string]>([
-    ['no label', ''],
-    ['an empty label', '  label: ""\n'],
-    ['a label that is not a string', '  label: 5\n'],
-  ])('refuses a term with %s', (_shape, replacement) => {
-    expect(() => readYaml(yaml.replace(stated, replacement))).toThrow(
-      'A controlled-term default must state a label that is a string and not empty.',
-    );
+  test.each<[string, string, string]>([
+    ['no label', '', 'Missing required key'],
+    ['an empty label', '  label: ""\n', 'Expected a nonempty string'],
+    ['a label that is not a string', '  label: 5\n', 'Expected a string, not a number'],
+  ])('refuses a term with %s', (_shape, replacement, refusal) => {
+    expect(() => readYaml(yaml.replace(stated, replacement))).toThrow(`${refusal} at /default/label.`);
   });
 });

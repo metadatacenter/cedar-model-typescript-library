@@ -157,7 +157,9 @@ describe('a datatype stated as an object with a toString key', () => {
 
   test('is refused by the JSON readers, naming the value as JSON', () => {
     const document = withValue(element, ['properties', 'Numeric', '_valueConstraints', 'numberType'], trap);
-    expect(outcome(() => readers.element(strict)(document))).toBe('refused: No numeric datatype constant {"toString":1} found');
+    expect(outcome(() => readers.element(strict)(document))).toBe(
+      'refused: Invalid numeric datatype {"toString":1}; it is one of xsd:decimal, xsd:int, xsd:long, xsd:byte, xsd:short, xsd:float, xsd:double at /properties/Numeric/_valueConstraints/numberType.',
+    );
   });
 
   const yamlOf = (relative: string): JsonNode => YamlSourcePolicy.parse(readFileSync(join(artifacts, relative), 'utf8'));
@@ -306,9 +308,12 @@ describe('the YAML writer', () => {
     for (const depth of [30, 400, 990]) {
       const instance = nestedInstance(depth);
       expect(CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonString(instance).length).toBeGreaterThan(0);
-      expect(() => CedarWriters.yaml().getStrict().getTemplateInstanceWriter().getAsYamlString(instance)).toThrow(
-        'A YAML document nests at most 50 levels deep',
-      );
+      const writer = CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
+      if (depth > 50) {
+        // Refuse during tree construction, before the emitter is reached.
+        expect(() => writer.getYamlAsJsonNode(instance)).toThrow('A YAML document nests at most 50 levels deep');
+      }
+      expect(() => writer.getAsYamlString(instance)).toThrow('A YAML document nests at most 50 levels deep');
     }
   });
 

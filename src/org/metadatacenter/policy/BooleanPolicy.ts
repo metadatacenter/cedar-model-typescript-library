@@ -25,7 +25,7 @@ export class BooleanPolicy {
   static assertLiteral(node: object, type: unknown, value: unknown, path: string): void {
     if (!(Array.isArray(type) ? type.some(BooleanPolicy.isDatatype) : BooleanPolicy.isDatatype(type))) return;
     if (typeof type !== 'string' || Object.keys(node).length !== 2 || !(value === null || typeof value === 'boolean')) {
-      throw new Error(`Expected only xsd:boolean and a Boolean or null value at ${path}.`);
+      throw new Error(`A Boolean answer states only the datatype xsd:boolean and a value of true, false or null at ${path}.`);
     }
   }
 

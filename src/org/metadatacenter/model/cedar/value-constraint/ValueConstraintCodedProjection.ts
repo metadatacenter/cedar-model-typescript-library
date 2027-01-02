@@ -1,6 +1,7 @@
 import { ControlledTermOntology } from '../field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from '../field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
+import { comparisonForm, sameIri } from './IriEquality';
 import { ValueConstraint } from './ValueConstraint';
 import { ValueConstraintReference } from './ValueConstraintReference';
 import {
@@ -36,8 +37,9 @@ export class ValueConstraintResolutionError extends Error {
 }
 
 /**
- * Synchronous, offline lookup interface for exact `(id, version)` value constraint revisions.
- * Implementations never perform implicit network I/O.
+ * Synchronous, offline lookup interface for value constraint revisions. Each revision has an `id` of its
+ * own. A registry that holds the revision under another version returns it, and resolution then refuses
+ * the version the reference states. Implementations never perform implicit network I/O.
  */
 export interface ValueConstraintRegistry {
   get(id: string, version: string): ValueConstraint | undefined;
@@ -136,7 +138,7 @@ export class ValueConstraintCodedProjection {
 
   /** Look up the exact published revision `ref` names, counting it against the dependency limit. */
   public static lookupExact(ref: ValueConstraintReference, ctx: ResolutionContext, path: string): ValueConstraint {
-    const key = ref.key();
+    const key = this.identity(ref.id.getValue(), ref.version.getValue());
     const cached = ctx.cache.get(key);
     if (cached !== undefined) {
       return cached;
@@ -145,7 +147,7 @@ export class ValueConstraintCodedProjection {
       throw new ValueConstraintResolutionError(
         'DEPENDENCY_LIMIT_EXCEEDED',
         path,
-        `Value constraint dependency limit (${ctx.maxDependencies}) exceeded while resolving ${key}.`,
+        `Value constraint dependency limit (${ctx.maxDependencies}) exceeded while resolving ${ref.key()}.`,
       );
     }
     const id = ref.id.getValue()!;
@@ -154,18 +156,16 @@ export class ValueConstraintCodedProjection {
     if (definition === undefined) {
       throw new ValueConstraintResolutionError(
         'UNKNOWN_REFERENCE',
-        path,
+        `${path}/id`,
         `Value constraint reference "${id}" at version "${version}" could not be resolved.`,
       );
     }
-    if (!definition.isPublished()) {
-      throw new ValueConstraintResolutionError('NOT_PUBLISHED', path, `Value constraint "${id}" at version "${version}" is not published.`);
-    }
-    if (definition.at_id.getValue() !== id) {
+    const definitionId = definition.at_id.getValue();
+    if (definitionId === null || !sameIri(definitionId, id)) {
       throw new ValueConstraintResolutionError(
         'ID_MISMATCH',
         `${path}/id`,
-        `Resolved value constraint id "${definition.at_id.getValue()}" does not match requested "${id}".`,
+        `Resolved value constraint id "${definitionId}" does not match requested "${id}".`,
       );
     }
     if (definition.pav_version.getValue() !== version) {
@@ -173,6 +173,13 @@ export class ValueConstraintCodedProjection {
         'VERSION_MISMATCH',
         `${path}/version`,
         `Resolved value constraint version "${definition.pav_version.getValue()}" does not match requested "${version}".`,
+      );
+    }
+    if (!definition.isPublished()) {
+      throw new ValueConstraintResolutionError(
+        'NOT_PUBLISHED',
+        `${path}/id`,
+        `Value constraint "${id}" at version "${version}" is not published.`,
       );
     }
     ctx.cache.set(key, definition);
@@ -226,7 +233,12 @@ export class ValueConstraintCodedProjection {
   }
 
   private static keyOf(definition: ValueConstraint): string {
-    return `${definition.at_id.getValue()}@${definition.pav_version.getValue()}`;
+    return this.identity(definition.at_id.getValue(), definition.pav_version.getValue());
+  }
+
+  /** One key for every spelling of a revision's id, so a cycle is found and a revision counted whichever is used. */
+  private static identity(id: string | null, version: string | null): string {
+    return `${id === null ? id : comparisonForm(id)}@${version}`;
   }
 
   private static resolveEntry(
@@ -244,12 +256,12 @@ export class ValueConstraintCodedProjection {
     if (!(entry instanceof ValueConstraintCodedReference)) {
       return entry;
     }
-    const key = entry.key();
+    const key = this.identity(entry.id, entry.version);
     if (stack.includes(key)) {
       throw new ValueConstraintResolutionError(
         'CYCLIC_REFERENCE',
-        path,
-        `Value constraint reference ${key} is cyclic: ${[...stack, key].join(' -> ')}.`,
+        `${path}/id`,
+        `Value constraint reference ${entry.key()} is cyclic: ${[...stack, key].join(' -> ')}.`,
       );
     }
     if (stack.length > ctx.maxDepth) {
@@ -264,7 +276,7 @@ export class ValueConstraintCodedProjection {
       throw new ValueConstraintResolutionError(
         'INCOMPATIBLE_DATATYPE',
         path,
-        `A coded rule cannot reference the ${definition.rules.datatype.getValue()} value constraint ${key}.`,
+        `A coded rule cannot reference the ${definition.rules.datatype.getValue()} value constraint ${entry.key()}.`,
       );
     }
     const cachedSnapshot = ctx.snapshots.get(key);

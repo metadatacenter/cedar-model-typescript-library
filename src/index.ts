@@ -75,7 +75,6 @@ import { Iri } from './org/metadatacenter/model/cedar/types/wrapped-types/Iri';
 import { ControlledTermBranchBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranchBuilder';
 import { ControlledTermClassBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermOntologyBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ontology/ControlledTermOntologyBuilder';
-import { ControlledTermValueSetBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/value-set/ControlledTermValueSetBuilder';
 import { ControlledTermDefaultValueBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ControlledTermDefaultValueBuilder';
 import { ControlledTermDefaultValue } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ControlledTermDefaultValue';
 import { IriSyntax } from './org/metadatacenter/io/reader/IriSyntax';
@@ -90,7 +89,6 @@ import { RoundTrip } from './org/metadatacenter/io/roundtrip/RoundTrip';
 import { PropertyIri } from './org/metadatacenter/model/cedar/types/wrapped-types/PropertyIri';
 import { JsonTemplateInstanceWriter } from './org/metadatacenter/io/writer/json/JsonTemplateInstanceWriter';
 import { JsonTemplateInstanceContent } from './org/metadatacenter/model/cedar/util/serialization/JsonTemplateInstanceContent';
-import { ControlledTermActionBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/action/ControlledTermActionBuilder';
 import { YamlValues } from './org/metadatacenter/model/cedar/constants/YamlValues';
 import { BioportalTermType } from './org/metadatacenter/model/cedar/types/bioportal-types/BioportalTermType';
 import { CedarFieldCategory } from './org/metadatacenter/model/cedar/types/cedar-types/CedarFieldCategory';
@@ -197,6 +195,8 @@ export { CedarReaders };
 
 export { CedarJsonReaders, CedarJsonWriters };
 export { CedarYamlReaders, CedarYamlWriters };
+export { SchemaJsonWriters } from './org/metadatacenter/io/writer/json/SchemaJsonWriters';
+export { SchemaYamlWriters } from './org/metadatacenter/io/writer/yaml/SchemaYamlWriters';
 
 export { JsonAbstractSchemaArtifactReader };
 export { JsonAbstractInstanceArtifactReader };
@@ -278,6 +278,8 @@ export { TemplateInstanceBuilder };
 export { ControlledTermDefaultValueBuilder };
 export { ControlledTermDefaultValue };
 export { IriSyntax };
+// How the readers compare a value constraint's identifier with the ones its rules refer to.
+export { sameIri } from './org/metadatacenter/model/cedar/value-constraint/IriEquality';
 export { ControlledTermBranchBuilder };
 export {
   BRANCH_OPERATORS,
@@ -288,8 +290,6 @@ export {
 export type { BranchOperator } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 export { ControlledTermClassBuilder };
 export { ControlledTermOntologyBuilder };
-export { ControlledTermValueSetBuilder };
-export { ControlledTermActionBuilder };
 export { ControlledTermVersion };
 
 export { AbstractChildDeploymentInfo, AbstractChildDeploymentInfoBuilder };
@@ -386,8 +386,6 @@ export { Annotations } from './org/metadatacenter/model/cedar/annotation/Annotat
 export { AnnotationAtId } from './org/metadatacenter/model/cedar/annotation/AnnotationAtId';
 export { AnnotationAtValue } from './org/metadatacenter/model/cedar/annotation/AnnotationAtValue';
 
-export type { AttributeValueFieldParent } from './org/metadatacenter/model/cedar/ReservedNames';
-
 export { TextPolicy } from './org/metadatacenter/policy/TextPolicy';
 export { IdentifierPolicy } from './org/metadatacenter/policy/IdentifierPolicy';
 export { DisplayText } from './org/metadatacenter/policy/DisplayText';
@@ -398,6 +396,7 @@ export { NumericPolicy, ExactDecimal, NumericValue, NumericInput } from './org/m
 
 export { JsonSourcePolicy } from './org/metadatacenter/policy/JsonSourcePolicy';
 export { YamlSourcePolicy } from './org/metadatacenter/io/reader/yaml/YamlSourcePolicy';
+export { PrefixedNames } from './org/metadatacenter/io/reader/PrefixedNames';
 
 export { RegexPolicy, RegexVerdict } from './org/metadatacenter/policy/RegexPolicy';
 
@@ -489,38 +488,3 @@ export { BooleanField, BooleanFieldBuilder };
 export { ValueConstraintsBooleanField } from './org/metadatacenter/model/cedar/field/dynamic/boolean/ValueConstraintsBooleanField';
 export { BooleanPolicy } from './org/metadatacenter/policy/BooleanPolicy';
 export { resolveYamlSchema } from './org/metadatacenter/io/reader/resolveYamlSchema';
-export {
-  FhirVersions,
-  parseFhirVersionToken,
-  fhirVersionSupportsDescendantLeaf,
-  CEDAR_SOURCE_PIN_EXTENSION_URL,
-  CEDAR_REFERENCE_EXTENSION_URL,
-  NONE_FHIR_VALUE_SET_REFERENCE_RESOLVER,
-  FetchFhirCodeSystemResolver,
-  normalizeLoincVersion,
-} from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirExchangeTypes';
-export type {
-  FhirVersion,
-  FhirExchangeFidelity,
-  FhirDiagnosticSeverity,
-  FhirExchangeDiagnostic,
-  PinPrecisionLossReason,
-  PinPrecisionLoss,
-  FhirExchangeReport,
-  FhirVersionTriple,
-  FhirToCedarQuery,
-  FhirToCedarAnswer,
-  CedarToFhirQuery,
-  CedarToFhirAnswer,
-  FhirResolveBatchRequest,
-  FhirResolveBatchResponse,
-  FhirCodeSystemResolver,
-  FhirValueSetReferenceResolver,
-  FetchLike,
-} from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirExchangeTypes';
-export { FixtureFhirCodeSystemResolver } from './org/metadatacenter/model/cedar/value-constraint/fhir/FixtureFhirCodeSystemResolver';
-export type { FixtureResolverDocument } from './org/metadatacenter/model/cedar/value-constraint/fhir/FixtureFhirCodeSystemResolver';
-export { FhirValueSetImporter } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetImporter';
-export type { FhirImportOptions, FhirImportResult } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetImporter';
-export { FhirValueSetExporter } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetExporter';
-export type { FhirExportOptions, FhirExportResult } from './org/metadatacenter/model/cedar/value-constraint/fhir/FhirValueSetExporter';

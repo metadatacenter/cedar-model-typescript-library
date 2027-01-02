@@ -2,11 +2,11 @@ import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
 import { StaticPageBreakField } from './StaticPageBreakField';
 import { JsonStaticFieldWriter } from '../JsonStaticFieldWriter';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 import { CedarModel } from '../../../constants/CedarModel';
 
 export class JsonFieldWriterStaticPageBreak extends JsonStaticFieldWriter {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

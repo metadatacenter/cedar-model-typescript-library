@@ -74,7 +74,7 @@ describe('alternate labels', () => {
 describe('numeric bounds', () => {
   test.each(['minValue', 'maxValue'])('%s stated as anything but a number is refused', (key) => {
     for (const stated of ['5', true, 'x']) {
-      expect(() => readField(withConstraint(fieldJson(numeric), key, stated))).toThrow(`Numeric bound at "${key}" must be a JSON number.`);
+      expect(() => readField(withConstraint(fieldJson(numeric), key, stated))).toThrow(`Numeric bound at "${key}" must be a number.`);
     }
   });
 
@@ -90,12 +90,13 @@ describe('numeric bounds', () => {
 });
 
 describe('a numeric default', () => {
-  test.each<[string, unknown]>([
-    ['the empty string', ''],
-    ['null', null],
-  ])('stated as %s is none', (_what, stated) => {
-    const written = fieldJson(readField(withConstraint(fieldJson(numeric), 'defaultValue', stated)));
+  test('stated as null is none', () => {
+    const written = fieldJson(readField(withConstraint(fieldJson(numeric), 'defaultValue', null)));
     expect(Object.hasOwn(written._valueConstraints as JsonNode, 'defaultValue')).toBe(false);
+  });
+
+  test('stated as the empty string is refused', () => {
+    expect(() => readField(withConstraint(fieldJson(numeric), 'defaultValue', ''))).toThrow('must not be empty');
   });
 
   test('stated as a numeric string is kept', () => {

@@ -1,6 +1,7 @@
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { carryYamlSpellings } from './YamlSourcePolicy';
+import { positioned } from './YamlRefusals';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 
 /**
@@ -100,14 +101,15 @@ export class YamlKeyTracking {
 
   /**
    * Read `source` and refuse a key the read did not use. A mapping already being counted is part of a
-   * document read from further up, which checks it once that read is done, so it is read as it is.
+   * document read from further up, which checks it once that read is done, so it is read as it is. A
+   * refusal that states no whole position is given `path`.
    */
   public static read<T>(source: JsonNode, path: string, read: (tracked: JsonNode) => T): T {
     if (YamlKeyTracking.isTracked(source) || !isPlainMapping(source)) {
-      return read(source);
+      return positioned(path, () => read(source));
     }
     const tracked = copy(source) as JsonNode;
-    const result = read(tracked);
+    const result = positioned(path, () => read(tracked));
     YamlKeyTracking.requireUsed(tracked, path);
     return result;
   }
@@ -167,7 +169,7 @@ export class YamlKeyTracking {
    */
   private static requireUsed(node: unknown, path: string): void {
     if (Array.isArray(node)) {
-      node.forEach((entry, index) => YamlKeyTracking.requireUsed(entry, `${path}[${index}]`));
+      node.forEach((entry, index) => YamlKeyTracking.requireUsed(entry, `${path}/${index}`));
       return;
     }
     const target = typeof node === 'object' && node !== null ? targets.get(node) : undefined;
@@ -183,7 +185,7 @@ export class YamlKeyTracking {
       if (key === YamlKeys.children && Array.isArray(value)) {
         value.forEach((child, index) => {
           const name = typeof child === 'object' && child !== null ? targets.get(child)?.[YamlKeys.key] : undefined;
-          YamlKeyTracking.requireUsed(child, typeof name === 'string' ? `${path}/${key}/${name}` : `${path}/${key}[${index}]`);
+          YamlKeyTracking.requireUsed(child, typeof name === 'string' ? `${path}/${key}/${name}` : `${path}/${key}/${index}`);
         });
       } else {
         YamlKeyTracking.requireUsed(value, `${path}/${key}`);

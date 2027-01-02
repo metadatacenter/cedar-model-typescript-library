@@ -1,7 +1,12 @@
+import { CedarBuilders } from '../../../../src';
 import { PatternMatcher } from '../../../../src/org/metadatacenter/policy/PatternMatcher';
+
+/** A pattern holding an escape of Unicode mode, which the matcher refuses and an engine without that mode reads. */
+const UNICODE_ESCAPE = /^(?:[^\\]|\\[^])*?\\[pPu]\{/;
 
 /** The answer the engine itself gives, for a pattern known to be cheap. */
 function engine(pattern: string, value: string | null): string {
+  if (UNICODE_ESCAPE.test(pattern)) return 'invalid';
   try {
     const expression = new RegExp(`^(?:${pattern})$`);
     return value === null ? 'valid' : expression.test(value) ? 'match' : 'mismatch';
@@ -39,7 +44,7 @@ describe('the answer to a pattern', () => {
       return ((x ^ (x >>> 14)) >>> 0) % limit;
     };
     const parts =
-      'a b - 1 . \\d \\w \\. \\ [ ] [a-c] [^b] [b-a] ( ) (?: (?= (?! (?<= (?<! (?<n> | * + ? {2} {1,3} {3,1} {,2} { } {2,} ^ $ \\1 \\p{L} [\\]] [^] []'.split(
+      'a b - 1 . \\d \\w \\. \\ [ ] [a-c] [^b] [b-a] ( ) (?: (?= (?! (?<= (?<! (?<n> | * + ? {2} {1,3} {3,1} {,2} { } {2,} ^ $ \\1 \\p{L} \\P{L} \\u{1} [\\p{L}] [\\]] [^] []'.split(
         ' ',
       );
     const values = [null, '', 'a', 'ab', 'aab-1', 'ab.ab.ab1', 'a'.repeat(16), 'ab'.repeat(12) + 'c'];
@@ -54,6 +59,32 @@ describe('the answer to a pattern', () => {
     }
     for (const answer of ['valid', 'match', 'mismatch', 'invalid']) expect(answers.get(answer)).toBeGreaterThan(100);
     expect(answers.get('limit') ?? 0).toBeLessThan(20);
+  });
+});
+
+describe('an escape of Unicode mode', () => {
+  it.each(['\\p{L}', '\\P{L}', '\\u{1F600}', '[\\p{L}]', '[^\\P{L}]', '[\\u{41}]', '\\p{', '\\p{2}', 'a\\\\\\p{L}', '(?<u>a)\\u{2}'])(
+    'is refused: %s',
+    (pattern) => {
+      expect(PatternMatcher.verdict(pattern)).toBe('invalid');
+      expect(() => CedarBuilders.textFieldBuilder().withSchemaName('Field').withRegex(pattern).build()).toThrow(
+        'The field pattern is invalid. (/_valueConstraints/regex)',
+      );
+    },
+  );
+
+  it.each([
+    ['\\\\p{L}', '\\p{L}'],
+    ['[\\\\p{L}]', '{'],
+    ['\\p', 'p'],
+    ['\\pL', 'pL'],
+    ['\\p\\{L\\}', 'p{L}'],
+    ['p{L}', 'p{L}'],
+    ['\\u', 'u'],
+    ['\\u0041', 'A'],
+  ])('is not what %s holds', (pattern, value) => {
+    expect(PatternMatcher.verdict(pattern, value)).toBe('match');
+    expect(engine(pattern, value)).toBe('match');
   });
 });
 

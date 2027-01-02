@@ -3,12 +3,12 @@ import { ControlledTermField } from './ControlledTermField';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { YamlTemplateFieldWriterInternal } from '../../../../../io/writer/yaml/YamlTemplateFieldWriterInternal';
 import { YamlKeys } from '../../../constants/YamlKeys';
-import { CedarYamlWriters } from '../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../io/writer/yaml/SchemaYamlWriters';
 import { YamlWriterBehavior } from '../../../../../behavior/YamlWriterBehavior';
 import { NonStandardDatatype } from '../../../constants/NonStandardDatatype';
 
 export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterInternal {
-  constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
@@ -29,7 +29,7 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
   override expandValueConstraintsNodeForYAML(vcNode: JsonNode, field: ControlledTermField, _childInfo: ChildDeploymentInfo): void {
     if (field.valueConstraints.defaultValue != null) {
       const defaultNode = {
-        [YamlKeys.value]: this.atomicWriter.write(field.valueConstraints.defaultValue.termUri),
+        [YamlKeys.id]: this.atomicWriter.write(field.valueConstraints.defaultValue.termUri),
         [YamlKeys.label]: field.valueConstraints.defaultValue.rdfsLabel,
       };
       vcNode[YamlKeys.default] = defaultNode;
@@ -54,19 +54,8 @@ export class YamlFieldWriterControlledTerm extends YamlTemplateFieldWriterIntern
     field.valueConstraints.branches.forEach((clazz) => {
       valuesList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
     });
-    field.valueConstraints.valueSets.forEach((clazz) => {
-      valuesList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
-    });
     if (valuesList.length > 0) {
       vcNode[YamlKeys.values] = valuesList;
-    }
-
-    const actionsList: Array<JsonNode> = JsonNode.getEmptyList();
-    field.valueConstraints.actions.forEach((clazz) => {
-      actionsList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
-    });
-    if (actionsList.length > 0) {
-      vcNode[YamlKeys.actions] = actionsList;
     }
   }
 }

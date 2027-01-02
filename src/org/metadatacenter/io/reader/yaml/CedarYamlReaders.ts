@@ -1,5 +1,4 @@
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { YamlAbstractArtifactReader } from './YamlAbstractArtifactReader';
 import { YamlTemplateReader } from './YamlTemplateReader';
 import { YamlTemplateElementReader } from './YamlTemplateElementReader';
@@ -9,16 +8,14 @@ import { YamlTemplateInstanceReader } from './YamlTemplateInstanceReader';
 import { YamlValueConstraintReader } from './YamlValueConstraintReader';
 
 export class CedarYamlReaders {
-  private readonly behavior: YamlReaderBehavior;
   private readonly isCompact: boolean;
 
-  private constructor(behavior: YamlReaderBehavior, isCompact: boolean = false) {
-    this.behavior = behavior;
+  private constructor(isCompact: boolean) {
     this.isCompact = isCompact;
   }
 
   public static getStrict(): CedarYamlReaders {
-    return new CedarYamlReaders(YamlReaderBehavior.STRICT);
+    return new CedarYamlReaders(false);
   }
 
   /**
@@ -27,7 +24,7 @@ export class CedarYamlReaders {
    * here as in the Java library.
    */
   public static getStrictForCompact(): CedarYamlReaders {
-    return new CedarYamlReaders(YamlReaderBehavior.STRICT, true);
+    return new CedarYamlReaders(true);
   }
 
   /**
@@ -39,28 +36,28 @@ export class CedarYamlReaders {
    * `Template`.
    */
   public getTemplateReader(): YamlTemplateReader {
-    return YamlTemplateReader.getForBehavior(this.behavior, this.isCompact);
+    return YamlTemplateReader.getForForm(this.isCompact);
   }
 
   public getTemplateElementReader(): YamlTemplateElementReader {
-    return YamlTemplateElementReader.getForBehavior(this.behavior, this.isCompact);
+    return YamlTemplateElementReader.getForForm(this.isCompact);
   }
 
   public getTemplateFieldReader(): YamlTemplateFieldReader {
-    return YamlTemplateFieldReader.getForBehavior(this.behavior, this.isCompact);
+    return YamlTemplateFieldReader.getForForm(this.isCompact);
   }
 
   public getTemplateInstanceReader(): YamlTemplateInstanceReader {
-    return YamlTemplateInstanceReader.getForBehavior(this.behavior);
+    return YamlTemplateInstanceReader.getStrict();
   }
 
   /** The reader of an element instance that stands on its own, outside a template instance. */
   public getElementInstanceReader(): YamlElementInstanceReader {
-    return YamlElementInstanceReader.getForBehavior(this.behavior);
+    return YamlElementInstanceReader.getStrict();
   }
 
   public getValueConstraintReader(): YamlValueConstraintReader {
-    return YamlValueConstraintReader.getForBehavior(this.behavior, this.isCompact);
+    return YamlValueConstraintReader.getForForm(this.isCompact);
   }
 
   public getReaderForArtifactType(
@@ -68,19 +65,19 @@ export class CedarYamlReaders {
   ): YamlAbstractArtifactReader | YamlTemplateInstanceReader | YamlElementInstanceReader {
     switch (cedarArtifactType) {
       case CedarArtifactType.TEMPLATE:
-        return YamlTemplateReader.getForBehavior(this.behavior, this.isCompact);
+        return YamlTemplateReader.getForForm(this.isCompact);
       case CedarArtifactType.TEMPLATE_ELEMENT:
-        return YamlTemplateElementReader.getForBehavior(this.behavior, this.isCompact);
+        return YamlTemplateElementReader.getForForm(this.isCompact);
       case CedarArtifactType.TEMPLATE_FIELD:
-        return YamlTemplateFieldReader.getForBehavior(this.behavior, this.isCompact);
+        return YamlTemplateFieldReader.getForForm(this.isCompact);
       case CedarArtifactType.STATIC_TEMPLATE_FIELD:
-        return YamlTemplateFieldReader.getForBehavior(this.behavior, this.isCompact);
+        return YamlTemplateFieldReader.getForForm(this.isCompact);
       case CedarArtifactType.TEMPLATE_INSTANCE:
-        return YamlTemplateInstanceReader.getForBehavior(this.behavior);
+        return YamlTemplateInstanceReader.getStrict();
       case CedarArtifactType.ELEMENT_INSTANCE:
-        return YamlElementInstanceReader.getForBehavior(this.behavior);
+        return YamlElementInstanceReader.getStrict();
       case CedarArtifactType.VALUE_CONSTRAINT:
-        return YamlValueConstraintReader.getForBehavior(this.behavior, this.isCompact);
+        return YamlValueConstraintReader.getForForm(this.isCompact);
       default:
         throw new Error(`No YAML reader available for CedarArtifactType: ${cedarArtifactType}`);
     }

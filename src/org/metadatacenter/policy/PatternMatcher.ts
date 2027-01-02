@@ -160,8 +160,8 @@ class Parser {
     if (this.take('\\b')) return { kind: 'assert', op: Op.Word };
     if (this.take('\\B')) return { kind: 'assert', op: Op.NotWord };
     const firstGroup = this.groups + 1;
-    for (const negated of [false, true])
-      if (this.take(negated ? '(?<!' : '(?<=')) return { kind: 'look', behind: true, negated, body: this.closed() };
+    if (this.take('(?<=')) return this.look(true, false);
+    if (this.take('(?<!')) return this.look(true, true);
     const body = this.atom();
     const quantifier = this.quantifier();
     return quantifier ? { kind: 'repeat', body, ...quantifier, firstGroup, endGroup: this.groups + 1 } : body;
@@ -174,9 +174,13 @@ class Parser {
     return body;
   }
 
+  private look(behind: boolean, negated: boolean): Node {
+    return { kind: 'look', behind, negated, body: this.closed() };
+  }
+
   private atom(): Node {
-    if (this.take('(?=')) return { kind: 'look', behind: false, negated: false, body: this.closed() };
-    if (this.take('(?!')) return { kind: 'look', behind: false, negated: true, body: this.closed() };
+    if (this.take('(?=')) return this.look(false, false);
+    if (this.take('(?!')) return this.look(false, true);
     if (this.take('(?:')) return this.closed();
     if (this.take('(')) {
       const index = ++this.groups;
@@ -268,7 +272,9 @@ class Parser {
   /** The set an escape stands for, read from the character after the backslash. */
   private escapedSet(inClass: boolean): CharacterSet {
     const character = this.source[this.at++];
-    if (character === undefined || (character === 'k' && this.named)) throw new Invalid();
+    // Only Unicode mode reads an escape such as \p{L}. Without it the escape would match its own letters and braces.
+    const unicode = this.source[this.at] === '{' && 'pPu'.includes(character);
+    if (character === undefined || unicode || (character === 'k' && this.named)) throw new Invalid();
     switch (character) {
       case 'd':
         return DIGIT;
@@ -444,8 +450,9 @@ class Program {
  * instruction for instruction, so both libraries give one answer to every pattern on every machine,
  * including the answer that a pattern takes too much work. The browser's own engine gives no such count.
  *
- * It departs from a browser in two ways. A group's name uses ASCII letters, digits, `$` and `_` alone, and is used once.
- * The inline flags of recent browsers, such as `(?i:a)`, are not read.
+ * It departs from a browser in three ways. A group's name uses ASCII letters, digits, `$` and `_` alone, and is used once.
+ * The inline flags of recent browsers, such as `(?i:a)`, are not read. The escapes of Unicode mode, `\p{`, `\P{` and
+ * `\u{`, are invalid, where a browser without that mode reads them as their own characters.
  */
 export class PatternMatcher {
   /** The steps one answer may take. Reading a run of characters counts one step for every 16 of them. */

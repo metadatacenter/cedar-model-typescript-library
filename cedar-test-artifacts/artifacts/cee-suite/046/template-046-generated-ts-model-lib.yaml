@@ -54,11 +54,12 @@ children:
                 datatype: iri
                 values:
                   - type: branch
-                    sourceAcronym: "NCIT"
-                    sourceName: "undefined (NCIT)"
                     termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3224"
                     termBaseLabel: "Melanoma"
-                    termMaxDepth: 0
+                    vocabulary:
+                      acronym: "NCIT"
+                      system: "bioportal"
+                      name: "undefined (NCIT)"
                 createdOn: "2022-04-19T11:13:52-07:00"
                 createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
                 modifiedOn: "2022-04-19T11:13:52-07:00"
@@ -76,7 +77,7 @@ children:
                 datatype: xsd:dateTime
                 granularity: second
                 inputTimeFormat: 12h
-                inputTimeZone: true
+                timezoneEnabled: true
                 createdOn: "2022-04-19T11:13:52-07:00"
                 createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
                 modifiedOn: "2022-04-19T11:13:52-07:00"
@@ -125,8 +126,6 @@ children:
                 createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
                 modifiedOn: "2022-04-19T11:13:52-07:00"
                 modifiedBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
-                configuration:
-                  minItems: 0
             configuration:
               propertyIri: "https://schema.metadatacenter.org/properties/d273e47a-cfcd-4784-bee7-754e3a11ad47"
               multiple: true
@@ -160,7 +159,6 @@ children:
         configuration:
           propertyIri: "https://schema.metadatacenter.org/properties/90ed824b-8a53-4422-ab5c-8373d04849af"
           multiple: true
-          minItems: 0
       - key: "Multiple Text in Element 1"
         type: text-field
         name: "Multiple Text in Element 1"
@@ -174,7 +172,6 @@ children:
         configuration:
           propertyIri: "https://schema.metadatacenter.org/properties/d68978ff-e81f-4cc3-8c10-a4538ed99afa"
           multiple: true
-          minItems: 0
     configuration:
       propertyIri: "https://schema.metadatacenter.org/properties/fd55ba0e-4cb1-4c74-8ea5-1d64acac98d1"
   - key: "Numeric Field in Template"

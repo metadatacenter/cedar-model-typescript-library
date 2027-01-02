@@ -13,20 +13,22 @@ children:
         description: "Help Text"
         datatype: iri
         default:
-          value: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C114901"
+          id: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C114901"
           label: "Bodily Pain"
         values:
-          - type: class
-            sourceAcronym: "SNOMEDCT"
+          - type: term
             termIri: "http://purl.bioontology.org/ontology/SNOMEDCT/9354008"
-            termType: class
             termLabel: "Zebra"
+            vocabulary:
+              acronym: "SNOMEDCT"
+              system: "bioportal"
           - type: branch
-            sourceAcronym: "NCIT"
-            sourceName: "undefined (NCIT)"
             termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3303"
             termBaseLabel: "Pain"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+              name: "undefined (NCIT)"
       - key: "Rich Text in Element"
         type: static-rich-text
         name: "Rich Text in Element"

@@ -9,8 +9,6 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 export class TextFieldImpl extends TemplateField implements TextField {
   public readonly valueConstraints: ValueConstraintsTextField;
 
-  public readonly valueRecommendationEnabled: boolean = false;
-
   private constructor() {
     super();
     mutable(this).cedarFieldType = CedarFieldType.TEXT;
@@ -26,9 +24,5 @@ export class TextFieldImpl extends TemplateField implements TextField {
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {
     return new ChildDeploymentInfoBuilder(this, childName);
-  }
-
-  override supportsValueRecommendation(): boolean {
-    return true;
   }
 }

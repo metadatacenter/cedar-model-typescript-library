@@ -15,7 +15,6 @@ export class AbstractFieldChildDeploymentInfoBuilder extends AbstractDynamicChil
   protected requiredValue: boolean = false;
   protected recommendedValue: boolean = false;
   protected continuePreviousLine: boolean = false;
-  protected valueRecommendationEnabled: boolean = false;
 
   constructor(child: TemplateChild, name: string) {
     super(child, name);
@@ -56,11 +55,6 @@ export class AbstractFieldChildDeploymentInfoBuilder extends AbstractDynamicChil
     return this;
   }
 
-  public withValueRecommendationEnabled(enabled: boolean): this {
-    this.valueRecommendationEnabled = enabled;
-    return this;
-  }
-
   protected override setCommonData(info: AbstractDynamicChildDeploymentInfo) {
     super.setCommonData(info);
     if (info instanceof AbstractFieldChildDeploymentInfo) {
@@ -68,7 +62,6 @@ export class AbstractFieldChildDeploymentInfoBuilder extends AbstractDynamicChil
       info.requiredValue = this.requiredValue;
       info.recommendedValue = this.recommendedValue;
       info.continuePreviousLine = this.continuePreviousLine;
-      info.valueRecommendationEnabled = this.valueRecommendationEnabled;
     }
   }
 }

@@ -74,16 +74,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "NCIT"
-            sourceName: "National Cancer Institute Thesaurus (NCIT)"
             termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C15320"
             termBaseLabel: "Study Design"
-            termMaxDepth: 0
-          - type: valueSet
-            sourceAcronym: "CEDARVS"
-            termBaseIri: "http://data.bioontology.org/provisional_classes/71d8deb0-3457-0136-2939-005056010074"
-            termBaseLabel: "Negative Values"
-            termCount: 3
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+              name: "National Cancer Institute Thesaurus (NCIT)"
         createdOn: "2018-07-28T15:58:53-07:00"
         createdBy: "https://metadatacenter.org/users/1adf5ee5-cee0-47d1-9769-efbe00cdebee"
         modifiedOn: "2018-07-28T15:58:53-07:00"
@@ -226,13 +222,19 @@ children:
         description: "Binomial designation of experimental subject's species (Example: 'Homo sapiens')"
         id: "https://repo.staging.metadatacenter.net/template-fields/f80b9bf1-4a31-49fb-8a2b-cc1753178479"
         modelVersion: 1.6.0
+        instanceType: "http://data.bioontology.org/ontologies/NCIT/classes/http%3A%2F%2Fncicb.nci.nih.gov%2Fxml%2Fowl%2FEVS%2FThesaurus.owl%23C70713"
         datatype: iri
         values:
-          - type: ontology
-            sourceAcronym: "NCBITAXON-GNA"
-            sourceName: "NCBITAXON Gnathostomata Module"
-            sourceUri: "http://data.bioontology.org/ontologies/NCBITAXON-GNA"
-            termCount: 68674
+          - type: branch
+            termBaseIri: "http://purl.obolibrary.org/obo/NCBITaxon_7776"
+            termBaseLabel: "Gnathostomata <vertebrates>"
+            vocabulary:
+              acronym: "NCBITAXON"
+              system: "bioportal"
+              name: "NCBI organismal classification"
+              version:
+                id: "0075bf9505ffab5467144b98f37694fcf17873a30ce0cc48b02b7546ea709fc7"
+            operator: is-a
         createdOn: "2018-08-02T15:31:26-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2018-08-02T15:31:26-07:00"
@@ -403,11 +405,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "DOID"
-            sourceName: "Human Disease Ontology (DOID)"
             termBaseIri: "http://purl.obolibrary.org/obo/DOID_4"
             termBaseLabel: "disease"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "DOID"
+              system: "bioportal"
+              name: "Human Disease Ontology (DOID)"
         createdOn: "2018-08-02T15:31:26-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2018-08-02T15:31:26-07:00"
@@ -538,11 +541,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "BTO"
-            sourceName: "BRENDA Tissue and Enzyme Source Ontology (BTO)"
             termBaseIri: "http://purl.obolibrary.org/obo/BTO_0000000"
             termBaseLabel: "tissues, cell types and enzyme sources"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "BTO"
+              system: "bioportal"
+              name: "BRENDA Tissue and Enzyme Source Ontology (BTO)"
         createdOn: "2018-08-02T15:31:26-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2018-08-02T15:31:26-07:00"
@@ -647,11 +651,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "CL"
-            sourceName: "Cell Ontology (CL)"
             termBaseIri: "http://purl.obolibrary.org/obo/CL_0000542"
             termBaseLabel: "lymphocyte"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "CL"
+              system: "bioportal"
+              name: "Cell Ontology (CL)"
         createdOn: "2018-08-02T15:31:26-07:00"
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2018-08-02T15:31:26-07:00"
@@ -779,8 +784,6 @@ children:
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2018-08-02T15:31:26-07:00"
         modifiedBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
-        configuration:
-          minItems: 0
     configuration:
       propertyIri: "https://schema.metadatacenter.org/properties/7f3eee3f-d0fb-419b-aae2-13b218266efd"
       multiple: true
@@ -1239,8 +1242,6 @@ children:
         createdBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
         modifiedOn: "2019-08-16T11:56:27-07:00"
         modifiedBy: "https://metadatacenter.org/users/cd36dea6-9222-412b-99ab-bec50f6ecd00"
-        configuration:
-          minItems: 0
     configuration:
       propertyIri: "https://schema.metadatacenter.org/properties/e954f96e-def2-4ac2-a218-1b8e9cfe791d"
       multiple: true

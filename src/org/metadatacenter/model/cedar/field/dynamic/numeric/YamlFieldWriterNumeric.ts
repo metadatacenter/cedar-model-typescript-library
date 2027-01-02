@@ -4,11 +4,11 @@ import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { YamlTemplateFieldWriterInternal } from '../../../../../io/writer/yaml/YamlTemplateFieldWriterInternal';
 import { YamlKeys } from '../../../constants/YamlKeys';
 import { YamlWriterBehavior } from '../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../io/writer/yaml/SchemaYamlWriters';
 import { NumericDefaultValueValidator } from './NumericDefaultValueValidator';
 
 export class YamlFieldWriterNumeric extends YamlTemplateFieldWriterInternal {
-  constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
@@ -26,6 +26,9 @@ export class YamlFieldWriterNumeric extends YamlTemplateFieldWriterInternal {
       field.valueConstraints.maxValue,
     );
     vcNode[YamlKeys.datatype] = this.atomicWriter.write(field.valueConstraints.numberType);
+    if (field.valueConstraints.unitOfMeasure != null) {
+      vcNode[YamlKeys.unit] = field.valueConstraints.unitOfMeasure;
+    }
     if (field.valueConstraints.defaultValue != null) {
       vcNode[YamlKeys.default] = field.valueConstraints.defaultValue;
     }
@@ -37,9 +40,6 @@ export class YamlFieldWriterNumeric extends YamlTemplateFieldWriterInternal {
     }
     if (field.valueConstraints.decimalPlaces != null) {
       vcNode[YamlKeys.decimalPlaces] = field.valueConstraints.decimalPlaces;
-    }
-    if (field.valueConstraints.unitOfMeasure != null) {
-      vcNode[YamlKeys.unit] = field.valueConstraints.unitOfMeasure;
     }
   }
 }

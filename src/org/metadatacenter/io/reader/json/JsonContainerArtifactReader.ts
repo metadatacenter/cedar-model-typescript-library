@@ -115,7 +115,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
 
     JsonObjectComparator.compareBothWays(parsingResult, blueprintAtContext, topContextNode, path.add(JsonSchema.atContext), this.behavior, [
       JsonSchema.atLanguage,
-      ...JsonArtifactShape.admittedContextEntries(topContextNode, 'container', path),
+      ...JsonArtifactShape.annotationNesting(topContextNode, path),
     ]);
 
     // Read and validate, but do not store top level type
@@ -134,7 +134,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       path.add(CedarModel.schema),
     );
 
-    mutable(container).language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+    mutable(container).language = Language.forValue(ReaderUtil.getSchemaLanguage(topContextNode, path));
     // This library's JSON writer used to put a container's language in the schema of its instances'
     // context under `properties`, where the meta-schema refuses it, so no server holds one there. A
     // draft written before the writer was corrected still may. Reading it from there keeps the
@@ -184,8 +184,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
             .withHidden(childInfo.hidden)
             .withRequiredValue(childInfo.requiredValue)
             .withRecommendedValue(childInfo.recommendedValue)
-            .withContinuePreviousLine(childInfo.continuePreviousLine)
-            .withValueRecommendationEnabled(childInfo.valueRecommendationEnabled);
+            .withContinuePreviousLine(childInfo.continuePreviousLine);
         }
         if (finalChildInfoBuilder instanceof ChildDeploymentInfoBuilder && childInfo instanceof ChildDeploymentInfo) {
           finalChildInfoBuilder
@@ -515,10 +514,19 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
     const elementIRIMap: JsonNode = ReaderUtil.getNode(elementPropertiesContext, JsonSchema.properties);
     for (const childInfo of candidateChildrenInfo.children) {
       if (this.includeInIRIMapping(childInfo)) {
-        // A child the context does not map has no property IRI. The Java library reads it so, and
-        // this library's writer leaves the mapping out for a child whose IRI is null, which its
-        // strict reader then refused. A mapping that is present must still name exactly one IRI.
-        if (elementIRIMap === null || !Object.hasOwn(elementIRIMap, childInfo.name)) continue;
+        const isAttributeValue = childInfo.uiInputType === UiInputType.ATTRIBUTE_VALUE;
+        if (elementIRIMap === null || !Object.hasOwn(elementIRIMap, childInfo.name)) {
+          if (isAttributeValue) continue;
+          this.reportBlueprintDifference(
+            parsingResult,
+            new ComparisonError(
+              'jtr06',
+              ComparisonErrorType.MISSING_KEY_IN_REAL_OBJECT,
+              path.add(JsonSchema.properties, JsonSchema.atContext, JsonSchema.properties, childInfo.name, JsonSchema.enum, 0),
+            ),
+          );
+          continue;
+        }
         const iriEnum: JsonNode = ReaderUtil.getNode(elementIRIMap, childInfo.name);
         const iriList: Array<string> = ReaderUtil.getStringList(iriEnum, JsonSchema.enum);
         if (iriList === null || iriList.length != 1) {
@@ -532,7 +540,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
           );
         } else {
           if (childInfo instanceof AbstractDynamicChildDeploymentInfo) {
-            ReaderUtil.assertIdentifier(iriList[0], JsonSchema.enum);
+            ReaderUtil.assertStandaloneIri(iriList[0], JsonSchema.enum);
             childInfo.iri = iriList[0];
           }
         }
@@ -550,15 +558,25 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       const atType: JsonNode = ReaderUtil.getNode(properties, JsonSchema.atType);
       if (atType !== null) {
         const oneOf: Array<JsonNode> = ReaderUtil.getNodeList(atType, JsonSchema.oneOf);
-        if (oneOf !== null) {
-          oneOf.forEach((item) => {
-            const oneOfEnum = ReaderUtil.getStringList(item, JsonSchema.enum);
-            if (ReaderUtil.states(item, JsonSchema.enum)) {
-              if (!Array.isArray(item[JsonSchema.enum]) || oneOfEnum.length === 0)
-                throw new Error('Instance types must be a nonempty array of IRIs');
-              artifact.instanceTypeSpecifications = oneOfEnum;
+        if (oneOf !== null && oneOf.length > 0) {
+          const singleHasEnum = ReaderUtil.states(oneOf[0], JsonSchema.enum);
+          const arrayItems = oneOf.length > 1 ? ReaderUtil.getNode(oneOf[1], JsonSchema.items) : null;
+          const arrayHasEnum = arrayItems !== null && ReaderUtil.states(arrayItems, JsonSchema.enum);
+          if (singleHasEnum || arrayHasEnum) {
+            const rawSingle = singleHasEnum ? oneOf[0][JsonSchema.enum] : undefined;
+            if (!Array.isArray(rawSingle) || rawSingle.length === 0) {
+              throw new Error('Instance types must be a nonempty array of IRIs');
             }
-          });
+            const oneOfEnum = rawSingle.map((entry: unknown) => {
+              if (typeof entry !== 'string') throw new Error('Instance type must be an IRI string');
+              if (!this.lenient) ReaderUtil.assertStandaloneIri(entry, JsonSchema.enum);
+              return entry;
+            });
+            if (arrayHasEnum && JSON.stringify(rawSingle) !== JSON.stringify(arrayItems![JsonSchema.enum])) {
+              throw new Error('Both forms of @type must allow the same types');
+            }
+            artifact.instanceTypeSpecifications = oneOfEnum;
+          }
         }
       }
     }

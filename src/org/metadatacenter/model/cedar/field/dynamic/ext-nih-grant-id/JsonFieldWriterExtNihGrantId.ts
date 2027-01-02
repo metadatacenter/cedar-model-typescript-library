@@ -3,14 +3,14 @@ import { JsonTemplateFieldContentDynamic } from '../../../util/serialization/Jso
 import { JsonSchema } from '../../../constants/JsonSchema';
 import { JsonTemplateFieldWriterInternal } from '../../../../../io/writer/json/JsonTemplateFieldWriterInternal';
 import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { CedarModel } from '../../../constants/CedarModel';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
 import { ExtNihGrantIdField } from './ExtNihGrantIdField';
 
 export class JsonFieldWriterExtNihGrantId extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

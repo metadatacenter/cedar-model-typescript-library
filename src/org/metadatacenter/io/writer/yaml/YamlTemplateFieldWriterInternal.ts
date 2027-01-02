@@ -10,11 +10,11 @@ import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
 import { SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from './CedarYamlWriters';
+import { SchemaYamlWriters } from './SchemaYamlWriters';
 import { AbstractChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractChildDeploymentInfo';
 
 export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifactWriter {
-  protected constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  protected constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
@@ -36,14 +36,14 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     return {
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
-      ...constraintObject,
       ...this.macroSchemaIdentifier(field),
+      ...this.macroInstanceType(field),
       ...this.macroSkos(field),
+      ...constraintObject,
       ...uiObject,
       ...vcObject,
       ...this.macroAnnotations(field),
       ...this.macroStandaloneFieldFlags(field),
-      ...this.macroValueRecommendation(field),
     };
   }
 
@@ -76,11 +76,12 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
     return {
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
-      ...constraintObject,
       ...this.macroSchemaIdentifier(field),
       ...this.macroId(field, isCompact, isDocumentRoot),
       ...this.macroStatusAndVersion(field, isCompact),
+      ...this.macroInstanceType(field),
       ...this.macroSkos(field),
+      ...constraintObject,
       ...uiObject,
       ...vcObject,
       ...this.macroPreviousVersion(field, isCompact),
@@ -88,7 +89,6 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
       ...this.macroProvenance(field, isCompact),
       ...this.macroAnnotations(field),
       ...(isDocumentRoot ? this.macroStandaloneFieldFlags(field) : {}),
-      ...this.macroValueRecommendation(field),
     };
   }
 

@@ -18,28 +18,34 @@ import { TemporalFieldImpl } from '../../../../src/org/metadatacenter/model/ceda
 
 /**
  * A temporal field's granularity and input time format are each one of the constants the model
- * defines, spelled exactly as the constant is. Java's readers refuse any other spelling, a case
+ * defines, with fractional-second in YAML for JSON's decimalSecond. Java's readers refuse any other spelling, a case
  * variant among them. They look the spelling up among the model's values before they match it to a
  * constant. These readers read a spelling they did not know as no value, and the writers then left the
  * key out, so a field read as one thing was written back as another. Java also refuses a temporal
  * field that states no granularity, and so do these readers. An input time format is optional.
  */
-const temporal = (): TemporalField =>
-  CedarBuilders.temporalFieldBuilder()
+const temporal = (dateOnly: boolean = false): TemporalField =>
+  (dateOnly
+    ? CedarBuilders.temporalFieldBuilder().withTemporalType(TemporalType.DATE).withTemporalGranularity(TemporalGranularity.DAY)
+    : CedarBuilders.temporalFieldBuilder()
+        .withTemporalType(TemporalType.DATETIME)
+        .withTemporalGranularity(TemporalGranularity.SECOND)
+        .withInputTimeFormat(TimeFormat.H12)
+  )
     .withSchemaName('When')
-    .withTemporalType(TemporalType.DATETIME)
-    .withTemporalGranularity(TemporalGranularity.SECOND)
-    .withInputTimeFormat(TimeFormat.H12)
     .withAtId('https://repo.metadatacenter.org/template-fields/t1')
     .build();
 const inTemplate = (field: TemporalField) =>
-  CedarBuilders.templateBuilder().withSchemaName('T').addChild(field, field.createDeploymentBuilder('C').build()).build();
+  CedarBuilders.templateBuilder()
+    .withSchemaName('T')
+    .addChild(field, field.createDeploymentBuilder('C').withIri('https://example.org/properties/c').build())
+    .build();
 
 type Key = 'granularity' | 'inputTimeFormat';
 const MISSING = 'A temporal field must have a granularity.';
 const KEYS: Record<Key, { json: string; refusal: string }> = {
-  granularity: { json: 'temporalGranularity', refusal: 'No temporal granularity constant with name' },
-  inputTimeFormat: { json: 'inputTimeFormat', refusal: 'No input time format constant with text' },
+  granularity: { json: 'temporalGranularity', refusal: 'Invalid granularity' },
+  inputTimeFormat: { json: 'inputTimeFormat', refusal: 'Invalid input time format' },
 };
 type Source = 'string' | 'object';
 type Form = 'json' | 'yaml' | 'compact';
@@ -73,7 +79,8 @@ const respell = (yaml: string, key: Key, value: unknown): string => {
  * undefined, read back from `source`, standalone or as a child.
  */
 const readBack = (form: Form, key: Key, spelling: unknown, asChild: boolean, source: Source): string | null => {
-  const field = temporal();
+  const dateOnly = key === 'granularity' && (spelling === 'year' || spelling === 'month' || spelling === 'day');
+  const field = temporal(dateOnly);
   if (form === 'json') {
     const writers = CedarWriters.json().getStrict();
     if (!asChild) {
@@ -125,7 +132,12 @@ describe.each(PATHS)('read as %s (as a child: %s, from a %s)', (form: Form, asCh
     ...TemporalGranularity.values().map((granularity) => ['granularity', granularity.getValue() as string]),
     ...TimeFormat.values().map((format) => ['inputTimeFormat', format.getValue() as string]),
   ])('a %s of %s reads as that constant', (key: string, spelling: string) => {
-    expect(readBack(form, key as Key, spelling, asChild, source)).toBe(spelling);
+    const wire = form !== 'json' && spelling === 'decimalSecond' ? 'fractional-second' : spelling;
+    expect(readBack(form, key as Key, wire, asChild, source)).toBe(spelling);
+  });
+
+  it('refuses the fractional second spelling of the other format', () => {
+    expect(() => readBack(form, 'granularity', form === 'json' ? 'fractional-second' : 'decimalSecond', asChild, source)).toThrow();
   });
 
   test.each([
@@ -145,7 +157,7 @@ describe.each(PATHS)('read as %s (as a child: %s, from a %s)', (form: Form, asCh
     ['inputTimeFormat', 'am/pm'],
     ['inputTimeFormat', ''],
   ])('a %s of "%s" is refused', (key: string, spelling: string) => {
-    expect(() => readBack(form, key as Key, spelling, asChild, source)).toThrow(`${KEYS[key as Key].refusal} ${spelling} found`);
+    expect(() => readBack(form, key as Key, spelling, asChild, source)).toThrow(`${KEYS[key as Key].refusal} "${spelling}"; it is one of `);
   });
 
   test.each([
@@ -156,11 +168,13 @@ describe.each(PATHS)('read as %s (as a child: %s, from a %s)', (form: Form, asCh
     ['inputTimeFormat', 12, '12'],
     ['inputTimeFormat', ['12h'], '["12h"]'],
   ])('a %s of %j, which is not a string, is refused', (key: string, value: unknown, shown: string) => {
-    expect(() => readBack(form, key as Key, value, asChild, source)).toThrow(`${KEYS[key as Key].refusal} ${shown} found`);
+    expect(() => readBack(form, key as Key, value, asChild, source)).toThrow(`${KEYS[key as Key].refusal} ${shown}; it is one of `);
   });
 
   test('a granularity that is not stated is refused, as in Java', () => {
-    expect(() => readBack(form, 'granularity', undefined, asChild, source)).toThrow(MISSING);
+    expect(() => readBack(form, 'granularity', undefined, asChild, source)).toThrow(
+      form === 'json' ? MISSING : `Missing required key at ${asChild ? '/children/C' : ''}/granularity.`,
+    );
   });
 });
 
@@ -195,12 +209,12 @@ test('the February 2024 JSON reader refuses an unknown spelling and a missing gr
   const json = plain(CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field));
   (json._ui as Record<string, unknown>).temporalGranularity = 'Second';
   expect(() => JsonTemplateFieldReader.getFebruary2024().readFromObject(json)).toThrow(
-    'No temporal granularity constant with name Second found',
+    'Invalid granularity "Second"; it is one of year, month, day, hour, minute, second, decimalSecond',
   );
   (json._ui as Record<string, unknown>).temporalGranularity = 'second';
   (json._ui as Record<string, unknown>).inputTimeFormat = '12 h';
   expect(() => JsonTemplateFieldReader.getFebruary2024().readFromObject(json)).toThrow(
-    'No input time format constant with text 12 h found',
+    'Invalid input time format "12 h"; it is one of 24h, 12h',
   );
   (json._ui as Record<string, unknown>).inputTimeFormat = '12h';
   delete (json._ui as Record<string, unknown>).temporalGranularity;

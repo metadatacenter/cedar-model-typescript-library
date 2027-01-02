@@ -21,7 +21,7 @@ children:
   - key: "Radio"
     type: radio-field
     name: "Radio"
-    default: "Alpha"
+    default: "Beta"
     values:
       - label: "Alpha"
       - label: "Beta"
@@ -35,8 +35,6 @@ children:
         selected: true
       - label: "Beta"
         selected: true
-    configuration:
-      minItems: 0
   - key: "Single select list"
     type: single-select-list-field
     name: "Single select list"
@@ -54,8 +52,6 @@ children:
         selected: true
       - label: "Beta"
         selected: true
-    configuration:
-      minItems: 0
   - key: "Link"
     type: link-field
     name: "Link"
@@ -104,10 +100,12 @@ children:
     name: "Controlled term"
     datatype: iri
     default:
-      value: "http://purl.obolibrary.org/obo/DOID_1909"
+      id: "http://purl.obolibrary.org/obo/DOID_1909"
       label: "melanoma"
     values:
       - type: ontology
-        sourceAcronym: "DOID"
-        sourceName: "Human Disease Ontology"
-        sourceUri: "https://data.bioontology.org/ontologies/DOID"
+        vocabulary:
+          acronym: "DOID"
+          system: "bioportal"
+          name: "Human Disease Ontology"
+          serviceUri: "https://data.bioontology.org/ontologies/DOID"

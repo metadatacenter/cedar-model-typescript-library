@@ -182,6 +182,12 @@ describe('the comparison behind it', () => {
     expect(compareInstanceTrip(direct, viaYaml).map((d) => d.family)).toEqual(['instanceCompletion', null]);
   });
 
+  it('flags the loss of a mapped attribute even when it holds no answer', () => {
+    const direct = { '@context': { Dose: 'urn:test:dose' }, Extra: ['Dose'], Dose: { '@value': null } };
+    const viaYaml = { '@context': {}, Extra: [] };
+    expect(compareInstanceTrip(direct, viaYaml).some((d) => d.family === null)).toBe(true);
+  });
+
   it('reports a changed context prefix, which no template supplies', () => {
     const direct = { '@context': { xsd: 'http://www.w3.org/2001/XMLSchema#' } };
     const viaYaml = { '@context': { xsd: 'http://www.w3.org/2001/XMLSchema' } };

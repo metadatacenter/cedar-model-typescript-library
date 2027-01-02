@@ -6,10 +6,10 @@ import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { TemplateField } from '../../TemplateField';
 import { CedarModel } from '../../../constants/CedarModel';
 import { JavascriptType } from '../../../types/wrapped-types/JavascriptType';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 
 export class JsonFieldWriterAttributeValue extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

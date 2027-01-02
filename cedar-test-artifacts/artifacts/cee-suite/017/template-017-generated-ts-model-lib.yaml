@@ -31,9 +31,9 @@ children:
     id: "https://repo.metadatacenter.org/template-fields/3db1ac22-a0af-4357-b81c-2307070a84e2"
     modelVersion: 1.6.0
     datatype: xsd:time
-    granularity: decimalSecond
+    granularity: fractional-second
     inputTimeFormat: 12h
-    inputTimeZone: true
+    timezoneEnabled: true
     createdOn: "2021-12-09T10:57:29-08:00"
     createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
     modifiedOn: "2021-12-09T10:57:29-08:00"
@@ -44,12 +44,12 @@ children:
     type: temporal-field
     name: "Datetime Field 3 (datetime no timezone)"
     description: "Help Text"
-    id: "tmp-1639259284568-69791929"
+    id: "https://repo.metadatacenter.org/template-fields/tmp-1639259284568-69791929"
     modelVersion: 1.6.0
     datatype: xsd:dateTime
-    granularity: decimalSecond
+    granularity: fractional-second
     inputTimeFormat: 12h
-    inputTimeZone: false
+    timezoneEnabled: false
     configuration:
       propertyIri: "https://schema.metadatacenter.org/properties/b9625bd5-a9ab-4360-a1f1-5eaaf81695ba"
   - key: "Datetime Field 4 (datetime multiple)"
@@ -61,7 +61,7 @@ children:
     datatype: xsd:dateTime
     granularity: second
     inputTimeFormat: 12h
-    inputTimeZone: true
+    timezoneEnabled: true
     createdOn: "2021-12-09T10:57:29-08:00"
     createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
     modifiedOn: "2021-12-09T10:57:29-08:00"

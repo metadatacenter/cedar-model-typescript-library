@@ -6,10 +6,8 @@ import {
   yamlPlainScalarFields,
 } from '../../../../../../src/org/metadatacenter/io/writer/yaml/YamlPlainScalarPolicy';
 import { YamlValues } from '../../../../../../src/org/metadatacenter/model/cedar/constants/YamlValues';
-import { BioportalTermTypeYamlValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/bioportal-types/BioportalTermType';
 import { BiboStatusYamlValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/BiboStatus';
 import { NumberTypeValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/NumberType';
-import { TemporalGranularityValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/TemporalGranularity';
 import { TemporalTypeValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/TemporalType';
 import { TimeFormatValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/TimeFormat';
 import { YamlArtifactTypeValues } from '../../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/YamlArtifactType';
@@ -19,11 +17,9 @@ const members: ReadonlyArray<readonly [string, string]> = [
   ...[
     ...Object.values(YamlArtifactTypeValues),
     'element-instance',
-    YamlValues.Controlled.class,
-    BioportalTermTypeYamlValues.VALUE,
+    YamlValues.Controlled.term,
     YamlValues.Controlled.ontology,
     YamlValues.Controlled.branch,
-    YamlValues.Controlled.valueSet,
     YamlValues.Controlled.reference,
     YamlValues.Controlled.intersection,
   ].map((value) => ['type', value] as const),
@@ -42,9 +38,8 @@ const members: ReadonlyArray<readonly [string, string]> = [
   ].map((value) => ['datatype', value] as const),
   ...['move', 'delete'].map((value) => ['action', value] as const),
   ...['granularity', 'coarsestGranularity', 'finestGranularity'].flatMap((key) =>
-    Object.values(TemporalGranularityValues).map((value) => [key, value] as const),
+    ['year', 'month', 'day', 'hour', 'minute', 'second', 'fractional-second'].map((value) => [key, value] as const),
   ),
-  ...Object.values(BioportalTermTypeYamlValues).map((value) => ['termType', value] as const),
   ...Object.values(TimeFormatValues).map((value) => ['inputTimeFormat', value] as const),
   ...BRANCH_OPERATORS.map((value) => ['operator', value] as const),
 ];
@@ -62,7 +57,6 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
         'granularity',
         'coarsestGranularity',
         'finestGranularity',
-        'termType',
         'inputTimeFormat',
         'operator',
       ]),
@@ -78,7 +72,7 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
   });
 
   test.each([
-    ['sourceSystem', 'bioportal'],
+    ['system', 'bioportal'],
     ['id', 'https://repo.metadatacenter.org/templates/example'],
     ['createdOn', '2026-08-18T08:00:00-07:00'],
     ['language', 'no'],
@@ -88,7 +82,9 @@ describe('the CEDAR-owned YAML plain-scalar policy', () => {
     ['datatype', 'xsd:integer'],
     ['action', 'replace'],
     ['granularity', 'week'],
-    ['termType', 'ontology'],
+    ['termType', 'class'],
+    ['type', 'class'],
+    ['granularity', 'decimalSecond'],
     ['inputTimeFormat', 'am/pm'],
     ['version', '1.0'],
     ['modelVersion', '1.6.0-rc1'],

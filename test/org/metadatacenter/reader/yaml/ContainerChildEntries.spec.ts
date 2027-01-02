@@ -19,7 +19,7 @@ const template = (label: string | null) => {
     .withSchemaName('Lab identifier')
     .withSchemaDescription('The identifier the lab uses')
     .build();
-  const deployment = field.createDeploymentBuilder('lab_id');
+  const deployment = field.createDeploymentBuilder('lab_id').withIri('https://example.org/properties/lab_id');
   if (label !== null) {
     deployment.withLabel(label);
   }
@@ -95,11 +95,11 @@ describe("a container's children", () => {
     ['a scalar', 'children: lab_id\n'],
     ['a mapping', 'children:\n  lab_id: text-field\n'],
   ])('are refused when stated as %s', (_shape, stated) => {
-    expect(() => read(withChildren(stated))).toThrow('Expected a list of children at /children/');
+    expect(() => read(withChildren(stated))).toThrow('Expected a list of children at /children');
   });
 
   test('refuse an entry that is not a mapping, or that states no key', () => {
-    expect(() => read(withChildren('children:\n  - lab_id\n'))).toThrow('A child without a key at /children/');
-    expect(() => read(yaml.replace(/- key: "lab_id"\n\s+/, '- '))).toThrow('A child without a key at /children/');
+    expect(() => read(withChildren('children:\n  - lab_id\n'))).toThrow('Missing required key at /children/0/key');
+    expect(() => read(yaml.replace(/- key: "lab_id"\n\s+/, '- '))).toThrow('Missing required key at /children/0/key');
   });
 });

@@ -1,11 +1,9 @@
 import {
   BioportalTermType,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermDefaultValueBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
 } from '../../../../../../../../src';
@@ -60,26 +58,6 @@ describe('a controlled-term constraint refuses to be built incomplete', () => {
     expect(full().build().label).toBe('disease');
   });
 
-  test('a value set needs its URI, collection and name', () => {
-    const full = () => new ControlledTermValueSetBuilder().withVsCollection('CEDARVS').withName('values').withUri(SOURCE_IRI);
-    expect(() => new ControlledTermValueSetBuilder().withName('values').build()).toThrow(/requires a URI/);
-    expect(() => full().withVsCollection('').build()).toThrow(/requires a value-set collection/);
-    expect(full().build().name).toBe('values');
-  });
-
-  test('an action needs both URIs, its action, source and type', () => {
-    const full = () =>
-      new ControlledTermActionBuilder()
-        .withAction('delete')
-        .withSource('DOID')
-        .withType(BioportalTermType.ONTOLOGY_CLASS)
-        .withTermUri(IRI)
-        .withSourceUri(SOURCE_IRI);
-    expect(() => new ControlledTermActionBuilder().withAction('delete').build()).toThrow(/requires a term URI/);
-    expect(() => full().withSourceUri(Iri.empty()).build()).toThrow(/requires a source URI/);
-    expect(full().build().action).toBe('delete');
-  });
-
   test('a default value needs its term URI and label', () => {
     expect(() => new ControlledTermDefaultValueBuilder().withRdfsLabel('disease').build()).toThrow(/requires a term URI/);
     expect(() => new ControlledTermDefaultValueBuilder().withTermUri(IRI).build()).toThrow(/requires a label/);
@@ -92,17 +70,6 @@ describe('what a constraint may leave out', () => {
   test('an ontology builds without numTerms, which only some ontologies carry', () => {
     const ontology = new ControlledTermOntologyBuilder().withAcronym('DOID').withName('Disease').withUri(SOURCE_IRI).build();
     expect(ontology.numTerms).toBeNull();
-  });
-
-  test('an action builds without a destination', () => {
-    const action = new ControlledTermActionBuilder()
-      .withAction('delete')
-      .withSource('DOID')
-      .withType(BioportalTermType.ONTOLOGY_CLASS)
-      .withTermUri(IRI)
-      .withSourceUri(SOURCE_IRI)
-      .build();
-    expect(action.to).toBeNull();
   });
 });
 

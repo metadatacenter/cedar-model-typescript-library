@@ -27,7 +27,7 @@ describe('instance identifiers reject unescaped spaces and controls like Java', 
       ).toThrow(/Invalid URI/);
     }
   });
-  test.each(['https://example.org/a%20b', 'urn:example:term', 'https://example.org/café', '../relative'])(
+  test.each(['https://example.org/a%20b', 'urn:example:term', 'https://example.org/café'])(
     'retains accepted URI spelling %s',
     (id) => {
       const instance = json.readFromString(
@@ -38,4 +38,9 @@ describe('instance identifiers reject unescaped spaces and controls like Java', 
       expect((CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(restored) as any).field).toEqual({ '@id': id });
     },
   );
+  test.each(['../relative', 'schema:name'])('refuses relative or prefixed reference %s', (id) => {
+    expect(() =>
+      json.readFromString(JSON.stringify({ 'schema:name': 'Example', 'schema:isBasedOn': 'urn:template', field: { '@id': id } })),
+    ).toThrow(/Invalid URI/);
+  });
 });

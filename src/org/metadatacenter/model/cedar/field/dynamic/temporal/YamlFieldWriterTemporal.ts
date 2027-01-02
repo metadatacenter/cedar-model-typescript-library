@@ -1,3 +1,4 @@
+import { yamlGranularity } from '../../../constants/YamlGranularity';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { TimeFormat } from '../../../types/wrapped-types/TimeFormat';
 import { TemporalGranularity } from '../../../types/wrapped-types/TemporalGranularity';
@@ -6,11 +7,11 @@ import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { YamlTemplateFieldWriterInternal } from '../../../../../io/writer/yaml/YamlTemplateFieldWriterInternal';
 import { YamlKeys } from '../../../constants/YamlKeys';
 import { YamlWriterBehavior } from '../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../io/writer/yaml/SchemaYamlWriters';
 import { TemporalDefaultValueValidator } from './TemporalDefaultValueValidator';
 
 export class YamlFieldWriterTemporal extends YamlTemplateFieldWriterInternal {
-  constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
@@ -31,9 +32,7 @@ export class YamlFieldWriterTemporal extends YamlTemplateFieldWriterInternal {
       vcNode[YamlKeys.datatype] = this.atomicWriter.write(field.valueConstraints.temporalType);
     }
     if (!shared) {
-      vcNode[YamlKeys.granularity] = this.atomicWriter.write(field.temporalGranularity);
-      // Without a timezone key a migrated date would read back as a legacy UI setting.
-      if (migrated && field.timezoneEnabled === null) vcNode[YamlKeys.temporalRules] = true;
+      vcNode[YamlKeys.granularity] = yamlGranularity(field.temporalGranularity.getValue()!);
     }
     if (field.valueConstraints.defaultValue != null && field.valueConstraints.defaultValue !== '') {
       vcNode[YamlKeys.default] = field.valueConstraints.defaultValue;
@@ -49,7 +48,7 @@ export class YamlFieldWriterTemporal extends YamlTemplateFieldWriterInternal {
       // Written as the field states it, false included, and left out when the field states nothing,
       // as the JSON leaves it out.
       if (!shared && field.timezoneEnabled !== null) {
-        vcNode[migrated ? 'timezoneEnabled' : YamlKeys.inputTimeZone] = field.timezoneEnabled;
+        vcNode[YamlKeys.timezoneEnabled] = field.timezoneEnabled;
       }
     }
   }

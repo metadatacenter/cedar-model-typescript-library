@@ -15,12 +15,12 @@ export class YamlKeys {
   static altLabels: string = 'altLabels';
 
   static datatype: string = 'datatype';
-  static valueRecommendation: string = 'valueRecommendation';
 
   static required: string = 'required';
   static recommended: string = 'recommended';
   static hidden: string = 'hidden';
   static continuePreviousLine = 'continuePreviousLine';
+  static iri = 'iri';
   static propertyIri: string = 'propertyIri';
   static overrideLabel: string = 'overrideLabel';
   static overrideDescription: string = 'overrideDescription';
@@ -47,8 +47,9 @@ export class YamlKeys {
   static value: string = 'value';
 
   static granularity: string = 'granularity';
-  static temporalRules: string = 'temporalRules';
-  static inputTimeZone: string = 'inputTimeZone';
+  static timezoneEnabled: string = 'timezoneEnabled';
+  static coarsestGranularity: string = 'coarsestGranularity';
+  static finestGranularity: string = 'finestGranularity';
   static inputTimeFormat: string = 'inputTimeFormat';
 
   static header: string = 'header';
@@ -71,8 +72,6 @@ export class YamlKeys {
   static decimalPlaces: string = 'decimalPlaces';
   static unit: string = 'unit';
 
-  static multipleChoice: string = 'multipleChoice';
-
   static values: string = 'values';
   static exclude: string = 'exclude';
   static of: string = 'of';
@@ -81,26 +80,20 @@ export class YamlKeys {
   static constraint: string = 'constraint';
   static selected: string = 'selected';
 
-  static actions: string = 'actions';
-  static action: string = 'action';
-
   static configuration: string = 'configuration';
 
   static Controlled = class {
-    // A value-constraint entry names a vocabulary and a term within it, and the two groups of keys say
-    // which: `source*` is the vocabulary, `term*` the term or branch. The keys were once a mix of
-    // `acronym`, `ontologyName`, `iri` and `valueSetName`, where `iri` identified a different thing in
-    // each of the four entry kinds and no key said which vocabulary system served it.
+    static vocabulary = 'vocabulary';
+    static source = 'source';
+    static acronym = 'acronym';
+    static system = 'system';
+    static serviceUri = 'serviceUri';
+    // Flat names are retained for JSON operands.
     static sourceSystem: string = 'sourceSystem';
     static sourceAcronym: string = 'sourceAcronym';
     static sourceName: string = 'sourceName';
     static sourceIri: string = 'sourceIri';
-    // An ontology's service address, distinct from its canonical identity, which an entry may leave
-    // out. The writer states any address the entry has, verbatim. The reader reads an absent key as no
-    // address and derives none.
-    static sourceUri: string = 'sourceUri';
     static termIri: string = 'termIri';
-    static termType: string = 'termType';
     static termLabel: string = 'termLabel';
     static termDisplayLabel: string = 'termDisplayLabel';
     static termBaseIri: string = 'termBaseIri';
@@ -110,15 +103,16 @@ export class YamlKeys {
     static operator: string = 'operator';
     // Whether a controlled-term constraint admits inactive (obsolete or retired) terms. Absent means false.
     static includeInactive: string = 'includeInactive';
+    static exclusions: string = 'exclusions';
     static termCount: string = 'termCount';
 
-    // The version triple, nested under `version`. Absent means the entry resolves against the latest
+    // The version triple, nested under `vocabulary.version`. Absent means the entry resolves against the latest
     // snapshot of its source.
     static versionId: string = 'id';
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
-    static exclusions: string = 'exclusions';
-
-    static to: string = 'to';
+    static links: string = 'links';
+    static landingPage: string = 'landingPage';
+    static icon: string = 'icon';
   };
 }

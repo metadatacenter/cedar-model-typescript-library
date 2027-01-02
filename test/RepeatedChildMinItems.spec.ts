@@ -22,13 +22,16 @@ const build = (): Template => {
   const inner = CedarBuilders.textFieldBuilder().withSchemaName('Inner').build();
   const element = CedarBuilders.templateElementBuilder()
     .withSchemaName('Section')
-    .addChild(inner, inner.createDeploymentBuilder('Inner').withMultiInstance(true).build())
+    .addChild(inner, inner.createDeploymentBuilder('Inner').withIri('https://example.org/properties/inner').withMultiInstance(true).build())
     .build();
   return CedarBuilders.templateBuilder()
     .withSchemaName('Template')
-    .addChild(text, text.createDeploymentBuilder('Text').withMultiInstance(true).build())
-    .addChild(single, single.createDeploymentBuilder('Single').build())
-    .addChild(element, element.createDeploymentBuilder('Section').withMultiInstance(true).build())
+    .addChild(text, text.createDeploymentBuilder('Text').withIri('https://example.org/properties/text').withMultiInstance(true).build())
+    .addChild(single, single.createDeploymentBuilder('Single').withIri('https://example.org/properties/single').build())
+    .addChild(
+      element,
+      element.createDeploymentBuilder('Section').withIri('https://example.org/properties/section').withMultiInstance(true).build(),
+    )
     .build();
 };
 

@@ -1,4 +1,12 @@
-import { CedarBuilders, CedarReaders, CedarWriters, JsonNode, NumberType, TemplateField } from '../../../../src';
+import {
+  AbstractDynamicChildDeploymentInfoBuilder,
+  CedarBuilders,
+  CedarReaders,
+  CedarWriters,
+  JsonNode,
+  NumberType,
+  TemplateField,
+} from '../../../../src';
 
 /**
  * The text and integer settings of schema artifacts, held to the types the Java readers require.
@@ -32,7 +40,14 @@ const template = CedarBuilders.templateBuilder()
   .withSchemaDescription('d')
   .withHeader('Header')
   .withFooter('Footer')
-  .addChild(text, text.createDeploymentBuilder('sample').withLabel('Label').withDescription('Description').build())
+  .addChild(
+    text,
+    (text.createDeploymentBuilder('sample') as AbstractDynamicChildDeploymentInfoBuilder)
+      .withIri('https://example.org/properties/sample')
+      .withLabel('Label')
+      .withDescription('Description')
+      .build(),
+  )
   .build();
 
 const fieldJson = (field: TemplateField): JsonNode => CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field);
@@ -140,7 +155,7 @@ describe('YAML', () => {
     const yaml = fieldYaml(field);
     expect(yaml).toContain(stated);
     for (const value of ['5', 'true', '[a]']) {
-      expect(() => readFieldYaml(yaml.replace(stated, `${key}: ${value}`))).toThrow(`Value at "${key}" must be a string.`);
+      expect(() => readFieldYaml(yaml.replace(stated, `${key}: ${value}`))).toThrow(`Value at /${key} must be a string.`);
     }
   });
 
@@ -150,7 +165,9 @@ describe('YAML', () => {
   ])("refuses a container's %s that is not a string", (stated, key) => {
     expect(templateYaml).toContain(stated);
     for (const value of ['5', 'true', '[a]']) {
-      expect(() => readTemplateYaml(templateYaml.replace(stated, `${key}: ${value}`))).toThrow(`Value at "${key}" must be a string.`);
+      expect(() => readTemplateYaml(templateYaml.replace(stated, `${key}: ${value}`))).toThrow(
+        new RegExp(`^Value at /children/[^/]+/configuration/${key} must be a string\\.$`),
+      );
     }
   });
 

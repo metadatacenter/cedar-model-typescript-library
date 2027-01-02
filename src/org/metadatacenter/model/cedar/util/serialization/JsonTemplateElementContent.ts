@@ -64,7 +64,9 @@ export class JsonTemplateElementContent {
    */
   public static acceptEitherIdTyping(blueprint: JsonNode, documentProperties: JsonNode): void {
     const stated = ReaderUtil.getNode(documentProperties, '@id');
-    if (stated !== null && JSON.stringify(stated) === JSON.stringify(JsonTemplateElementContent.LEGACY_ID_TYPING)) {
+    // A JSON object can put format before type. Match the exact two properties in either order.
+    const legacy = JsonTemplateElementContent.LEGACY_ID_TYPING;
+    if (stated !== null && Object.keys(stated).length === 2 && stated.type === legacy.type && stated.format === legacy.format) {
       blueprint['@id'] = ReaderUtil.deepClone(JsonTemplateElementContent.LEGACY_ID_TYPING) as JsonNode;
     }
   }

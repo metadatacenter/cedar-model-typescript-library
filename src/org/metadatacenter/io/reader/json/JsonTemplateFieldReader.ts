@@ -54,7 +54,6 @@ import { JsonFieldReaderExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { JsonFieldReaderExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/JsonFieldReaderExtRrid';
 import { JsonFieldReaderExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/JsonFieldReaderExtNihGrantId';
 import { JsonFieldReaderExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/JsonFieldReaderExtDoi';
-import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
 import { JsonTermConstraintChecks } from './JsonTermConstraintChecks';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
@@ -241,15 +240,11 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
         path.add(CedarModel.valueConstraints, CedarModel.decimalPlace).toPointer(),
       );
     }
-    if (!this.lenient && rawVc !== null) FieldRulesValidator.assertJson(field, rawVc, path);
-    // Standalone reads have no container to retain the deployment info. Keep the setting on the
-    // field, where both standalone writers read it; children retain their container's setting.
-    if (
-      childInfo instanceof ChildDeploymentInfo &&
-      childInfo.isStandalone() &&
-      (field instanceof TextFieldImpl || field instanceof ControlledTermFieldImpl)
-    ) {
-      mutable(field).valueRecommendationEnabled = childInfo.valueRecommendationEnabled;
+    if (rawVc !== null) {
+      JsonTermConstraintChecks.assertTermsAreStandalone(fieldSourceObject, path);
+    }
+    if (!this.lenient && rawVc !== null) {
+      FieldRulesValidator.assertJson(field, rawVc, path);
     }
     if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
       const ui = ReaderUtil.getNode(fieldSourceObject, CedarModel.ui);
@@ -259,16 +254,40 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       mutable(field).requiredValue = false;
       mutable(field).recommendedValue = false;
     }
-    // A child's `@id` may be a temporary one the server replaces on a write.
-    if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
-      ReaderUtil.getArtifactIdentifier(fieldSourceObject, JsonSchema.atId, this.lenient);
-    }
+    ReaderUtil.getArtifactIdentifier(fieldSourceObject, JsonSchema.atId, this.lenient);
+    this.readFieldInstanceTypeSpecification(field, fieldSourceObject);
     if (!this.lenient) this.assertTitleNameAndDescription(fieldSourceObject, path);
     this.readNonReportableAttributes(field, fieldSourceObject);
     applySchemaReaderDefaults(field, fieldSourceObject, path, 'json');
     this.readReportableAttributes(field, fieldSourceObject, parsingResult, path);
     this.readAnnotations(field, fieldSourceObject, path);
     return new JsonTemplateFieldReaderResult(field, parsingResult, fieldSourceObject);
+  }
+
+  private readFieldInstanceTypeSpecification(field: TemplateField, fieldSourceObject: JsonNode): void {
+    const properties: JsonNode = ReaderUtil.getNode(fieldSourceObject, JsonSchema.properties);
+    if (properties === null) return;
+    const atType: JsonNode = ReaderUtil.getNode(properties, JsonSchema.atType);
+    if (atType === null) return;
+    const oneOf: Array<JsonNode> = ReaderUtil.getNodeList(atType, JsonSchema.oneOf);
+    if (oneOf === null || oneOf.length === 0) return;
+    const singleHasEnum = ReaderUtil.states(oneOf[0], JsonSchema.enum);
+    const arrayItems = oneOf.length > 1 ? ReaderUtil.getNode(oneOf[1], JsonSchema.items) : null;
+    const arrayHasEnum = arrayItems !== null && ReaderUtil.states(arrayItems, JsonSchema.enum);
+    if (!singleHasEnum && !arrayHasEnum) return;
+    const rawSingle = singleHasEnum ? oneOf[0][JsonSchema.enum] : undefined;
+    if (!Array.isArray(rawSingle) || rawSingle.length === 0) {
+      throw new Error('Instance types must be a nonempty array of IRIs');
+    }
+    const types = rawSingle.map((entry: unknown) => {
+      if (typeof entry !== 'string') throw new Error('Instance type must be an IRI string');
+      ReaderUtil.assertStandaloneIri(entry, JsonSchema.enum);
+      return entry;
+    });
+    if (arrayHasEnum && JSON.stringify(rawSingle) !== JSON.stringify(arrayItems![JsonSchema.enum])) {
+      throw new Error('Both forms of @type must allow the same types');
+    }
+    mutable(field).instanceTypeSpecifications = types;
   }
 
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode) {
@@ -288,20 +307,18 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
 
     // Read and validate, but do not store top level @context
     const topContextNode: JsonNode = ReaderUtil.getNode(fieldSourceObject, JsonSchema.atContext);
-    let blueprintAtContext: JsonNode = JsonNode.getEmpty();
-    if (field.cedarArtifactType == CedarArtifactType.TEMPLATE_FIELD) {
-      blueprintAtContext = JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM;
-    } else if (field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD) {
-      blueprintAtContext = JsonTemplateFieldContentStatic.CONTEXT_VERBATIM;
-    }
-    JsonObjectComparator.compareBothWays(parsingResult, blueprintAtContext, topContextNode, path.add(JsonSchema.atContext), this.behavior, [
-      JsonSchema.atLanguage,
-      ...JsonArtifactShape.admittedContextEntries(
+    const isStatic = field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD;
+    // The meta-schema lets a static field leave out its whole @context.
+    if (!isStatic || ReaderUtil.states(fieldSourceObject, JsonSchema.atContext)) {
+      JsonObjectComparator.compareBothWays(
+        parsingResult,
+        (isStatic ? JsonTemplateFieldContentStatic : JsonTemplateFieldContentDynamic).contextFor(topContextNode),
         topContextNode,
-        field.cedarArtifactType == CedarArtifactType.STATIC_TEMPLATE_FIELD ? 'static' : 'field',
-        path,
-      ),
-    ]);
+        path.add(JsonSchema.atContext),
+        this.behavior,
+        [JsonSchema.atLanguage, ...JsonArtifactShape.annotationNesting(topContextNode, path)],
+      );
+    }
 
     // Read and validate, but do not store top level type
     // Attribute value requires string, the others object
@@ -335,7 +352,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       ReaderUtil.getString(fieldSourceObject, CedarModel.schema),
       path.add(CedarModel.schema),
     );
-    mutable(field).language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+    mutable(field).language = Language.forValue(ReaderUtil.getSchemaLanguage(topContextNode, path));
   }
 
   protected static readFieldSpecificAttributes(
@@ -383,13 +400,7 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       return true;
     }
     const classes: Array<JsonNode> = ReaderUtil.getNodeList(vcNode, CedarModel.classes);
-    if (classes.length > 0) {
-      return true;
-    }
-    const valueSets: Array<JsonNode> = ReaderUtil.getNodeList(vcNode, CedarModel.valueSets);
-    // Match Java's hasExplicitConstraints: actions modify a vocabulary selection;
-    // stale actions alone must not turn literal text into a controlled-term field.
-    return valueSets.length > 0;
+    return classes.length > 0;
   }
 
   private static getCedarFieldType(fieldSourceObject: JsonNode, uiInputType: UiInputType): CedarFieldType {

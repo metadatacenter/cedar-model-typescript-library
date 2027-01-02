@@ -1,4 +1,3 @@
-import { ModelCopies } from '../../../../../src';
 import {
   CedarBuilders,
   CedarReaders,
@@ -65,69 +64,18 @@ describe('YAMLFieldReader', () => {
   });
 });
 
-/**
- * A standalone field's value recommendation survives its own YAML round trip.
- *
- * The setting lives on the field itself for a field written on its own, and in the container's
- * deployment info for a child. The YAML writer states it at the document's top level for the
- * former, but only the container reader read the key, and only out of a child's configuration
- * block — so the library wrote a setting it could not read back, and a standalone field converted
- * through YAML came out with value recommendation off. The Java library reads both placements, and
- * the two libraries disagreed on production fields because of it.
- */
-describe('a standalone field with value recommendation', () => {
+describe('retired valueRecommendation on standalone fields', () => {
   test.each([
     ['text', () => CedarBuilders.textFieldBuilder()],
     ['controlled term', () => CedarBuilders.controlledTermFieldBuilder()],
-  ] as const)('preserves the setting when starting from stored %s JSON', (_name, builder) => {
-    let field = builder().withSchemaName('Organism').withSchemaDescription('d').withLastUpdatedOn('2018-10-11T20:17:16-07:00').build();
+  ] as const)('is refused in JSON and YAML on a %s field', (_name, builder) => {
+    const field = builder().withSchemaName('Organism').withSchemaDescription('d').withLastUpdatedOn('2018-10-11T20:17:16-07:00').build();
     const writers = CedarWriters.json().getStrict();
     const source = JSON.parse(writers.getFieldWriterForField(field).getAsJsonString(field));
-    for (const enabled of [true, false, undefined]) {
-      if (enabled === undefined) delete source._ui.valueRecommendationEnabled;
-      else source._ui.valueRecommendationEnabled = enabled;
-      const result = JsonTemplateFieldReader.getStrict().readFromString(JSON.stringify(source));
-      expect(result.parsingResult.wasSuccessful()).toBe(true);
-      const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(result.field).getAsYamlString(result.field);
-      const directJson = JSON.parse(writers.getFieldWriterForField(result.field).getAsJsonString(result.field));
-      const reread = YamlTemplateFieldReader.getStrict().readFromString(yaml).field;
-      const roundTripJson = JSON.parse(writers.getFieldWriterForField(reread).getAsJsonString(reread));
-      expect(yaml.includes('valueRecommendation: true')).toBe(enabled === true);
-      // Java renders the standalone recommendation after provenance, not among value constraints.
-      if (enabled) expect(yaml.endsWith('modifiedOn: "2018-10-11T20:17:16-07:00"\nvalueRecommendation: true\n')).toBe(true);
-      expect(directJson._ui.valueRecommendationEnabled).toBe(enabled === true ? true : undefined);
-      expect(roundTripJson._ui.valueRecommendationEnabled).toBe(enabled === true ? true : undefined);
-    }
-  });
-
-  const roundTripToJson = (builder: any, enabled: boolean) => {
-    let field = builder
-      .withAtId('https://repo.metadatacenter.org/template-fields/00000000-0000-0000-0000-000000000000')
-      .withSchemaName('Organism')
-      .withSchemaDescription('d')
-      .build();
-    field = ModelCopies.withChanges(field, { valueRecommendationEnabled: enabled });
-    const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(field).getAsYamlString(field);
-    const read = YamlTemplateFieldReader.getStrict().readFromString(yaml).field;
-    return { yaml, json: JSON.parse(CedarWriters.json().getStrict().getFieldWriterForField(read).getAsJsonString(read)) };
-  };
-
-  test('comes back on a controlled term field', () => {
-    const { yaml, json } = roundTripToJson(CedarBuilders.controlledTermFieldBuilder(), true);
-    expect(yaml).toContain('valueRecommendation: true');
-    expect(json['_ui'].valueRecommendationEnabled).toBe(true);
-  });
-
-  test('comes back on a text field', () => {
-    const { yaml, json } = roundTripToJson(CedarBuilders.textFieldBuilder(), true);
-    expect(yaml).toContain('valueRecommendation: true');
-    expect(json['_ui'].valueRecommendationEnabled).toBe(true);
-  });
-
-  test('stays off, and unstated, where the field does not set it', () => {
-    const { yaml, json } = roundTripToJson(CedarBuilders.textFieldBuilder(), false);
-    expect(yaml).not.toContain('valueRecommendation');
-    expect('valueRecommendationEnabled' in json['_ui']).toBe(false);
+    source._ui.valueRecommendationEnabled = true;
+    expect(() => JsonTemplateFieldReader.getStrict().readFromString(JSON.stringify(source))).toThrow(/valueRecommendationEnabled/);
+    const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(field).getAsYamlString(field) + 'valueRecommendation: true\n';
+    expect(() => YamlTemplateFieldReader.getStrict().readFromString(yaml)).toThrow(/Unknown key "valueRecommendation"/);
   });
 });
 
@@ -222,15 +170,7 @@ describe('a page break and a section break', () => {
   });
 });
 
-/**
- * A literal option that states it is not the selected one keeps saying so.
- *
- * Saying nothing and saying `false` mean the same thing to a reader of the artifact, but the
- * CEDAR meta-schema declares the literals array `uniqueItems`, so a list holding an option both
- * ways is two entries. Writing the stated `false` back as nothing made them one repeated value,
- * which failed that rule and took the whole field down with it — two production templates were
- * valid as stored and invalid once rendered because of it.
- */
+// JSON preserves explicit false even on legacy repeated labels. YAML requires distinct labels.
 describe('a literal option that states it is not selected', () => {
   const field = (literals: string) =>
     'type: multi-select-list-field\n' +
@@ -248,9 +188,18 @@ describe('a literal option that states it is not selected', () => {
     };
   };
 
-  test('stays distinct from the same option stated no other way', () => {
-    const { json } = render(field('  - label: "Meteorology"\n    selected: false\n  - label: "Meteorology"\n'));
-    const literals = json['_valueConstraints'].literals;
+  test('rejects the repeated label in full YAML', () => {
+    expect(() => render(field('  - label: "Meteorology"\n    selected: false\n  - label: "Meteorology"\n'))).toThrow(
+      /Option labels must be unique/,
+    );
+  });
+
+  test('preserves both legacy JSON entries through the JSON reader and writer', () => {
+    const { json } = render(field('  - label: "Meteorology"\n    selected: false\n'));
+    json._valueConstraints.literals.push({ label: 'Meteorology' });
+    const read = JsonTemplateFieldReader.getStrict().readFromString(JSON.stringify(json)).field;
+    const literals = JSON.parse(CedarWriters.json().getStrict().getFieldWriterForField(read).getAsJsonString(read))._valueConstraints
+      .literals;
     expect(literals).toHaveLength(2);
     expect(literals[0]).toStrictEqual({ label: 'Meteorology', selectedByDefault: false });
     expect(literals[1]).toStrictEqual({ label: 'Meteorology' });

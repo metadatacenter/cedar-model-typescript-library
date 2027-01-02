@@ -3,10 +3,8 @@ import { ControlledTermField } from './ControlledTermField';
 import { ValueConstraintsControlledTermField } from './ValueConstraintsControlledTermField';
 import { ControlledTermDefaultValue } from './value-constraint/ControlledTermDefaultValue';
 import { ControlledTermOntology } from './value-constraint/ontology/ControlledTermOntology';
-import { ControlledTermValueSet } from './value-constraint/value-set/ControlledTermValueSet';
 import { ControlledTermClass } from './value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from './value-constraint/branch/ControlledTermBranch';
-import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { ControlledTermFieldBuilder } from './ControlledTermFieldBuilder';
 import { ControlledTermFieldImpl } from './ControlledTermFieldImpl';
@@ -39,11 +37,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
     return this;
   }
 
-  public addValueSet(valueSet: ControlledTermValueSet): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.valueSets).push(ModelCopies.snapshot(valueSet));
-    return this;
-  }
-
   public addClass(cls: ControlledTermClass): ControlledTermFieldBuilder {
     mutable(this.valueConstraints.classes).push(ModelCopies.snapshot(cls));
     return this;
@@ -51,11 +44,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
 
   public addBranch(branch: ControlledTermBranch): ControlledTermFieldBuilder {
     mutable(this.valueConstraints.branches).push(ModelCopies.snapshot(branch));
-    return this;
-  }
-
-  public addAction(action: ControlledTermAction): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.actions).push(ModelCopies.snapshot(action));
     return this;
   }
 
@@ -93,8 +81,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       this.valueConstraints.ontologies.length > 0 ||
       this.valueConstraints.classes.length > 0 ||
       this.valueConstraints.branches.length > 0 ||
-      this.valueConstraints.valueSets.length > 0 ||
-      this.valueConstraints.actions.length > 0 ||
       this.valueConstraints.includeInactive;
     if (this.valueConstraintRef !== null && hasInlineRules) {
       throw new Error('Cannot combine inline controlled-term rules with a value constraint reference.');
@@ -116,8 +102,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       mutable(projected).ontologies = [...projection.ontologies];
       mutable(projected).classes = [...projection.classes];
       mutable(projected).branches = [...projection.branches];
-      mutable(projected).valueSets = [];
-      mutable(projected).actions = [];
       mutable(projected).values = [...projection.values];
       mutable(projected).exclude = [...projection.exclude];
       mutable(projected).includeInactive = projection.includeInactive;

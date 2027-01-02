@@ -2,6 +2,7 @@ import { BooleanPolicy } from './BooleanPolicy';
 import { DurationPolicy, durationKeys } from './DurationPolicy';
 import { TemporalDefaultPolicy } from './TemporalDefaultPolicy';
 import { IdentifierPolicy } from './IdentifierPolicy';
+import { StandaloneIriPolicy } from './StandaloneIriPolicy';
 import { ExactDecimal, NumericInput, NumericPolicy } from './NumericPolicy';
 import { PatternMatcher } from './PatternMatcher';
 import { RegexChecks } from './RegexChecks';
@@ -45,7 +46,7 @@ export class FieldValuePolicy {
    */
   static isControlled(field: ValidationField): boolean {
     const c = field._valueConstraints ?? {};
-    return this.isIri(field) && ['ontologies', 'branches', 'classes', 'valueSets'].some((k) => Object.hasOwn(c, k));
+    return this.isIri(field) && ['ontologies', 'branches', 'classes'].some((k) => Object.hasOwn(c, k));
   }
   /**
    * An IRI field declares `@id`, or takes the link input type or one starting "ext-", as Java's validator
@@ -116,7 +117,7 @@ export class FieldValuePolicy {
       try {
         DurationPolicy.assertRules(c);
       } catch (e) {
-        bad('durationType', String(e));
+        bad('durationType', e instanceof Error ? e.message : String(e));
       }
       return out;
     }
@@ -152,7 +153,7 @@ export class FieldValuePolicy {
           c.timezoneEnabled ?? ui.timezoneEnabled,
         );
       } catch (e) {
-        bad('temporalGranularity', String(e));
+        bad('temporalGranularity', e instanceof Error ? e.message : String(e));
       }
     }
     for (const key of ['minLength', 'maxLength', 'decimalPlace']) {
@@ -188,10 +189,14 @@ export class FieldValuePolicy {
         else if (validPrecision && NumericPolicy.fractionalDigits(c[key]) > c.decimalPlace)
           bad(key, 'The bound exceeds the declared decimal precision.');
       }
+      if (Object.hasOwn(c, 'unitOfMeasure') && typeof c.unitOfMeasure === 'string' && TextPolicy.isBlank(c.unitOfMeasure)) {
+        bad('unitOfMeasure', 'unitOfMeasure must not be blank.');
+      }
     }
     if (Object.hasOwn(c, 'regex')) {
       if (typeof c.regex !== 'string') bad('regex', 'A pattern must be a string.');
-      else if (c.regex !== '') out.push(...this.regex(c.regex, null, path + '/_valueConstraints/regex'));
+      else if (TextPolicy.isBlank(c.regex)) bad('regex', 'A pattern must not be blank.');
+      else out.push(...this.regex(c.regex, null, path + '/_valueConstraints/regex'));
     }
     return out;
   }
@@ -307,13 +312,17 @@ export class FieldValuePolicy {
       if (Object.hasOwn(atom, '@type') && declares('@type')) {
         const type = atom['@type'];
         const classes = Array.isArray(type) ? type : [type];
+        const allowed = Array.isArray(field.properties?.['@type']?.oneOf?.[0]?.enum)
+          ? (field.properties['@type'].oneOf[0].enum as unknown[])
+          : null;
         if (
           (Array.isArray(type) && field.properties?.['@type']?.type === 'string') ||
           !classes.length ||
           new Set(classes).size !== classes.length ||
-          classes.some((value) => typeof value !== 'string' || !IdentifierPolicy.isValid(value))
+          classes.some((value) => !StandaloneIriPolicy.isStandalone(value)) ||
+          (allowed !== null && classes.some((value) => !allowed.includes(value)))
         )
-          add('valueShape', '@type', 'Expected absolute class IRIs in the form the field declares.');
+          add('valueShape', '@type', 'Expected absolute class IRIs, written in full, in the form the field declares.');
       }
       // No IRI field declares @value, so where the schema is closed even a null one is refused.
       if (Object.hasOwn(atom, '@value') && (atom['@value'] !== null || !declares('@value')))
@@ -349,9 +358,20 @@ export class FieldValuePolicy {
       )
         add('valueShape', '@language', 'Use a language tag without a datatype.');
       const datatype = atom['@type'];
-      if (Object.hasOwn(atom, '@type') && (typeof datatype !== 'string' || !IdentifierPolicy.isValid(datatype)))
-        add('valueShape', '@type', 'A datatype must be an absolute IRI.');
+      if (Object.hasOwn(atom, '@type')) {
+        const allowed = Array.isArray(field.properties?.['@type']?.oneOf?.[0]?.enum)
+          ? (field.properties['@type'].oneOf[0].enum as unknown[])
+          : null;
+        if (Array.isArray(datatype)) add('valueShape', '@type', 'A literal can have only one datatype.');
+        else if (typeof datatype !== 'string' || !IdentifierPolicy.isValid(datatype))
+          add('valueShape', '@type', 'A datatype must be an absolute IRI.');
+        else if (allowed !== null && !allowed.includes(datatype))
+          add('valueShape', '@type', 'The answer states a class that its field does not name.');
+      }
     }
+    // A field declares its language as a nonempty string or null, and the schema alone judges a null answer's.
+    if (value === null && atom['@language'] === '' && Object.hasOwn(field.properties ?? {}, '@language'))
+      add('valueShape', '@language', 'A language must be a nonempty tag. Remove @language if it is unknown.');
     if (value === null && Object.hasOwn(atom, 'rdfs:label') && declares('rdfs:label'))
       add('valueShape', 'rdfs:label', 'A label cannot supply a missing literal. Set @value or remove rdfs:label.');
     if (field._ui?.inputType === 'boolean') {
@@ -407,6 +427,9 @@ export class FieldValuePolicy {
       }
       return this.validate(field, value.termUri, at + '/termUri', 'template');
     }
+    if (value === '') {
+      return [ValidationPolicy.finding('templateConstraint', at, 'defaultValue must not be empty; omit it when there is no default.')];
+    }
     return this.validate(field, value, at, 'template');
   }
 
@@ -418,14 +441,20 @@ export class FieldValuePolicy {
    * `RegexChecks`, whose first answer to a new pattern is that it is pending.
    */
   static assertConsistent(field: ValidationField): void {
+    const failure = this.inconsistency(field);
+    if (failure) throw new Error(`${failure.message} (${failure.path})`);
+  }
+
+  /** The first rule or default that no field can be built with, or null where every one fits. */
+  static inconsistency(field: ValidationField): { message: string; path: string } | null {
     // Builder optionals use null; serialized definitions omit absent constraints.
     const constraints = field._valueConstraints ?? {};
     const declared = { ...field, _valueConstraints: Object.fromEntries(Object.entries(constraints).filter(([, value]) => value != null)) };
     const findings = [...this.validateConfiguration(declared), ...this.validateDefault(declared)];
-    const failure =
+    return (
       findings.find((f) => ValidationPolicy.blocksSave(f.code, 'template')) ??
-      this.patternFailure(constraints.regex, constraints.defaultValue);
-    if (failure) throw new Error(`${failure.message} (${failure.path})`);
+      this.patternFailure(constraints.regex, constraints.defaultValue)
+    );
   }
 
   /** Why no field can be built with this pattern and default, or null where one can. */

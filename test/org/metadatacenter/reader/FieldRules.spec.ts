@@ -58,7 +58,7 @@ const numbers: [string, Rules, string | null][] = [
   ['a default with too many decimal places', { decimalPlace: 1, defaultValue: 1.25 }, 'More than 1 decimal places'],
   ['a default in range of its decimal places', { decimalPlace: 2, defaultValue: 1.25 }, null],
   ['a small default written with an exponent', { decimalPlace: 3, defaultValue: 1.5e-7 }, 'More than 3 decimal places'],
-  ['a negative number of decimal places', { decimalPlace: -1 }, 'decimalPlace must be a nonnegative integer'],
+  ['a negative number of decimal places', { decimalPlace: -1 }, 'decimalPlaces must be a nonnegative integer, at /'],
   ['a minimum with too many decimal places', { decimalPlace: 1, minValue: 1.25 }, 'The bound exceeds the declared decimal precision'],
   ['a maximum with too many decimal places', { decimalPlace: 1, maxValue: 1.25 }, 'The bound exceeds the declared decimal precision'],
   ['a fractional bound of an integer', { numberType: 'xsd:int', minValue: 1.5 }, 'The bound is outside its numeric datatype'],
@@ -79,7 +79,7 @@ describe('the pattern of a text field', () => {
     ['a default the pattern does not match', { regex: '[0-9]+', defaultValue: 'ab' }, 'The default value does not match the field pattern'],
     ['a default the pattern matches', { regex: '[0-9]+', defaultValue: '12' }, null],
     ['a pattern that is not one', { regex: '([' }, 'The field pattern is invalid'],
-    ['an empty pattern', { regex: '', defaultValue: 'a' }, null],
+    ['an empty pattern', { regex: '', defaultValue: 'a' }, 'regex must not be blank'],
   ])('%s', (_what, rules, refusal) => {
     for (const read of [() => readJson(json('text', rules)), () => readYaml(yaml('text', rules))])
       if (refusal === null) expect(read).not.toThrow();

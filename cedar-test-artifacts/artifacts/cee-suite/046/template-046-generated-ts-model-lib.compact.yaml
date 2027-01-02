@@ -21,11 +21,12 @@ children:
                 datatype: iri
                 values:
                   - type: branch
-                    sourceAcronym: "NCIT"
-                    sourceName: "undefined (NCIT)"
                     termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3224"
                     termBaseLabel: "Melanoma"
-                    termMaxDepth: 0
+                    vocabulary:
+                      acronym: "NCIT"
+                      system: "bioportal"
+                      name: "undefined (NCIT)"
                 configuration:
                   multiple: true
                   minItems: 1
@@ -36,7 +37,7 @@ children:
                 datatype: xsd:dateTime
                 granularity: second
                 inputTimeFormat: 12h
-                inputTimeZone: true
+                timezoneEnabled: true
                 configuration:
                   multiple: true
                   minItems: 1
@@ -61,8 +62,6 @@ children:
                 type: attribute-value-field
                 name: "Sample Attribute Value"
                 description: "Help Text"
-                configuration:
-                  minItems: 0
             configuration:
               multiple: true
               minItems: 1
@@ -79,14 +78,12 @@ children:
               minItems: 1
         configuration:
           multiple: true
-          minItems: 0
       - key: "Multiple Text in Element 1"
         type: text-field
         name: "Multiple Text in Element 1"
         description: "Help Text"
         configuration:
           multiple: true
-          minItems: 0
   - key: "Numeric Field in Template"
     type: numeric-field
     name: "Numeric Field in Template"

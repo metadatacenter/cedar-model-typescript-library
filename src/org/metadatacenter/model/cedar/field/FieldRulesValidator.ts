@@ -76,7 +76,7 @@ export class FieldRulesValidator {
     const stated = Object.fromEntries(Object.entries(rules).filter(([, value]) => value !== null));
     const field = { _ui: { inputType }, _valueConstraints: stated };
     const refuse = (message: string) => {
-      throw new Error(`${message.replace(/\.$/, '')}, at ${path.toPointer() || '/'}.`);
+      throw new Error(`${message.replace(/\.$/, '').replace(/^decimalPlace\b/, YamlKeys.decimalPlaces)}, at ${path.toPointer() || '/'}.`);
     };
     const failure = [...FieldValuePolicy.validateConfiguration(field), ...FieldValuePolicy.validateDefault(field)].find((finding) =>
       ValidationPolicy.blocksSave(finding, 'template'),

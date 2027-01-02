@@ -14,7 +14,7 @@ const templateJson = (): JsonNode => {
   const text = field();
   const template = CedarBuilders.templateBuilder()
     .withSchemaName('Template')
-    .addChild(text, text.createDeploymentBuilder('Text').build())
+    .addChild(text, text.createDeploymentBuilder('Text').withIri('https://example.org/properties/text').build())
     .build();
   return JSON.parse(jsonWriter.getTemplateWriter().getAsJsonString(template));
 };
@@ -23,7 +23,7 @@ const elementJson = (): JsonNode => {
   const text = field();
   const element = CedarBuilders.templateElementBuilder()
     .withSchemaName('Element')
-    .addChild(text, text.createDeploymentBuilder('Text').build())
+    .addChild(text, text.createDeploymentBuilder('Text').withIri('https://example.org/properties/text').build())
     .build();
   return JSON.parse(jsonWriter.getTemplateElementWriter().getAsJsonString(element));
 };

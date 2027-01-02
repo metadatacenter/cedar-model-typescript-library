@@ -30,20 +30,22 @@ children:
         modelVersion: 1.6.0
         datatype: iri
         default:
-          value: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C114901"
+          id: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C114901"
           label: "Bodily Pain"
         values:
-          - type: class
-            sourceAcronym: "SNOMEDCT"
+          - type: term
             termIri: "http://purl.bioontology.org/ontology/SNOMEDCT/9354008"
-            termType: class
             termLabel: "Zebra"
+            vocabulary:
+              acronym: "SNOMEDCT"
+              system: "bioportal"
           - type: branch
-            sourceAcronym: "NCIT"
-            sourceName: "undefined (NCIT)"
             termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3303"
             termBaseLabel: "Pain"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+              name: "undefined (NCIT)"
         createdOn: "2022-01-10T09:36:55-08:00"
         createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
         modifiedOn: "2022-01-10T09:36:55-08:00"
@@ -91,7 +93,7 @@ children:
     type: text-area-field
     name: "Paragraph Field"
     description: "Help Text"
-    id: "tmp-1641838181656-121522393"
+    id: "https://repo.metadatacenter.org/template-fields/tmp-1641838181656-121522393"
     modelVersion: 1.6.0
     configuration:
       propertyIri: "https://schema.metadatacenter.org/properties/486354e5-6150-4732-bfb2-1e31e288c13e"

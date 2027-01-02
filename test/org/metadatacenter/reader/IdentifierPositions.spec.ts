@@ -27,14 +27,15 @@ function templateWithChild(): any {
 }
 
 describe('identifier positions', () => {
-  test("a nested child's temporary @id reads, and an artifact's own does not", () => {
+  test('a temporary @id is refused on both nested children and roots', () => {
     const source = templateWithChild();
     source.properties.text['@id'] = TEMPORARY;
-    expect(STRICT.getTemplateReader().readFromObject(source).template.getChild('text')?.at_id.getValue()).toBe(TEMPORARY);
-
-    source['@id'] = TEMPORARY;
     expect(() => STRICT.getTemplateReader().readFromObject(source)).toThrow(/absolute IRI/);
-    expect(COMPATIBLE.getTemplateReader().readFromObject(source).template.at_id.getValue()).toBe(TEMPORARY);
+
+    const root = templateWithChild();
+    root['@id'] = TEMPORARY;
+    expect(() => STRICT.getTemplateReader().readFromObject(root)).toThrow(/absolute IRI/);
+    expect(COMPATIBLE.getTemplateReader().readFromObject(root).template.at_id.getValue()).toBe(TEMPORARY);
   });
 
   test('a version in pav:previousVersion opens only in the compatibility reader', () => {
@@ -44,7 +45,7 @@ describe('identifier positions', () => {
     expect(COMPATIBLE.getTemplateReader().readFromObject(source).template.pav_previousVersion.getValue()).toBe('0.0.1');
   });
 
-  test("an action's sourceUri of template reads, and a relative termUri does not", () => {
+  test('actions on a controlled-term field are refused', () => {
     const field = CedarBuilders.controlledTermFieldBuilder().withSchemaName('term').build();
     const source: any = CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field);
     source['@id'] = 'https://example.org/fields/term';
@@ -54,10 +55,6 @@ describe('identifier positions', () => {
     source._valueConstraints.actions = [
       { to: 0, action: 'move', termUri: 'https://example.org/classes/moved', sourceUri: 'template', source: 'SLOT', type: 'OntologyClass' },
     ];
-    const read = STRICT.getTemplateFieldReader().readFromObject(source);
-    expect((read.field as any).valueConstraints.actions[0].sourceUri.getValue()).toBe('template');
-
-    source._valueConstraints.actions[0].termUri = 'relative/path';
-    expect(() => STRICT.getTemplateFieldReader().readFromObject(source)).toThrow(/absolute IRI/);
+    expect(() => STRICT.getTemplateFieldReader().readFromObject(source)).toThrow(/actions are not supported/);
   });
 });

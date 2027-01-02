@@ -24,6 +24,7 @@ import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { FieldValuePolicy } from '../../../policy/FieldValuePolicy';
 import { ValueConstraint } from './ValueConstraint';
 import { ValueConstraintReference } from './ValueConstraintReference';
+import { comparisonForm, sameIri } from './IriEquality';
 import { numericValueEquals } from './ValueConstraintRules';
 import { codedEntryListEquals, ValueConstraintCodedEntry, ValueConstraintCodedSnapshot } from './ValueConstraintComposition';
 import {
@@ -63,7 +64,8 @@ export class ValueConstraintUpdateError extends Error {
 }
 
 /**
- * In-memory `ValueConstraintRegistry` backed by an exact `(id, version)` map.
+ * In-memory `ValueConstraintRegistry`. Each revision has an `id` of its own, so no two may share one, and
+ * the `id` alone identifies the revision it answers with. Resolution then compares the version.
  */
 export class MapValueConstraintRegistry implements ValueConstraintRegistry {
   private readonly entries: Map<string, ValueConstraint> = new Map();
@@ -76,21 +78,20 @@ export class MapValueConstraintRegistry implements ValueConstraintRegistry {
 
   public register(definition: ValueConstraint): this {
     const id = definition.at_id.getValue();
-    const version = definition.pav_version.getValue();
-    if (id === null || version === null) {
+    if (id === null || definition.pav_version.getValue() === null) {
       throw new Error('Cannot register a value constraint without both id and version.');
     }
-    const key = `${id}@${version}`;
+    const key = comparisonForm(id);
     const existing = this.entries.get(key);
     if (existing !== undefined && !existing.equals(definition)) {
-      throw new Error(`Conflicting value constraint already registered for ${key}.`);
+      throw new Error(`Conflicting value constraints share the id ${id}.`);
     }
     this.entries.set(key, ModelCopies.snapshot(definition));
     return this;
   }
 
-  public get(id: string, version: string): ValueConstraint | undefined {
-    return this.entries.get(`${id}@${version}`);
+  public get(id: string, _version?: string): ValueConstraint | undefined {
+    return this.entries.get(comparisonForm(id));
   }
 
   public get size(): number {
@@ -109,7 +110,8 @@ class LayeredRegistry implements ValueConstraintRegistry {
   ) {}
 
   public get(id: string, version: string): ValueConstraint | undefined {
-    if (this.definition.at_id.getValue() === id && this.definition.pav_version.getValue() === version) return this.definition;
+    const ownId = this.definition.at_id.getValue();
+    if (ownId !== null && sameIri(ownId, id) && this.definition.pav_version.getValue() === version) return this.definition;
     return this.rest?.get(id, version);
   }
 }
@@ -229,28 +231,30 @@ export class ValueConstraintResolver {
     ctx: ResolutionContext,
   ): T {
     const refPath = `${path}/_valueConstraintRef`;
-    if (!definition.isPublished()) {
-      throw new ValueConstraintResolutionError(
-        'NOT_PUBLISHED',
-        refPath,
-        `Value constraint "${definition.at_id.getValue()}" is not published (status: "${definition.bibo_status.getYamlValue() ?? 'none'}").`,
-      );
-    }
-    const expectedRef = field.valueConstraintRef ?? definition.toReference();
-    if (definition.at_id.getValue() !== expectedRef.id.getValue()) {
+    const stated = field.valueConstraintRef;
+    const definitionId = definition.at_id.getValue();
+    if (stated && (definitionId === null || !sameIri(definitionId, stated.id.getValue()!))) {
       throw new ValueConstraintResolutionError(
         'ID_MISMATCH',
         `${refPath}/id`,
-        `Resolved value constraint id "${definition.at_id.getValue()}" does not match requested "${expectedRef.id.getValue()}".`,
+        `Resolved value constraint id "${definitionId}" does not match requested "${stated.id.getValue()}".`,
       );
     }
-    if (definition.pav_version.getValue() !== expectedRef.version.getValue()) {
+    if (stated && definition.pav_version.getValue() !== stated.version.getValue()) {
       throw new ValueConstraintResolutionError(
         'VERSION_MISMATCH',
         `${refPath}/version`,
-        `Resolved value constraint version "${definition.pav_version.getValue()}" does not match requested "${expectedRef.version.getValue()}".`,
+        `Resolved value constraint version "${definition.pav_version.getValue()}" does not match requested "${stated.version.getValue()}".`,
       );
     }
+    if (!definition.isPublished()) {
+      throw new ValueConstraintResolutionError(
+        'NOT_PUBLISHED',
+        `${refPath}/id`,
+        `Value constraint "${definitionId}" is not published (status: "${definition.bibo_status.getYamlValue() ?? 'none'}").`,
+      );
+    }
+    const expectedRef = stated ?? definition.toReference();
 
     if (field instanceof TextFieldImpl) {
       if (!definition.rules.datatype.isText()) {
@@ -353,8 +357,6 @@ export class ValueConstraintResolver {
       mutable(nextVc).ontologies = [...projection.ontologies];
       mutable(nextVc).classes = [...projection.classes];
       mutable(nextVc).branches = [...projection.branches];
-      mutable(nextVc).valueSets = [];
-      mutable(nextVc).actions = [];
       mutable(nextVc).values = [...projection.values];
       mutable(nextVc).exclude = [...projection.exclude];
       mutable(nextVc).includeInactive = projection.includeInactive;
@@ -380,7 +382,11 @@ export class ValueConstraintResolver {
       try {
         FieldValuePolicy.assertConsistent({ _ui: { inputType: 'boolean' }, _valueConstraints: { ...field.valueConstraints } });
       } catch (e) {
-        throw new ValueConstraintResolutionError('INVALID_DEFAULT', path + '/_valueConstraints/defaultValue', String(e));
+        throw new ValueConstraintResolutionError(
+          'INVALID_DEFAULT',
+          path + '/_valueConstraints/defaultValue',
+          e instanceof Error ? e.message : String(e),
+        );
       }
       return ModelCopies.withChanges(field, {
         valueConstraintRef: expectedRef,
@@ -395,7 +401,11 @@ export class ValueConstraintResolver {
       try {
         FieldValuePolicy.assertConsistent({ _ui: { inputType: 'duration' }, _valueConstraints: { ...nextVc } });
       } catch (e) {
-        throw new ValueConstraintResolutionError('INVALID_DEFAULT', path + '/_valueConstraints/defaultValue', String(e));
+        throw new ValueConstraintResolutionError(
+          'INVALID_DEFAULT',
+          path + '/_valueConstraints/defaultValue',
+          e instanceof Error ? e.message : String(e),
+        );
       }
       return ModelCopies.withChanges(field, {
         valueConstraints: nextVc,
@@ -591,18 +601,6 @@ export class ValueConstraintResolver {
         throw new ValueConstraintVerificationError(
           `${path}/_valueConstraints/includeInactive`,
           `Projected includeInactive (${String(actual.includeInactive)}) does not match definition (${String(exp.includeInactive)}).`,
-        );
-      }
-      if (actual.valueSets.length > 0) {
-        throw new ValueConstraintVerificationError(
-          `${path}/_valueConstraints/valueSets`,
-          'Projected valueSets do not match the bound value constraint definition.',
-        );
-      }
-      if (actual.actions.length > 0) {
-        throw new ValueConstraintVerificationError(
-          `${path}/_valueConstraints/actions`,
-          'Bound controlled-term fields may not carry legacy actions.',
         );
       }
       return;

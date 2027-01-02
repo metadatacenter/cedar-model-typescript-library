@@ -13,7 +13,7 @@ import {
  * Java's JSON reader judges a field's term constraints on every kind of field, and these readers now
  * give its verdict.
  *
- * Java reads `ontologies`, `valueSets`, `classes` and `branches` wherever a field states
+ * Java reads `ontologies`, `classes` and `branches` wherever a field states
  * `_valueConstraints`, and refuses a malformed entry whatever kind of field carries it. Only a
  * textfield keeps them, as a controlled-term field. Every other kind drops them, so Java writes its
  * JSON without them. These readers read term constraints only on a controlled-term field and ignored
@@ -65,7 +65,6 @@ const KINDS: Record<string, () => TemplateField> = {
 /** A well-formed entry of each list, stating every key its kind requires. */
 const WELL_FORMED: Record<string, JsonNode> = {
   ontologies: { uri: 'https://data.bioontology.org/ontologies/DOID', acronym: 'DOID', name: 'Human Disease Ontology', numTerms: 5 },
-  valueSets: { uri: 'https://example.org/value-sets/colours', vsCollection: 'VS', name: 'Colours', numTerms: 4 },
   classes: { uri: 'http://purl.obolibrary.org/obo/DOID_4', prefLabel: 'disease', type: 'OntologyClass', label: 'disease', source: 'DOID' },
   branches: {
     uri: 'http://purl.obolibrary.org/obo/DOID_4',
@@ -111,7 +110,8 @@ const refused = (list: string): [string, unknown, (at: string) => string][] => {
         ][])),
     ['an empty uri', [amended(list, 'uri', '')], (at) => `Invalid uri "" at ${at}/0/uri. Expected an absolute IRI.`],
     ['a relative uri', [amended(list, 'uri', 'DOID')], (at) => `Invalid URI at "${at}/0/uri": an identifier must be an absolute IRI.`],
-    ['an iri that is a number', [amended(list, 'iri', 5)], (at) => `Invalid iri 5 at ${at}/0/iri. Expected a URI.`],
+    ['an empty iri', [amended(list, 'iri', '')], (at) => `Invalid iri "" at ${at}/0/iri. Expected an absolute IRI.`],
+    ['an iri that is a number', [amended(list, 'iri', 5)], (at) => `Invalid iri 5 at ${at}/0/iri. Expected an absolute IRI.`],
     [
       'an iri with a space',
       [amended(list, 'iri', 'http://example.org/a b')],
@@ -145,7 +145,7 @@ const refused = (list: string): [string, unknown, (at: string) => string][] => {
     cases.push([`a null ${key}`, [amended(list, key, null)], (at) => `Invalid ${key} null at ${at}/0/${key}. Expected a string.`]);
     cases.push([`a ${key} that is a number`, [amended(list, key, 5)], (at) => `Invalid ${key} 5 at ${at}/0/${key}. Expected a string.`]);
   }
-  if (list === 'ontologies' || list === 'valueSets') {
+  if (list === 'ontologies') {
     cases.push(['a fractional numTerms', [amended(list, 'numTerms', 2.5)], (at) => `Invalid numTerms 2.5 at ${at}/0/numTerms. ${INTEGER}`]);
     cases.push([
       'a numTerms that is a string',
@@ -176,6 +176,7 @@ const REFUSED_AS_READ = new Set([
   'a null uri',
   'an empty uri',
   'a relative uri',
+  'an empty iri',
   'an iri that is a number',
   'an iri with a space',
   'a version with no id',
@@ -204,7 +205,6 @@ const read = (list: string): [string, unknown, unknown][] => {
     ['an entry stating its source and a pinned version', [pinned], [pinned]],
     ['an entry whose version is latest', [amended(list, 'version', 'latest')], [w]],
     ['an entry whose version is not an object', [amended(list, 'version', 5)], [w]],
-    ['an entry with an empty iri', [amended(list, 'iri', '')], [w]],
     ['an entry with a null iri', [amended(list, 'iri', null)], [w]],
     ['an entry with a null sourceSystem', [amended(list, 'sourceSystem', null)], [w]],
     ['an entry whose version is null', [amended(list, 'version', null)], [w]],

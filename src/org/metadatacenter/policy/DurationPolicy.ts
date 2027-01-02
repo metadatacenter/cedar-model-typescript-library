@@ -167,7 +167,7 @@ export class DurationPolicy {
     try {
       this.assertRules(rules);
     } catch (error) {
-      return [ValidationPolicy.finding('templateConstraint', path, String(error))];
+      return [ValidationPolicy.finding('templateConstraint', path, error instanceof Error ? error.message : String(error))];
     }
     const { months, seconds, scale } = amount;
     const first = units.indexOf(rules.coarsestGranularity ?? 'year'),

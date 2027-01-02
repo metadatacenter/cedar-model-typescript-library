@@ -7,22 +7,25 @@ children:
     name: "Data acquisition technique"
     datatype: iri
     values:
-      - type: class
-        sourceAcronym: "NCIT"
+      - type: term
         termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C16811"
-        termType: class
         termLabel: "Magnetoencephalography"
-      - type: class
-        sourceAcronym: "NCIT"
+        vocabulary:
+          acronym: "NCIT"
+          system: "bioportal"
+      - type: term
         termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C116664"
-        termType: class
         termLabel: "Electrocorticography"
+        vocabulary:
+          acronym: "NCIT"
+          system: "bioportal"
       - type: branch
-        sourceAcronym: "NCIT"
-        sourceName: "undefined (NCIT)"
         termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C17958"
         termBaseLabel: "Functional Magnetic Resonance Imaging"
-        termMaxDepth: 0
+        vocabulary:
+          acronym: "NCIT"
+          system: "bioportal"
+          name: "undefined (NCIT)"
     configuration:
       multiple: true
       minItems: 1

@@ -36,16 +36,16 @@ jobs:
       - name: Check out the library
         uses: actions/checkout@v7
 
-      # 24.24.0, the version `.nvmrc` names and CEE builds with. This was 20.20.2,
+      # 26.15.1, the version `.nvmrc` names and CEE builds with. This was 20.20.2,
       # which outlived Node 20's own support: that line left maintenance in April
       # 2026, so every tarball published after it was built on a runtime no longer
       # receiving security patches. The whole gate — lint, typecheck, 1,168 tests and
       # the packed-consumer smoke test that imports the real tarball — passes
       # unchanged on 24.
-      - name: Use Node.js 24
+      - name: Use Node.js 26
         uses: actions/setup-node@v7
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
           cache: npm
 
       - name: Install
@@ -141,10 +141,10 @@ jobs:
       # The image carries its own Node, 24.22.1 in the v1.64.1 image. A tag can be rebuilt in place,
       # as that one was nine days after the release, so its Node can change while the tag stays the
       # same. The tests run on the version the rest of the gate uses.
-      - name: Use Node.js 24
+      - name: Use Node.js 26
         uses: actions/setup-node@v7
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
           cache: npm
 
       - name: Install
@@ -198,10 +198,10 @@ jobs:
       - name: Check out the library
         uses: actions/checkout@v7
 
-      - name: Use Node.js 24
+      - name: Use Node.js 26
         uses: actions/setup-node@v7
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
 
       - name: Restore the gated distributable
         uses: actions/download-artifact@v8

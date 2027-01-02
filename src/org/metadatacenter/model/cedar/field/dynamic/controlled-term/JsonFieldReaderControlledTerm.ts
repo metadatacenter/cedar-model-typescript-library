@@ -9,11 +9,9 @@ import { JsonTemplateFieldTypeSpecificReader } from '../../../../../io/reader/js
 import { ControlledTermOntology } from './value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from './value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from './value-constraint/branch/ControlledTermBranch';
-import { ControlledTermValueSet } from './value-constraint/value-set/ControlledTermValueSet';
 import { ControlledTermDefaultValue } from './value-constraint/ControlledTermDefaultValue';
 import { JsonSchema } from '../../../constants/JsonSchema';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { BioportalTermType } from '../../../types/bioportal-types/BioportalTermType';
 import { ControlledTermFieldImpl } from './ControlledTermFieldImpl';
 import { ControlledTermVersion } from './value-constraint/ControlledTermVersion';
@@ -50,10 +48,6 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
         ReaderUtil.getNodeList(valueConstraints, CedarModel.branches),
         at.add(CedarModel.branches),
       );
-      mutable(field.valueConstraints).valueSets = this.getValueSets(
-        ReaderUtil.getNodeList(valueConstraints, CedarModel.valueSets),
-        at.add(CedarModel.valueSets),
-      );
       // The reads above refuse some malformed constraints, each with the message it always gave. Java
       // refuses more, such as an ontology with no acronym, and these checks refuse the rest.
       JsonTermConstraintChecks.assertReadable(fieldSourceObject, path);
@@ -63,10 +57,6 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
       mutable(field.valueConstraints).includeInactive = readIncludeInactive(
         JsonFieldReaderControlledTerm.own(valueConstraints, CedarModel.ValueConstraints.includeInactive),
         at.add(CedarModel.ValueConstraints.includeInactive).toPointer(),
-      );
-      mutable(field.valueConstraints).actions = this.getActions(
-        ReaderUtil.getNodeList(valueConstraints, CedarModel.actions),
-        at.add(CedarModel.actions),
       );
       this.readComposedRules(field, valueConstraints, at);
     }
@@ -88,7 +78,7 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
     if (!hasValues) {
       throw new Error(`A composed field's "exclude" requires its "values" at ${at.add(CedarModel.values).toPointer()}.`);
     }
-    for (const group of [CedarModel.ontologies, CedarModel.classes, CedarModel.branches, CedarModel.valueSets, CedarModel.actions]) {
+    for (const group of [CedarModel.ontologies, CedarModel.classes, CedarModel.branches]) {
       const stated: unknown = JsonFieldReaderControlledTerm.own(valueConstraints, group);
       if (Array.isArray(stated) && stated.length > 0) {
         throw new Error(`A composed field states its rules in "values" alone, not also in "${group}", at ${at.add(group).toPointer()}.`);
@@ -167,55 +157,12 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
     return ret;
   }
 
-  private getValueSets(nodeList: Array<JsonNode>, path: JsonPath): Array<ControlledTermValueSet> {
-    const ret: Array<ControlledTermValueSet> = [];
-    nodeList.forEach((vs, index) => {
-      const valueSet = ModelDrafts.create(
-        () =>
-          new ControlledTermValueSet(
-            ReaderUtil.getStringOrEmpty(vs, CedarModel.ValueConstraints.vsCollection),
-            ReaderUtil.getStringOrEmpty(vs, CedarModel.ValueConstraints.name),
-            ReaderUtil.getJsonJavaIntOrNull(vs, CedarModel.ValueConstraints.numTerms, path.add(index)),
-            ReaderUtil.getIdentifierURI(vs, CedarModel.ValueConstraints.uri),
-            ...JsonFieldReaderControlledTerm.readSourceAndVersion(vs),
-            JsonFieldReaderControlledTerm.readExclusions(vs, path.add(index)),
-          ),
-      );
-      ret.push(valueSet);
-    });
-    return ret;
-  }
-
-  private getActions(nodeList: Array<JsonNode>, path: JsonPath): Array<ControlledTermAction> {
-    const ret: Array<ControlledTermAction> = [];
-    nodeList.forEach((vs, index) => {
-      const action = ModelDrafts.create(
-        () =>
-          new ControlledTermAction(
-            // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
-            ReaderUtil.getJsonJavaIntOrNull(vs, CedarModel.ValueConstraints.to, path.add(index)),
-            ControlledTermAction.forAction(JsonFieldReaderControlledTerm.own(vs, CedarModel.ValueConstraints.action)),
-            ReaderUtil.getIdentifierURI(vs, CedarModel.ValueConstraints.termUri),
-            // Not an identifier: the legacy editor writes "template" here for one of the template's own classes.
-            ReaderUtil.getURI(vs, CedarModel.ValueConstraints.sourceUri),
-            ReaderUtil.getStringOrEmpty(vs, CedarModel.ValueConstraints.source),
-            BioportalTermType.forJsonType(
-              JsonFieldReaderControlledTerm.own(vs, CedarModel.ValueConstraints.type),
-              'A controlled-term action',
-            ),
-          ),
-      );
-      ret.push(action);
-    });
-    return ret;
-  }
-
   /** The value at `key`, or undefined where the node states none. */
   private static own(node: JsonNode, key: string): unknown {
     return Object.hasOwn(node, key) ? node[key] : undefined;
   }
 
-  /** Per-source exclusion list on an ontology or value-set entry, preserving exact order. */
+  /** Per-source exclusion list on an ontology entry, preserving exact order. */
   private static readExclusions(node: JsonNode, entryPath: JsonPath): string[] {
     const raw = JsonFieldReaderControlledTerm.own(node, CedarModel.ValueConstraints.exclusions);
     if (raw === undefined || raw === null) {

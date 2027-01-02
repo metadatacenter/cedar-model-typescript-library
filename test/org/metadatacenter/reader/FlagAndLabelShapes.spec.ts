@@ -22,6 +22,7 @@ const template: Template = CedarBuilders.templateBuilder()
     field,
     field
       .createDeploymentBuilder('sample')
+      .withIri('https://example.org/properties/sample')
       .withMultiInstance(true)
       .withMinItems(1)
       .withMaxItems(3)
@@ -29,7 +30,6 @@ const template: Template = CedarBuilders.templateBuilder()
       .withRecommendedValue(true)
       .withHidden(true)
       .withContinuePreviousLine(true)
-      .withValueRecommendationEnabled(true)
       .build(),
   )
   .build();
@@ -48,7 +48,6 @@ describe("a child's flags in JSON", () => {
   test.each<[string, string]>([
     ['_ui', 'hidden'],
     ['_ui', 'continuePreviousLine'],
-    ['_ui', 'valueRecommendationEnabled'],
     ['_valueConstraints', 'requiredValue'],
     ['_valueConstraints', 'recommendedValue'],
   ])('refuse %s.%s stated as a string or a number', (block, key) => {
@@ -70,13 +69,13 @@ describe("a child's flags in JSON", () => {
 });
 
 describe("a child's flags in YAML", () => {
-  test.each(['multiple', 'required', 'recommended', 'hidden', 'continuePreviousLine', 'valueRecommendation'])(
+  test.each(['multiple', 'required', 'recommended', 'hidden', 'continuePreviousLine'])(
     'refuse %s stated as a string or a number',
     (key) => {
       expect(yaml).toContain(`      ${key}: true\n`);
       for (const value of ['"true"', '1']) {
         expect(() => readYaml(yaml.replace(`      ${key}: true\n`, `      ${key}: ${value}\n`))).toThrow(
-          `Value at "${key}" must be a boolean.`,
+          `Value at /children/sample/configuration/${key} must be a boolean.`,
         );
       }
     },

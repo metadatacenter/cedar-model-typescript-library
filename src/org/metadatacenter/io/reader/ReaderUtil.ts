@@ -1,9 +1,11 @@
 import { ExactDecimal, NumericPolicy, NumericValue } from '../../policy/NumericPolicy';
 import { IdentifierPolicy } from '../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../policy/StandaloneIriPolicy';
 import { JsonNode } from '../../model/cedar/types/basic-types/JsonNode';
 import { Iri } from '../../model/cedar/types/wrapped-types/Iri';
 import { NullableNumber } from '../../model/cedar/types/basic-types/NullableNumber';
 import { JsonPath } from '../../model/cedar/util/path/JsonPath';
+import { JsonSchema } from '../../model/cedar/constants/JsonSchema';
 import { JsonSourcePolicy } from '../../policy/JsonSourcePolicy';
 
 export abstract class ReaderUtil {
@@ -11,6 +13,8 @@ export abstract class ReaderUtil {
   public static assertFieldIri = IdentifierPolicy.assertFieldIri.bind(IdentifierPolicy);
   public static assertIri = IdentifierPolicy.assertIri.bind(IdentifierPolicy);
   public static assertIdentifier = IdentifierPolicy.assertIdentifier.bind(IdentifierPolicy);
+  public static assertStandaloneIri = StandaloneIriPolicy.assertStandalone.bind(StandaloneIriPolicy);
+  public static assertStandaloneReference = StandaloneIriPolicy.assertStandaloneReference.bind(StandaloneIriPolicy);
 
   /**
    * Whether `node` states `key` itself. A document can hold null, a string or a number where a reader
@@ -35,6 +39,13 @@ export abstract class ReaderUtil {
     return raw;
   }
 
+  /** The string at `key`, held to `assertStandaloneIri`. */
+  public static getStandaloneIri(node: JsonNode, key: string): string | null {
+    const raw = this.getIdentifier(node, key);
+    this.assertStandaloneIri(raw, key);
+    return raw;
+  }
+
   /**
    * An artifact's identifier as a reader's behavior holds it. A strict reader holds the Java rule,
    * `assertIdentifier`. A compatibility reader takes what it always has, `assertIri`: older documents
@@ -44,7 +55,7 @@ export abstract class ReaderUtil {
    */
   public static getArtifactIdentifier(node: JsonNode, key: string, lenient: boolean): string | null {
     if (lenient) return this.getIri(node, key);
-    return this.getIdentifier(node, key);
+    return this.getStandaloneIri(node, key);
   }
 
   public static getString(node: JsonNode, key: string): string | null {
@@ -105,6 +116,13 @@ export abstract class ReaderUtil {
     return value;
   }
 
+  /** As `getText`, for a key whose value is never the empty string. */
+  public static getNonemptyText(node: JsonNode, key: string, path: JsonPath): string | null {
+    const value = ReaderUtil.getText(node, key);
+    if (value === '') throw new Error(`Expected a nonempty string at ${path.add(key).toPointer()}.`);
+    return value;
+  }
+
   /**
    * The text a JSON-LD context states at `key`, or null. Java reads a context's entries as text and
    * passes over any that is not, so a number or an object stated there is no value rather than an
@@ -113,6 +131,19 @@ export abstract class ReaderUtil {
   public static getContextText(context: JsonNode, key: string): string | null {
     const value: unknown = ReaderUtil.states(context, key) ? context[key] : null;
     return typeof value === 'string' ? value : null;
+  }
+
+  /**
+   * The language a template, element or field states in its context, where
+   * `IdentifierPolicy.isRefusedSchemaLanguage` does not refuse it.
+   */
+  public static getSchemaLanguage(context: JsonNode, path: JsonPath): string | null {
+    const language = ReaderUtil.getContextText(context, JsonSchema.atLanguage);
+    if (IdentifierPolicy.isRefusedSchemaLanguage(language)) {
+      const at = path.add(JsonSchema.atContext, JsonSchema.atLanguage).toPointer();
+      throw new Error(`Invalid language "${language}" at ${at}; a language is a tag such as "en".`);
+    }
+    return language;
   }
 
   /**
@@ -192,7 +223,8 @@ export abstract class ReaderUtil {
    */
   public static getNumericDefault(node: JsonNode, key: string): NumericValue | null {
     const raw: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
-    if (raw === null || raw === undefined || raw === '') return null;
+    if (raw === null || raw === undefined) return null;
+    if (raw === '') throw new Error(`A default value at "${key}" must not be empty; leave the key out where there is none.`);
     if (typeof raw === 'number' || typeof raw === 'string' || ExactDecimal.isExact(raw)) {
       try {
         return NumericPolicy.value(raw);
@@ -207,7 +239,7 @@ export abstract class ReaderUtil {
     const raw: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
     if (raw === null || raw === undefined) return null;
     if (typeof raw === 'number' || ExactDecimal.isExact(raw)) return NumericPolicy.value(raw);
-    throw new Error(`Numeric bound at "${key}" must be a JSON number.`);
+    throw new Error(`Numeric bound at "${key}" must be a number.`);
   }
 
   /**
@@ -370,6 +402,13 @@ export abstract class ReaderUtil {
     const raw = ReaderUtil.states(node, key) ? (node[key] as string | null) : '';
     this.assertIdentifier(raw === null ? '' : raw, key);
     return new Iri(raw as string);
+  }
+
+  /** The required IRI of a term, held to `assertStandaloneIri`. */
+  static getStandaloneURI(node: JsonNode, key: string): Iri {
+    const iri = this.getIdentifierURI(node, key);
+    this.assertStandaloneIri(node[key] as string, key);
+    return iri;
   }
 
   static deleteNodeKey(node: JsonNode, key: string) {

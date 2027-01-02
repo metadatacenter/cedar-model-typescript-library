@@ -55,11 +55,12 @@ children:
         datatype: iri
         values:
           - type: branch
-            sourceAcronym: "NCIT"
-            sourceName: "undefined (NCIT)"
             termBaseIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3224"
             termBaseLabel: "Melanoma"
-            termMaxDepth: 0
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+              name: "undefined (NCIT)"
         createdOn: "2022-01-12T12:06:51-08:00"
         createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
         modifiedOn: "2022-01-12T12:06:51-08:00"
@@ -77,7 +78,7 @@ children:
         datatype: xsd:dateTime
         granularity: second
         inputTimeFormat: 12h
-        inputTimeZone: true
+        timezoneEnabled: true
         createdOn: "2022-01-12T12:06:51-08:00"
         createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
         modifiedOn: "2022-01-12T12:06:51-08:00"
@@ -115,8 +116,6 @@ children:
         createdBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
         modifiedOn: "2022-01-12T12:06:51-08:00"
         modifiedBy: "https://metadatacenter.org/users/5db4afaf-aef3-476c-ae29-01676e1ceb15"
-        configuration:
-          minItems: 0
     configuration:
       propertyIri: "https://schema.metadatacenter.org/properties/a9fb27b0-c198-41ed-800e-d98a99546f89"
   - key: "Page Break 4 of 5"

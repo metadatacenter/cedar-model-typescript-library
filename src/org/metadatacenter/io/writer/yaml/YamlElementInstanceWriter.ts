@@ -1,3 +1,4 @@
+import { YamlTemplateInstanceWriter } from './YamlTemplateInstanceWriter';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
@@ -5,18 +6,20 @@ import { ElementInstance } from '../../../model/cedar/template-instance/ElementI
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
 import { SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { CedarYamlWriters } from './CedarYamlWriters';
-import { mergedInOrder } from '../orderedView';
 import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
 
 /**
  * Write an element instance that stands on its own, as Java's `YamlArtifactRenderer.renderElementInstanceArtifact`
  * writes one: `type: element-instance`, its name and description when it has them, its identifier, its
  * classes under `instanceType`, the four provenance keys outside the compact form, then its children and
- * its attribute-value fields as a template instance's root writes them.
+ * its attribute-value groups as a template instance's root writes them.
  */
 export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
+  private readonly instanceWriter: YamlTemplateInstanceWriter;
+
   private constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
     super(behavior, writers);
+    this.instanceWriter = writers.getTemplateInstanceWriter();
   }
 
   public static getFor(behavior: YamlWriterBehavior, writers: CedarYamlWriters): YamlElementInstanceWriter {
@@ -24,9 +27,9 @@ export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
   }
 
   public getYamlAsJsonNode(instance: ElementInstance, isCompact: boolean = false): JsonNode {
-    const data = this.writers.getTemplateInstanceWriter().getElementInstanceDataTree(instance.dataContainer, isCompact);
+    const data = this.instanceWriter.getElementInstanceDataTree(instance.dataContainer, isCompact);
     const node: JsonNode = { [YamlKeys.type]: YamlArtifactType.ELEMENT_INSTANCE.getValue() } as JsonNode;
-    if (instance.schema_name !== null) {
+    if (instance.schema_name !== null && instance.schema_name !== '') {
       node[YamlKeys.name] = instance.schema_name;
     }
     if (instance.schema_description !== '') {
@@ -37,7 +40,7 @@ export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
     if (types.length > 0) {
       node[YamlKeys.instanceType] = types.length === 1 ? types[0] : [...types];
     }
-    return mergedInOrder<JsonNode>(node, this.macroProvenance(instance, isCompact), data);
+    return Object.assign(node, this.macroProvenance(instance, isCompact), data);
   }
 
   public getAsYamlString(instance: ElementInstance, isCompact: boolean = false): string {

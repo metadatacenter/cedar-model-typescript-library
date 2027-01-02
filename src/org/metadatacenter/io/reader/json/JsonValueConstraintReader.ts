@@ -72,6 +72,9 @@ const ALLOWED_IRI_VC_KEYS: ReadonlySet<string> = new Set([
 
 const ALLOWED_TEMPORAL_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype, 'granularity', 'timezoneEnabled']);
 
+/** A language tag as the value-constraint meta-schema spells it. */
+const LANGUAGE_TAG = /^[a-zA-Z]+(-[a-zA-Z0-9]+)*$/;
+
 // A Boolean definition states its datatype alone.
 const ALLOWED_BOOLEAN_VC_KEYS: ReadonlySet<string> = new Set([CedarModel.datatype]);
 
@@ -137,7 +140,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     m.pav_previousVersion = CedarArtifactId.forValue(
       this.lenient
         ? ReaderUtil.getString(sourceObject, JsonSchema.pavPreviousVersion)
-        : ReaderUtil.getIdentifier(sourceObject, JsonSchema.pavPreviousVersion),
+        : ReaderUtil.getStandaloneIri(sourceObject, JsonSchema.pavPreviousVersion),
     );
     m.schema_identifier = ReaderUtil.getString(sourceObject, JsonSchema.schemaIdentifier);
     m.skos_prefLabel = ReaderUtil.getText(sourceObject, CedarModel.skosPrefLabel);
@@ -163,16 +166,22 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     }
     JsonObjectComparator.compareBothWays(
       parsingResult,
-      JsonTemplateFieldContentDynamic.CONTEXT_VERBATIM,
+      JsonTemplateFieldContentDynamic.contextFor(topContextNode),
       topContextNode,
       path.add(JsonSchema.atContext),
       this.behavior,
       [JsonSchema.atLanguage, ...JsonArtifactShape.annotationNesting(topContextNode, path)],
     );
-    m.language = Language.forValue(ReaderUtil.getContextText(topContextNode, JsonSchema.atLanguage));
+    const language: unknown = Object.hasOwn(topContextNode, JsonSchema.atLanguage) ? topContextNode[JsonSchema.atLanguage] : undefined;
+    if (language !== undefined && (typeof language !== 'string' || !LANGUAGE_TAG.test(language))) {
+      const at = path.add(JsonSchema.atContext, JsonSchema.atLanguage).toPointer();
+      throw new Error(`Invalid language ${JSON.stringify(language)} at ${at}; a language is a tag such as "en".`);
+    }
+    m.language = Language.forValue(language ?? null);
 
     // Read and strictly validate _valueConstraints
     m.rules = this.readRules(sourceObject, path);
+    ValueConstraintRules.assertNoSelfReference(m.rules, rawId ?? null, path.add(CedarModel.valueConstraints));
 
     this.readAnnotations(artifact, sourceObject, path);
 
@@ -256,7 +265,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     if (datatype.isText()) {
       const minLength = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.minLength, vcPath);
       const maxLength = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.maxLength, vcPath);
-      const regex = ReaderUtil.getText(vc, CedarModel.regex);
+      const regex = ReaderUtil.getNonemptyText(vc, CedarModel.regex, vcPath);
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minLength, maxLength, regex }));
     }
 
@@ -264,7 +273,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
       const minValue = ReaderUtil.getExactNumber(vc, CedarModel.minValue);
       const maxValue = ReaderUtil.getExactNumber(vc, CedarModel.maxValue);
       const decimalPlaces = ReaderUtil.getJsonJavaIntOrNull(vc, CedarModel.decimalPlaces, vcPath);
-      const unit = ReaderUtil.getText(vc, CedarModel.unit);
+      const unit = ReaderUtil.getNonemptyText(vc, CedarModel.unit, vcPath);
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, minValue, maxValue, decimalPlaces, unit }));
     }
 

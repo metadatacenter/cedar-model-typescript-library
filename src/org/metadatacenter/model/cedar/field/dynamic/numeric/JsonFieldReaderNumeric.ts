@@ -10,6 +10,7 @@ import { JsonTemplateFieldTypeSpecificReader } from '../../../../../io/reader/js
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { NumericFieldImpl } from './NumericFieldImpl';
 import { NumericDefaultValueValidator } from './NumericDefaultValueValidator';
+import { TextPolicy } from '../../../../../policy/TextPolicy';
 
 export class JsonFieldReaderNumeric extends JsonTemplateFieldTypeSpecificReader {
   override read(
@@ -25,7 +26,10 @@ export class JsonFieldReaderNumeric extends JsonTemplateFieldTypeSpecificReader 
     if (valueConstraints != null) {
       const numberTypeString = Object.hasOwn(valueConstraints, CedarModel.numberType) ? valueConstraints[CedarModel.numberType] : null;
       if (numberTypeString !== null) {
-        mutable(field.valueConstraints).numberType = NumberType.forDatatype(numberTypeString);
+        mutable(field.valueConstraints).numberType = NumberType.forDatatype(
+          numberTypeString,
+          path.add(CedarModel.valueConstraints, CedarModel.numberType),
+        );
       }
       mutable(field.valueConstraints).minValue = ReaderUtil.getExactNumber(valueConstraints, CedarModel.minValue);
       mutable(field.valueConstraints).maxValue = ReaderUtil.getExactNumber(valueConstraints, CedarModel.maxValue);
@@ -34,7 +38,13 @@ export class JsonFieldReaderNumeric extends JsonTemplateFieldTypeSpecificReader 
         CedarModel.decimalPlace,
         path.add(CedarModel.valueConstraints),
       );
-      mutable(field.valueConstraints).unitOfMeasure = ReaderUtil.getText(valueConstraints, CedarModel.unitOfMeasure);
+      const unit = ReaderUtil.getText(valueConstraints, CedarModel.unitOfMeasure);
+      if (unit !== null && TextPolicy.isBlank(unit)) {
+        throw new Error(
+          `unitOfMeasure must not be blank at ${path.add(CedarModel.valueConstraints, CedarModel.unitOfMeasure).toPointer()}.`,
+        );
+      }
+      mutable(field.valueConstraints).unitOfMeasure = unit;
       mutable(field.valueConstraints).defaultValue = ReaderUtil.getNumericDefault(valueConstraints, CedarModel.defaultValue);
       NumericDefaultValueValidator.assertValid(
         field.valueConstraints.numberType,

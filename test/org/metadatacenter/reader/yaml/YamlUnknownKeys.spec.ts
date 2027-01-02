@@ -4,6 +4,7 @@ import { YamlTemplateInstanceReader } from '../../../../../src/org/metadatacente
 import { AbstractDynamicChildDeploymentInfo } from '../../../../../src/org/metadatacenter/model/cedar/deployment/AbstractDynamicChildDeploymentInfo';
 import { InstanceDataAttributeValueField } from '../../../../../src/org/metadatacenter/model/cedar/template-instance/InstanceDataAttributeValueField';
 import { InstanceDataContainer } from '../../../../../src/org/metadatacenter/model/cedar/template-instance/InstanceDataContainer';
+import { InstanceDataLinkAtom } from '../../../../../src/org/metadatacenter/model/cedar/template-instance/InstanceDataLinkAtom';
 import { InstanceDataStringAtom } from '../../../../../src/org/metadatacenter/model/cedar/template-instance/InstanceDataStringAtom';
 
 /**
@@ -14,9 +15,7 @@ import { InstanceDataStringAtom } from '../../../../../src/org/metadatacenter/mo
  * that could reach the repository without its value and without a word. A key is also refused where
  * the form has it only for another type: a unit is a numeric field's, and a text field stating one
  * would otherwise have it read and lost. The keys a document chooses itself stay open: children,
- * annotations, and the attribute names of an attribute-value field. A key holding a mapping beside an
- * instance's `children` is read as an attribute-value field, because only the template can say
- * whether it is one.
+ * annotations, and the attributes of an attribute-value group.
  */
 const TEMPLATE = `type: template
 name: "T"
@@ -27,16 +26,21 @@ children:
     name: "Title"
     modelVersion: 1.6.0
     configuration:
+      propertyIri: "https://example.org/properties/title"
       required: true
   - key: "Block"
     type: element
     name: "Block"
     modelVersion: 1.6.0
+    configuration:
+      propertyIri: "https://example.org/properties/block"
     children:
       - key: "Inner"
         type: text-field
         name: "Inner"
         modelVersion: 1.6.0
+        configuration:
+          propertyIri: "https://example.org/properties/inner"
 `;
 
 const INSTANCE = `type: instance
@@ -50,12 +54,12 @@ children:
     children:
       Inner:
         value: "x"
-    More:
-      Weight:
-        value: "3"
-Extra:
-  Colour:
-    value: "red"
+      More:
+        Weight:
+          value: "3"
+  Extra:
+    Colour:
+      value: "red"
 `;
 
 const template = (yaml: string) => YamlTemplateReader.getStrict().readFromString(yaml).template;
@@ -140,12 +144,108 @@ describe('a YAML key the form does not have', () => {
   });
 
   test('is refused where an attribute states it', () => {
-    expect(() => instance(INSTANCE.replace('value: "red"', 'valu: "red"'))).toThrow(refusal('valu', '/Extra/Colour/valu'));
-    expect(() => instance(INSTANCE.replace('value: "3"', 'valu: "3"'))).toThrow(refusal('valu', '/children/Block/More/Weight/valu'));
+    expect(() => instance(INSTANCE.replace('value: "red"', 'valu: "red"'))).toThrow(refusal('valu', '/children/Extra/Colour/valu'));
+    expect(() => instance(INSTANCE.replace('value: "3"', 'valu: "3"'))).toThrow(
+      refusal('valu', '/children/Block/children/More/Weight/valu'),
+    );
   });
 
   test("is refused where a scalar sits beside an element's children", () => {
-    expect(() => instance(INSTANCE.replace('    More:\n', '    labl: "x"\n    More:\n'))).toThrow(refusal('labl', '/children/Block/labl'));
+    expect(() => instance(INSTANCE.replace('    children:\n', '    labl: "x"\n    children:\n'))).toThrow(
+      refusal('labl', '/children/Block/labl'),
+    );
+  });
+
+  // A checkbox field, a multiple-choice list and an attribute-value field always take several answers,
+  // so a parent states their bounds and no `multiple`.
+  test.each(
+    ['checkbox-field', 'multi-select-list-field', 'attribute-value-field'].flatMap((type) =>
+      [true, false].map((multiple) => [type, multiple]),
+    ),
+  )('is refused where the configuration of a %s states multiple: %s', (type, multiple) => {
+    const child = (configuration: string) =>
+      `type: template\nname: "T"\nmodelVersion: 1.6.0\nchildren:\n  - key: "C"\n    type: ${type}\n    name: "C"\n    modelVersion: 1.6.0\n` +
+      `    configuration:\n${type === 'attribute-value-field' ? '' : '      propertyIri: "https://example.org/c"\n'}${configuration}`;
+    expect(() => template(child('      minItems: 0\n'))).not.toThrow();
+    expect(() => template(child(`      multiple: ${multiple}\n`))).toThrow(refusal('multiple', '/children/C/configuration/multiple'));
+  });
+
+  test('is refused where the configuration of a static field states a property IRI, since it has no answer', () => {
+    const child = (configuration: string) =>
+      `type: template\nname: "T"\nmodelVersion: 1.6.0\nchildren:\n  - key: "S"\n    type: static-section-break\n    name: "S"\n` +
+      `    modelVersion: 1.6.0\n    configuration:\n${configuration}`;
+    expect(() => template(child('      hidden: true\n'))).not.toThrow();
+    expect(() => template(child('      propertyIri: "https://example.org/s"\n'))).toThrow(
+      refusal('propertyIri', '/children/S/configuration/propertyIri'),
+    );
+  });
+
+  test.each([
+    ['xsd:date', 'year'],
+    ['xsd:date', 'month'],
+    ['xsd:date', 'day'],
+  ])('is refused where a temporal field of %s to the %s states a time format', (datatype, granularity) => {
+    const field = (body: string) =>
+      YamlTemplateFieldReader.getStrict().readFromString(`type: temporal-field\nname: "F"\nmodelVersion: 1.6.0\n${body}`).field;
+    const day = `datatype: ${datatype}\ngranularity: ${granularity}\n`;
+    expect(() => field(day)).not.toThrow();
+    expect(() => field(`${day}inputTimeFormat: 24h\n`)).toThrow(refusal('inputTimeFormat', '/inputTimeFormat'));
+    expect(() => field('datatype: xsd:dateTime\ngranularity: minute\ninputTimeFormat: 24h\n')).not.toThrow();
+  });
+
+  test.each([
+    ['a template instance', `${INSTANCE}Group:\n  a:\n    value: "x"\n`, '/Group'],
+    [
+      'an element inside one',
+      INSTANCE.replace('    children:\n', '    Group:\n      a:\n        value: "x"\n    children:\n'),
+      '/children/Block/Group',
+    ],
+  ])('is refused where a group is beside the children of %s', (_where, yaml, location) => {
+    expect(() => instance(yaml)).toThrow(`Unknown key "Group" at ${location}; it is not part of this artifact's YAML form.`);
+  });
+
+  // `children` or `type` makes a mapping an element occurrence, any other key an answer has makes it an
+  // answer, and a mapping with none of them is an attribute-value group.
+  test('is judged by what the mapping that holds it is', () => {
+    const kinds = instance(
+      'type: instance\nname: "Kinds"\nisBasedOn: "https://example.org/t"\nchildren:\n' +
+        '  children:\n    Colour:\n      value: "red"\n  Stub:\n    type: element-instance\n' +
+        '  Term:\n    id: "https://example.org/terms/1"\n  type:\n    Weight:\n      value: "3"\n',
+    ).dataContainer.values;
+    expect(kinds['children']).toBeInstanceOf(InstanceDataAttributeValueField);
+    expect(kinds['type']).toBeInstanceOf(InstanceDataAttributeValueField);
+    expect(kinds['Stub']).toBeInstanceOf(InstanceDataContainer);
+    expect(kinds['Term']).toBeInstanceOf(InstanceDataLinkAtom);
+  });
+
+  test.each([
+    [
+      'a misspelled answer key',
+      'value: "A title"',
+      'valeu: "A title"',
+      'Expected a mapping for the attribute "valeu" of an attribute-value group, not a string at /children/Title/valeu.',
+    ],
+    [
+      'an answer that states a field type',
+      'value: "A title"',
+      'value: "A title"\n    type: "text-field"',
+      'Invalid type "text-field" at /children/Title/type',
+    ],
+    [
+      'a group in a list',
+      '  Extra:\n    Colour:\n      value: "red"\n',
+      '  Extra:\n  - Colour:\n      value: "red"\n',
+      'A list holds answers or element occurrences, and the entry at /children/Extra/0 is neither',
+    ],
+    [
+      'a group after an answer in a list',
+      '  Extra:\n    Colour:\n      value: "red"\n',
+      '  Extra:\n  - value: "red"\n  - Colour:\n      value: "red"\n',
+      'A list holds answers or element occurrences, and the entry at /children/Extra/1 is neither',
+    ],
+  ])('is refused where it leaves %s', (_what, from, to, message) => {
+    expect(INSTANCE).toContain(from);
+    expect(() => instance(INSTANCE.replace(from, to))).toThrow(message);
   });
 
   test("is never an attribute's name, which the document chooses", () => {

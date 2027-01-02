@@ -296,10 +296,15 @@ describe('template definition reports', () => {
     expect(source._valueConstraints.defaultValue).toEqual(defaultValue);
   });
 
-  test.each([null, ''])('does not invent a semantic lookup for an empty authority default %j', (defaultValue) => {
+  test('does not invent a semantic lookup for a null authority default', () => {
     expect(
-      TemplateValueValidator.validateSource({ _ui: { inputType: 'ext-orcid' }, _valueConstraints: { defaultValue } }).findings,
+      TemplateValueValidator.validateSource({ _ui: { inputType: 'ext-orcid' }, _valueConstraints: { defaultValue: null } }).findings,
     ).toEqual([]);
+    expect(
+      TemplateValueValidator.validateSource({ _ui: { inputType: 'ext-orcid' }, _valueConstraints: { defaultValue: '' } }).findings.map(
+        (f) => f.code,
+      ),
+    ).toEqual(['templateConstraint']);
   });
 
   test('checks nested model defaults and independently mutated deployment bounds without writing the model', () => {

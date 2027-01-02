@@ -34,8 +34,12 @@ const named = (builder: {
 /** A template of one child of this type, deployed under `key` and asked to be required. */
 const templateWith = (field: TemplateField, key: string): Template => {
   const deployment = field.createDeploymentBuilder(key) as unknown as {
+    withIri?(iri: string): unknown;
     withRequiredValue(value: boolean): { withRecommendedValue(value: boolean): { build(): never } };
   };
+  if (key !== 'Attribute' && typeof deployment.withIri === 'function') {
+    deployment.withIri(`https://example.org/properties/${key.toLowerCase()}`);
+  }
   const info = deployment.withRequiredValue(true).withRecommendedValue(true).build();
   return CedarBuilders.templateBuilder()
     .withSchemaName('Template')
@@ -80,20 +84,16 @@ describe('a requirement on an attribute-value field', () => {
     expect(json['required']).not.toContain('Attribute');
   });
 
-  test('is not honoured when an older document declares one', () => {
+  test('is refused when a YAML document declares one', () => {
     const template = templateWith(attributeValueField(), 'Attribute');
-    /*
-     * The shape a document written before this change carries: the key under the
-     * child's own `configuration:` block, which is where every other child keeps
-     * it and where this one used to.
-     */
-    const yaml = asYaml(template).replace(
-      /^(\s+)- key: "Attribute"\n((?:\1  .*\n)*?)\1  configuration:$/m,
-      '$1- key: "Attribute"\n$2$1  configuration:\n$1    required: true\n$1    recommended: true',
-    );
-    expect(yaml).toContain('required: true');
+    const base = asYaml(template);
+    const withRequired = `${base}    configuration:\n      required: true\n`;
+    const withRecommended = `${base}    configuration:\n      recommended: true\n`;
+    expect(withRequired).toContain('required: true');
+    expect(withRecommended).toContain('recommended: true');
 
-    expect(requirementOf(readYaml(yaml), 'Attribute')).toEqual({ required: false, recommended: false });
+    expect(() => readYaml(withRequired)).toThrow(/Unknown key "required"/);
+    expect(() => readYaml(withRecommended)).toThrow(/Unknown key "recommended"/);
   });
 
   test('is not written for a deployment assembled without the builder', () => {

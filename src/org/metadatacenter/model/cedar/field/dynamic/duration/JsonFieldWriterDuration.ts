@@ -5,11 +5,11 @@ import { DurationField } from './DurationField';
 import { JsonTemplateFieldWriterInternal } from '../../../../../io/writer/json/JsonTemplateFieldWriterInternal';
 import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 import { JsonSchema } from '../../../constants/JsonSchema';
 
 export class JsonFieldWriterDuration extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

@@ -1,12 +1,12 @@
 import {
   BiboStatus,
   BioportalTermType,
+  CedarArtifactId,
   CedarBuilders,
   CedarValueConstraintId,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   MapValueConstraintRegistry,
@@ -94,7 +94,10 @@ function shortTextDefinition(): ValueConstraint {
     .build();
 }
 
-function numericDefinition(datatype: ValueConstraintDatatype = ValueConstraintDatatype.DECIMAL, decimalPlaces: number | null = 1): ValueConstraint {
+function numericDefinition(
+  datatype: ValueConstraintDatatype = ValueConstraintDatatype.DECIMAL,
+  decimalPlaces: number | null = 1,
+): ValueConstraint {
   return CedarBuilders.valueConstraintBuilder()
     .withAtId(NUMERIC_VC_ID)
     .withSchemaName('Percentage')
@@ -142,16 +145,6 @@ function ontologyClass() {
     .build();
 }
 
-function valueSet() {
-  return new ControlledTermValueSetBuilder()
-    .withVsCollection('CADSR')
-    .withName('Specimen types')
-    .withUri(new Iri('https://example.org/vs/specimen-types'))
-    .withNumTerms(12)
-    .withSourceSystem('bioportal')
-    .build();
-}
-
 function branchDefinition(): ValueConstraint {
   return CedarBuilders.valueConstraintBuilder()
     .withAtId(BRANCH_VC_ID)
@@ -184,7 +177,10 @@ function unresolvedText(ref: ValueConstraintReference, id: string | null = null,
 }
 
 function unresolvedNumeric(ref: ValueConstraintReference, defaultValue: number | null = null): TemplateField {
-  const builder = CedarBuilders.numericFieldBuilder().withSchemaName('Bound numeric').withSchemaDescription('Bound').withValueConstraintRef(ref);
+  const builder = CedarBuilders.numericFieldBuilder()
+    .withSchemaName('Bound numeric')
+    .withSchemaDescription('Bound')
+    .withValueConstraintRef(ref);
   if (defaultValue !== null) builder.withDefaultValue(defaultValue);
   return builder.build();
 }
@@ -236,22 +232,37 @@ describe('ValueConstraintResolver edge cases', () => {
   });
 
   describe('MapValueConstraintRegistry', () => {
-    it('starts empty, returns undefined for unknown pairs and chains registrations', () => {
+    it('starts empty, returns undefined for an unknown id and chains registrations', () => {
       const reg = new MapValueConstraintRegistry();
       expect(reg.size).toBe(0);
       expect(reg.get(TEXT_VC_ID, '1.2.2')).toBeUndefined();
       expect(reg.register(textDef).register(numericDef)).toBe(reg);
       expect(reg.size).toBe(2);
       expect(reg.get(TEXT_VC_ID, '1.2.2')?.equals(textDef)).toBe(true);
-      expect(reg.get(TEXT_VC_ID, '1.2.3')).toBeUndefined();
-      expect(reg.get(NUMERIC_VC_ID, '1.2.2')).toBeUndefined();
+      expect(reg.get(SHORT_VC_ID, '1.2.2')).toBeUndefined();
     });
 
-    it('keys entries by exact (id, version) so two revisions coexist', () => {
-      const reg = ValueConstraintResolver.registryFrom([textDef, textDefinition(BiboStatus.PUBLISHED, '2.0.0')]);
-      expect(reg).toBeInstanceOf(MapValueConstraintRegistry);
-      expect(reg.size).toBe(2);
-      expect(reg.get(TEXT_VC_ID, '2.0.0')?.pav_version.getValue()).toBe('2.0.0');
+    it('answers a version it does not hold with the revision the id identifies', () => {
+      const reg = ValueConstraintResolver.registryFrom([textDef]);
+      expect(reg.get(TEXT_VC_ID, '1.2.3')?.equals(textDef)).toBe(true);
+    });
+
+    it('refuses two revisions that share an id, in whichever spelling, as the Java resolver does', () => {
+      const other = textDefinition(BiboStatus.PUBLISHED, '2.0.0');
+      const respelled = other.withChanges({ at_id: CedarArtifactId.forValue(TEXT_VC_ID.replace('https://', 'HTTPS://')) });
+      for (const second of [other, respelled])
+        expect(() => ValueConstraintResolver.registryFrom([textDef, second])).toThrow(/Conflicting value constraints share the id/);
+      expect(ValueConstraintResolver.registryFrom([textDef, textDef.clone()]).size).toBe(1);
+    });
+
+    it('answers and resolves a reference that spells the id another way', () => {
+      const spelled = TEXT_VC_ID.replace('https://', 'HTTPS://');
+      const reg = ValueConstraintResolver.registryFrom([textDef]);
+      expect(reg.get(spelled, '1.2.2')?.equals(textDef)).toBe(true);
+      const field = unresolvedText(ValueConstraintReference.of(spelled, '1.2.2'));
+      const resolved = ValueConstraintResolver.resolveField(field, reg);
+      expect(resolved.valueConstraintRef?.id.getValue()).toBe(spelled);
+      expect(() => ValueConstraintResolver.verifyFieldProjection(resolved, reg)).not.toThrow();
     });
 
     it.each([
@@ -341,22 +352,40 @@ describe('ValueConstraintResolver edge cases', () => {
       const error = captureError(() => ValueConstraintReference.of(TEXT_VC_ID, '1.0')) as Error;
       expect(error.message).toMatch(/^Invalid value constraint reference version at "constraint\/version": /);
       expect(error.cause).toBeInstanceOf(Error);
-      expect((error.cause as Error).message).toBe('Invalid version "1.0": expected three numbers without leading zeros, separated by periods.');
+      expect((error.cause as Error).message).toBe(
+        'Invalid version "1.0": expected three numbers without leading zeros, separated by periods.',
+      );
     });
 
     it.each<[string, unknown, string]>([
       ['null', null, 'Value constraint reference at "ref" must be an object with "id" and "version".'],
       ['a string', `${TEXT_VC_ID}@1.0.0`, 'Value constraint reference at "ref" must be an object with "id" and "version".'],
       ['an array', [TEXT_VC_ID, '1.0.0'], 'Value constraint reference at "ref" must be an object with "id" and "version".'],
-      ['an extra key', { id: TEXT_VC_ID, version: '1.0.0', status: 'published' }, 'Unexpected key "status" in value constraint reference at "ref/status".'],
+      [
+        'an extra key',
+        { id: TEXT_VC_ID, version: '1.0.0', status: 'published' },
+        'Unexpected key "status" in value constraint reference at "ref/status".',
+      ],
       ['a missing id', { version: '1.0.0' }, 'Missing "id" in value constraint reference at "ref/id".'],
       ['a null id', { id: null, version: '1.0.0' }, 'Missing "id" in value constraint reference at "ref/id".'],
       ['a missing version', { id: TEXT_VC_ID }, 'Missing "version" in value constraint reference at "ref/version".'],
       ['an undefined version', { id: TEXT_VC_ID, version: undefined }, 'Missing "version" in value constraint reference at "ref/version".'],
       ['a numeric id', { id: 7, version: '1.0.0' }, 'Value constraint reference "id" must be a string at "ref/id".'],
-      ['a numeric version', { id: TEXT_VC_ID, version: 1 }, 'Value constraint reference "version" must be a scalar version string at "ref/version".'],
-      ['a version map', { id: TEXT_VC_ID, version: { id: '1.0.0' } }, 'Value constraint reference "version" must be a scalar version string at "ref/version".'],
-      ['an empty version', { id: TEXT_VC_ID, version: '' }, 'Value constraint reference requires a non-empty scalar version at "ref/version".'],
+      [
+        'a numeric version',
+        { id: TEXT_VC_ID, version: 1 },
+        'Value constraint reference "version" must be a scalar version string at "ref/version".',
+      ],
+      [
+        'a version map',
+        { id: TEXT_VC_ID, version: { id: '1.0.0' } },
+        'Value constraint reference "version" must be a scalar version string at "ref/version".',
+      ],
+      [
+        'an empty version',
+        { id: TEXT_VC_ID, version: '' },
+        'Value constraint reference requires a non-empty scalar version at "ref/version".',
+      ],
     ])('fromNode() rejects %s', (_label, node, message) => {
       expect(() => ValueConstraintReference.fromNode(node, 'ref')).toThrow(message);
     });
@@ -412,14 +441,14 @@ describe('ValueConstraintResolver edge cases', () => {
         'an unknown pair',
         undefined,
         'UNKNOWN_REFERENCE',
-        '/_valueConstraintRef',
+        '/_valueConstraintRef/id',
         `Value constraint reference "${TEXT_VC_ID}" at version "1.2.2" could not be resolved.`,
       ],
       [
         'a draft revision',
         textDefinition(BiboStatus.DRAFT),
         'NOT_PUBLISHED',
-        '/_valueConstraintRef',
+        '/_valueConstraintRef/id',
         `Value constraint "${TEXT_VC_ID}" at version "1.2.2" is not published.`,
       ],
       [
@@ -461,9 +490,10 @@ describe('ValueConstraintResolver edge cases', () => {
       );
       expect(error.message).toBe(`Value constraint dependency limit (0) exceeded while resolving ${TEXT_VC_ID}@1.2.2.`);
       expect(lookups).toBe(0);
-      expect(ValueConstraintResolver.resolveField(unresolvedText(textDef.toReference()), counting, { maxDependencies: 1 }).valueConstraintResolved).toBe(
-        true,
-      );
+      expect(
+        ValueConstraintResolver.resolveField(unresolvedText(textDef.toReference()), counting, { maxDependencies: 1 })
+          .valueConstraintResolved,
+      ).toBe(true);
       expect(lookups).toBe(1);
     });
 
@@ -475,7 +505,9 @@ describe('ValueConstraintResolver edge cases', () => {
         '/_valueConstraints/defaultValue',
       );
       expect(error.message).toMatch(/Longer than the maximum 4/);
-      expect(ValueConstraintResolver.resolveField(unresolvedText(shortDef.toReference(), null, 'AB'), registry).valueConstraints).toMatchObject({
+      expect(
+        ValueConstraintResolver.resolveField(unresolvedText(shortDef.toReference(), null, 'AB'), registry).valueConstraints,
+      ).toMatchObject({
         defaultValue: 'AB',
         minLength: 2,
         maxLength: 4,
@@ -499,7 +531,7 @@ describe('ValueConstraintResolver edge cases', () => {
       const error = expectResolutionError(
         () => ValueConstraintResolver.projectToField(inlineText(), textDefinition(BiboStatus.DRAFT), '/properties/code'),
         'NOT_PUBLISHED',
-        '/properties/code/_valueConstraintRef',
+        '/properties/code/_valueConstraintRef/id',
       );
       expect(error.message).toMatch(new RegExp(`^Value constraint "${TEXT_VC_ID}" is not published \\(status: "[^"]+"\\)\\.$`));
     });
@@ -520,7 +552,11 @@ describe('ValueConstraintResolver edge cases', () => {
         'Resolved value constraint version "1.2.2" does not match requested "1.2.3".',
       ],
     ])('rejects a definition when the field is bound to %s', (_label, makeRef, reason, path, message) => {
-      const error = expectResolutionError(() => ValueConstraintResolver.projectToField(unresolvedText(makeRef()), textDef, '/p'), reason, path);
+      const error = expectResolutionError(
+        () => ValueConstraintResolver.projectToField(unresolvedText(makeRef()), textDef, '/p'),
+        reason,
+        path,
+      );
       expect(error.message).toBe(message);
     });
 
@@ -568,7 +604,7 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(() => ValueConstraintResolver.verifyFieldProjection(projected, ValueConstraintResolver.registryFrom([def]))).not.toThrow();
     });
 
-    it('projects coded arrays and clears valueSets and legacy actions on a controlled-term field', () => {
+    it('projects coded arrays on a controlled-term field', () => {
       const mixed = CedarBuilders.valueConstraintBuilder()
         .withAtId(BRANCH_VC_ID)
         .withSchemaName('Mixed')
@@ -582,7 +618,7 @@ describe('ValueConstraintResolver edge cases', () => {
         .build();
       const projected = ValueConstraintResolver.projectToField(inlineControlled(), mixed);
       const vc = projected.valueConstraints as unknown as Record<string, unknown[]>;
-      expect([vc.ontologies.length, vc.classes.length, vc.branches.length, vc.valueSets.length, vc.actions.length]).toEqual([1, 1, 1, 0, 0]);
+      expect([vc.ontologies.length, vc.classes.length, vc.branches.length]).toEqual([1, 1, 1]);
       expect(() => ValueConstraintResolver.verifyFieldProjection(projected, ValueConstraintResolver.registryFrom([mixed]))).not.toThrow();
     });
   });
@@ -599,7 +635,11 @@ describe('ValueConstraintResolver edge cases', () => {
 
     it.each([
       ['', '/_valueConstraints', 'Bound field at "/" is unresolved and carries no verified rule projection.'],
-      ['/properties/code', '/properties/code/_valueConstraints', 'Bound field at "/properties/code" is unresolved and carries no verified rule projection.'],
+      [
+        '/properties/code',
+        '/properties/code/_valueConstraints',
+        'Bound field at "/properties/code" is unresolved and carries no verified rule projection.',
+      ],
     ])('rejects an unresolved bound field at path "%s"', (path, errorPath, message) => {
       const error = expectVerificationError(
         () => ValueConstraintResolver.verifyFieldProjection(unresolvedText(textDef.toReference()), registry, path),
@@ -609,24 +649,37 @@ describe('ValueConstraintResolver edge cases', () => {
     });
 
     it('propagates lookup failures with the field path', () => {
-      const bound = CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
+      const bound = CedarBuilders.textFieldBuilder()
+        .withSchemaName('S')
+        .withSchemaDescription('S')
+        .withBoundValueConstraint(textDef)
+        .build();
       expectResolutionError(
         () => ValueConstraintResolver.verifyFieldProjection(bound, new MapValueConstraintRegistry(), '/properties/s'),
         'UNKNOWN_REFERENCE',
-        '/properties/s/_valueConstraintRef',
+        '/properties/s/_valueConstraintRef/id',
       );
     });
 
     it('rejects an unsupported bound field kind through projection', () => {
       const email = CedarBuilders.emailFieldBuilder().withSchemaName('Email').withSchemaDescription('Contact').build();
       const forged = ModelCopies.withChanges(email, { valueConstraintRef: textDef.toReference(), valueConstraintResolved: true } as never);
-      expectResolutionError(() => ValueConstraintResolver.verifyFieldProjection(forged, registry), 'UNSUPPORTED_FIELD_TYPE', '/_valueConstraintRef');
+      expectResolutionError(
+        () => ValueConstraintResolver.verifyFieldProjection(forged, registry),
+        'UNSUPPORTED_FIELD_TYPE',
+        '/_valueConstraintRef',
+      );
     });
 
     describe('text snapshot drift', () => {
-      const boundField = () => CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
+      const boundField = () =>
+        CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
       const donor = (min: number, max: number, regex: string | null) => {
-        const builder = CedarBuilders.textFieldBuilder().withSchemaName('D').withSchemaDescription('D').withMinLength(min).withMaxLength(max);
+        const builder = CedarBuilders.textFieldBuilder()
+          .withSchemaName('D')
+          .withSchemaDescription('D')
+          .withMinLength(min)
+          .withMaxLength(max);
         if (regex !== null) builder.withRegex(regex);
         return builder.build();
       };
@@ -658,7 +711,8 @@ describe('ValueConstraintResolver edge cases', () => {
     });
 
     describe('numeric snapshot drift', () => {
-      const boundField = () => CedarBuilders.numericFieldBuilder().withSchemaName('N').withSchemaDescription('N').withBoundValueConstraint(numericDef).build();
+      const boundField = () =>
+        CedarBuilders.numericFieldBuilder().withSchemaName('N').withSchemaDescription('N').withBoundValueConstraint(numericDef).build();
       const donor = (numberType: NumberType, min: number, max: number, decimalPlaces: number | null) =>
         CedarBuilders.numericFieldBuilder()
           .withSchemaName('D')
@@ -689,19 +743,33 @@ describe('ValueConstraintResolver edge cases', () => {
       });
 
       it('accepts an untouched numeric projection', () => {
-        expect(() => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donor(NumberType.DECIMAL, 0, 100, 1)), registry)).not.toThrow();
+        expect(() =>
+          ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donor(NumberType.DECIMAL, 0, 100, 1)), registry),
+        ).not.toThrow();
       });
     });
 
     describe('controlled-term snapshot drift', () => {
-      const boundField = () => CedarBuilders.controlledTermFieldBuilder().withSchemaName('C').withSchemaDescription('C').withBoundValueConstraint(branchDef).build();
+      const boundField = () =>
+        CedarBuilders.controlledTermFieldBuilder()
+          .withSchemaName('C')
+          .withSchemaDescription('C')
+          .withBoundValueConstraint(branchDef)
+          .build();
       const donor = () => CedarBuilders.controlledTermFieldBuilder().withSchemaName('D').withSchemaDescription('D');
 
       it.each<[string, () => TemplateField, string]>([
-        ['ontologies', () => donor().addOntology(ontology()).addBranch(branch()).build(), 'Projected ontologies do not match the bound value constraint definition.'],
-        ['classes', () => donor().addClass(ontologyClass()).addBranch(branch()).build(), 'Projected classes do not match the bound value constraint definition.'],
+        [
+          'ontologies',
+          () => donor().addOntology(ontology()).addBranch(branch()).build(),
+          'Projected ontologies do not match the bound value constraint definition.',
+        ],
+        [
+          'classes',
+          () => donor().addClass(ontologyClass()).addBranch(branch()).build(),
+          'Projected classes do not match the bound value constraint definition.',
+        ],
         ['branches', () => donor().addBranch(branch(3)).build(), 'Projected branches do not match the bound value constraint definition.'],
-        ['valueSets', () => donor().addBranch(branch()).addValueSet(valueSet()).build(), 'Projected valueSets do not match the bound value constraint definition.'],
       ])('detects altered %s', (key, makeDonor, message) => {
         const error = expectVerificationError(
           () => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), makeDonor()), registry, '/properties/cell'),
@@ -711,13 +779,16 @@ describe('ValueConstraintResolver edge cases', () => {
       });
 
       it('accepts an equal snapshot built independently', () => {
-        expect(() => ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donor().addBranch(branch()).build()), registry)).not.toThrow();
+        expect(() =>
+          ValueConstraintResolver.verifyFieldProjection(withRulesOf(boundField(), donor().addBranch(branch()).build()), registry),
+        ).not.toThrow();
       });
     });
   });
 
   describe('verifyArtifactProjections', () => {
-    const boundText = () => CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
+    const boundText = () =>
+      CedarBuilders.textFieldBuilder().withSchemaName('S').withSchemaDescription('S').withBoundValueConstraint(textDef).build();
 
     it('enforces maxDepth with the path of the first node beyond it', () => {
       const nested = template([['group', element([['code', boundText()]])]]);
@@ -739,7 +810,13 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(() => ValueConstraintResolver.verifyArtifactProjections(boundText(), registry, { maxDepth: 0 })).not.toThrow();
       const drifted = withRulesOf(
         boundText(),
-        CedarBuilders.textFieldBuilder().withSchemaName('D').withSchemaDescription('D').withMinLength(6).withMaxLength(20).withRegex('^SP-[A-Z0-9]+$').build(),
+        CedarBuilders.textFieldBuilder()
+          .withSchemaName('D')
+          .withSchemaDescription('D')
+          .withMinLength(6)
+          .withMaxLength(20)
+          .withRegex('^SP-[A-Z0-9]+$')
+          .build(),
       );
       expectVerificationError(
         () => ValueConstraintResolver.verifyArtifactProjections(element([['code', drifted]]), registry),
@@ -761,7 +838,7 @@ describe('ValueConstraintResolver edge cases', () => {
       expectResolutionError(
         () => ValueConstraintResolver.resolveTemplateElement(group, new MapValueConstraintRegistry()),
         'UNKNOWN_REFERENCE',
-        '/properties/code/_valueConstraintRef',
+        '/properties/code/_valueConstraintRef/id',
       );
     });
 
@@ -785,7 +862,11 @@ describe('ValueConstraintResolver edge cases', () => {
       ['nested element', 0, '/properties/group'],
     ])('rejects nesting beyond maxDepth at the %s', (_label, maxDepth, path) => {
       const nested = template([['group', element([['code', unresolvedText(textDef.toReference())]])]]);
-      const error = expectResolutionError(() => ValueConstraintResolver.resolveTemplate(nested, registry, { maxDepth }), 'DEPTH_LIMIT_EXCEEDED', path);
+      const error = expectResolutionError(
+        () => ValueConstraintResolver.resolveTemplate(nested, registry, { maxDepth }),
+        'DEPTH_LIMIT_EXCEEDED',
+        path,
+      );
       expect(error.message).toBe(`Schema nesting depth exceeded limit ${maxDepth}.`);
     });
 
@@ -808,12 +889,21 @@ describe('ValueConstraintResolver edge cases', () => {
       expect(error.message).toBe(`Value constraint dependency limit (1) exceeded while resolving ${NUMERIC_VC_ID}@1.3.3.`);
     });
 
+    it('reports a nested reference to another version with its full child path', () => {
+      const nested = template([['group', element([['code', unresolvedText(ValueConstraintReference.of(TEXT_VC_ID, '7.0.0'))]])]]);
+      expectResolutionError(
+        () => ValueConstraintResolver.resolveTemplate(nested, registry),
+        'VERSION_MISMATCH',
+        '/properties/group/properties/code/_valueConstraintRef/version',
+      );
+    });
+
     it('reports an unknown nested reference with its full child path', () => {
       const nested = template([['group', element([['code', unresolvedText(ValueConstraintReference.of(TEXT_VC_ID, '7.0.0'))]])]]);
       const error = expectResolutionError(
-        () => ValueConstraintResolver.resolveTemplate(nested, registry),
+        () => ValueConstraintResolver.resolveTemplate(nested, ValueConstraintResolver.registryFrom([])),
         'UNKNOWN_REFERENCE',
-        '/properties/group/properties/code/_valueConstraintRef',
+        '/properties/group/properties/code/_valueConstraintRef/id',
       );
       expect(error.message).toBe(`Value constraint reference "${TEXT_VC_ID}" at version "7.0.0" could not be resolved.`);
     });
@@ -856,8 +946,16 @@ describe('ValueConstraintResolver edge cases', () => {
 
     it.each<[string, () => Template, () => Template]>([
       ['adding a binding', () => template([['code', inlineText()]]), () => template([['code', unresolvedText(ref)]])],
-      ['removing a bound field', () => template([['code', unresolvedText(ref, FIELD_ID_A)]]), () => template([['notes', inlineText('Notes')]])],
-      ['keeping a binding on a field without id', () => template([['code', unresolvedText(ref)]]), () => template([['code', unresolvedText(ref)]])],
+      [
+        'removing a bound field',
+        () => template([['code', unresolvedText(ref, FIELD_ID_A)]]),
+        () => template([['notes', inlineText('Notes')]]),
+      ],
+      [
+        'keeping a binding on a field without id',
+        () => template([['code', unresolvedText(ref)]]),
+        () => template([['code', unresolvedText(ref)]]),
+      ],
       [
         'renaming a field with a new id',
         () => template([['code', unresolvedText(ref, FIELD_ID_A)]]),
@@ -891,7 +989,15 @@ describe('ValueConstraintResolver edge cases', () => {
       [
         'detaching a field moved into a new element',
         () => template([['code', unresolvedText(ref, FIELD_ID_A)]]),
-        () => template([['group', element([['code', CedarBuilders.textFieldBuilder().withAtId(FIELD_ID_A).withSchemaName('C').withSchemaDescription('C').build()]])]]),
+        () =>
+          template([
+            [
+              'group',
+              element([
+                ['code', CedarBuilders.textFieldBuilder().withAtId(FIELD_ID_A).withSchemaName('C').withSchemaDescription('C').build()],
+              ]),
+            ],
+          ]),
         '/properties/group/properties/code/_valueConstraintRef',
       ],
     ])('rejects %s', (_label, before, after, path) => {

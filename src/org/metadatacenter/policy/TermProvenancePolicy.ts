@@ -1,5 +1,6 @@
-import { IdentifierPolicy } from './IdentifierPolicy';
+import { StandaloneIriPolicy } from './StandaloneIriPolicy';
 import { TextPolicy } from './TextPolicy';
+import { VocabularySystem } from './VocabularySystem';
 
 /**
  * The vocabulary release a filled term came from, as the version triple a value constraint pins.
@@ -24,6 +25,13 @@ export interface TermProvenance {
   readonly version: TermVersion | null;
 }
 
+/** What a serialization calls the three parts of a provenance. */
+interface ProvenanceKeys {
+  readonly system: string;
+  readonly iri: string;
+  readonly version: string;
+}
+
 /** A problem with one provenance key of a value, relative to the value. */
 export interface TermProvenanceProblem {
   readonly path: readonly string[];
@@ -44,7 +52,8 @@ function isObject(value: unknown): value is JsonObject {
  * cedar-model-validation-library and the Java artifact library read, write and judge them.
  *
  * The keys are JSON-only: no `@context` maps them. They describe a term, so they belong only on a
- * value that holds an `@id`, and none of them may be null. JSON and YAML use the same key names.
+ * value that holds an `@id`, and none of them may be null. YAML writes the same three parts as
+ * `system`, `iri` and `version` in one `vocabulary` mapping, the keys a definition uses.
  *
  * An IRI-valued field is one whose `properties` declares `@id` and not `@value`: a controlled-term
  * field, a link field or an external authority field. A template rendered since provenance was
@@ -69,6 +78,13 @@ export class TermProvenancePolicy {
     TermProvenancePolicy.SOURCE_IRI,
     TermProvenancePolicy.VERSION,
   ]);
+
+  private static readonly VALUE_KEYS: ProvenanceKeys = {
+    system: TermProvenancePolicy.SOURCE_SYSTEM,
+    iri: TermProvenancePolicy.SOURCE_IRI,
+    version: TermProvenancePolicy.VERSION,
+  };
+  private static readonly VOCABULARY_KEYS: ProvenanceKeys = { system: 'system', iri: 'iri', version: 'version' };
 
   /** The keys of a version, in the order a writer writes them. */
   static readonly VERSION_KEYS: readonly string[] = Object.freeze([
@@ -182,8 +198,8 @@ export class TermProvenancePolicy {
 
   /**
    * What a stored value's provenance keys get wrong, judged against the shapes a newly rendered field
-   * declares, plus the rules a schema cannot state: the keys belong only beside an `@id`, and a version
-   * id is not blank. Only the keys in `keys` are judged, so a caller holding a schema that declares
+   * declares, plus the rules a schema cannot state: the keys belong only beside an `@id`, a system is the token
+   * `VocabularySystem` describes, and a version id is not blank. Only the keys in `keys` are judged, so a caller holding a schema that declares
    * fewer leaves the rest to its additional-properties rule. `requireTerm` false leaves out the rule
    * that the keys stand beside an `@id`, which the Java validator applies to IRI-valued fields alone.
    */
@@ -198,8 +214,10 @@ export class TermProvenancePolicy {
         found.push(...TermProvenancePolicy.versionProblems(stated));
       } else if (typeof stated !== 'string' || stated === '') {
         found.push({ path: [key], message: `${key} must be a nonempty string.` });
-      } else if (key === TermProvenancePolicy.SOURCE_IRI && !IdentifierPolicy.matchesUriFormat(stated)) {
-        found.push({ path: [key], message: 'sourceIri must be an IRI.' });
+      } else if (key === TermProvenancePolicy.SOURCE_IRI && !StandaloneIriPolicy.isStandalone(stated)) {
+        found.push({ path: [key], message: `sourceIri ${StandaloneIriPolicy.requirement(stated)}.` });
+      } else if (key === TermProvenancePolicy.SOURCE_SYSTEM && !VocabularySystem.isValid(stated)) {
+        found.push({ path: [key], message: VocabularySystem.MESSAGE });
       }
     }
     return found;
@@ -228,24 +246,39 @@ export class TermProvenancePolicy {
   }
 
   /**
-   * The provenance a stored value states, as the readers read it, JSON and YAML alike. A value that
-   * states none reads as `NONE`. A malformed key is refused, with its path below `path`: a key on a
-   * value with no `@id` (`holdsTerm` false), a null, a non-string or an empty `sourceSystem` or
-   * `sourceIri`, a `sourceIri` that is not an IRI by the rule `@id` follows, and a `version` that is
-   * not an object with a nonempty, nonblank `id`, optional string `effectiveDate` and
-   * `declaredVersion`, and no other key. Every key is asked for, whether or not the value holds it.
+   * The provenance a stored value states, as the JSON reader reads it. A value that states none reads
+   * as `NONE`. A malformed key is refused, with its path below `path`: a key on a value with no `@id`
+   * (`holdsTerm` false), a null, a non-string or an empty `sourceSystem` or `sourceIri`, a `sourceIri`
+   * that is not an IRI by the rule `@id` follows, and a `version` that is not an object with a
+   * nonempty, nonblank `id`, optional string `effectiveDate` and `declaredVersion`, and no other key.
    */
   static read(value: JsonObject, path: string, holdsTerm: boolean): TermProvenance {
-    const stated = TermProvenancePolicy.KEYS.filter((key) => Object.hasOwn(value, key));
-    if (stated.length === 0) return TermProvenancePolicy.NONE;
+    const stated = TermProvenancePolicy.KEYS.find((key) => Object.hasOwn(value, key));
+    if (stated === undefined) return TermProvenancePolicy.NONE;
     if (!holdsTerm) {
-      throw new Error(`Vocabulary provenance is allowed only on a value that holds an @id, at ${path}/${stated[0]}.`);
+      throw new Error(`Vocabulary provenance is allowed only on a value that holds an @id, at ${path}/${stated}.`);
     }
-    const sourceSystem = TermProvenancePolicy.readText(value, TermProvenancePolicy.SOURCE_SYSTEM, path);
-    const sourceIri = TermProvenancePolicy.readText(value, TermProvenancePolicy.SOURCE_IRI, path);
-    if (sourceIri !== null) IdentifierPolicy.assertFieldIri(sourceIri, `${path}/${TermProvenancePolicy.SOURCE_IRI}`);
-    const version = Object.hasOwn(value, TermProvenancePolicy.VERSION)
-      ? TermProvenancePolicy.readVersion(value[TermProvenancePolicy.VERSION], `${path}/${TermProvenancePolicy.VERSION}`)
+    return TermProvenancePolicy.readParts(value, path, TermProvenancePolicy.VALUE_KEYS);
+  }
+
+  /**
+   * The provenance a YAML answer states in the `vocabulary` mapping at `path`, held to the rules of
+   * `read` and to the spelling `VocabularySystem` gives a system. The YAML reader refuses an empty mapping and any key that is not read here.
+   */
+  static readVocabulary(vocabulary: unknown, path: string, holdsTerm: boolean): TermProvenance {
+    if (!holdsTerm) throw new Error(`A vocabulary is allowed only on an answer that holds an id, at ${path}.`);
+    if (!isObject(vocabulary)) throw new Error(`Expected a vocabulary mapping at ${path}.`);
+    const provenance = TermProvenancePolicy.readParts(vocabulary, path, TermProvenancePolicy.VOCABULARY_KEYS);
+    VocabularySystem.assertValid(provenance.sourceSystem, `${path}/${TermProvenancePolicy.VOCABULARY_KEYS.system}`);
+    return provenance;
+  }
+
+  private static readParts(node: JsonObject, path: string, keys: ProvenanceKeys): TermProvenance {
+    const sourceSystem = TermProvenancePolicy.readText(node, keys.system, path);
+    const sourceIri = TermProvenancePolicy.readText(node, keys.iri, path);
+    if (sourceIri !== null) StandaloneIriPolicy.assertStandalone(sourceIri, `${path}/${keys.iri}`);
+    const version = Object.hasOwn(node, keys.version)
+      ? TermProvenancePolicy.readVersion(node[keys.version], `${path}/${keys.version}`)
       : null;
     return { sourceSystem, sourceIri, version };
   }
@@ -260,7 +293,7 @@ export class TermProvenancePolicy {
   }
 
   private static readVersion(version: unknown, path: string): TermVersion {
-    if (!isObject(version)) throw new Error(`A version must be an object at ${path}.`);
+    if (!isObject(version)) throw new Error(`A version must be a mapping at ${path}.`);
     const id: unknown = Object.hasOwn(version, TermProvenancePolicy.VERSION_ID) ? version[TermProvenancePolicy.VERSION_ID] : undefined;
     const effectiveDate = Object.hasOwn(version, TermProvenancePolicy.VERSION_EFFECTIVE_DATE);
     const declaredVersion = Object.hasOwn(version, TermProvenancePolicy.VERSION_DECLARED_VERSION);
@@ -298,21 +331,29 @@ export class TermProvenancePolicy {
     if (problem !== undefined) throw new Error(`Invalid vocabulary provenance at ${problem.path.join('/')}: ${problem.message}`);
   }
 
-  /**
-   * The keys a writer writes for `provenance`, in order, as a fragment to append after every other key of
-   * a value. The same fragment serves JSON and YAML.
-   */
+  /** The keys a JSON writer writes for `provenance`, in order, to append after every other key of a value. */
   static write(provenance: TermProvenance): JsonObject {
-    const fragment: JsonObject = {};
-    if (provenance.sourceSystem !== null) fragment[TermProvenancePolicy.SOURCE_SYSTEM] = provenance.sourceSystem;
-    if (provenance.sourceIri !== null) fragment[TermProvenancePolicy.SOURCE_IRI] = provenance.sourceIri;
+    return TermProvenancePolicy.writeParts(provenance, TermProvenancePolicy.VALUE_KEYS);
+  }
+
+  /** The `vocabulary` mapping a YAML writer writes for `provenance`, or null where it states nothing. */
+  static writeVocabulary(provenance: TermProvenance): JsonObject | null {
+    return TermProvenancePolicy.isEmpty(provenance)
+      ? null
+      : TermProvenancePolicy.writeParts(provenance, TermProvenancePolicy.VOCABULARY_KEYS);
+  }
+
+  private static writeParts(provenance: TermProvenance, keys: ProvenanceKeys): JsonObject {
+    const node: JsonObject = {};
+    if (provenance.sourceSystem !== null) node[keys.system] = provenance.sourceSystem;
+    if (provenance.sourceIri !== null) node[keys.iri] = provenance.sourceIri;
     const version = provenance.version;
     if (version !== null) {
       const written: JsonObject = { [TermProvenancePolicy.VERSION_ID]: version.id };
       if (version.effectiveDate !== undefined) written[TermProvenancePolicy.VERSION_EFFECTIVE_DATE] = version.effectiveDate;
       if (version.declaredVersion !== undefined) written[TermProvenancePolicy.VERSION_DECLARED_VERSION] = version.declaredVersion;
-      fragment[TermProvenancePolicy.VERSION] = written;
+      node[keys.version] = written;
     }
-    return fragment;
+    return node;
   }
 }

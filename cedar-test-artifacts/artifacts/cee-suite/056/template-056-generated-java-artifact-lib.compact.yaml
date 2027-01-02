@@ -44,28 +44,30 @@ children:
         prefLabel: "Data Modality"
         datatype: iri
         values:
-          - type: class
-            sourceAcronym: "NCIT"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C17938"
-            termType: class
             termLabel: "Genetic"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C17650"
-            termType: class
             termLabel: "Physiologic"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C16326"
-            termType: class
             termLabel: "Behavior"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C173635"
-            termType: class
             termLabel: "Neuroimaging"
-        configuration:
-          valueRecommendation: true
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
       - key: "data acqusition technique instruction"
         type: static-rich-text
         name: "data acqusition technique instruction"
@@ -79,41 +81,48 @@ children:
         prefLabel: "Data acquisition technique (Neural data)"
         datatype: iri
         values:
-          - type: class
-            sourceAcronym: "NCIT"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C16811"
-            termType: class
             termLabel: "Magnetoencephalography"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C116664"
-            termType: class
             termLabel: "Electrocorticography"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C17958"
-            termType: class
             termLabel: "Functional Magnetic Resonance Imaging"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C38054"
-            termType: class
             termLabel: "Electroencephalography"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C17007"
-            termType: class
             termLabel: "Positron Emission Tomography"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C175235"
-            termType: class
             termLabel: "Functional Near-Infrared Spectroscopy"
-          - type: class
-            sourceAcronym: "NCIT"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
+          - type: term
             termIri: "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C175525"
-            termType: class
             termLabel: "Conventional Magnetic Resonance Imaging"
+            vocabulary:
+              acronym: "NCIT"
+              system: "bioportal"
         configuration:
           multiple: true
           minItems: 1

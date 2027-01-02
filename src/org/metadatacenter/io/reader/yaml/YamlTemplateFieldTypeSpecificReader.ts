@@ -1,3 +1,4 @@
+import { yamlChoices } from './YamlFieldValues';
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
@@ -6,7 +7,6 @@ import { TemplateField } from '../../../model/cedar/field/TemplateField';
 import { UnknownTemplateField } from '../../../model/cedar/field/UnknownTemplateField';
 import { ChildDeploymentInfo } from '../../../model/cedar/deployment/ChildDeploymentInfo';
 import { ListField } from '../../../model/cedar/field/dynamic/list/ListField';
-import { ReaderUtil } from '../ReaderUtil';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { ListOption } from '../../../model/cedar/field/dynamic/list/ListOption';
 import { DefaultValueSerialization } from '../../../model/cedar/field/DefaultValueSerialization';
@@ -27,22 +27,13 @@ export abstract class YamlTemplateFieldTypeSpecificReader {
    * by default. The writer emits the default as `default` beside the options; leaving it unread made
    * writing what had just been read drop it.
    */
-  protected static readAndStoreListValueConstraints(fieldSourceObject: JsonNode, field: ListField) {
+  protected static readAndStoreListValueConstraints(fieldSourceObject: JsonNode, field: ListField, path: JsonPath) {
     mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
-    const literals: Array<JsonNode> = ReaderUtil.getNodeList(fieldSourceObject, YamlKeys.values);
-    if (literals !== null) {
-      literals.forEach((literal) => {
-        // An option is its label and whether it is selected by default, as in Java's reader, which
-        // reads nothing more of an entry and nothing of one without a label.
-        const label = ReaderUtil.getString(literal, YamlKeys.label);
-        if (label != null) {
-          const selectedByDefault = ReaderUtil.getBoolean(literal, YamlKeys.selected);
-          const statesSelectedByDefault = Object.hasOwn(literal, YamlKeys.selected);
-          const option = ModelDrafts.create(() => new ListOption(label, selectedByDefault, statesSelectedByDefault));
-          mutable(field.valueConstraints.literals).push(option);
-        }
-      });
+    for (const { label, selected, stated } of yamlChoices(fieldSourceObject, path)) {
+      const option = ModelDrafts.create(() => new ListOption(label, selected, stated));
+      mutable(field.valueConstraints.literals).push(option);
     }
-    ChoiceDefaultValueValidator.assertValid(field.valueConstraints);
+    // A repeating single-select list still accepts just one selection per occurrence.
+    ChoiceDefaultValueValidator.assertYaml(field.valueConstraints, field.multipleChoice ? 'multiple' : 'single');
   }
 }

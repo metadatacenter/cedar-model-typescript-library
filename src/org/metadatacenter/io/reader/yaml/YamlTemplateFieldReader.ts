@@ -1,3 +1,5 @@
+import { positioned } from './YamlRefusals';
+import { readInstanceTypes } from './YamlInstanceTypes';
 import { ModelCopies, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -10,8 +12,7 @@ import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarA
 import { YamlFieldReaderEmail } from '../../../model/cedar/field/dynamic/email/YamlFieldReaderEmail';
 import { YamlTemplateFieldReaderResult } from './YamlTemplateFieldReaderResult';
 import { ChildDeploymentInfo } from '../../../model/cedar/deployment/ChildDeploymentInfo';
-import { YamlAbstractArtifactReader } from './YamlAbstractArtifactReader';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
+import { YamlSchemaArtifactReader } from './YamlSchemaArtifactReader';
 import { YamlTemplateFieldTypeSpecificReader } from './YamlTemplateFieldTypeSpecificReader';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
@@ -42,8 +43,6 @@ import { YamlFieldReaderExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { YamlFieldReaderExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/YamlFieldReaderExtRrid';
 import { YamlFieldReaderExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/YamlFieldReaderExtNihGrantId';
 import { YamlFieldReaderExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/YamlFieldReaderExtDoi';
-import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
-import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
 import { FieldRulesValidator } from '../../../model/cedar/field/FieldRulesValidator';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
@@ -61,23 +60,26 @@ const BINDABLE_YAML_FIELD_TYPES: ReadonlySet<YamlArtifactType> = new Set([
 
 // Legacy temporal references retain their precision and zone. Resolution checks ownership.
 const FORBIDDEN_INLINE_KEYS_WHEN_BOUND: ReadonlyMap<YamlArtifactType, ReadonlyArray<string>> = new Map([
-  [YamlArtifactType.DURATION, [YamlKeys.datatype, 'minValue', 'maxValue', 'coarsestGranularity', 'finestGranularity']],
+  [
+    YamlArtifactType.DURATION,
+    [YamlKeys.datatype, YamlKeys.minValue, YamlKeys.maxValue, YamlKeys.coarsestGranularity, YamlKeys.finestGranularity],
+  ],
   [YamlArtifactType.BOOLEAN, [YamlKeys.datatype]],
   [YamlArtifactType.TEMPORAL, [YamlKeys.datatype]],
   [YamlArtifactType.TEXTFIELD, [YamlKeys.datatype, YamlKeys.minLength, YamlKeys.maxLength, YamlKeys.regex]],
   [YamlArtifactType.NUMERIC, [YamlKeys.datatype, YamlKeys.unit, YamlKeys.minValue, YamlKeys.maxValue, YamlKeys.decimalPlaces]],
-  [YamlArtifactType.CONTROLLED_TERM, [YamlKeys.datatype, YamlKeys.values, YamlKeys.exclude, YamlKeys.actions]],
+  [YamlArtifactType.CONTROLLED_TERM, [YamlKeys.datatype, YamlKeys.values, YamlKeys.exclude, YamlKeys.Controlled.includeInactive]],
 ]);
 
-export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
+export class YamlTemplateFieldReader extends YamlSchemaArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
 
-  private constructor(behavior: YamlReaderBehavior, isCompact: boolean = false) {
-    super(behavior, isCompact);
+  private constructor(isCompact: boolean) {
+    super(isCompact);
   }
 
   public static getStrict(): YamlTemplateFieldReader {
-    return new YamlTemplateFieldReader(YamlReaderBehavior.STRICT);
+    return new YamlTemplateFieldReader(false);
   }
 
   /**
@@ -85,11 +87,12 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
    * records about an artifact. Asking for it is the only way to read that form.
    */
   public static getStrictForCompact(): YamlTemplateFieldReader {
-    return new YamlTemplateFieldReader(YamlReaderBehavior.STRICT, true);
+    return new YamlTemplateFieldReader(true);
   }
 
-  public static getForBehavior(behavior: YamlReaderBehavior, isCompact: boolean = false): YamlTemplateFieldReader {
-    return new YamlTemplateFieldReader(behavior, isCompact);
+  /** The reader of the compact form where `isCompact`, and of the full form otherwise. */
+  public static getForForm(isCompact: boolean): YamlTemplateFieldReader {
+    return new YamlTemplateFieldReader(isCompact);
   }
 
   static readonly readerMap: ReadonlyMap<YamlArtifactType, YamlTemplateFieldTypeSpecificReader> = ModelCopies.snapshot(
@@ -160,20 +163,17 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
         mutable(field).valueConstraintResolved = false;
       }
       // Java's reader refuses an integer datatype that states decimal places.
-      if (!this.behavior.useWarningForKnownIssues() && field instanceof NumericFieldImpl && !field.isUnresolvedValueConstraint()) {
+      if (field instanceof NumericFieldImpl && !field.isUnresolvedValueConstraint()) {
         NumericDefaultValueValidator.assertDecimalPlacesFitDatatype(field.valueConstraints, path.add(YamlKeys.decimalPlaces).toPointer());
       }
-      if (!this.behavior.useWarningForKnownIssues() && !field.hasValueConstraintRef()) {
+      if (!field.hasValueConstraintRef()) {
         FieldRulesValidator.assertYaml(field, fieldSourceObject, path);
       }
       this.assertSchemaMetadata(fieldSourceObject, path);
       this.assertBindingVersion(fieldSourceObject, path, field.hasValueConstraintRef());
-      // A child's `id` may be a temporary one the server replaces on a write.
-      if (path.getLastComponent() === null) {
-        YamlTemplateFieldReader.refuseEmptyUri(fieldSourceObject, YamlKeys.id);
-        ReaderUtil.getIdentifier(fieldSourceObject, YamlKeys.id);
-      }
-      this.readNonReportableAttributes(field, fieldSourceObject, path.getLastComponent() === null);
+      YamlTemplateFieldReader.refuseEmptyUri(fieldSourceObject, YamlKeys.id);
+      ReaderUtil.getStandaloneIri(fieldSourceObject, YamlKeys.id);
+      this.readNonReportableAttributes(field, fieldSourceObject, path);
       if (field.hasValueConstraintRef() && field.schema_schemaVersion === SchemaVersion.NULL) {
         mutable(field).schema_schemaVersion = SchemaVersion.EXTENDED;
       }
@@ -183,33 +183,31 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
     });
   }
 
-  protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode, isDocumentRoot: boolean = false) {
-    super.readNonReportableAttributes(field, fieldSourceObject);
+  protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode, path: JsonPath) {
+    super.readNonReportableAttributes(field, fieldSourceObject, path);
+    const isDocumentRoot = path.getLastComponent() === null;
     mutable(field).skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
-    mutable(field).skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject);
-    // A field's own presentation settings sit among its keys, and a child's may also sit in its
-    // configuration, as in Java's reader. A configuration is what a parent says of its child,
-    // whether it is required or recommended among it, so a field written on its own has none and
-    // is neither, and a document stating one for it is refused.
-    const configuration: JsonNode = isDocumentRoot ? JsonNode.getEmpty() : ReaderUtil.getNode(fieldSourceObject, YamlKeys.configuration);
-    if (field instanceof ControlledTermFieldImpl || field instanceof TextFieldImpl) {
-      mutable(field).valueRecommendationEnabled = ReaderUtil.getBoolean(fieldSourceObject, YamlKeys.valueRecommendation);
+    mutable(field).skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject, path);
+    if (field.supportsInstanceType()) {
+      const types = readInstanceTypes(fieldSourceObject, path.toPointer());
+      if (types.length > 0) {
+        mutable(field).instanceTypeSpecifications = types;
+      }
     }
-    mutable(field).hidden = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.hidden);
-    mutable(field).continuePreviousLine = YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.continuePreviousLine);
-    mutable(field).requiredValue = !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.required);
-    mutable(field).recommendedValue =
-      !isDocumentRoot && YamlTemplateFieldReader.readFlag(configuration, fieldSourceObject, YamlKeys.recommended);
-  }
-
-  /**
-   * A flag the document may state in its `configuration` block or at the field's own level. Both
-   * are read, and where both state it the `configuration` block's is taken, as in Java's reader.
-   */
-  private static readFlag(configuration: JsonNode, fieldSourceObject: JsonNode, key: string): boolean {
-    const configured = ReaderUtil.getBoolean(configuration, key);
-    const own = ReaderUtil.getBoolean(fieldSourceObject, key);
-    return Object.hasOwn(configuration, key) ? configured : own;
+    // A standalone field carries its own presentation settings at top level; a nested child carries
+    // them exclusively inside `configuration`, matching Java's reader. Each setting is read only for
+    // field types that support it.
+    const uiSource: JsonNode = isDocumentRoot ? fieldSourceObject : ReaderUtil.getNode(fieldSourceObject, YamlKeys.configuration);
+    const uiPath = isDocumentRoot ? path : path.add(YamlKeys.configuration);
+    const stated = <T>(read: () => T): T => positioned(uiPath.toPointer(), read);
+    mutable(field).hidden = stated(() => ReaderUtil.getBoolean(uiSource, YamlKeys.hidden));
+    if (!field.cedarFieldType.isStaticField) {
+      mutable(field).continuePreviousLine = stated(() => ReaderUtil.getBoolean(uiSource, YamlKeys.continuePreviousLine));
+    }
+    if (!isDocumentRoot && field.cedarFieldType.recordsRequirement) {
+      mutable(field).requiredValue = stated(() => ReaderUtil.getBoolean(uiSource, YamlKeys.required));
+      mutable(field).recommendedValue = stated(() => ReaderUtil.getBoolean(uiSource, YamlKeys.recommended));
+    }
   }
 
   private static readFieldSpecificAttributes(
@@ -222,7 +220,7 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
     if (yamlArtifactType.isField()) {
       const reader: YamlTemplateFieldTypeSpecificReader | undefined = this.readerMap.get(yamlArtifactType);
       if (!reader) {
-        throw new Error(`No reader defined for dynamic input type "${yamlArtifactType.getValue()}"`);
+        throw new Error(`Unknown field type "${yamlArtifactType.getValue()}" at ${path.add(YamlKeys.type).toPointer()}.`);
       }
       const templateField: TemplateField = reader.read(fieldSourceObject, childInfo, parsingResult, path);
       let cedarArtifactType: CedarArtifactType = CedarArtifactType.NULL;
@@ -238,6 +236,8 @@ export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
     // A type this library does not know is not a field it can carry. Returning a typeless field
     // instead reported success and left the artifact holding something no writer can write, so the
     // failure surfaced later and somewhere else. The Java library refuses the same input here.
-    throw new Error(`Unknown field type "${ReaderUtil.getString(fieldSourceObject, YamlKeys.type)}" at ${path.toString()}`);
+    throw new Error(
+      `Unknown field type "${ReaderUtil.getString(fieldSourceObject, YamlKeys.type)}" at ${path.add(YamlKeys.type).toPointer()}.`,
+    );
   }
 }

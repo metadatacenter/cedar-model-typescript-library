@@ -28,6 +28,7 @@ function equal(left: unknown, right: unknown): boolean {
 }
 
 export class JsonObjectComparator {
+  /** `acceptDiffKeys` lists the keys the real object may add to the blueprint's. An object inside it may add none. */
   static compareBothWays(
     comparisonResult: JsonArtifactParsingResult,
     blueprintObject: ComparableObject,
@@ -110,7 +111,8 @@ export class JsonObjectComparator {
         allKeys.forEach((key) => {
           const newPath = currentPath.add(key);
           if (!states(obj1, key)) {
-            if (key === CedarModel.annotations && acceptDiffKeys.includes(key)) {
+            const accepted = acceptDiffKeys.includes(key) && currentPath.equal(path);
+            if (key === CedarModel.annotations && accepted) {
               return;
             }
             if (
@@ -121,7 +123,7 @@ export class JsonObjectComparator {
                 new ComparisonError('wco01', ComparisonErrorType.UNEXPECTED_KEY_IN_REAL_OBJECT, newPath),
               );
             } else {
-              if (!acceptDiffKeys.includes(key)) {
+              if (!accepted) {
                 comparisonResult.addBlueprintComparisonError(
                   new ComparisonError('oco01', ComparisonErrorType.UNEXPECTED_KEY_IN_REAL_OBJECT, newPath),
                 );

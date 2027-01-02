@@ -8,16 +8,22 @@ import { JsonTemplateFieldTypeSpecificReader } from '../../../../../io/reader/js
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { StaticImageFieldImpl } from './StaticImageFieldImpl';
 
+import { StandaloneIriPolicy } from '../../../../../policy/StandaloneIriPolicy';
+
 export class JsonFieldReaderImage extends JsonTemplateFieldTypeSpecificReader {
   override read(
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: JsonArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): StaticImageField {
     const field = StaticImageFieldImpl.buildEmpty();
     const uiNode = ReaderUtil.getNode(fieldSourceObject, CedarModel.ui);
-    field.content = ReaderUtil.getString(uiNode, CedarModel.content);
+    const content = ReaderUtil.getString(uiNode, CedarModel.content);
+    if (content !== null && content !== '') {
+      StandaloneIriPolicy.assertStandalone(content, path.add(CedarModel.ui, CedarModel.content).toPointer());
+    }
+    field.content = content;
     const sizeNode = ReaderUtil.getNode(uiNode, CedarModel.size);
     field.width = ReaderUtil.getNumber(sizeNode, CedarModel.width);
     field.height = ReaderUtil.getNumber(sizeNode, CedarModel.height);

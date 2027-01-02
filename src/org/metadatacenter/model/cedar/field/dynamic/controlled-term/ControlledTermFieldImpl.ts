@@ -9,8 +9,6 @@ import { ChildDeploymentInfoBuilder } from '../../../deployment/ChildDeploymentI
 export class ControlledTermFieldImpl extends TemplateField implements ControlledTermField {
   public readonly valueConstraints: ValueConstraintsControlledTermField;
 
-  public readonly valueRecommendationEnabled: boolean = false;
-
   private constructor() {
     super();
     mutable(this).cedarFieldType = CedarFieldType.CONTROLLED_TERM;
@@ -26,9 +24,5 @@ export class ControlledTermFieldImpl extends TemplateField implements Controlled
 
   override createDeploymentBuilder(childName: string): ChildDeploymentInfoBuilder {
     return new ChildDeploymentInfoBuilder(this, childName);
-  }
-
-  override supportsValueRecommendation(): boolean {
-    return true;
   }
 }

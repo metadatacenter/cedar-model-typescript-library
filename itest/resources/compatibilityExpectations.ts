@@ -28,16 +28,13 @@ export const CEE_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticExpecta
   '012': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
   '016': { errors: 0, warnings: 2, reason: 'known production blueprint variations' },
   '041': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
-  '043': { errors: 0, warnings: 69, reason: 'legacy context and UI metadata variations' },
-  '045': { errors: 0, warnings: 13, reason: 'legacy context and UI metadata variations' },
+  '043': { errors: 0, warnings: 2, reason: 'legacy UI metadata variations' },
   '063': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
   '071': { errors: 0, warnings: 6, reason: 'legacy context and UI metadata variations' },
   '072': { errors: 0, warnings: 5, reason: 'legacy context and UI metadata variations' },
   '073': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
   '075': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
-  '076': { errors: 0, warnings: 7, reason: 'legacy context and UI metadata variations' },
   '085': { errors: 0, warnings: 4, reason: 'legacy context and UI metadata variations' },
-  '087': { errors: 0, warnings: 7, reason: 'legacy context and UI metadata variations' },
 };
 
 const CEE_INSTANCE_SIX_WARNING_CASES = [
@@ -83,7 +80,7 @@ export const CEE_INSTANCE_DIAGNOSTICS: Readonly<Record<string, DiagnosticExpecta
 
 export const EXTERNAL_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticExpectation>> = {
   'ADVANCETemplate.json': { errors: 0, warnings: 3, reason: 'known production blueprint variations' },
-  'NullPropertyLabelsTemplate.json': { errors: 1, warnings: 12, reason: 'null property-label metadata' },
+  'NullPropertyLabelsTemplate.json': { errors: 1, warnings: 4, reason: 'null property-label metadata' },
   'RADx2.0CLIGeneratedTemplate.json': {
     errors: 0,
     warnings: 3,
@@ -91,18 +88,16 @@ export const EXTERNAL_TEMPLATE_DIAGNOSTICS: Readonly<Record<string, DiagnosticEx
   },
   'RADxCLIGeneratedTemplate.json': { errors: 0, warnings: 2, reason: 'element @context closed to further IRIs' },
   'SimpleTemplateWithType.json': { errors: 0, warnings: 1, reason: 'known production blueprint variation' },
-  'TemplateWithOverrideLabels.json': { errors: 0, warnings: 7, reason: 'legacy label metadata variations' },
-  'template-029.json': { errors: 28, warnings: 6, reason: 'legacy deeply nested schema shape' },
-  'template-037.json': { errors: 0, warnings: 5, reason: 'legacy static-field metadata variations' },
+  'template-029.json': { errors: 0, warnings: 6, reason: 'legacy deeply nested schema shape' },
 };
 
 export const JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, RoundTripExpectation>> = {
   '3': {
-    errors: 5,
+    errors: 6,
     warnings: 1,
     roundTripErrors: 19,
     roundTripWarnings: 0,
-    reason: 'legacy required/context/UI metadata differs from the canonical writer',
+    reason: 'legacy required/context/UI metadata and missing child property IRI differ from the canonical writer',
   },
   '4': {
     errors: 0,
@@ -121,7 +116,7 @@ export const JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, Round
   '29': {
     errors: 0,
     warnings: 0,
-    roundTripErrors: 994,
+    roundTripErrors: 926,
     roundTripWarnings: 0,
     reason: 'large legacy template is intentionally canonicalized throughout',
   },
@@ -149,13 +144,6 @@ export const JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, Round
 };
 
 export const JSON_FIELD_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, RoundTripExpectation>> = {
-  '8': {
-    errors: 0,
-    warnings: 0,
-    roundTripErrors: 1,
-    roundTripWarnings: 0,
-    reason: 'legacy defaultValue presence is canonicalized',
-  },
   '13': {
     errors: 0,
     warnings: 0,
@@ -169,9 +157,9 @@ export const JSON_ELEMENT_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, RoundT
 
 export const YAML_TEMPLATE_PARSE_DIVERGENCES: Readonly<Record<string, DiagnosticExpectation>> = {
   '3': {
-    errors: 5,
+    errors: 6,
     warnings: 1,
-    reason: 'legacy JSON blueprint differs, while its committed YAML remains canonical',
+    reason: 'legacy JSON blueprint differs (including missing child property IRI), while its committed YAML remains historical',
   },
 };
 

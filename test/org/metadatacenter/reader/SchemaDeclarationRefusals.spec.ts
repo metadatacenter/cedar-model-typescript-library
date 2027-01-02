@@ -1,14 +1,13 @@
 import {
+  AbstractDynamicChildDeploymentInfoBuilder,
   BioportalTermType,
   CedarBuilders,
   CedarReaders,
   CedarWriters,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermField,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   Iri,
   JsonNode,
   TemplateElement,
@@ -42,7 +41,7 @@ const element = () => {
   return CedarBuilders.templateElementBuilder()
     .withSchemaName('E')
     .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-    .addChild(d, d.createDeploymentBuilder('D').build())
+    .addChild(d, d.createDeploymentBuilder('D').withIri('https://example.org/properties/d').build())
     .build();
 };
 const template = () => {
@@ -52,9 +51,9 @@ const template = () => {
   return CedarBuilders.templateBuilder()
     .withSchemaName('T')
     .withAtId('https://repo.metadatacenter.org/templates/t1')
-    .addChild(c, c.createDeploymentBuilder('C').build())
-    .addChild(e, e.createDeploymentBuilder('E').build())
-    .addChild(m, m.createDeploymentBuilder('M').withMultiInstance(true).withMinItems(0).build())
+    .addChild(c, c.createDeploymentBuilder('C').withIri('https://example.org/properties/c').build())
+    .addChild(e, e.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
+    .addChild(m, m.createDeploymentBuilder('M').withIri('https://example.org/properties/m').withMultiInstance(true).withMinItems(0).build())
     .build();
 };
 const controlledTerm = () =>
@@ -75,15 +74,6 @@ const controlledTerm = () =>
         .withLabel('disease')
         .withPrefLabel('disease')
         .withType(BioportalTermType.ONTOLOGY_CLASS)
-        .build(),
-    )
-    .addAction(
-      new ControlledTermActionBuilder()
-        .withAction('delete')
-        .withSource('DOID')
-        .withType(BioportalTermType.ONTOLOGY_CLASS)
-        .withTermUri(new Iri('http://purl.obolibrary.org/obo/DOID_4'))
-        .withSourceUri(new Iri('https://data.bioontology.org/ontologies/DOID'))
         .build(),
     )
     .build();
@@ -231,61 +221,33 @@ describe.each(Object.keys(READERS) as Behavior[])('the %s JSON reader', (behavio
     expect(() => read(kind, document, behavior)).toThrow(`Expecting array or object, got ${shown}`);
   });
 
-  describe("a controlled-term field's term types and actions", () => {
+  describe("a controlled-term field's term types", () => {
     const source = () => plain(json.getFieldWriterForField(controlledTerm()).getAsJsonNode(controlledTerm()));
-    const entry = (document: JsonNode, list: 'classes' | 'actions'): JsonNode =>
-      ((document._valueConstraints as JsonNode)[list] as JsonNode[])[0];
+    const entry = (document: JsonNode): JsonNode => ((document._valueConstraints as JsonNode).classes as JsonNode[])[0];
     const readField = (document: JsonNode) => written('field', read('field', document, behavior));
 
     test.each([
-      ['classes', 'OntologyClass', 'OntologyClass'],
-      ['classes', 'Value', 'Value'],
-      ['classes', 'ontologyclass', 'OntologyClass'],
-      ['classes', 'VALUE', 'Value'],
-      ['actions', 'OntologyClass', 'OntologyClass'],
-      ['actions', 'value', 'Value'],
-    ])('a type in %s of %s reads as %s', (list: string, spelling: string, type: string) => {
+      ['OntologyClass', 'OntologyClass'],
+      ['Value', 'Value'],
+      ['ontologyclass', 'OntologyClass'],
+      ['VALUE', 'Value'],
+    ])('a type in classes of %s reads as %s', (spelling: string, type: string) => {
       const document = source();
-      entry(document, list as 'classes').type = spelling;
-      expect(entry(readField(document), list as 'classes').type).toBe(type);
+      entry(document).type = spelling;
+      expect(entry(readField(document)).type).toBe(type);
     });
 
     test.each([
-      ['classes', 'Ontology Class', 'No value type constant with name Ontology Class found'],
-      ['classes', 'class', 'No value type constant with name class found'],
-      ['classes', '', 'No value type constant with name  found'],
-      ['classes', 42, 'No value type constant with name 42 found'],
-      ['classes', null, 'A class constraint requires a term type.'],
-      ['classes', undefined, 'A class constraint requires a term type.'],
-      ['actions', 'bogus', 'No value type constant with name bogus found'],
-      ['actions', null, 'A controlled-term action requires a term type.'],
-      ['actions', undefined, 'A controlled-term action requires a term type.'],
-    ])('a type in %s of %j is refused', (list: string, value: unknown, refusal: string) => {
+      ['Ontology Class', 'No value type constant with name Ontology Class found'],
+      ['class', 'No value type constant with name class found'],
+      ['', 'No value type constant with name  found'],
+      [42, 'No value type constant with name 42 found'],
+      [null, 'A class constraint requires a term type.'],
+      [undefined, 'A class constraint requires a term type.'],
+    ])('a type in classes of %j is refused', (value: unknown, refusal: string) => {
       const document = source();
-      put(entry(document, list as 'classes'), 'type', value);
+      put(entry(document), 'type', value);
       expect(() => read('field', document, behavior)).toThrow(refusal);
-    });
-
-    test.each([
-      ['Delete', 'No value constraints action type constant with text Delete found'],
-      ['MOVE', 'No value constraints action type constant with text MOVE found'],
-      ['remove', 'No value constraints action type constant with text remove found'],
-      ['', 'No value constraints action type constant with text  found'],
-      [42, 'No value constraints action type constant with text 42 found'],
-      [null, 'A controlled-term action requires an action.'],
-      [undefined, 'A controlled-term action requires an action.'],
-    ])('an action of %j is refused', (value: unknown, refusal: string) => {
-      const document = source();
-      put(entry(document, 'actions'), 'action', value);
-      expect(() => read('field', document, behavior)).toThrow(refusal);
-    });
-
-    test('an action of delete or move reads', () => {
-      const document = source();
-      expect(entry(readField(document), 'actions').action).toBe('delete');
-      entry(document, 'actions').action = 'move';
-      entry(document, 'actions').to = 0;
-      expect(entry(readField(document), 'actions').action).toBe('move');
     });
   });
 });
@@ -348,7 +310,10 @@ describe('an @type given as a list', () => {
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t2')
       .addChild(p, p.createDeploymentBuilder('P').build())
-      .addChild(e, e.createDeploymentBuilder('E').withMultiInstance(true).withMinItems(1).build())
+      .addChild(
+        e,
+        e.createDeploymentBuilder('E').withIri('https://example.org/properties/e').withMultiInstance(true).withMinItems(1).build(),
+      )
       .build();
   };
   const LIST_SOURCES: Record<string, [Kind, () => JsonNode]> = {
@@ -409,39 +374,13 @@ describe('an @type given as a list', () => {
   });
 });
 
-describe('a YAML action is delete or move, exactly', () => {
-  const yaml = CedarWriters.yaml().getStrict();
-  const respell = (document: string, value: string) => document.replace(/^(\s*- )action: delete$/m, `$1action: ${value}`);
-
-  test.each([false, true])('standalone and as a child (compact=%s)', (compact: boolean) => {
-    const field = controlledTerm();
-    const holder = CedarBuilders.templateBuilder().withSchemaName('T').addChild(field, field.createDeploymentBuilder('K').build()).build();
-    const fieldYaml = yaml.getFieldWriterForField(field).getAsYamlString(field, compact);
-    const templateYaml = yaml.getTemplateWriter().getAsYamlString(holder, compact);
-    const fieldReader = compact ? YamlTemplateFieldReader.getStrictForCompact() : YamlTemplateFieldReader.getStrict();
-    const templateReader = compact ? YamlTemplateReader.getStrictForCompact() : YamlTemplateReader.getStrict();
-    for (const [value, shown] of [
-      ['"Delete"', 'Delete'],
-      ['MOVE', 'MOVE'],
-      ['remove', 'remove'],
-      ['42', '42'],
-    ]) {
-      const refusal = `No value constraints action type constant with text ${shown} found`;
-      expect(() => fieldReader.readFromString(respell(fieldYaml, value))).toThrow(refusal);
-      expect(() => templateReader.readFromString(respell(templateYaml, value))).toThrow(refusal);
-    }
-    expect(fieldReader.readFromString(fieldYaml).field).toBeDefined();
-    expect(templateReader.readFromString(templateYaml).template.getChild('K')).not.toBeNull();
-  });
-});
-
 /**
  * A YAML `values:` entry states which kind of constraint it is in `type`, spelled as the writer spells
- * it: ontology, class, branch or valueSet. The reader passed over an entry of any other spelling, so
+ * it: ontology, term or branch. The reader passed over an entry of any other spelling, so
  * `type: Class` read as a field with no class, and the constraint was lost. Java refuses it, and so
  * does this reader. A literal entry states no type, and is passed over as before.
  */
-describe('a YAML values entry is an ontology, a class, a branch or a value set, exactly', () => {
+describe('a YAML values entry is an ontology, a term or a branch, exactly', () => {
   const yaml = CedarWriters.yaml().getStrict();
   const everyKind = () =>
     CedarBuilders.controlledTermFieldBuilder()
@@ -472,20 +411,13 @@ describe('a YAML values entry is an ontology, a class, a branch or a value set, 
           .withMaxDepth(3)
           .build(),
       )
-      .addValueSet(
-        new ControlledTermValueSetBuilder()
-          .withUri(new Iri('https://example.org/value-sets/colours'))
-          .withVsCollection('VS')
-          .withName('Colours')
-          .build(),
-      )
       .build();
   const element = () => {
     const field = everyKind();
     return CedarBuilders.templateElementBuilder()
       .withSchemaName('E')
       .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-      .addChild(field, field.createDeploymentBuilder('Disease').build())
+      .addChild(field, field.createDeploymentBuilder('Disease').withIri('https://example.org/properties/disease').build())
       .build();
   };
   const template = () => {
@@ -493,7 +425,7 @@ describe('a YAML values entry is an ontology, a class, a branch or a value set, 
     return CedarBuilders.templateBuilder()
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t1')
-      .addChild(holder, holder.createDeploymentBuilder('E').build())
+      .addChild(holder, holder.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
       .build();
   };
   /** Each place the field can stand: its YAML, how to read the field back, and where the field is. */
@@ -523,29 +455,29 @@ describe('a YAML values entry is an ontology, a class, a branch or a value set, 
       '/children/E/children/Disease',
     ],
   };
-  const INDEX: Record<string, number> = { ontology: 0, class: 1, branch: 2, valueSet: 3 };
+  const INDEX: Record<string, number> = { ontology: 0, term: 1, branch: 2 };
   const respell = (document: string, kind: string, value: string): string => {
     const pattern = new RegExp(`^(\\s*- )type: ${kind}$`, 'gm');
     expect(document.match(pattern)).toHaveLength(1);
     return document.replace(pattern, `$1type: ${value}`);
   };
   const constraints = (field: unknown) => {
-    const { ontologies, classes, branches, valueSets } = (field as ControlledTermField).valueConstraints;
-    return [ontologies.length, classes.length, branches.length, valueSets.length];
+    const { ontologies, classes, branches } = (field as ControlledTermField).valueConstraints;
+    return [ontologies.length, classes.length, branches.length];
   };
 
   describe.each([false, true])('compact=%s', (compact: boolean) => {
     test.each(Object.keys(PLACES))('%s: each kind as the writer spells it reads back, and an untyped entry is refused', (place: string) => {
       const [write, readField, at] = PLACES[place];
       const document = write(compact);
-      expect(constraints(readField(document, compact))).toEqual([1, 1, 1, 1]);
+      expect(constraints(readField(document, compact))).toEqual([1, 1, 1]);
       for (const kind of Object.keys(INDEX)) {
-        expect(constraints(readField(respell(document, kind, kind), compact))).toEqual([1, 1, 1, 1]);
+        expect(constraints(readField(respell(document, kind, kind), compact))).toEqual([1, 1, 1]);
       }
       const withLiteral = document.replace(/^(\s*)values:\n/m, '$1values:\n$1  - literal: "x"\n');
       expect(withLiteral).not.toBe(document);
-      // An entry that states no type is none of the four, and nothing of it is read, as in Java's reader.
-      expect(() => readField(withLiteral, compact)).toThrow(`Unknown key "literal" at ${at}/values[0]/literal`);
+      // An entry that states no type is none of the three, and nothing of it is read, as in Java's reader.
+      expect(() => readField(withLiteral, compact)).toThrow(`An entry states its type: ontology, term or branch at ${at}/values/0/type.`);
     });
 
     test.each(
@@ -554,27 +486,27 @@ describe('a YAML values entry is an ontology, a class, a branch or a value set, 
           ['ontology', '"Ontology"', 'Ontology'],
           ['ontology', 'ONTOLOGY', 'ONTOLOGY'],
           ['ontology', 'ontologies', 'ontologies'],
-          ['class', '"Class"', 'Class'],
-          ['class', 'CLASS', 'CLASS'],
-          ['class', 'term', 'term'],
-          ['class', 'literal', 'literal'],
-          ['class', '""', ''],
-          ['class', '"class "', 'class '],
-          ['class', '[class]', '["class"]'],
+          ['term', '"Class"', 'Class'],
+          ['term', 'CLASS', 'CLASS'],
+          ['term', 'class', 'class'],
+          ['term', 'literal', 'literal'],
+          ['term', '""', ''],
+          ['term', '"class "', 'class '],
+          ['term', '[class]', '["class"]'],
           ['branch', 'Branch', 'Branch'],
           ['branch', 'tree', 'tree'],
           ['branch', '1', '1'],
           ['branch', 'true', 'true'],
-          ['valueSet', 'valueset', 'valueset'],
-          ['valueSet', 'ValueSet', 'ValueSet'],
-          ['valueSet', 'value-set', 'value-set'],
+          ['term', 'valueSet', 'valueSet'],
+          ['term', 'ValueSet', 'ValueSet'],
+          ['term', 'value-set', 'value-set'],
         ].map(([kind, written, shown]): [string, string, string, string] => [place, kind, written, shown]),
       ),
     )('%s: a %s entry of type %s is refused', (place: string, kind: string, written: string, shown: string) => {
       const [write, readField, at] = PLACES[place];
       const refusal =
         `Invalid value constraint type "${shown}" at ${at}/values/${INDEX[kind]}/type. ` +
-        'A value constraint type is one of ontology, class, branch or valueSet.';
+        'A value constraint type is one of ontology, term or branch.';
       expect(() => readField(respell(write(compact), kind, written), compact)).toThrow(refusal);
     });
   });
@@ -603,14 +535,19 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
     CedarBuilders.templateElementBuilder()
       .withSchemaName('E')
       .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-      .addChild(field, field.createDeploymentBuilder('F').build())
+      .addChild(
+        field,
+        (field.createDeploymentBuilder('F') as AbstractDynamicChildDeploymentInfoBuilder)
+          .withIri('https://example.org/properties/f')
+          .build(),
+      )
       .build();
   const template = (field: TemplateField) => {
     const holder = element(field);
     return CedarBuilders.templateBuilder()
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t1')
-      .addChild(holder, holder.createDeploymentBuilder('E').build())
+      .addChild(holder, holder.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
       .build();
   };
   /** Each place the field can stand: its YAML, the JSON written from reading it back, and where the field is. */
@@ -654,12 +591,7 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
       '/children/E/children/F',
     ],
   };
-  const CLASS = [
-    'sourceAcronym: "DOID"',
-    'termIri: "http://purl.obolibrary.org/obo/DOID_530"',
-    'termType: class',
-    'termLabel: "eyelid disease"',
-  ];
+  const CLASS = ['sourceAcronym: "DOID"', 'termIri: "http://purl.obolibrary.org/obo/DOID_530"', 'termLabel: "eyelid disease"'];
   /** The document with `lines` added to the first option, which the writer spells `- label: "a"`. */
   const amendFirstOption = (document: string, lines: string[]): string => {
     const pattern = /^(\s*)- label: "a"$/gm;
@@ -669,7 +601,7 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
   const CASES = Object.keys(FIELDS).flatMap((field) => Object.keys(PLACES).map((place): [string, string] => [field, place]));
   /** Each spelling of a stated type, with the lines of a constraint the entry completes or does not. */
   const STATED: [string, string[]][] = [
-    ['class', CLASS],
+    ['term', CLASS],
     ['ontology', ['sourceAcronym: "DOID"', 'sourceName: "Human Disease Ontology"']],
     ['branch', []],
     ['valueSet', []],
@@ -696,7 +628,7 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
         const [write, read, at] = PLACES[place];
         const amended = amendFirstOption(write(FIELDS[fieldKind](), compact), [`type: ${type}`, ...lines]);
         expect(() => read(amended, compact)).toThrow(
-          `Unknown key "type" at ${at}/values[0]/type; it is not part of this artifact's YAML form.`,
+          `Unknown key "type" at ${at}/values/0/type; it is not part of this artifact's YAML form.`,
         );
       },
     );
@@ -704,13 +636,13 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
     test.each(CASES)('a %s, %s: an option without a label is refused for what it states', (fieldKind: string, place: string) => {
       const [write, read, at] = PLACES[place];
       const document = write(FIELDS[fieldKind](), compact).replace(/^(\s*)- label: "a"$/m, '$1- selected: true');
-      expect(() => read(document, compact)).toThrow(`Unknown key "selected" at ${at}/values[0]/selected`);
+      expect(() => read(document, compact)).toThrow(`Missing required key at ${at}/values/0/label.`);
     });
   });
 });
 
 /**
- * An ontology's and a value set's term count and a branch's maximum depth are Java `int`s. Java's
+ * An ontology's term count and a branch's maximum depth are Java `int`s. Java's
  * readers hold one only where the source typed an integer, from -2147483648 to 2147483647, so they
  * refuse a fraction, a number written as a decimal such as `3.0`, a number past that range, a string,
  * a boolean, a list and a mapping. These readers took any of them. YAML spells the keys `termCount`
@@ -718,8 +650,8 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
  */
 describe('a term count and a maximum depth are Java integers', () => {
   const yaml = CedarWriters.yaml().getStrict();
-  const constrained = () =>
-    CedarBuilders.controlledTermFieldBuilder()
+  const constrained = () => {
+    const field = CedarBuilders.controlledTermFieldBuilder()
       .withSchemaName('K')
       .withAtId('https://repo.metadatacenter.org/template-fields/k1')
       .addOntology(
@@ -738,26 +670,24 @@ describe('a term count and a maximum depth are Java integers', () => {
           .withName('disease')
           .withMaxDepth(3)
           .build(),
-      )
-      .addValueSet(
-        new ControlledTermValueSetBuilder()
-          .withUri(new Iri('https://example.org/value-sets/colours'))
-          .withVsCollection('VS')
-          .withName('Colours')
-          .withNumTerms(4)
-          .build(),
-      )
-      .build();
+      );
+    return field.build();
+  };
   const holding = (field: TemplateField) => {
     const holder = CedarBuilders.templateElementBuilder()
       .withSchemaName('E')
       .withAtId('https://repo.metadatacenter.org/template-elements/e1')
-      .addChild(field, field.createDeploymentBuilder(field.schema_name ?? '').build())
+      .addChild(
+        field,
+        (field.createDeploymentBuilder(field.schema_name ?? '') as AbstractDynamicChildDeploymentInfoBuilder)
+          .withIri('https://example.org/properties/field')
+          .build(),
+      )
       .build();
     return CedarBuilders.templateBuilder()
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t1')
-      .addChild(holder, holder.createDeploymentBuilder('E').build())
+      .addChild(holder, holder.createDeploymentBuilder('E').withIri('https://example.org/properties/e').build())
       .build();
   };
   const fieldIn = (template: { getChild(name: string): unknown }, name: string): TemplateField => {
@@ -765,10 +695,10 @@ describe('a term count and a maximum depth are Java integers', () => {
     if (!(holder instanceof TemplateElement)) throw new Error('No element E');
     return holder.getChild(name) as TemplateField;
   };
-  /** Each constraint's count or depth, in the order ontology, branch, value set. */
+  /** Each constraint's count or depth, in the order ontology, branch. */
   const stated = (field: TemplateField) => {
-    const { ontologies, branches, valueSets } = (field as ControlledTermField).valueConstraints;
-    return [ontologies[0].numTerms, branches[0].maxDepth, valueSets[0].numTerms];
+    const { ontologies, branches } = (field as ControlledTermField).valueConstraints;
+    return [ontologies[0].numTerms, branches[0].maxDepth];
   };
   const refusal = (key: string, shown: string, at: string) =>
     `Invalid ${key} ${shown} at ${at}/${key}. Expected an integer from -2147483648 to 2147483647.`;
@@ -783,7 +713,6 @@ describe('a term count and a maximum depth are Java integers', () => {
   const YAML_KEYS: [string, string, number, number][] = [
     ['termCount', 'termCount: 5', 0, 0],
     ['termMaxDepth', 'termMaxDepth: 3', 1, 1],
-    ['termCount', 'termCount: 4', 2, 2],
   ];
   const YAML_REFUSED: [string, string][] = [
     ['2.5', '2.5'],
@@ -828,10 +757,14 @@ describe('a term count and a maximum depth are Java integers', () => {
     test.each(Object.keys(YAML_PLACES))('%s: a controlled-term field states integers, and they read back', (place: string) => {
       const [write, readField] = YAML_PLACES[place];
       const document = write(compact);
-      expect(stated(readField(document, compact))).toEqual([5, 3, 4]);
+      expect(stated(readField(document, compact))).toEqual([5, 3]);
       for (const [key, line, , position] of YAML_KEYS) {
         for (const [spelling, value] of YAML_READ) {
-          const expected = [5, 3, 4];
+          if (value < 0) {
+            expect(() => readField(respell(document, line, `${key}: ${spelling}`), compact)).toThrow('nonnegative integer');
+            continue;
+          }
+          const expected = [5, 3];
           expected[position] = value;
           expect(stated(readField(respell(document, line, `${key}: ${spelling}`), compact))).toEqual(expected);
         }
@@ -857,7 +790,6 @@ describe('a term count and a maximum depth are Java integers', () => {
   const JSON_KEYS: [string, string, string, number][] = [
     ['numTerms', '"numTerms": 5', 'ontologies/0', 0],
     ['maxDepth', '"maxDepth": 3', 'branches/0', 1],
-    ['numTerms', '"numTerms": 4', 'valueSets/0', 2],
   ];
   const JSON_REFUSED: [string, string][] = [
     ['2.5', '2.5'],
@@ -896,10 +828,10 @@ describe('a term count and a maximum depth are Java integers', () => {
     test.each(Object.keys(JSON_PLACES))('%s: a controlled-term field states integers, and they read back', (place: string) => {
       const [write, readField] = JSON_PLACES[place];
       const document = write();
-      expect(stated(readField(document, behavior))).toEqual([5, 3, 4]);
+      expect(stated(readField(document, behavior))).toEqual([5, 3]);
       for (const [key, line, , position] of JSON_KEYS) {
         for (const [spelling, value] of JSON_READ) {
-          const expected = [5, 3, 4];
+          const expected = [5, 3];
           expected[position] = value;
           expect(stated(readField(respell(document, line, `"${key}": ${spelling}`), behavior))).toEqual(expected);
         }
@@ -923,8 +855,8 @@ describe('a term count and a maximum depth are Java integers', () => {
     test.each(Object.keys(JSON_PLACES))('%s: a null term count reads as none, and a null depth is refused', (place: string) => {
       const [write, readField, at] = JSON_PLACES[place];
       const document = write();
-      const withNullCounts = respell(respell(document, '"numTerms": 5', '"numTerms": null'), '"numTerms": 4', '"numTerms": null');
-      expect(stated(readField(withNullCounts, behavior))).toEqual([null, 3, null]);
+      const withNullCounts = respell(document, '"numTerms": 5', '"numTerms": null');
+      expect(stated(readField(withNullCounts, behavior))).toEqual([null, 3]);
       expect(() => readField(respell(document, '"maxDepth": 3', '"maxDepth": null'), behavior)).toThrow(
         refusal('maxDepth', 'null', `${at}/_valueConstraints/branches/0`),
       );
@@ -970,15 +902,23 @@ describe('a term count and a maximum depth are Java integers', () => {
       expect(document).toContain('termMaxDepth: 3');
       expect(withoutDepth).not.toContain('termMaxDepth');
       const reader = compact ? YamlTemplateFieldReader.getStrictForCompact() : YamlTemplateFieldReader.getStrict();
-      expect(stated(reader.readFromString(withoutDepth).field)).toEqual([5, 0, 4]);
+      expect(stated(reader.readFromString(withoutDepth).field)).toEqual([5, 0]);
     },
   );
+
+  test('only an empty reserved array can accompany term constraints', () => {
+    const document = plain(json.getFieldWriterForField(constrained()).getAsJsonNode(constrained()));
+    const constraints = document._valueConstraints as JsonNode;
+    expect(constraints.valueSets).toEqual([]);
+    constraints.valueSets = [{ uri: 'https://example.org/colours', name: 'Colours', vsCollection: 'VS' }];
+    expect(() => READERS.strict.getTemplateFieldReader().readFromObject(document)).toThrow(/valueSets/);
+  });
 
   test('a JSON object built by a caller rather than parsed from text is judged by its values', () => {
     const document = plain(json.getFieldWriterForField(constrained()).getAsJsonNode(constrained()));
     const ontology = ((document._valueConstraints as JsonNode).ontologies as JsonNode[])[0];
     ontology.numTerms = 3.0;
-    expect(stated(READERS.strict.getTemplateFieldReader().readFromObject(document).field)).toEqual([3, 3, 4]);
+    expect(stated(READERS.strict.getTemplateFieldReader().readFromObject(document).field)).toEqual([3, 3]);
     ontology.numTerms = 2.5;
     expect(() => READERS.strict.getTemplateFieldReader().readFromObject(document)).toThrow(
       refusal('numTerms', '2.5', '/_valueConstraints/ontologies/0'),

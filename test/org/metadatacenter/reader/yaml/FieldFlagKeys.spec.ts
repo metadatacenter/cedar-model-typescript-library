@@ -1,13 +1,11 @@
 import { CedarBuilders, CedarReaders, CedarWriters, NumberType, TemplateField } from '../../../../../src';
-import { TextFieldImpl } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/textfield/TextFieldImpl';
 
 /**
  * Which of a field's own flags the YAML form of a field written on its own may state.
  *
- * Value recommendation belongs to a text field, a controlled-term field included, so another kind of
- * field stating it states a key its form does not have. Whether a field is required or recommended is
- * what a parent says of a child, so a field written on its own states neither. Its display flags it
- * may state. The Java library refuses and reads the same documents. Nothing held this reader to it.
+ * `valueRecommendation` is retired across all field types. Whether a field is required or recommended
+ * is what a parent says of a child, so a field written on its own states neither. Its display flags it
+ * may state.
  */
 
 const unknownKey = (key: string) => `Unknown key "${key}" at /${key}; it is not part of this artifact's YAML form.`;
@@ -29,13 +27,8 @@ const yamlOf = (field: TemplateField): string => CedarWriters.yaml().getStrict()
 const read = (yaml: string) => CedarReaders.yaml().getStrict().getTemplateFieldReader().readFromString(yaml).field;
 
 describe('a YAML field written on its own', () => {
-  test('may state value recommendation where it is a text field', () => {
-    const field = read(yamlOf(text) + 'valueRecommendation: true\n');
-    if (!(field instanceof TextFieldImpl)) throw new Error(`a text field read back as ${field.constructor.name}`);
-    expect(field.valueRecommendationEnabled).toBe(true);
-  });
-
-  test('may not state value recommendation where it is another kind of field', () => {
+  test('refuses retired valueRecommendation on text and numeric fields', () => {
+    expect(() => read(yamlOf(text) + 'valueRecommendation: true\n')).toThrow(unknownKey('valueRecommendation'));
     expect(() => read(yamlOf(numeric) + 'valueRecommendation: true\n')).toThrow(unknownKey('valueRecommendation'));
   });
 

@@ -1,3 +1,4 @@
+import { readInstanceTypes } from './YamlInstanceTypes';
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -61,7 +62,7 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
       this.readNonReportableAttributes(template, templateSourceObject, topPath);
       applySchemaReaderDefaults(template, templateSourceObject, topPath, 'yaml');
       this.readAnnotations(template, templateSourceObject, parsingResult, topPath);
-      template.instanceTypeSpecifications = YamlTemplateReader.readInstanceTypes(templateSourceObject, topPath.toPointer());
+      template.instanceTypeSpecifications = readInstanceTypes(templateSourceObject, topPath.toPointer());
       this.readAndValidateChildrenInfo(template, templateSourceObject, parsingResult, topPath);
       const bound = template.requiresExtendedModelVersion();
       this.assertBindingVersion(templateSourceObject, topPath, bound);

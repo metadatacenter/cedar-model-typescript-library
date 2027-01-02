@@ -2,7 +2,7 @@ import { yamlInteger } from './YamlFieldValues';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { ModelCopies, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { ReservedNames } from '../../../model/cedar/ReservedNames';
-import { YamlAbstractArtifactReader } from './YamlAbstractArtifactReader';
+import { YamlSchemaArtifactReader } from './YamlSchemaArtifactReader';
 import { YamlTemplateFieldReader } from './YamlTemplateFieldReader';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
@@ -32,7 +32,7 @@ const ALWAYS_MULTIPLE_YAML_FIELD_TYPES: ReadonlySet<YamlArtifactType> = new Set(
   YamlArtifactType.ATTRIBUTE_VALUE,
 ]);
 
-export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactReader {
+export abstract class YamlContainerArtifactReader extends YamlSchemaArtifactReader {
   protected fieldReader: YamlTemplateFieldReader;
 
   protected constructor(isCompact: boolean) {

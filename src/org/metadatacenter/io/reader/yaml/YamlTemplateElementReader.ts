@@ -1,3 +1,4 @@
+import { readInstanceTypes } from './YamlInstanceTypes';
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -80,7 +81,7 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
 
   protected readNonReportableAttributes(element: TemplateElement, elementSourceObject: JsonNode, topPath: JsonPath) {
     super.readNonReportableAttributes(element, elementSourceObject, topPath);
-    element.instanceTypeSpecifications = YamlTemplateElementReader.readInstanceTypes(elementSourceObject, topPath.toPointer());
+    element.instanceTypeSpecifications = readInstanceTypes(elementSourceObject, topPath.toPointer());
     mutable(element).skos_prefLabel = ReaderUtil.getString(elementSourceObject, YamlKeys.prefLabel);
     mutable(element).skos_altLabel = YamlTemplateElementReader.readAltLabels(elementSourceObject, topPath);
     mutable(element).header = ReaderUtil.getString(elementSourceObject, YamlKeys.header);

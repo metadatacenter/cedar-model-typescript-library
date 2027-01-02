@@ -1,3 +1,4 @@
+import { readInstanceTypes } from './YamlInstanceTypes';
 import { finishModel, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { positioned, yamlKind } from './YamlRefusals';
@@ -156,7 +157,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         `Invalid type "${String(node[YamlKeys.type])}" at ${path}/${YamlKeys.type}; an element occurrence has the type "${ELEMENT_INSTANCE_TYPE}".`,
       );
     }
-    container.types = YamlTemplateInstanceReader.readInstanceTypes(node, path);
+    container.types = readInstanceTypes(node, path);
     if (kind !== 'template') this.readAnnotationMap(container, node, path, YamlKeys.annotations);
 
     // A child is a mapping, or a list of mappings for a repeated child, as Java's reader requires.

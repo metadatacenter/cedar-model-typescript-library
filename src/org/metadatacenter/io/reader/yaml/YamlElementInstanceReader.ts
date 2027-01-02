@@ -3,7 +3,6 @@ import { YamlKeyTracking } from './YamlKeyTracking';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
-import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
 import { CedarUser } from '../../../model/cedar/types/cedar-types/CedarUser';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
@@ -26,7 +25,6 @@ import { YamlElementInstanceReaderResult } from './YamlElementInstanceReaderResu
  * reader does not read refuses the document.
  */
 export class YamlElementInstanceReader extends YamlAbstractArtifactReader {
-  protected knownArtifactType: CedarArtifactType = CedarArtifactType.ELEMENT_INSTANCE;
   private readonly dataReader: YamlTemplateInstanceReader = YamlTemplateInstanceReader.getStrict();
 
   private constructor() {

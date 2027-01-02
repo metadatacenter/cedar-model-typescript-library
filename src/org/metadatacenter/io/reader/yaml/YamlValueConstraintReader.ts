@@ -7,7 +7,6 @@ import { YamlKeyTracking } from './YamlKeyTracking';
 import { yamlKind } from './YamlRefusals';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
-import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { CedarValueConstraintId } from '../../../model/cedar/types/cedar-types/CedarValueConstraintId';
 import { CedarUser } from '../../../model/cedar/types/cedar-types/CedarUser';
@@ -30,8 +29,6 @@ import { YamlValueConstraintReaderResult } from './YamlValueConstraintReaderResu
 const STATUSES: readonly string[] = BiboStatus.values().map((status) => status.getYamlValue() as string);
 
 export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
-  protected knownArtifactType: CedarArtifactType = CedarArtifactType.VALUE_CONSTRAINT;
-
   private constructor(isCompact: boolean) {
     super(isCompact);
   }

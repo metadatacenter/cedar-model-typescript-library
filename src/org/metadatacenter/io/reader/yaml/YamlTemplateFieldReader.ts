@@ -11,7 +11,7 @@ import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarA
 import { YamlFieldReaderEmail } from '../../../model/cedar/field/dynamic/email/YamlFieldReaderEmail';
 import { YamlTemplateFieldReaderResult } from './YamlTemplateFieldReaderResult';
 import { ChildDeploymentInfo } from '../../../model/cedar/deployment/ChildDeploymentInfo';
-import { YamlAbstractArtifactReader } from './YamlAbstractArtifactReader';
+import { YamlSchemaArtifactReader } from './YamlSchemaArtifactReader';
 import { YamlTemplateFieldTypeSpecificReader } from './YamlTemplateFieldTypeSpecificReader';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
@@ -72,7 +72,7 @@ const FORBIDDEN_INLINE_KEYS_WHEN_BOUND: ReadonlyMap<YamlArtifactType, ReadonlyAr
   [YamlArtifactType.CONTROLLED_TERM, [YamlKeys.datatype, YamlKeys.values, YamlKeys.exclude, YamlKeys.actions]],
 ]);
 
-export class YamlTemplateFieldReader extends YamlAbstractArtifactReader {
+export class YamlTemplateFieldReader extends YamlSchemaArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.TEMPLATE_FIELD;
 
   private constructor(isCompact: boolean) {

@@ -11,7 +11,7 @@ export class YamlFieldWriterStaticPageBreak extends YamlStaticFieldWriter {
   }
 
   protected override expandUINodeForYAML(field: StaticPageBreakField): JsonNode {
-    if (field.content !== null) {
+    if (field.content !== null && field.content !== '') {
       return { [YamlKeys.content]: field.content };
     } else {
       return JsonNode.getEmpty();

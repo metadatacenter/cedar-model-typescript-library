@@ -182,18 +182,21 @@ export abstract class IdentifierPolicy {
   }
 
   /**
+   * Syntax check for a standalone absolute IRI: slash-led hierarchical IRIs, URNs (including short
+   * ones), and recognizable opaque forms, refusing bare `prefix:name` CURIEs.
+   */
+  public static matchesStandaloneSyntax(value: string): boolean {
+    return /^(?:https?:\/\/[^/?#]+|(?!https?:)[a-z][a-z0-9+.-]*:\/|urn:[^/?#]|mailto:[^@]+@.+|did:[a-z0-9]+:.+|doi:10\.[0-9]+\/.+|tag:[^,]+,[0-9]{4}[^:]*:.+|tel:\+[0-9]|data:[^,]*,)/i.test(
+      value,
+    );
+  }
+
+  /**
    * As in Java's `IdentifierPolicy.isStandalone`, a bare scheme:word could be a prefixed name. Accept
-   * slash-led hierarchical IRIs, URNs (including short ones) and recognizable opaque forms. An
-   * annotation's key is such an IRI, and so is the IRI of a property, a term or a class, which
-   * `StandaloneIriPolicy` judges.
+   * slash-led hierarchical IRIs, URNs (including short ones) and recognizable opaque forms.
    */
   public static isValidAnnotationKey(value: string): boolean {
-    return (
-      this.isValid(value) &&
-      /^(?:https?:\/\/[^/?#]+|(?!https?:)[a-z][a-z0-9+.-]*:\/|urn:[^/?#]|mailto:[^@]+@.+|did:[a-z0-9]+:.+|doi:10\.[0-9]+\/.+|tag:[^,]+,[0-9]{4}[^:]*:.+|tel:\+[0-9]|data:[^,]*,)/i.test(
-        value,
-      )
-    );
+    return this.isValid(value) && this.matchesStandaloneSyntax(value);
   }
 
   /** Field values retain the RFC 3987 spelling, including Unicode spaces. */
@@ -208,12 +211,14 @@ export abstract class IdentifierPolicy {
   }
 
   /**
-   * The existing editor contract also requires an HTTP(S) address to have a host.
+   * The existing editor contract also requires an HTTP(S) address to have a host, and every IRI must
+   * be written in full (refusing prefixed names such as `schema:name`).
    * URL is used only for that check: its normalized serialization is never stored.
    */
   public static isValidAuthoringIri(value: string, fieldValue = false): boolean {
     if (!iriScheme.test(value)) return false;
     if (!(fieldValue ? this.isValidFieldValue(value) : this.isValid(value))) return false;
+    if (!this.matchesStandaloneSyntax(value)) return false;
     if (!/^https?:/i.test(value)) return true;
     if (!/^https?:\/\//i.test(value)) return false;
     try {

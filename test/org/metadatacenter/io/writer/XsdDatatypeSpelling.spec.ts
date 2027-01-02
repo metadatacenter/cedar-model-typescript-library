@@ -127,15 +127,17 @@ describe('XSD datatype spelling in the instance writers', () => {
   test.each(combinations(booleanTypes))('rejects %s on a %s %s read from %s', (type, shape, position, format) => {
     expect(() => READ[format](type, shape, position)).toThrow(/xsd:boolean/);
   });
-  test.each(booleanTypes.flatMap(([type]) => POSITIONS.map((position) => [type, position] as const)))(
-    'writes %s as xsd:boolean on a native Boolean %s',
-    (type, position) => {
-      for (const read of Object.values(READ)) {
-        const instance = read(type, 'nativeBoolean', position);
-        expect(written(instance)).toEqual({ json: 'xsd:boolean', yaml: 'datatype: xsd:boolean', compact: 'datatype: xsd:boolean' });
-      }
-    },
-  );
+  test.each(booleanTypes)('writes %s as xsd:boolean on a native Boolean field', (type) => {
+    for (const read of Object.values(READ)) {
+      const instance = read(type, 'nativeBoolean', 'field');
+      expect(written(instance)).toEqual({ json: 'xsd:boolean', yaml: 'datatype: xsd:boolean', compact: 'datatype: xsd:boolean' });
+    }
+  });
+  test.each(booleanTypes)('refuses %s on an attribute-value entry', (type) => {
+    for (const read of Object.values(READ)) {
+      expect(() => read(type, 'nativeBoolean', 'attribute')).toThrow(/attribute cannot have datatype xsd:boolean/i);
+    }
+  });
 
   test.each(combinations(PREFIXED, ['literal']))(
     'writes %s as %s (YAML %s) on a %s %s read from %s',

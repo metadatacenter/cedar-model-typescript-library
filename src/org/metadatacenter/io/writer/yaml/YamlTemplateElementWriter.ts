@@ -31,10 +31,10 @@ export class YamlTemplateElementWriter extends YamlAbstractContainerArtifactWrit
       ...this.macroStatusAndVersion(element, isCompact),
       ...this.macroInstanceType(element),
       ...uiObject,
+      ...this.macroSkos(element),
       ...this.macroPreviousVersion(element, isCompact),
       ...this.macroDerivedFrom(element, isCompact),
       ...this.macroProvenance(element, isCompact),
-      ...this.macroSkos(element),
       ...this.macroAnnotations(element),
     };
     const children: JsonNode[] = this.getChildListAsJSON(element, isCompact);

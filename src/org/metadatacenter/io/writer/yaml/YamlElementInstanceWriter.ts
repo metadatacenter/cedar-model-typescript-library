@@ -29,7 +29,7 @@ export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
   public getYamlAsJsonNode(instance: ElementInstance, isCompact: boolean = false): JsonNode {
     const data = this.instanceWriter.getElementInstanceDataTree(instance.dataContainer, isCompact);
     const node: JsonNode = { [YamlKeys.type]: YamlArtifactType.ELEMENT_INSTANCE.getValue() } as JsonNode;
-    if (instance.schema_name !== null) {
+    if (instance.schema_name !== null && instance.schema_name !== '') {
       node[YamlKeys.name] = instance.schema_name;
     }
     if (instance.schema_description !== '') {

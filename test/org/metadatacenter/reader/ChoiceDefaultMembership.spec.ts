@@ -67,9 +67,8 @@ describe.each(Object.entries(build))('the default of a %s', (kind, builder) => {
       expect(defaultOf(read([], 'Z'))).toBe('Z');
     });
 
-    test('may be empty in JSON, where YAML leaves the key out', () => {
-      if (form === 'strict YAML') expect(() => read(options, '')).toThrow('must not be empty');
-      else expect(() => read(options, '')).not.toThrow();
+    test('must not be empty in JSON or YAML', () => {
+      expect(() => read(options, '')).toThrow('must not be empty');
     });
   });
 });

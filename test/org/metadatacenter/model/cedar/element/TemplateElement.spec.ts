@@ -64,8 +64,7 @@ describe('TemplateElement', () => {
       .withMinItems(0)
       .withMaxItems(123)
       .withRequiredValue(true)
-      .withHidden(true)
-      .withValueRecommendationEnabled(true);
+      .withHidden(true);
 
     const textFieldDeployment = textFieldDeploymentBuilder.build();
 
@@ -115,7 +114,6 @@ describe('TemplateElement', () => {
 
     expect(backparsed['properties']['_text_field']['items']['_ui']['inputType']).toBe('textfield');
     expect(backparsed['properties']['_text_field']['items']['_ui']['hidden']).toBe(true);
-    expect(backparsed['properties']['_text_field']['items']['_ui']['valueRecommendationEnabled']).toBe(true);
 
     expect(backparsed['properties']['_text_field']['items']['_valueConstraints']['requiredValue']).toBe(true);
     expect(backparsed['properties']['_text_field']['items']['_valueConstraints']['defaultValue']).toBe('default text');

@@ -357,7 +357,6 @@ export class ValueConstraintResolver {
       mutable(nextVc).ontologies = [...projection.ontologies];
       mutable(nextVc).classes = [...projection.classes];
       mutable(nextVc).branches = [...projection.branches];
-      mutable(nextVc).actions = [];
       mutable(nextVc).values = [...projection.values];
       mutable(nextVc).exclude = [...projection.exclude];
       mutable(nextVc).includeInactive = projection.includeInactive;
@@ -602,12 +601,6 @@ export class ValueConstraintResolver {
         throw new ValueConstraintVerificationError(
           `${path}/_valueConstraints/includeInactive`,
           `Projected includeInactive (${String(actual.includeInactive)}) does not match definition (${String(exp.includeInactive)}).`,
-        );
-      }
-      if (actual.actions.length > 0) {
-        throw new ValueConstraintVerificationError(
-          `${path}/_valueConstraints/actions`,
-          'Bound controlled-term fields may not carry legacy actions.',
         );
       }
       return;

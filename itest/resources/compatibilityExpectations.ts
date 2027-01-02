@@ -116,7 +116,7 @@ export const JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, Round
   '29': {
     errors: 0,
     warnings: 0,
-    roundTripErrors: 994,
+    roundTripErrors: 926,
     roundTripWarnings: 0,
     reason: 'large legacy template is intentionally canonicalized throughout',
   },
@@ -144,13 +144,6 @@ export const JSON_TEMPLATE_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, Round
 };
 
 export const JSON_FIELD_ROUND_TRIP_DIVERGENCES: Readonly<Record<string, RoundTripExpectation>> = {
-  '8': {
-    errors: 0,
-    warnings: 0,
-    roundTripErrors: 1,
-    roundTripWarnings: 0,
-    reason: 'legacy defaultValue presence is canonicalized',
-  },
   '13': {
     errors: 0,
     warnings: 0,

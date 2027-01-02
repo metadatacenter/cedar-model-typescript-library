@@ -1,4 +1,5 @@
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { finishModel } from '../ModelCopies';
 import { Annotation, assertAnnotationKey } from './Annotation';
 
@@ -31,7 +32,8 @@ export class Annotations {
       ) {
         errors.push([[key], 'An annotation must contain exactly one of @id or @value.']);
       } else if (Object.hasOwn(body, '@id')) {
-        if (!IdentifierPolicy.isValid(body['@id'])) errors.push([[key, '@id'], "An annotation's @id must be an absolute IRI."]);
+        if (!StandaloneIriPolicy.isStandalone(body['@id']))
+          errors.push([[key, '@id'], `An annotation's @id ${StandaloneIriPolicy.requirement(body['@id'])}.`]);
       } else if (typeof body['@value'] !== 'string') {
         errors.push([[key, '@value'], "An annotation's @value must be a string."]);
       }

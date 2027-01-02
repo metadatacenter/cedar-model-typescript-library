@@ -5,7 +5,6 @@ import { ControlledTermDefaultValue } from './value-constraint/ControlledTermDef
 import { ControlledTermOntology } from './value-constraint/ontology/ControlledTermOntology';
 import { ControlledTermClass } from './value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from './value-constraint/branch/ControlledTermBranch';
-import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { TemplateFieldBuilder } from '../../TemplateFieldBuilder';
 import { ControlledTermFieldBuilder } from './ControlledTermFieldBuilder';
 import { ControlledTermFieldImpl } from './ControlledTermFieldImpl';
@@ -48,11 +47,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
     return this;
   }
 
-  public addAction(action: ControlledTermAction): ControlledTermFieldBuilder {
-    mutable(this.valueConstraints.actions).push(ModelCopies.snapshot(action));
-    return this;
-  }
-
   /** Whether the field admits inactive (obsolete or retired) terms. Defaults to false. */
   public withIncludeInactive(includeInactive: boolean): ControlledTermFieldBuilder {
     if (typeof includeInactive !== 'boolean') {
@@ -87,7 +81,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       this.valueConstraints.ontologies.length > 0 ||
       this.valueConstraints.classes.length > 0 ||
       this.valueConstraints.branches.length > 0 ||
-      this.valueConstraints.actions.length > 0 ||
       this.valueConstraints.includeInactive;
     if (this.valueConstraintRef !== null && hasInlineRules) {
       throw new Error('Cannot combine inline controlled-term rules with a value constraint reference.');
@@ -109,7 +102,6 @@ export class ControlledTermFieldBuilderImpl extends TemplateFieldBuilder impleme
       mutable(projected).ontologies = [...projection.ontologies];
       mutable(projected).classes = [...projection.classes];
       mutable(projected).branches = [...projection.branches];
-      mutable(projected).actions = [];
       mutable(projected).values = [...projection.values];
       mutable(projected).exclude = [...projection.exclude];
       mutable(projected).includeInactive = projection.includeInactive;

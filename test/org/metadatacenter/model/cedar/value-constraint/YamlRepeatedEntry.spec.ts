@@ -54,8 +54,11 @@ test.each([
   expect(readDefinition(DEFINITION + entries)).not.toThrow();
 });
 
-test('reads an intersection whose members repeat', () => {
-  const members = `{type: intersection, of: [${ONTOLOGY}, ${ONTOLOGY}]}`;
-  expect(readDefinition(DEFINITION + list(members))).not.toThrow();
-  expect(readDefinition(DEFINITION + list(members, members))).toThrow('This entry repeats an earlier one at /values/1.');
+test('refuses an intersection whose members repeat', () => {
+  const repeatedMembers = `{type: intersection, of: [${ONTOLOGY}, ${ONTOLOGY}]}`;
+  expect(readDefinition(DEFINITION + list(repeatedMembers))).toThrow('This entry repeats an earlier one at /values/0/of/1.');
+  const distinctMembers = `{type: intersection, of: [${ONTOLOGY}, ${OTHER}]}`;
+  expect(readDefinition(DEFINITION + list(distinctMembers, distinctMembers))).toThrow(
+    'This entry repeats an earlier one at /values/1.',
+  );
 });

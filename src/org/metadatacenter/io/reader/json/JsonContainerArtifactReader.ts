@@ -184,8 +184,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
             .withHidden(childInfo.hidden)
             .withRequiredValue(childInfo.requiredValue)
             .withRecommendedValue(childInfo.recommendedValue)
-            .withContinuePreviousLine(childInfo.continuePreviousLine)
-            .withValueRecommendationEnabled(childInfo.valueRecommendationEnabled);
+            .withContinuePreviousLine(childInfo.continuePreviousLine);
         }
         if (finalChildInfoBuilder instanceof ChildDeploymentInfoBuilder && childInfo instanceof ChildDeploymentInfo) {
           finalChildInfoBuilder
@@ -541,9 +540,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
           );
         } else {
           if (childInfo instanceof AbstractDynamicChildDeploymentInfo) {
-            // A compatibility reader opens a stored prefixed name, and validation refuses it.
-            if (this.lenient) ReaderUtil.assertIdentifier(iriList[0], JsonSchema.enum);
-            else ReaderUtil.assertStandaloneIri(iriList[0], JsonSchema.enum);
+            ReaderUtil.assertStandaloneIri(iriList[0], JsonSchema.enum);
             childInfo.iri = iriList[0];
           }
         }
@@ -561,16 +558,25 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
       const atType: JsonNode = ReaderUtil.getNode(properties, JsonSchema.atType);
       if (atType !== null) {
         const oneOf: Array<JsonNode> = ReaderUtil.getNodeList(atType, JsonSchema.oneOf);
-        if (oneOf !== null) {
-          oneOf.forEach((item) => {
-            const oneOfEnum = ReaderUtil.getStringList(item, JsonSchema.enum);
-            if (ReaderUtil.states(item, JsonSchema.enum)) {
-              if (!Array.isArray(item[JsonSchema.enum]) || oneOfEnum.length === 0)
-                throw new Error('Instance types must be a nonempty array of IRIs');
-              if (!this.lenient) oneOfEnum.forEach((type) => ReaderUtil.assertStandaloneIri(type, JsonSchema.enum));
-              artifact.instanceTypeSpecifications = oneOfEnum;
+        if (oneOf !== null && oneOf.length > 0) {
+          const singleHasEnum = ReaderUtil.states(oneOf[0], JsonSchema.enum);
+          const arrayItems = oneOf.length > 1 ? ReaderUtil.getNode(oneOf[1], JsonSchema.items) : null;
+          const arrayHasEnum = arrayItems !== null && ReaderUtil.states(arrayItems, JsonSchema.enum);
+          if (singleHasEnum || arrayHasEnum) {
+            const rawSingle = singleHasEnum ? oneOf[0][JsonSchema.enum] : undefined;
+            if (!Array.isArray(rawSingle) || rawSingle.length === 0) {
+              throw new Error('Instance types must be a nonempty array of IRIs');
             }
-          });
+            const oneOfEnum = rawSingle.map((entry: unknown) => {
+              if (typeof entry !== 'string') throw new Error('Instance type must be an IRI string');
+              if (!this.lenient) ReaderUtil.assertStandaloneIri(entry, JsonSchema.enum);
+              return entry;
+            });
+            if (arrayHasEnum && JSON.stringify(rawSingle) !== JSON.stringify(arrayItems![JsonSchema.enum])) {
+              throw new Error('Both forms of @type must allow the same types');
+            }
+            artifact.instanceTypeSpecifications = oneOfEnum;
+          }
         }
       }
     }

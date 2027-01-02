@@ -77,10 +77,10 @@ describe('a literal default in JSON', () => {
     });
   });
 
-  test('reads text as the default, and the empty string as the empty string', () => {
+  test('reads text as the default, and refuses the empty string', () => {
     const field = () => named(CedarBuilders.textFieldBuilder());
     expect((readJson(withJsonDefault(field(), 'Example')) as TextField).valueConstraints.defaultValue).toBe('Example');
-    expect((readJson(withJsonDefault(field(), '')) as TextField).valueConstraints.defaultValue).toBe('');
+    expect(() => readJson(withJsonDefault(field(), ''))).toThrow('must not be empty');
   });
 });
 

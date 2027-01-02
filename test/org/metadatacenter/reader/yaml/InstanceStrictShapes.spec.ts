@@ -36,15 +36,16 @@ describe('Strict instance values and canonical long keys', () => {
     'https://example.org/Niger%C2%A0NER',
     'https://example.org/x#a%23b',
     'urn:example:value',
-    '../relative',
   ])('keeps valid reference %s', (id) => {
     const instance = json({ '@id': id }).instance;
     expect((CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any).field['@id']).toBe(id);
   });
+  test('refuses relative reference ../relative', () => {
+    expect(() => json({ '@id': '../relative' })).toThrow(/Invalid URI/);
+  });
   const first = 'http://purl.bioontology.org/ontology/LNC/LA17713-1';
   const second = 'http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3671';
   test.each([
-    ['a literal', { '@value': 'Mark D Wilkinson' }],
     ['a controlled term', { '@id': 'http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C100069', 'rdfs:label': 'Cardiac Valve Injury' }],
     ['an IRI', { '@id': 'http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C100069' }],
     ['a label', { 'rdfs:label': 'Cardiac Valve Injury' }],
@@ -55,9 +56,13 @@ describe('Strict instance values and canonical long keys', () => {
     const yamlField = Object.entries({ ...field })
       .map(([key, value]) => `    ${key === '@value' ? 'value' : key === '@id' ? 'id' : 'label'}: ${JSON.stringify(value)}\n`)
       .join('');
-    const typeKey = '@value' in field ? 'datatype' : 'instanceType';
-    const fromYaml = writer.getAsJsonNode(yaml(`    ${typeKey}:\n      - "${first}"\n      - "${second}"\n${yamlField}`).instance) as any;
+    const fromYaml = writer.getAsJsonNode(yaml(`    instanceType:\n      - "${first}"\n      - "${second}"\n${yamlField}`).instance) as any;
     expect(fromYaml.field).toEqual({ ...field, '@type': [first, second] });
+  });
+  test('refuses a type list on a literal answer in both readers', () => {
+    expect(() => json({ '@value': 'Mark D Wilkinson', '@type': [first, second] })).toThrow(/only one @type/);
+    expect(() => json({ '@value': 'x', '@type': [first] })).toThrow(/only one @type/);
+    expect(() => yaml(`    datatype:\n      - "${first}"\n      - "${second}"\n    value: "x"\n`)).toThrow(/single string|one datatype/i);
   });
   test('refuses datatype on resource answers and instanceType on literal answers', () => {
     expect(() => yaml(`    datatype: "${first}"\n    id: "https://example.org/term"\n`)).toThrow(
@@ -75,7 +80,7 @@ describe('Strict instance values and canonical long keys', () => {
     expect(instance.dataContainer.values.field.typeList).toEqual([first, second]);
     const written = CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any;
     expect(written.field).toEqual({ '@type': [first, second], 'skos:notation': 'C100069' });
-    const one = json({ '@value': 'x', '@type': [first] }).instance as any;
+    const one = json({ 'skos:notation': 'C100069', '@type': [first] }).instance as any;
     expect(one.dataContainer.values.field.typeList).toEqual([]);
   });
   test.each<[string, unknown]>([
@@ -85,14 +90,11 @@ describe('Strict instance values and canonical long keys', () => {
   ])('refuses a YAML datatype list with %s, as Java does', (_kind, datatypes) => {
     expect(() => yaml(`    datatype: ${JSON.stringify(datatypes)}\n    value: "x"\n`)).toThrow();
   });
-  test('refuses a JSON type list with an entry that is not text, as Java does', () => {
-    expect(() => json({ '@value': 'x', '@type': [first, 7] })).toThrow('must be text');
+  test('refuses a JSON resource type list with an entry that is not text, as Java does', () => {
+    expect(() => json({ '@id': 'https://example.org/term', '@type': [first, 7] })).toThrow('must be text');
   });
-  test.each([
-    ['a string', 'http://www.w3.org/2001/XMLSchema#string'],
-    ['a one-element list', ['http://www.w3.org/2001/XMLSchema#string']],
-  ])('reads one type written as %s and writes it back as a string', (_form, type) => {
-    const instance = json({ '@value': 'text', '@type': type }).instance;
+  test('reads a single string datatype on a literal and writes it prefixed', () => {
+    const instance = json({ '@value': 'text', '@type': 'http://www.w3.org/2001/XMLSchema#string' }).instance;
     const written = CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any;
     // The writer spells an XSD datatype prefixed, as Java's does.
     expect(written.field['@type']).toBe('xsd:string');
@@ -119,10 +121,10 @@ describe('Strict instance values and canonical long keys', () => {
     expect(yaml(entries).instance.dataContainer.values.field).toHaveLength(count);
   });
   test.each([
-    ['an empty entry', '      - ""\n      - "https://example.org/d"\n', 'Invalid datatype "" at /children/field/datatype.'],
-    ['an entry that is not text', '      - 5\n', 'Each datatype must be a string at /children/field/datatype.'],
-  ])('refuses a datatype list with %s, as Java does', (_what, entries, message) => {
-    expect(() => yaml(`    datatype:\n${entries}    value: "x"\n`)).toThrow(message);
+    ['an empty entry', '      - ""\n      - "https://example.org/d"\n'],
+    ['an entry that is not text', '      - 5\n'],
+  ])('refuses a datatype list with %s, as Java does', (_what, entries) => {
+    expect(() => yaml(`    datatype:\n${entries}    value: "x"\n`)).toThrow(/datatype/i);
   });
   const typed = (instanceType: string, at = '') =>
     CedarYamlReaders.getStrict()

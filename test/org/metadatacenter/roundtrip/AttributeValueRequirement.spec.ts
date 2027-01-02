@@ -86,14 +86,9 @@ describe('a requirement on an attribute-value field', () => {
 
   test('is refused when a YAML document declares one', () => {
     const template = templateWith(attributeValueField(), 'Attribute');
-    const withRequired = asYaml(template).replace(
-      /^(\s+)- key: "Attribute"\n((?:\1  .*\n)*?)\1  configuration:$/m,
-      '$1- key: "Attribute"\n$2$1  configuration:\n$1    required: true',
-    );
-    const withRecommended = asYaml(template).replace(
-      /^(\s+)- key: "Attribute"\n((?:\1  .*\n)*?)\1  configuration:$/m,
-      '$1- key: "Attribute"\n$2$1  configuration:\n$1    recommended: true',
-    );
+    const base = asYaml(template);
+    const withRequired = `${base}    configuration:\n      required: true\n`;
+    const withRecommended = `${base}    configuration:\n      recommended: true\n`;
     expect(withRequired).toContain('required: true');
     expect(withRecommended).toContain('recommended: true');
 

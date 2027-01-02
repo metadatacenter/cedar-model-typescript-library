@@ -90,6 +90,12 @@ export abstract class YamlContainerArtifactReader extends YamlSchemaArtifactRead
     names.add(name);
     const childDeploymentInfo = ModelDrafts.create(() => new ChildDeploymentInfo(name));
     childDeploymentInfo.atType = CedarArtifactType.forYamlArtifactType(yamlArtifactType);
+    const rawConfig: unknown = Object.hasOwn(childNode, YamlKeys.configuration) ? childNode[YamlKeys.configuration] : undefined;
+    if (rawConfig !== undefined && (rawConfig === null || typeof rawConfig !== 'object' || Array.isArray(rawConfig))) {
+      throw new Error(
+        `Expected a mapping for configuration, not ${yamlKind(rawConfig)} at ${childPath.add(YamlKeys.configuration).toPointer()}.`,
+      );
+    }
     const configuration: JsonNode = ReaderUtil.getNode(childNode, YamlKeys.configuration);
     const configPath = childPath.add(YamlKeys.configuration);
     const stated = <T>(read: () => T): T => positioned(configPath.toPointer(), read);
@@ -147,10 +153,6 @@ export abstract class YamlContainerArtifactReader extends YamlSchemaArtifactRead
         childDeploymentInfo.recommendedValue = stated(() => ReaderUtil.getBoolean(configuration, YamlKeys.recommended));
       }
       childDeploymentInfo.hidden = stated(() => ReaderUtil.getBoolean(configuration, YamlKeys.hidden));
-      // Value recommendation is a text field's, a controlled-term field's included.
-      if (yamlArtifactType === YamlArtifactType.TEXTFIELD || yamlArtifactType === YamlArtifactType.CONTROLLED_TERM) {
-        childDeploymentInfo.valueRecommendationEnabled = stated(() => ReaderUtil.getBoolean(configuration, YamlKeys.valueRecommendation));
-      }
       childDeploymentInfo.uiInputType = cedarFieldType.getUiInputType();
 
       const fieldReadingResult = this.fieldReader.readFromObject(childNode, childDeploymentInfo, childPath);
@@ -186,8 +188,7 @@ export abstract class YamlContainerArtifactReader extends YamlSchemaArtifactRead
           .withIri(childDeploymentInfo.iri)
           .withContinuePreviousLine(stated(() => ReaderUtil.getBoolean(configuration, YamlKeys.continuePreviousLine)))
           .withRecommendedValue(childDeploymentInfo.recommendedValue)
-          .withRequiredValue(childDeploymentInfo.requiredValue)
-          .withValueRecommendationEnabled(childDeploymentInfo.valueRecommendationEnabled);
+          .withRequiredValue(childDeploymentInfo.requiredValue);
         if (finalChildInfoBuilder2 instanceof ChildDeploymentInfoBuilder) {
           finalChildInfoBuilder2
             .withMultiInstance(childDeploymentInfo.multiInstance)

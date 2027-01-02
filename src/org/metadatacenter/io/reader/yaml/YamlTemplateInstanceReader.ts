@@ -101,22 +101,22 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       YamlTemplateInstanceReader.assertText(source, YamlKeys.description, '');
       mutable(instance).schema_description = ReaderUtil.getString(source, YamlKeys.description) ?? '';
       YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.id);
-      mutable(instance).at_id = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.id));
+      mutable(instance).at_id = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(source, YamlKeys.id));
       if (!Object.hasOwn(source, YamlKeys.isBasedOn)) {
         throw new Error(`Missing required key at /${YamlKeys.isBasedOn}. A template instance identifies the template it is based on.`);
       }
       YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.isBasedOn, YamlKeys.isBasedOn, true);
       YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.derivedFrom);
-      mutable(instance).schema_isBasedOn = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.isBasedOn));
-      mutable(instance).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.derivedFrom));
+      mutable(instance).schema_isBasedOn = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(source, YamlKeys.isBasedOn));
+      mutable(instance).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(source, YamlKeys.derivedFrom));
       // The writer emits an instance's provenance and its annotations; both were read by nobody, so
       // either one was lost by writing what had just been read. Who created and last modified the
       // instance are IRIs, as in Java's reader, so an empty string or a number is refused.
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.createdBy);
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.modifiedBy);
-      mutable(instance).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.createdBy));
+      mutable(instance).pav_createdBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(source, YamlKeys.createdBy));
       mutable(instance).pav_createdOn = YamlTemplateInstanceReader.readTimestamp(source, YamlKeys.createdOn, '');
-      mutable(instance).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.modifiedBy));
+      mutable(instance).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(source, YamlKeys.modifiedBy));
       mutable(instance).pav_lastUpdatedOn = YamlTemplateInstanceReader.readTimestamp(source, YamlKeys.modifiedOn, '');
       this.readAnnotations(instance, source, parsingResult, new JsonPath());
 
@@ -214,7 +214,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     StoredForm.recordKeyOrder(container.iris, iriOrder);
 
     YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
-    const id = ReaderUtil.getIdentifier(node, YamlKeys.id);
+    const id = ReaderUtil.getStandaloneIri(node, YamlKeys.id);
     if (id !== null) {
       container.id = id;
     }
@@ -287,6 +287,10 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     }
     if (YamlKeyTracking.hasExtension(node, YamlKeys.id))
       throw new Error(`An attribute takes a value, not an IRI at ${path}/${YamlKeys.id}.`);
+    const attrDatatype: unknown = Object.hasOwn(node, YamlKeys.datatype) ? node[YamlKeys.datatype] : undefined;
+    if (BooleanPolicy.isDatatype(attrDatatype)) {
+      throw new Error(`An attribute cannot have datatype xsd:boolean at ${path}/${YamlKeys.datatype}.`);
+    }
     // Only a named attribute can state its own IRI without an answer. Restore its required
     // JSON literal value key while retaining the datatype that no template can supply.
     const unanswered =
@@ -322,6 +326,9 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     // One type is written as a string and several as a list, as in Java's reader and in the JSON form.
     // An empty list is refused with every other empty value, before this point.
     const statedTypes: unknown = node[typeKey];
+    if (isLiteralNode && Array.isArray(statedTypes)) {
+      throw new Error(`A literal can have only one ${YamlKeys.datatype} at ${path}/${YamlKeys.datatype}.`);
+    }
     BooleanPolicy.assertLiteral(node, statedTypes, node[YamlKeys.value], `${path}/${YamlKeys.value}`);
     const assertType = (type: string | null) =>
       isLiteralNode ? ReaderUtil.assertIri(type, typeKey) : ReaderUtil.assertStandaloneIri(type, typeKey);
@@ -336,7 +343,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       assertType(ReaderUtil.getString(node, typeKey));
     }
     YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
-    ReaderUtil.assertFieldIri(Object.hasOwn(node, YamlKeys.id) ? (node[YamlKeys.id] as string | null) : null, YamlKeys.id);
+    ReaderUtil.assertStandaloneReference(Object.hasOwn(node, YamlKeys.id) ? (node[YamlKeys.id] as string | null) : null, YamlKeys.id);
     const value: unknown = node[YamlKeys.value];
     const isLiteral = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || ExactDecimal.isExact(value);
     if (Object.hasOwn(node, YamlKeys.value) && value !== null && !isLiteral) {

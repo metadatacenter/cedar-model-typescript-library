@@ -12,7 +12,7 @@ export class YamlFieldWriterStaticYoutube extends YamlStaticFieldWriter {
 
   protected override expandUINodeForYAML(field: StaticYoutubeField): JsonNode {
     const ret = JsonNode.getEmpty();
-    if (field.videoId !== null) {
+    if (field.videoId !== null && field.videoId !== '') {
       ret[YamlKeys.content] = field.videoId;
     }
     return ret;

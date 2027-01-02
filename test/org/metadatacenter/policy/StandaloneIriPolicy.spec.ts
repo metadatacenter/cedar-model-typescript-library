@@ -100,11 +100,10 @@ describe('a stored template that states a prefixed name', () => {
     expect(verdict.findings.map((finding) => finding.message).join()).toMatch(/written in full, not a prefixed name/);
   });
 
-  test.each(POSITIONS)('is opened by the compatibility reader for %s, and written back as it is stored', (_position, change) => {
+  test.each(POSITIONS)('is also refused by the compatibility reader for %s', (_position, change) => {
     const document = json();
     change(document);
-    const read = JsonTemplateReader.getFebruary2024().readFromObject(structuredClone(document)).template;
-    expect(JSON.parse(CedarWriters.json().getStrict().getTemplateWriter().getAsJsonString(read))).toEqual(document);
+    expect(() => JsonTemplateReader.getFebruary2024().readFromObject(structuredClone(document))).toThrow(/prefixed name/);
   });
 });
 
@@ -138,10 +137,11 @@ describe('an instance of it', () => {
   const judged = (document: JsonNode) =>
     InstanceValidator.validateReport(compatible.readFromObject(document, undefined as never).instance, template(), json());
 
-  test("may identify its answer with any absolute IRI, which the rule doesn't cover", () => {
+  test('refuses a prefixed name as its answer IRI', () => {
     const document = instance({ '@id': PREFIXED, 'rdfs:label': 'Name' });
-    expect(() => strict.readFromObject(document)).not.toThrow();
-    expect(judged(document).canSave).toBe(true);
+    expect(() => strict.readFromObject(document)).toThrow(/prefixed name/);
+    expect(judged(document).canSave).toBe(false);
+    expect(judged(document).findings.map((f) => f.code)).toContain('iriMalformed');
   });
 
   test('states the property of a field in full, whether or not the field is answered', () => {

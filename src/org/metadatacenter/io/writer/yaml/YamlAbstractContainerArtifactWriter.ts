@@ -89,9 +89,6 @@ export abstract class YamlAbstractContainerArtifactWriter extends YamlAbstractAr
       if (childMeta.continuePreviousLine) {
         childConfiguration[YamlKeys.continuePreviousLine] = true;
       }
-      if (childMeta.valueRecommendationEnabled && child instanceof TemplateField && child.supportsValueRecommendation()) {
-        childConfiguration[YamlKeys.valueRecommendation] = true;
-      }
     }
 
     const { isMultiInstance, minItems: constMinItems, maxItems: constMaxItems } = WriterUtil.getMultiMinMax(child!, childMeta);
@@ -103,17 +100,17 @@ export abstract class YamlAbstractContainerArtifactWriter extends YamlAbstractAr
         minItems = AbstractChildDeploymentInfo.defaultMinItems;
       }
       if (child?.isMultiInstanceByDefinition() || child?.isSingleInstanceByDefinition()) {
-        // Multiplicity is implicit, but the bounds are not: the lower bound is always stated, as
-        // for any other repeated child.
+        // Multiplicity is implicit, and minItems: 0 is the default and omitted in canonical YAML.
         if (childMeta instanceof ChildDeploymentInfoAlwaysMultiple) {
-          childConfiguration[YamlKeys.minItems] = minItems;
+          if (minItems > 0) childConfiguration[YamlKeys.minItems] = minItems;
           if (childMeta.declaredMaxItems !== null && maxItems !== UNBOUNDED_MAX_ITEMS) childConfiguration[YamlKeys.maxItems] = maxItems;
         }
       } else {
         childConfiguration[YamlKeys.multiple] = true;
-        // Every repeated child's lower bound is written, a bound of zero included, so the YAML says
-        // what the JSON says without leaning on a reader's default.
-        childConfiguration[YamlKeys.minItems] = minItems;
+        // minItems: 0 is the default and omitted in canonical YAML.
+        if (minItems > 0) {
+          childConfiguration[YamlKeys.minItems] = minItems;
+        }
         // A maximum of 0, the Template Editor's "no upper bound", is left out, as in the JSON.
         if (maxItems !== null && maxItems !== UNBOUNDED_MAX_ITEMS) {
           childConfiguration[YamlKeys.maxItems] = maxItems;

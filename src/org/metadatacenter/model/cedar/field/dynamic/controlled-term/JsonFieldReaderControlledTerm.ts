@@ -12,7 +12,6 @@ import { ControlledTermBranch } from './value-constraint/branch/ControlledTermBr
 import { ControlledTermDefaultValue } from './value-constraint/ControlledTermDefaultValue';
 import { JsonSchema } from '../../../constants/JsonSchema';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { BioportalTermType } from '../../../types/bioportal-types/BioportalTermType';
 import { ControlledTermFieldImpl } from './ControlledTermFieldImpl';
 import { ControlledTermVersion } from './value-constraint/ControlledTermVersion';
@@ -59,10 +58,6 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
         JsonFieldReaderControlledTerm.own(valueConstraints, CedarModel.ValueConstraints.includeInactive),
         at.add(CedarModel.ValueConstraints.includeInactive).toPointer(),
       );
-      mutable(field.valueConstraints).actions = this.getActions(
-        ReaderUtil.getNodeList(valueConstraints, CedarModel.actions),
-        at.add(CedarModel.actions),
-      );
       this.readComposedRules(field, valueConstraints, at);
     }
     return field;
@@ -83,7 +78,7 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
     if (!hasValues) {
       throw new Error(`A composed field's "exclude" requires its "values" at ${at.add(CedarModel.values).toPointer()}.`);
     }
-    for (const group of [CedarModel.ontologies, CedarModel.classes, CedarModel.branches, CedarModel.actions]) {
+    for (const group of [CedarModel.ontologies, CedarModel.classes, CedarModel.branches]) {
       const stated: unknown = JsonFieldReaderControlledTerm.own(valueConstraints, group);
       if (Array.isArray(stated) && stated.length > 0) {
         throw new Error(`A composed field states its rules in "values" alone, not also in "${group}", at ${at.add(group).toPointer()}.`);
@@ -158,30 +153,6 @@ export class JsonFieldReaderControlledTerm extends JsonTemplateFieldTypeSpecific
           ),
       );
       ret.push(branch);
-    });
-    return ret;
-  }
-
-  private getActions(nodeList: Array<JsonNode>, path: JsonPath): Array<ControlledTermAction> {
-    const ret: Array<ControlledTermAction> = [];
-    nodeList.forEach((vs, index) => {
-      const action = ModelDrafts.create(
-        () =>
-          new ControlledTermAction(
-            // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
-            ReaderUtil.getJsonJavaIntOrNull(vs, CedarModel.ValueConstraints.to, path.add(index)),
-            ControlledTermAction.forAction(JsonFieldReaderControlledTerm.own(vs, CedarModel.ValueConstraints.action)),
-            ReaderUtil.getIdentifierURI(vs, CedarModel.ValueConstraints.termUri),
-            // Not an identifier: the legacy editor writes "template" here for one of the template's own classes.
-            ReaderUtil.getURI(vs, CedarModel.ValueConstraints.sourceUri),
-            ReaderUtil.getStringOrEmpty(vs, CedarModel.ValueConstraints.source),
-            BioportalTermType.forJsonType(
-              JsonFieldReaderControlledTerm.own(vs, CedarModel.ValueConstraints.type),
-              'A controlled-term action',
-            ),
-          ),
-      );
-      ret.push(action);
     });
     return ret;
   }

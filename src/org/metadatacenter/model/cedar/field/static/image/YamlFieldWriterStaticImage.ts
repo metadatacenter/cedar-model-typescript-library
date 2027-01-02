@@ -12,7 +12,7 @@ export class YamlFieldWriterStaticImage extends YamlStaticFieldWriter {
 
   protected override expandUINodeForYAML(field: StaticImageField): JsonNode {
     const ret = JsonNode.getEmpty();
-    if (field.content !== null) {
+    if (field.content !== null && field.content !== '') {
       ret[YamlKeys.content] = field.content;
     }
     return ret;

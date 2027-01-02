@@ -26,6 +26,9 @@ export class YamlFieldWriterNumeric extends YamlTemplateFieldWriterInternal {
       field.valueConstraints.maxValue,
     );
     vcNode[YamlKeys.datatype] = this.atomicWriter.write(field.valueConstraints.numberType);
+    if (field.valueConstraints.unitOfMeasure != null) {
+      vcNode[YamlKeys.unit] = field.valueConstraints.unitOfMeasure;
+    }
     if (field.valueConstraints.defaultValue != null) {
       vcNode[YamlKeys.default] = field.valueConstraints.defaultValue;
     }
@@ -37,9 +40,6 @@ export class YamlFieldWriterNumeric extends YamlTemplateFieldWriterInternal {
     }
     if (field.valueConstraints.decimalPlaces != null) {
       vcNode[YamlKeys.decimalPlaces] = field.valueConstraints.decimalPlaces;
-    }
-    if (field.valueConstraints.unitOfMeasure != null) {
-      vcNode[YamlKeys.unit] = field.valueConstraints.unitOfMeasure;
     }
   }
 }

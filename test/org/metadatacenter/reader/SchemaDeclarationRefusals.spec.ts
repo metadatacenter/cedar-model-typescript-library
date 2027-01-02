@@ -4,7 +4,6 @@ import {
   CedarBuilders,
   CedarReaders,
   CedarWriters,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermField,
@@ -75,15 +74,6 @@ const controlledTerm = () =>
         .withLabel('disease')
         .withPrefLabel('disease')
         .withType(BioportalTermType.ONTOLOGY_CLASS)
-        .build(),
-    )
-    .addAction(
-      new ControlledTermActionBuilder()
-        .withAction('delete')
-        .withSource('DOID')
-        .withType(BioportalTermType.ONTOLOGY_CLASS)
-        .withTermUri(new Iri('http://purl.obolibrary.org/obo/DOID_4'))
-        .withSourceUri(new Iri('https://data.bioontology.org/ontologies/DOID'))
         .build(),
     )
     .build();
@@ -231,61 +221,33 @@ describe.each(Object.keys(READERS) as Behavior[])('the %s JSON reader', (behavio
     expect(() => read(kind, document, behavior)).toThrow(`Expecting array or object, got ${shown}`);
   });
 
-  describe("a controlled-term field's term types and actions", () => {
+  describe("a controlled-term field's term types", () => {
     const source = () => plain(json.getFieldWriterForField(controlledTerm()).getAsJsonNode(controlledTerm()));
-    const entry = (document: JsonNode, list: 'classes' | 'actions'): JsonNode =>
-      ((document._valueConstraints as JsonNode)[list] as JsonNode[])[0];
+    const entry = (document: JsonNode): JsonNode => ((document._valueConstraints as JsonNode).classes as JsonNode[])[0];
     const readField = (document: JsonNode) => written('field', read('field', document, behavior));
 
     test.each([
-      ['classes', 'OntologyClass', 'OntologyClass'],
-      ['classes', 'Value', 'Value'],
-      ['classes', 'ontologyclass', 'OntologyClass'],
-      ['classes', 'VALUE', 'Value'],
-      ['actions', 'OntologyClass', 'OntologyClass'],
-      ['actions', 'value', 'Value'],
-    ])('a type in %s of %s reads as %s', (list: string, spelling: string, type: string) => {
+      ['OntologyClass', 'OntologyClass'],
+      ['Value', 'Value'],
+      ['ontologyclass', 'OntologyClass'],
+      ['VALUE', 'Value'],
+    ])('a type in classes of %s reads as %s', (spelling: string, type: string) => {
       const document = source();
-      entry(document, list as 'classes').type = spelling;
-      expect(entry(readField(document), list as 'classes').type).toBe(type);
+      entry(document).type = spelling;
+      expect(entry(readField(document)).type).toBe(type);
     });
 
     test.each([
-      ['classes', 'Ontology Class', 'No value type constant with name Ontology Class found'],
-      ['classes', 'class', 'No value type constant with name class found'],
-      ['classes', '', 'No value type constant with name  found'],
-      ['classes', 42, 'No value type constant with name 42 found'],
-      ['classes', null, 'A class constraint requires a term type.'],
-      ['classes', undefined, 'A class constraint requires a term type.'],
-      ['actions', 'bogus', 'No value type constant with name bogus found'],
-      ['actions', null, 'A controlled-term action requires a term type.'],
-      ['actions', undefined, 'A controlled-term action requires a term type.'],
-    ])('a type in %s of %j is refused', (list: string, value: unknown, refusal: string) => {
+      ['Ontology Class', 'No value type constant with name Ontology Class found'],
+      ['class', 'No value type constant with name class found'],
+      ['', 'No value type constant with name  found'],
+      [42, 'No value type constant with name 42 found'],
+      [null, 'A class constraint requires a term type.'],
+      [undefined, 'A class constraint requires a term type.'],
+    ])('a type in classes of %j is refused', (value: unknown, refusal: string) => {
       const document = source();
-      put(entry(document, list as 'classes'), 'type', value);
+      put(entry(document), 'type', value);
       expect(() => read('field', document, behavior)).toThrow(refusal);
-    });
-
-    test.each([
-      ['Delete', 'Invalid action "Delete"; it is one of delete, move'],
-      ['MOVE', 'Invalid action "MOVE"; it is one of delete, move'],
-      ['remove', 'Invalid action "remove"; it is one of delete, move'],
-      ['', 'Invalid action ""; it is one of delete, move'],
-      [42, 'Invalid action 42; it is one of delete, move'],
-      [null, 'A controlled-term action requires an action.'],
-      [undefined, 'A controlled-term action requires an action.'],
-    ])('an action of %j is refused', (value: unknown, refusal: string) => {
-      const document = source();
-      put(entry(document, 'actions'), 'action', value);
-      expect(() => read('field', document, behavior)).toThrow(refusal);
-    });
-
-    test('an action of delete or move reads', () => {
-      const document = source();
-      expect(entry(readField(document), 'actions').action).toBe('delete');
-      entry(document, 'actions').action = 'move';
-      entry(document, 'actions').to = 0;
-      expect(entry(readField(document), 'actions').action).toBe('move');
     });
   });
 });
@@ -409,35 +371,6 @@ describe('an @type given as a list', () => {
       const [kind, document] = retyped(place, retype);
       expect(() => readWithResult(kind, document, behavior)).toThrow(refusal);
     });
-  });
-});
-
-describe('a YAML action is delete or move, exactly', () => {
-  const yaml = CedarWriters.yaml().getStrict();
-  const respell = (document: string, value: string) => document.replace(/^(\s*- )action: delete$/m, `$1action: ${value}`);
-
-  test.each([false, true])('standalone and as a child (compact=%s)', (compact: boolean) => {
-    const field = controlledTerm();
-    const holder = CedarBuilders.templateBuilder()
-      .withSchemaName('T')
-      .addChild(field, field.createDeploymentBuilder('K').withIri('https://example.org/properties/k').build())
-      .build();
-    const fieldYaml = yaml.getFieldWriterForField(field).getAsYamlString(field, compact);
-    const templateYaml = yaml.getTemplateWriter().getAsYamlString(holder, compact);
-    const fieldReader = compact ? YamlTemplateFieldReader.getStrictForCompact() : YamlTemplateFieldReader.getStrict();
-    const templateReader = compact ? YamlTemplateReader.getStrictForCompact() : YamlTemplateReader.getStrict();
-    for (const [value, shown] of [
-      ['"Delete"', '"Delete"'],
-      ['MOVE', '"MOVE"'],
-      ['remove', '"remove"'],
-      ['42', '42'],
-    ]) {
-      const refusal = `Invalid action ${shown}; it is one of delete, move`;
-      expect(() => fieldReader.readFromString(respell(fieldYaml, value))).toThrow(refusal);
-      expect(() => templateReader.readFromString(respell(templateYaml, value))).toThrow(refusal);
-    }
-    expect(fieldReader.readFromString(fieldYaml).field).toBeDefined();
-    expect(templateReader.readFromString(templateYaml).template.getChild('K')).not.toBeNull();
   });
 });
 

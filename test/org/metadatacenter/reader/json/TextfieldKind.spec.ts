@@ -69,9 +69,9 @@ describe('a textfield', () => {
     expect(read(json)).toBeInstanceOf(ControlledTermFieldImpl);
   });
 
-  test('stating only actions reads as a text field', () => {
+  test('refuses retired actions on a text field', () => {
     const json = literal();
     (json._valueConstraints as JsonNode).actions = [];
-    expect(read(json)).toBeInstanceOf(TextFieldImpl);
+    expect(() => read(json)).toThrow(/actions are not supported/);
   });
 });

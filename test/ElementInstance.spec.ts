@@ -69,7 +69,7 @@ test('writes YAML that reads back to the same instance, and leaves provenance ou
 });
 
 test.each([
-  ['an empty name', 'type: element-instance\nname: ""\nchildren:\n  Title:\n    value: "x"\n', null],
+  ['an empty name', 'type: element-instance\nname: ""\nchildren:\n  Title:\n    value: "x"\n', 'Expected a non-empty string at /name.'],
   ['no name', 'type: element-instance\nchildren:\n  Title:\n    value: "x"\n', null],
   ['only an attribute-value field', 'type: element-instance\nchildren:\n  Group:\n    Colour:\n      value: "blue"\n', null],
   ['an attribute-value field named isBasedOn', 'type: element-instance\nchildren:\n  isBasedOn:\n    x:\n      value: "y"\n', null],

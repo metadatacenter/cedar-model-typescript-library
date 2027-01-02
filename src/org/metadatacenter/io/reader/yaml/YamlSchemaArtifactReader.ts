@@ -53,7 +53,7 @@ export abstract class YamlSchemaArtifactReader extends YamlAbstractArtifactReade
   protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode, topPath: JsonPath): void {
     const path = topPath.toPointer();
     YamlSchemaArtifactReader.refuseEmptyIdentifier(sourceObject);
-    mutable(container).at_id = CedarArtifactId.forValue(ReaderUtil.getString(sourceObject, YamlKeys.id));
+    mutable(container).at_id = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(sourceObject, YamlKeys.id));
     mutable(container).schema_name = ReaderUtil.getString(sourceObject, YamlKeys.name);
     // An absent description is the empty string, not null. The YAML serialization omits a
     // description that is empty, so reading it back as null made `schema:description` null in the
@@ -69,9 +69,9 @@ export abstract class YamlSchemaArtifactReader extends YamlAbstractArtifactReade
       mutable(container).title = internalNameFor(container.schema_name, kind);
       mutable(container).description = internalDescriptionFor(container.schema_name, kind);
     }
-    mutable(container).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, YamlKeys.createdBy));
+    mutable(container).pav_createdBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(sourceObject, YamlKeys.createdBy));
     mutable(container).pav_createdOn = YamlSchemaArtifactReader.readTimestamp(sourceObject, YamlKeys.createdOn, path);
-    mutable(container).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, YamlKeys.modifiedBy));
+    mutable(container).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(sourceObject, YamlKeys.modifiedBy));
     mutable(container).pav_lastUpdatedOn = YamlSchemaArtifactReader.readTimestamp(sourceObject, YamlKeys.modifiedOn, path);
     const modelVersion: string | null = ReaderUtil.getString(sourceObject, YamlKeys.modelVersion);
     mutable(container).schema_schemaVersion = SchemaVersion.forValue(modelVersion);
@@ -80,9 +80,9 @@ export abstract class YamlSchemaArtifactReader extends YamlAbstractArtifactReade
     );
     mutable(container).bibo_status = BiboStatus.forYamlValue(ReaderUtil.getString(sourceObject, YamlKeys.status));
     YamlSchemaArtifactReader.refuseEmptyUri(sourceObject, YamlKeys.derivedFrom);
-    mutable(container).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getIdentifier(sourceObject, YamlKeys.derivedFrom));
+    mutable(container).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(sourceObject, YamlKeys.derivedFrom));
     YamlSchemaArtifactReader.refuseEmptyUri(sourceObject, YamlKeys.previousVersion);
-    mutable(container).pav_previousVersion = CedarArtifactId.forValue(ReaderUtil.getIdentifier(sourceObject, YamlKeys.previousVersion));
+    mutable(container).pav_previousVersion = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(sourceObject, YamlKeys.previousVersion));
     mutable(container).schema_identifier = ReaderUtil.getString(sourceObject, YamlKeys.identifier);
     mutable(container).language = Language.forValue(ReaderUtil.getString(sourceObject, YamlKeys.language));
   }

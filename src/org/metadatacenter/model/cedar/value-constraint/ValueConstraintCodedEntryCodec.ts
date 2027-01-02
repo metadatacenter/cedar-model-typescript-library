@@ -207,6 +207,7 @@ export class ValueConstraintCodedEntryCodec {
     const of = rawOf.map(
       (operand, index) => this.readAny(operand, ofPath.add(index), format, context, true) as ValueConstraintAtomicCodedEntry,
     );
+    refuseRepeatedEntries(rawOf, ofPath);
     return ModelDrafts.create(() => new ValueConstraintCodedIntersection(of, entryPath.toPointer()));
   }
 
@@ -425,7 +426,7 @@ export class ValueConstraintCodedEntryCodec {
       if (format === 'yaml') {
         refuseEmptyYamlUri(entry, key);
       }
-      return ReaderUtil.getIdentifierURI(entry, key);
+      return ReaderUtil.getStandaloneURI(entry, key);
     });
   }
 
@@ -437,11 +438,14 @@ export class ValueConstraintCodedEntryCodec {
     format: 'json' | 'yaml',
   ): void {
     const at = format === 'yaml' ? entryPath.add(YamlKeys.Controlled.vocabulary) : entryPath;
+    const iriKey = format === 'yaml' ? YamlKeys.iri : YamlKeys.Controlled.sourceIri;
     const sourceIri = positioned(at.toPointer(), () => {
       if (format === 'yaml') {
         refuseEmptyYamlUri(vocabulary, YamlKeys.iri);
       }
-      return ReaderUtil.getURI(vocabulary, format === 'yaml' ? YamlKeys.iri : YamlKeys.Controlled.sourceIri);
+      const raw = ReaderUtil.getString(vocabulary, iriKey);
+      if (raw === null || raw === '') return Iri.empty();
+      return ReaderUtil.getStandaloneURI(vocabulary, iriKey);
     });
     if (!sourceIri.isEmpty()) {
       builder.withIri(sourceIri);

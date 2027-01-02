@@ -53,14 +53,6 @@ children:
               acronym: "DOID"
               system: "bioportal"
               name: "Disease"
-            termMaxDepth: 0
-        actions:
-          - action: delete
-            termIri: "${FULL}action"
-            vocabulary:
-              acronym: "DOID"
-              system: "bioportal"
-              serviceUri: "https://example.org/DOID"
         configuration:
           propertyIri: "${FULL}term"
     configuration:

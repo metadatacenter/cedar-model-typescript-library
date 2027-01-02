@@ -33,8 +33,6 @@ import { ControlledTermBranch } from '../../../model/cedar/field/dynamic/control
 import { JsonValueConstraintsBranchWriter } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/JsonValueConstraintsBranchWriter';
 import { JsonTemplateElementWriter } from './JsonTemplateElementWriter';
 import { JsonAnnotationsWriter } from './JsonAnnotationsWriter';
-import { ControlledTermAction } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/action/ControlledTermAction';
-import { JsonValueConstraintsActionWriter } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/action/JsonValueConstraintsActionWriter';
 import { JsonAbstractArtifactWriter } from './JsonAbstractArtifactWriter';
 import { Template } from '../../../model/cedar/template/Template';
 import { TemplateElement } from '../../../model/cedar/element/TemplateElement';
@@ -112,7 +110,6 @@ export class SchemaJsonWriters {
       [ControlledTermOntology.className, new JsonValueConstraintsOntologyWriter(behavior, this)],
       [ControlledTermClass.className, new JsonValueConstraintsClassWriter(behavior, this)],
       [ControlledTermBranch.className, new JsonValueConstraintsBranchWriter(behavior, this)],
-      [ControlledTermAction.className, new JsonValueConstraintsActionWriter(behavior, this)],
     ]);
   }
 

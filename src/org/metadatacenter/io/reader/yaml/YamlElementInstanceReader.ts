@@ -47,17 +47,21 @@ export class YamlElementInstanceReader extends YamlAbstractArtifactReader {
       YamlAbstractArtifactReader.refuseNullAndEmptyValues(source, '', true);
       YamlAbstractArtifactReader.assertType(source, YamlArtifactType.ELEMENT_INSTANCE, 'An element instance');
 
-      // Unlike a template instance's, an element instance's name is optional, as in Java's reader.
+      // Unlike a template instance's, an element instance's name is optional, but when stated must be non-empty.
       YamlAbstractArtifactReader.assertText(source, YamlKeys.name, '');
-      mutable(instance).schema_name = ReaderUtil.getString(source, YamlKeys.name);
+      const name = ReaderUtil.getString(source, YamlKeys.name);
+      if (name === '') {
+        throw new Error(`Expected a non-empty string at /${YamlKeys.name}.`);
+      }
+      mutable(instance).schema_name = name;
       YamlAbstractArtifactReader.assertText(source, YamlKeys.description, '');
       mutable(instance).schema_description = ReaderUtil.getString(source, YamlKeys.description) ?? '';
       mutable(instance).descriptionWasAbsent = ReaderUtil.getString(source, YamlKeys.description) === null;
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.createdBy);
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.modifiedBy);
-      mutable(instance).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.createdBy));
+      mutable(instance).pav_createdBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(source, YamlKeys.createdBy));
       mutable(instance).pav_createdOn = YamlAbstractArtifactReader.readTimestamp(source, YamlKeys.createdOn, '');
-      mutable(instance).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.modifiedBy));
+      mutable(instance).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(source, YamlKeys.modifiedBy));
       mutable(instance).pav_lastUpdatedOn = YamlAbstractArtifactReader.readTimestamp(source, YamlKeys.modifiedOn, '');
 
       mutable(instance).dataContainer = this.dataReader.readElementInstanceData(source);

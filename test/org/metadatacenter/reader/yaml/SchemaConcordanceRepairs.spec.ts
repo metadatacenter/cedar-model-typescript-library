@@ -2,9 +2,7 @@ import {
   CedarBuilders,
   CedarReaders,
   CedarWriters,
-  ControlledTermActionBuilder,
   ControlledTermDefaultValueBuilder,
-  BioportalTermType,
   Iri,
 } from '../../../../../src';
 import { parse } from 'yaml';
@@ -89,24 +87,14 @@ test('literal constraints and provenance follow Java JSON ordering', () => {
   expect(Object.keys(output).indexOf('pav:previousVersion')).toBeLessThan(Object.keys(output).indexOf('pav:derivedFrom'));
 });
 
-test.each([null, 0])('controlled-term default and action follow Java JSON ordering with destination %s', (to) => {
+test('controlled-term default follows Java JSON ordering', () => {
   const uri = new Iri('https://example.org/term');
-  const action = new ControlledTermActionBuilder()
-    .withTermUri(uri)
-    .withSource('TEST')
-    .withType(BioportalTermType.ONTOLOGY_CLASS)
-    .withAction(to === null ? 'delete' : 'move')
-    .withSourceUri(new Iri('https://example.org/source'))
-    .withTo(to)
-    .build();
   const field = CedarBuilders.controlledTermFieldBuilder()
     .withSchemaName('Probe')
     .withDefaultValue(new ControlledTermDefaultValueBuilder().withTermUri(uri).withRdfsLabel('Term').build())
-    .addAction(action)
     .build();
   const constraints = jsonOf(field)['_valueConstraints'];
   expect(Object.keys(constraints.defaultValue)).toEqual(['termUri', 'rdfs:label']);
-  expect(Object.keys(constraints.actions[0])).toEqual(['termUri', 'source', 'type', 'action', 'sourceUri', ...(to === null ? [] : ['to'])]);
 });
 
 test.each(['template', 'element'])('%s JSON text retains numeric child names in model order', (kind) => {

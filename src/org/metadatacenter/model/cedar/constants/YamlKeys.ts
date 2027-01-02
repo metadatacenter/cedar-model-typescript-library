@@ -15,7 +15,6 @@ export class YamlKeys {
   static altLabels: string = 'altLabels';
 
   static datatype: string = 'datatype';
-  static valueRecommendation: string = 'valueRecommendation';
 
   static required: string = 'required';
   static recommended: string = 'recommended';
@@ -81,9 +80,6 @@ export class YamlKeys {
   static constraint: string = 'constraint';
   static selected: string = 'selected';
 
-  static actions: string = 'actions';
-  static action: string = 'action';
-
   static configuration: string = 'configuration';
 
   static Controlled = class {
@@ -92,12 +88,11 @@ export class YamlKeys {
     static acronym = 'acronym';
     static system = 'system';
     static serviceUri = 'serviceUri';
-    // Flat names are retained for JSON operands and list actions.
+    // Flat names are retained for JSON operands.
     static sourceSystem: string = 'sourceSystem';
     static sourceAcronym: string = 'sourceAcronym';
     static sourceName: string = 'sourceName';
     static sourceIri: string = 'sourceIri';
-    static sourceServiceUri: string = 'sourceServiceUri';
     static termIri: string = 'termIri';
     static termLabel: string = 'termLabel';
     static termDisplayLabel: string = 'termDisplayLabel';
@@ -117,7 +112,5 @@ export class YamlKeys {
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
     static links: string = 'links';
-
-    static to: string = 'to';
   };
 }

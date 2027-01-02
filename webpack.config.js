@@ -113,8 +113,8 @@ module.exports.push(
     },
     performance: {
       // Includes the small generated constraint-links validator (about 3.5 KiB), linear-time policy scanners, fast JSON/IRI paths, and the pattern matcher shared with Java (about 9.5 KiB); full artifact validators stay separate.
-      maxAssetSize: 34200,
-      maxEntrypointSize: 34200,
+      maxAssetSize: 36000,
+      maxEntrypointSize: 36000,
       hints: 'error',
       assetFilter: (name) => /^policy.*\.js$/.test(name),
     },

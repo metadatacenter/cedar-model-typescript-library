@@ -276,6 +276,7 @@ export class SchemaArtifactValidator {
     this.derivedFrom(node, [], findings);
     this.annotations(node, '', false, findings);
     this.iriDefaults(node, '', findings);
+    this.fieldInstanceTypes(node, '', findings);
     this.choiceOptions(node, '', findings);
     this.vocabularySystems(node, '', findings);
     this.inactiveTerms(node, '', findings);
@@ -384,9 +385,9 @@ export class SchemaArtifactValidator {
   }
 
   /**
-   * Refuses an entry of a term list that differs from an earlier one only by a stated default. The meta-schemas
-   * refuse an identical one. The members of an intersection may repeat. The lists under `resolved` are held to the
-   * same rule.
+   * Refuses an entry of a term list or an intersection's `of` list that differs from an earlier one
+   * only by a stated default. The meta-schemas refuse an identical one. The lists under `resolved`
+   * are held to the same rule.
    */
   private static repeatedEntries(rules: unknown, path: string, findings: ValidationFinding[]): void {
     if (!object(rules)) return;
@@ -398,10 +399,13 @@ export class SchemaArtifactValidator {
       entries.forEach((entry: unknown, i) => {
         if (!object(entry)) return;
         this.repeatedEntries(entry.resolved, `${path}/${list}/${i}/resolved`, findings);
-        if (Array.isArray(entry.of))
+        if (Array.isArray(entry.of)) {
+          for (const j of CodedEntries.restatements(entry.of))
+            this.refuse(findings, `${path}/${list}/${i}/of/${j}`, 'This entry repeats an earlier one.');
           entry.of.forEach((operand, j) => {
             if (object(operand)) this.repeatedEntries(operand.resolved, `${path}/${list}/${i}/of/${j}/resolved`, findings);
           });
+        }
       });
     }
   }
@@ -525,6 +529,18 @@ export class SchemaArtifactValidator {
   }
 
   private static readonly nonSerializing = new Set(['page-break', 'section-break', 'richtext', 'image', 'youtube', 'attribute-value']);
+  private static readonly noInstanceTypeInputs = new Set([
+    'numeric',
+    'temporal',
+    'duration',
+    'boolean',
+    'page-break',
+    'section-break',
+    'richtext',
+    'image',
+    'youtube',
+    'attribute-value',
+  ]);
   private static readonly rootContext = new Set([
     'rdfs',
     'xsd',
@@ -676,11 +692,11 @@ export class SchemaArtifactValidator {
     }
     if (!object(node)) return;
     const value = node['pav:derivedFrom'];
-    if (typeof value === 'string' && !IdentifierPolicy.isValid(value)) {
+    if (typeof value === 'string' && !StandaloneIriPolicy.isStandalone(value)) {
       this.refuse(
         findings,
         ValidationPolicy.pointer(segments) + '/pav:derivedFrom',
-        'pav:derivedFrom must be an absolute IRI when present.',
+        `pav:derivedFrom ${StandaloneIriPolicy.requirement(value)}.`,
       );
     }
     for (const key of Object.keys(node)) {
@@ -720,15 +736,64 @@ export class SchemaArtifactValidator {
     }
   }
 
-  /** A stated default of a field whose value is an IRI. The readers take an empty one as no default. */
+  /** A stated default of a field whose value is an IRI must be a standalone absolute IRI. */
   private static iriDefaults(declared: unknown, path: string, findings: ValidationFinding[]): void {
     const node = definition(declared);
     if (node === null) return;
     const value = object(node._valueConstraints) ? node._valueConstraints.defaultValue : undefined;
     if (iriInputs.has(text(object(node._ui) ? node._ui.inputType : undefined)) && typeof value === 'string' && value !== '')
-      if (!IdentifierPolicy.isValid(value))
-        this.refuse(findings, path + '/_valueConstraints/defaultValue', 'This default value must be an IRI.');
+      if (!StandaloneIriPolicy.isStandalone(value))
+        this.refuse(
+          findings,
+          path + '/_valueConstraints/defaultValue',
+          `A link field's default value ${StandaloneIriPolicy.requirement(value)}.`,
+        );
     for (const [key, child] of this.children(node)) this.iriDefaults(child, ValidationPolicy.child(path + '/properties', key), findings);
+  }
+
+  /**
+   * Field-level answer `@type` restrictions (`properties.@type.oneOf`). Numeric, temporal, duration,
+   * Boolean, attribute-value and static fields cannot state one; eligible fields must give matching,
+   * unique standalone absolute IRIs in both arms.
+   */
+  private static fieldInstanceTypes(declared: unknown, path: string, findings: ValidationFinding[]): void {
+    const node = definition(declared);
+    if (node === null) return;
+    const input = object(node._ui) ? text(node._ui.inputType) : '';
+    if (input !== '') {
+      const properties = object(node.properties) ? node.properties : {};
+      const typeNode = object(properties['@type']) ? properties['@type'] : null;
+      const arms = typeNode && Array.isArray(typeNode.oneOf) ? typeNode.oneOf : null;
+      const singleEnum = arms && object(arms[0]) ? arms[0].enum : undefined;
+      const arrayEnum = arms && object(arms[1]) && object(arms[1].items) ? arms[1].items.enum : undefined;
+      if (singleEnum !== undefined || arrayEnum !== undefined) {
+        if (this.noInstanceTypeInputs.has(input)) {
+          this.refuse(findings, path + '/properties/@type', 'This field type cannot restrict answer @type.');
+        } else {
+          if (JSON.stringify(singleEnum) !== JSON.stringify(arrayEnum)) {
+            this.refuse(findings, path + '/properties/@type', 'Both forms of @type must allow the same types.');
+          }
+          if (Array.isArray(singleEnum)) {
+            const seen = new Set<string>();
+            for (const cls of singleEnum as unknown[]) {
+              if (typeof cls === 'string' && !StandaloneIriPolicy.isStandalone(cls)) {
+                this.refuse(
+                  findings,
+                  path + '/properties/@type/oneOf/0/enum',
+                  `An answer's class ${StandaloneIriPolicy.requirement(cls)}.`,
+                );
+              } else if (typeof cls === 'string' && seen.has(cls)) {
+                this.refuse(findings, path + '/properties/@type/oneOf/0/enum', `An answer's class ${cls} is listed more than once.`);
+              } else if (typeof cls === 'string') {
+                seen.add(cls);
+              }
+            }
+          }
+        }
+      }
+    }
+    for (const [key, child] of this.children(node))
+      this.fieldInstanceTypes(child, ValidationPolicy.child(path + '/properties', key), findings);
   }
 
   /**
@@ -799,34 +864,36 @@ export class SchemaArtifactValidator {
   }
 
   /**
-   * The identifiers an artifact states outside its children's values. A nested child's `@id` is left
-   * alone: the Template Designer writes a temporary, relative one for a child it has just added, and
-   * the server replaces it. So is an action's `sourceUri`, where the legacy editor writes `template`.
+   * Every identifier a schema artifact states outside its children's values must be a standalone
+   * absolute IRI written in full: root and embedded `@id`, provenance user IRIs, previous versions,
+   * static image URLs, vocabulary/term/exclusion/reference IRIs, and default term URIs.
    */
-  private static identifiers(declared: unknown, path: string, root: boolean, findings: ValidationFinding[]): void {
+  private static identifiers(declared: unknown, path: string, _root: boolean, findings: ValidationFinding[]): void {
     const node = definition(declared);
     if (node === null) return;
-    const require = (value: unknown, location: string, what: string): void => {
-      if (typeof value === 'string' && !IdentifierPolicy.isValid(value))
-        this.refuse(findings, location, `${what} must be an absolute IRI.`);
-    };
     const requireStandalone = (value: unknown, location: string, what: string): void => {
       if (typeof value === 'string' && !StandaloneIriPolicy.isStandalone(value))
         this.refuse(findings, location, `${what} ${StandaloneIriPolicy.requirement(value)}.`);
     };
-    if (root) require(node['@id'], path + '/@id', '@id');
-    require(node['pav:previousVersion'], path + '/pav:previousVersion', 'pav:previousVersion');
+    requireStandalone(node['@id'], path + '/@id', '@id');
+    requireStandalone(node['pav:previousVersion'], path + '/pav:previousVersion', 'pav:previousVersion');
+    requireStandalone(node['pav:createdBy'], path + '/pav:createdBy', 'pav:createdBy');
+    requireStandalone(node['oslc:modifiedBy'], path + '/oslc:modifiedBy', 'oslc:modifiedBy');
+    if (object(node._ui) && node._ui.inputType === 'image' && typeof node._ui._content === 'string' && node._ui._content !== '') {
+      requireStandalone(node._ui._content, path + '/_ui/_content', 'A static image URL');
+    }
     const constraints = object(node._valueConstraints) ? node._valueConstraints : {};
     // Coded entries in the standalone rule keys: a definition's, or a bound field's composed projection,
     // with intersection operands and resolved snapshots at any depth.
     const codedEntry = (entry: unknown, base: string): void => {
       if (!object(entry)) return;
-      for (const key of ['sourceIri', 'sourceUri']) require(entry[key], base + '/' + key, key);
+      for (const key of ['sourceIri', 'sourceUri']) requireStandalone(entry[key], base + '/' + key, key);
       for (const key of ['termIri', 'termBaseIri']) requireStandalone(entry[key], base + '/' + key, key);
-      if (object(entry.links)) for (const key of ['landingPage', 'icon']) require(entry.links[key], base + '/links/' + key, 'links.' + key);
+      if (object(entry.links))
+        for (const key of ['landingPage', 'icon']) requireStandalone(entry.links[key], base + '/links/' + key, 'links.' + key);
       if (Array.isArray(entry.exclusions))
         entry.exclusions.forEach((iri, j) => requireStandalone(iri, base + '/exclusions/' + j, 'An excluded term'));
-      if (entry.type === 'reference') require(entry.id, base + '/id', "A reference's id");
+      if (entry.type === 'reference') requireStandalone(entry.id, base + '/id', "A reference's id");
       if (Array.isArray(entry.of)) entry.of.forEach((operand, j) => codedEntry(operand, base + '/of/' + j));
       if (object(entry.resolved)) codedLists(entry.resolved, base + '/resolved');
     };
@@ -844,22 +911,16 @@ export class SchemaArtifactValidator {
     }
     for (const group of ['ontologies', 'classes', 'branches']) {
       const entries = constraints[group];
-      // An ontology's uri is the address of a service. The others are terms.
-      const check = group === 'ontologies' ? require : requireStandalone;
       if (Array.isArray(entries))
-        entries.forEach((entry, index) =>
-          check(object(entry) ? entry.uri : undefined, `${path}/_valueConstraints/${group}/${index}/uri`, `A ${group} constraint's uri`),
-        );
+        entries.forEach((entry, index) => {
+          if (!object(entry)) return;
+          const entryPath = `${path}/_valueConstraints/${group}/${index}`;
+          requireStandalone(entry.uri, `${entryPath}/uri`, `A ${group} constraint's uri`);
+          requireStandalone(entry.iri, `${entryPath}/iri`, `A ${group} constraint's iri`);
+          if (Array.isArray(entry.exclusions))
+            entry.exclusions.forEach((iri, j) => requireStandalone(iri, `${entryPath}/exclusions/${j}`, 'An excluded term'));
+        });
     }
-    const actions = constraints.actions;
-    if (Array.isArray(actions))
-      actions.forEach((entry, index) =>
-        requireStandalone(
-          object(entry) ? entry.termUri : undefined,
-          `${path}/_valueConstraints/actions/${index}/termUri`,
-          "An action's termUri",
-        ),
-      );
     if (object(constraints.defaultValue))
       requireStandalone(constraints.defaultValue.termUri, path + '/_valueConstraints/defaultValue/termUri', "A default value's termUri");
     for (const [key, child] of this.children(node))

@@ -41,6 +41,7 @@ import { JsonSchema } from '../constants/JsonSchema';
 import { StoredValueRequirements } from '../StoredValueRequirements';
 import { ValidationField } from '../../../policy/FieldValuePolicy';
 import { TermProvenancePolicy } from '../../../policy/TermProvenancePolicy';
+import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 
 const LOCATION = 'InstanceValidator';
 
@@ -158,9 +159,9 @@ export class InstanceValidator {
    * verbatim write judges it among the container's own keys.
    */
   private static validateIdentifier(name: string, value: unknown, path: JsonPath, result: JsonArtifactParsingResult): void {
-    if (typeof value === 'string' && !IdentifierPolicy.isValid(value)) {
+    if (typeof value === 'string' && !StandaloneIriPolicy.isStandalone(value)) {
       result.addValidationFinding(
-        ValidationPolicy.finding('valueShape', path.add(name).toPointer(), 'The server requires an absolute IRI here.'),
+        ValidationPolicy.finding('valueShape', path.add(name).toPointer(), `${name} ${StandaloneIriPolicy.requirement(value)}.`),
       );
     }
   }
@@ -331,7 +332,15 @@ export class InstanceValidator {
                   ? JsonTemplateInstanceWriter.writeValueNode(atom)
                   : InstanceValidator.asStored(atom);
             const type = node?.['@type'];
-            if (
+            if (typeof type === 'string' && BooleanPolicy.isDatatype(type)) {
+              result.addValidationFinding(
+                ValidationPolicy.finding(
+                  'valueShape',
+                  path.add(key, '@type').toPointer(),
+                  'An attribute cannot have datatype xsd:boolean.',
+                ),
+              );
+            } else if (
               node === null ||
               (dynamic !== null && !InstanceValidator.conformsTo(dynamic, node)) ||
               (typeof type === 'string' &&
@@ -532,9 +541,15 @@ export class InstanceValidator {
   private static unreadableOwnTerms(name: string, value: unknown): Array<[string[], string]> {
     const found: Array<[string[], string]> = [];
     if (name === JsonSchema.atType) {
+      const seen = new Set<string>();
       (Array.isArray(value) ? value : [value]).forEach((type, index) => {
+        const at = Array.isArray(value) ? [String(index)] : [];
         if (typeof type === 'string' && !StandaloneIriPolicy.isStandalone(type)) {
-          found.push([Array.isArray(value) ? [String(index)] : [], `A class ${StandaloneIriPolicy.requirement(type)}.`]);
+          found.push([at, `A class ${StandaloneIriPolicy.requirement(type)}.`]);
+        } else if (typeof type === 'string' && seen.has(type)) {
+          found.push([at, `@type states the class ${type} more than once.`]);
+        } else if (typeof type === 'string') {
+          seen.add(type);
         }
       });
     }
@@ -615,9 +630,9 @@ export class InstanceValidator {
     const identifiers = path.toPointer() === '' ? InstanceValidator.ROOT_IDENTIFIERS : InstanceValidator.OCCURRENCE_IDENTIFIERS;
     for (const name of identifiers) {
       const value = members[name];
-      if (typeof value === 'string' && !IdentifierPolicy.isValid(value)) {
+      if (typeof value === 'string' && !StandaloneIriPolicy.isStandalone(value)) {
         result.addValidationFinding(
-          ValidationPolicy.finding('valueShape', path.add(name).toPointer(), 'The server requires an absolute IRI here.'),
+          ValidationPolicy.finding('valueShape', path.add(name).toPointer(), `${name} ${StandaloneIriPolicy.requirement(value)}.`),
         );
       }
     }

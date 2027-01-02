@@ -140,7 +140,7 @@ export class JsonValueConstraintReader extends JsonAbstractArtifactReader {
     m.pav_previousVersion = CedarArtifactId.forValue(
       this.lenient
         ? ReaderUtil.getString(sourceObject, JsonSchema.pavPreviousVersion)
-        : ReaderUtil.getIdentifier(sourceObject, JsonSchema.pavPreviousVersion),
+        : ReaderUtil.getStandaloneIri(sourceObject, JsonSchema.pavPreviousVersion),
     );
     m.schema_identifier = ReaderUtil.getString(sourceObject, JsonSchema.schemaIdentifier);
     m.skos_prefLabel = ReaderUtil.getText(sourceObject, CedarModel.skosPrefLabel);

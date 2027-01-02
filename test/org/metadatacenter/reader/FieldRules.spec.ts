@@ -79,7 +79,7 @@ describe('the pattern of a text field', () => {
     ['a default the pattern does not match', { regex: '[0-9]+', defaultValue: 'ab' }, 'The default value does not match the field pattern'],
     ['a default the pattern matches', { regex: '[0-9]+', defaultValue: '12' }, null],
     ['a pattern that is not one', { regex: '([' }, 'The field pattern is invalid'],
-    ['an empty pattern', { regex: '', defaultValue: 'a' }, null],
+    ['an empty pattern', { regex: '', defaultValue: 'a' }, 'regex must not be blank'],
   ])('%s', (_what, rules, refusal) => {
     for (const read of [() => readJson(json('text', rules)), () => readYaml(yaml('text', rules))])
       if (refusal === null) expect(read).not.toThrow();

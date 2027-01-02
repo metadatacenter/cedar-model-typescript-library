@@ -37,13 +37,13 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
       ...this.macroSchemaIdentifier(field),
-      ...constraintObject,
+      ...this.macroInstanceType(field),
       ...this.macroSkos(field),
+      ...constraintObject,
       ...uiObject,
       ...vcObject,
       ...this.macroAnnotations(field),
       ...this.macroStandaloneFieldFlags(field),
-      ...this.macroValueRecommendation(field),
     };
   }
 
@@ -77,10 +77,11 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
       ...this.macroType(field),
       ...this.macroNameAndDescription(field),
       ...this.macroSchemaIdentifier(field),
-      ...constraintObject,
       ...this.macroId(field, isCompact, isDocumentRoot),
       ...this.macroStatusAndVersion(field, isCompact),
+      ...this.macroInstanceType(field),
       ...this.macroSkos(field),
+      ...constraintObject,
       ...uiObject,
       ...vcObject,
       ...this.macroPreviousVersion(field, isCompact),
@@ -88,7 +89,6 @@ export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifa
       ...this.macroProvenance(field, isCompact),
       ...this.macroAnnotations(field),
       ...(isDocumentRoot ? this.macroStandaloneFieldFlags(field) : {}),
-      ...(isDocumentRoot ? this.macroValueRecommendation(field) : {}),
     };
   }
 

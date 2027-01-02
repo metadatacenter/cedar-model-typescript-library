@@ -31,6 +31,9 @@ export class RadioFieldBuilderImpl extends TemplateFieldBuilder implements Radio
   }
 
   public build(): RadioField {
+    if (this.defaultValue === '') {
+      throw new Error('defaultValue must not be empty; omit it when there is no default. (/_valueConstraints/defaultValue)');
+    }
     const radioField = ModelDrafts.create(() => RadioFieldImpl.buildEmpty());
     super.buildInternal(radioField);
 

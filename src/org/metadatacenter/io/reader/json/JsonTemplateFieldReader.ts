@@ -54,7 +54,6 @@ import { JsonFieldReaderExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { JsonFieldReaderExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/JsonFieldReaderExtRrid';
 import { JsonFieldReaderExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/JsonFieldReaderExtNihGrantId';
 import { JsonFieldReaderExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/JsonFieldReaderExtDoi';
-import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
 import { JsonTermConstraintChecks } from './JsonTermConstraintChecks';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
@@ -241,18 +240,11 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
         path.add(CedarModel.valueConstraints, CedarModel.decimalPlace).toPointer(),
       );
     }
-    if (!this.lenient && rawVc !== null) {
+    if (rawVc !== null) {
       JsonTermConstraintChecks.assertTermsAreStandalone(fieldSourceObject, path);
-      FieldRulesValidator.assertJson(field, rawVc, path);
     }
-    // Standalone reads have no container to retain the deployment info. Keep the setting on the
-    // field, where both standalone writers read it; children retain their container's setting.
-    if (
-      childInfo instanceof ChildDeploymentInfo &&
-      childInfo.isStandalone() &&
-      (field instanceof TextFieldImpl || field instanceof ControlledTermFieldImpl)
-    ) {
-      mutable(field).valueRecommendationEnabled = childInfo.valueRecommendationEnabled;
+    if (!this.lenient && rawVc !== null) {
+      FieldRulesValidator.assertJson(field, rawVc, path);
     }
     if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
       const ui = ReaderUtil.getNode(fieldSourceObject, CedarModel.ui);
@@ -262,16 +254,40 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
       mutable(field).requiredValue = false;
       mutable(field).recommendedValue = false;
     }
-    // A child's `@id` may be a temporary one the server replaces on a write.
-    if (childInfo instanceof ChildDeploymentInfo && childInfo.isStandalone()) {
-      ReaderUtil.getArtifactIdentifier(fieldSourceObject, JsonSchema.atId, this.lenient);
-    }
+    ReaderUtil.getArtifactIdentifier(fieldSourceObject, JsonSchema.atId, this.lenient);
+    this.readFieldInstanceTypeSpecification(field, fieldSourceObject);
     if (!this.lenient) this.assertTitleNameAndDescription(fieldSourceObject, path);
     this.readNonReportableAttributes(field, fieldSourceObject);
     applySchemaReaderDefaults(field, fieldSourceObject, path, 'json');
     this.readReportableAttributes(field, fieldSourceObject, parsingResult, path);
     this.readAnnotations(field, fieldSourceObject, path);
     return new JsonTemplateFieldReaderResult(field, parsingResult, fieldSourceObject);
+  }
+
+  private readFieldInstanceTypeSpecification(field: TemplateField, fieldSourceObject: JsonNode): void {
+    const properties: JsonNode = ReaderUtil.getNode(fieldSourceObject, JsonSchema.properties);
+    if (properties === null) return;
+    const atType: JsonNode = ReaderUtil.getNode(properties, JsonSchema.atType);
+    if (atType === null) return;
+    const oneOf: Array<JsonNode> = ReaderUtil.getNodeList(atType, JsonSchema.oneOf);
+    if (oneOf === null || oneOf.length === 0) return;
+    const singleHasEnum = ReaderUtil.states(oneOf[0], JsonSchema.enum);
+    const arrayItems = oneOf.length > 1 ? ReaderUtil.getNode(oneOf[1], JsonSchema.items) : null;
+    const arrayHasEnum = arrayItems !== null && ReaderUtil.states(arrayItems, JsonSchema.enum);
+    if (!singleHasEnum && !arrayHasEnum) return;
+    const rawSingle = singleHasEnum ? oneOf[0][JsonSchema.enum] : undefined;
+    if (!Array.isArray(rawSingle) || rawSingle.length === 0) {
+      throw new Error('Instance types must be a nonempty array of IRIs');
+    }
+    const types = rawSingle.map((entry: unknown) => {
+      if (typeof entry !== 'string') throw new Error('Instance type must be an IRI string');
+      ReaderUtil.assertStandaloneIri(entry, JsonSchema.enum);
+      return entry;
+    });
+    if (arrayHasEnum && JSON.stringify(rawSingle) !== JSON.stringify(arrayItems![JsonSchema.enum])) {
+      throw new Error('Both forms of @type must allow the same types');
+    }
+    mutable(field).instanceTypeSpecifications = types;
   }
 
   protected readNonReportableAttributes(field: TemplateField, fieldSourceObject: JsonNode) {

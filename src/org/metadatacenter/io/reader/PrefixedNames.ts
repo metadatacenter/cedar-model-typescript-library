@@ -35,7 +35,6 @@ function replacePrefixedNames(document: unknown): void {
     for (const [list, key] of [
       ['classes', 'uri'],
       ['branches', 'uri'],
-      ['actions', 'termUri'],
     ]) {
       const entries: unknown = constraints[list];
       if (Array.isArray(entries)) for (const entry of entries as unknown[]) replace(entry, key);

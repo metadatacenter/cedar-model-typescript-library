@@ -1,4 +1,3 @@
-import { ModelCopies } from '../../../../../src';
 import { parse, stringify } from 'yaml';
 import {
   BioportalTermType,
@@ -85,7 +84,7 @@ describe('a value-constraint entry names its source and its term', () => {
     expect(yaml).toContain('name: "Uber Anatomy Ontology"');
     expect(yaml).toContain(`termBaseIri: "${TERM.getValue()}"`);
     expect(yaml).toContain('termBaseLabel: "organ"');
-    expect(yaml).toContain('termMaxDepth: 0');
+    expect(yaml).not.toContain('termMaxDepth:');
   });
 
   test('a class entry', () => {
@@ -167,18 +166,6 @@ describe('the source-explicit keys', () => {
       sourceSystem: 'bioportal',
       version: { id: 'a1b2c3d4e5f6', effectiveDate: '2026-06-15' },
     });
-  });
-});
-
-describe('value recommendation', () => {
-  // The one field-level key a controlled-term field carries beyond its constraints, and the writer
-  // states it only when it is on.
-  test('is written when the field asks for it, and left out when it does not', () => {
-    let asking = field((b) => b.addOntology(ontology().build()));
-    (asking as ControlledTermFieldImpl) = ModelCopies.withChanges(asking as ControlledTermFieldImpl, { valueRecommendationEnabled: true });
-
-    expect(yamlOf(asking)).toContain('valueRecommendation: true');
-    expect(yamlOf(field((b) => b.addOntology(ontology().build())))).not.toContain('valueRecommendation');
   });
 });
 

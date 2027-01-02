@@ -58,9 +58,13 @@ export abstract class JsonAbstractArtifactReader {
     mutable(container).at_id = CedarArtifactId.forValue(ReaderUtil.getString(sourceObject, JsonSchema.atId));
     mutable(container).schema_name = ReaderUtil.getString(sourceObject, JsonSchema.schemaName);
     mutable(container).schema_description = ReaderUtil.getStringOrEmpty(sourceObject, JsonSchema.schemaDescription);
-    mutable(container).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.pavCreatedBy));
+    mutable(container).pav_createdBy = CedarUser.forValue(
+      ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.pavCreatedBy, this.lenient),
+    );
     mutable(container).pav_createdOn = IsoDate.forValue(JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavCreatedOn));
-    mutable(container).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, JsonSchema.oslcModifiedBy));
+    mutable(container).oslc_modifiedBy = CedarUser.forValue(
+      ReaderUtil.getArtifactIdentifier(sourceObject, JsonSchema.oslcModifiedBy, this.lenient),
+    );
     mutable(container).pav_lastUpdatedOn = IsoDate.forValue(
       JsonAbstractArtifactReader.getTimestamp(sourceObject, JsonSchema.pavLastUpdatedOn),
     );

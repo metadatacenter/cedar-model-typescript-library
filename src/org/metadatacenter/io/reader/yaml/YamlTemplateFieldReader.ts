@@ -1,4 +1,5 @@
 import { positioned } from './YamlRefusals';
+import { readInstanceTypes } from './YamlInstanceTypes';
 import { ModelCopies, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy } from './YamlSourcePolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
@@ -42,8 +43,6 @@ import { YamlFieldReaderExtPubmed } from '../../../model/cedar/field/dynamic/ext
 import { YamlFieldReaderExtRrid } from '../../../model/cedar/field/dynamic/ext-rrid/YamlFieldReaderExtRrid';
 import { YamlFieldReaderExtNihGrantId } from '../../../model/cedar/field/dynamic/ext-nih-grant-id/YamlFieldReaderExtNihGrantId';
 import { YamlFieldReaderExtDoi } from '../../../model/cedar/field/dynamic/ext-doi/YamlFieldReaderExtDoi';
-import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
-import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { NumericFieldImpl } from '../../../model/cedar/field/dynamic/numeric/NumericFieldImpl';
 import { FieldRulesValidator } from '../../../model/cedar/field/FieldRulesValidator';
 import { NumericDefaultValueValidator } from '../../../model/cedar/field/dynamic/numeric/NumericDefaultValueValidator';
@@ -69,7 +68,7 @@ const FORBIDDEN_INLINE_KEYS_WHEN_BOUND: ReadonlyMap<YamlArtifactType, ReadonlyAr
   [YamlArtifactType.TEMPORAL, [YamlKeys.datatype]],
   [YamlArtifactType.TEXTFIELD, [YamlKeys.datatype, YamlKeys.minLength, YamlKeys.maxLength, YamlKeys.regex]],
   [YamlArtifactType.NUMERIC, [YamlKeys.datatype, YamlKeys.unit, YamlKeys.minValue, YamlKeys.maxValue, YamlKeys.decimalPlaces]],
-  [YamlArtifactType.CONTROLLED_TERM, [YamlKeys.datatype, YamlKeys.values, YamlKeys.exclude, YamlKeys.actions]],
+  [YamlArtifactType.CONTROLLED_TERM, [YamlKeys.datatype, YamlKeys.values, YamlKeys.exclude, YamlKeys.Controlled.includeInactive]],
 ]);
 
 export class YamlTemplateFieldReader extends YamlSchemaArtifactReader {
@@ -172,11 +171,8 @@ export class YamlTemplateFieldReader extends YamlSchemaArtifactReader {
       }
       this.assertSchemaMetadata(fieldSourceObject, path);
       this.assertBindingVersion(fieldSourceObject, path, field.hasValueConstraintRef());
-      // A child's `id` may be a temporary one the server replaces on a write.
-      if (path.getLastComponent() === null) {
-        YamlTemplateFieldReader.refuseEmptyUri(fieldSourceObject, YamlKeys.id);
-        ReaderUtil.getIdentifier(fieldSourceObject, YamlKeys.id);
-      }
+      YamlTemplateFieldReader.refuseEmptyUri(fieldSourceObject, YamlKeys.id);
+      ReaderUtil.getStandaloneIri(fieldSourceObject, YamlKeys.id);
       this.readNonReportableAttributes(field, fieldSourceObject, path);
       if (field.hasValueConstraintRef() && field.schema_schemaVersion === SchemaVersion.NULL) {
         mutable(field).schema_schemaVersion = SchemaVersion.EXTENDED;
@@ -192,15 +188,18 @@ export class YamlTemplateFieldReader extends YamlSchemaArtifactReader {
     const isDocumentRoot = path.getLastComponent() === null;
     mutable(field).skos_prefLabel = ReaderUtil.getString(fieldSourceObject, YamlKeys.prefLabel);
     mutable(field).skos_altLabel = YamlTemplateFieldReader.readAltLabels(fieldSourceObject, path);
+    if (field.supportsInstanceType()) {
+      const types = readInstanceTypes(fieldSourceObject, path.toPointer());
+      if (types.length > 0) {
+        mutable(field).instanceTypeSpecifications = types;
+      }
+    }
     // A standalone field carries its own presentation settings at top level; a nested child carries
     // them exclusively inside `configuration`, matching Java's reader. Each setting is read only for
     // field types that support it.
     const uiSource: JsonNode = isDocumentRoot ? fieldSourceObject : ReaderUtil.getNode(fieldSourceObject, YamlKeys.configuration);
     const uiPath = isDocumentRoot ? path : path.add(YamlKeys.configuration);
     const stated = <T>(read: () => T): T => positioned(uiPath.toPointer(), read);
-    if (field instanceof ControlledTermFieldImpl || field instanceof TextFieldImpl) {
-      mutable(field).valueRecommendationEnabled = stated(() => ReaderUtil.getBoolean(uiSource, YamlKeys.valueRecommendation));
-    }
     mutable(field).hidden = stated(() => ReaderUtil.getBoolean(uiSource, YamlKeys.hidden));
     if (!field.cedarFieldType.isStaticField) {
       mutable(field).continuePreviousLine = stated(() => ReaderUtil.getBoolean(uiSource, YamlKeys.continuePreviousLine));

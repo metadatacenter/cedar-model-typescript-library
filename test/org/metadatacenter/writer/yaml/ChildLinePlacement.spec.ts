@@ -138,7 +138,7 @@ children:
     expect(() => readTemplate(yaml)).toThrow(`Unknown key "${key}"`);
   });
 
-  test('refuses retired controlled-term default.value and actions sourceIri/type keys', () => {
+  test('refuses retired controlled-term default.value and actions keys', () => {
     const readField = (yaml: string) => CedarReaders.yaml().getStrict().getTemplateFieldReader().readFromString(yaml).field;
     const baseControlled = `type: controlled-term-field
 name: "Disease"
@@ -154,26 +154,8 @@ values:
     expect(() =>
       readField(
         baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n',
+          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    vocabulary: {acronym: "DOID", system: bioportal}\n',
       ),
-    ).toThrow(/Missing required key at \/actions\/0\/sourceServiceUri/);
-    expect(() =>
-      readField(
-        baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n',
-      ),
-    ).toThrow(/Unknown key "sourceIri"/);
-    expect(() =>
-      readField(
-        baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n    type: class\n',
-      ),
-    ).toThrow(/term type|Unknown key "type"/);
-    expect(() =>
-      readField(
-        baseControlled +
-          'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceServiceUri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n    type: class\n',
-      ),
-    ).toThrow(/Unknown key "type"/);
+    ).toThrow(/Unknown key "actions" at \/actions/);
   });
 });

@@ -1,5 +1,4 @@
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
-import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { BooleanPolicy } from '../../../policy/BooleanPolicy';
 import { refuseEmptyYamlUri } from './YamlEmptyUri';
 import { yamlKind } from './YamlRefusals';
@@ -221,7 +220,7 @@ export abstract class YamlAbstractArtifactReader {
         annotations.add(ModelDrafts.create(() => new AnnotationAtValue(name, annotationNode[YamlKeys.value] as string)));
       } else if (Object.hasOwn(annotationNode, YamlKeys.id)) {
         YamlAbstractArtifactReader.refuseEmptyIdentifier(annotationNode, YamlKeys.id, `${path}/${name}/${YamlKeys.id}`, true);
-        IdentifierPolicy.assertIdentifier(annotationNode[YamlKeys.id] as string, `${path}/${name}/${YamlKeys.id}`);
+        ReaderUtil.assertStandaloneIri(annotationNode[YamlKeys.id] as string, `${path}/${name}/${YamlKeys.id}`);
         annotations.add(ModelDrafts.create(() => new AnnotationAtId(name, annotationNode[YamlKeys.id] as string)));
       } else {
         throw new Error(`Annotation must have either a value or id at ${path}/${name}`);

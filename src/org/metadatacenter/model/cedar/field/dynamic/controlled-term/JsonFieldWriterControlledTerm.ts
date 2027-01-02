@@ -66,7 +66,7 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
       throw new Error('Composed coded rules are permitted only on a field bound to a value constraint.');
     }
     const vc = field.valueConstraints;
-    if (vc.ontologies.length || vc.classes.length || vc.branches.length || vc.actions.length) {
+    if (vc.ontologies.length || vc.classes.length || vc.branches.length) {
       throw new Error('A composed field states its rules in "values" alone, not also in the grouped arrays.');
     }
     if (vc.values.length === 0) {
@@ -98,13 +98,5 @@ export class JsonFieldWriterControlledTerm extends JsonTemplateFieldWriterIntern
       branchesList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
     });
     vcNode[CedarModel.branches] = branchesList;
-
-    const actionsList: Array<JsonNode> = JsonNode.getEmptyList();
-    field.valueConstraints.actions.forEach((clazz) => {
-      actionsList.push(this.writers.getWriterForValueConstraint(clazz).getAsJsonNode(clazz));
-    });
-    if (actionsList.length > 0) {
-      vcNode[CedarModel.actions] = actionsList;
-    }
   }
 }

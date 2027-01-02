@@ -1,4 +1,4 @@
-import { IdentifierPolicy } from './IdentifierPolicy';
+import { StandaloneIriPolicy } from './StandaloneIriPolicy';
 import { TextPolicy } from './TextPolicy';
 import { VocabularySystem } from './VocabularySystem';
 
@@ -214,8 +214,8 @@ export class TermProvenancePolicy {
         found.push(...TermProvenancePolicy.versionProblems(stated));
       } else if (typeof stated !== 'string' || stated === '') {
         found.push({ path: [key], message: `${key} must be a nonempty string.` });
-      } else if (key === TermProvenancePolicy.SOURCE_IRI && !IdentifierPolicy.matchesUriFormat(stated)) {
-        found.push({ path: [key], message: 'sourceIri must be an IRI.' });
+      } else if (key === TermProvenancePolicy.SOURCE_IRI && !StandaloneIriPolicy.isStandalone(stated)) {
+        found.push({ path: [key], message: `sourceIri ${StandaloneIriPolicy.requirement(stated)}.` });
       } else if (key === TermProvenancePolicy.SOURCE_SYSTEM && !VocabularySystem.isValid(stated)) {
         found.push({ path: [key], message: VocabularySystem.MESSAGE });
       }
@@ -276,7 +276,7 @@ export class TermProvenancePolicy {
   private static readParts(node: JsonObject, path: string, keys: ProvenanceKeys): TermProvenance {
     const sourceSystem = TermProvenancePolicy.readText(node, keys.system, path);
     const sourceIri = TermProvenancePolicy.readText(node, keys.iri, path);
-    if (sourceIri !== null) IdentifierPolicy.assertFieldIri(sourceIri, `${path}/${keys.iri}`);
+    if (sourceIri !== null) StandaloneIriPolicy.assertStandalone(sourceIri, `${path}/${keys.iri}`);
     const version = Object.hasOwn(node, keys.version)
       ? TermProvenancePolicy.readVersion(node[keys.version], `${path}/${keys.version}`)
       : null;

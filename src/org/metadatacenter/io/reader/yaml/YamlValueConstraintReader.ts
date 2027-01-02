@@ -72,18 +72,18 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       }
       m.schema_name = ReaderUtil.getString(tracked, YamlKeys.name);
       m.schema_description = ReaderUtil.getStringOrEmpty(tracked, YamlKeys.description);
-      m.pav_createdBy = CedarUser.forValue(ReaderUtil.getString(tracked, YamlKeys.createdBy));
+      m.pav_createdBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(tracked, YamlKeys.createdBy));
       m.pav_createdOn = YamlValueConstraintReader.readTimestamp(tracked, YamlKeys.createdOn, topPath.toPointer());
-      m.oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(tracked, YamlKeys.modifiedBy));
+      m.oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getStandaloneIri(tracked, YamlKeys.modifiedBy));
       m.pav_lastUpdatedOn = YamlValueConstraintReader.readTimestamp(tracked, YamlKeys.modifiedOn, topPath.toPointer());
       const modelVersion = ReaderUtil.getString(tracked, YamlKeys.modelVersion);
       m.schema_schemaVersion = modelVersion === null ? SchemaVersion.EXTENDED : SchemaVersion.forValue(modelVersion);
       m.pav_version = PavVersion.forValue(ReaderUtil.getString(tracked, YamlKeys.version));
       m.bibo_status = BiboStatus.forYamlValue(ReaderUtil.getString(tracked, YamlKeys.status));
       YamlValueConstraintReader.refuseEmptyUri(tracked, YamlKeys.derivedFrom);
-      m.pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getIdentifier(tracked, YamlKeys.derivedFrom));
+      m.pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(tracked, YamlKeys.derivedFrom));
       YamlValueConstraintReader.refuseEmptyUri(tracked, YamlKeys.previousVersion);
-      m.pav_previousVersion = CedarArtifactId.forValue(ReaderUtil.getIdentifier(tracked, YamlKeys.previousVersion));
+      m.pav_previousVersion = CedarArtifactId.forValue(ReaderUtil.getStandaloneIri(tracked, YamlKeys.previousVersion));
       m.schema_identifier = ReaderUtil.getString(tracked, YamlKeys.identifier);
       m.skos_prefLabel = ReaderUtil.getString(tracked, YamlKeys.prefLabel);
       const altLabels = YamlValueConstraintReader.readAltLabels(tracked, topPath);

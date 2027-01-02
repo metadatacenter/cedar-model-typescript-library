@@ -44,7 +44,6 @@ export class CedarModel {
   static valueSets = 'valueSets';
   static classes = 'classes';
   static branches = 'branches';
-  static actions = 'actions';
 
   static multipleChoice = 'multipleChoice';
   static literals = 'literals';
@@ -100,15 +99,11 @@ export class CedarModel {
     static versionDeclaredVersion: string = 'declaredVersion';
     static exclusions: string = 'exclusions';
 
-    static action: string = 'action';
-    static to: string = 'to';
-
     static recommendedValue = 'recommendedValue';
   };
 
   static Ui = class {
     static hidden = 'hidden';
     static continuePreviousLine = 'continuePreviousLine';
-    static valueRecommendationEnabled = 'valueRecommendationEnabled';
   };
 }

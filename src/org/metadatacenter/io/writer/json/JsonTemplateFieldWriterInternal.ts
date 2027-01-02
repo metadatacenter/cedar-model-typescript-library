@@ -20,8 +20,6 @@ import { SchemaJsonWriters } from './SchemaJsonWriters';
 import { AbstractDynamicChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractDynamicChildDeploymentInfo';
 import { AbstractFieldChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractFieldChildDeploymentInfo';
 import { AbstractChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractChildDeploymentInfo';
-import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
-import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
 
 export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifactWriter {
@@ -50,25 +48,15 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
         if (childInfo.continuePreviousLine) {
           uiNode[CedarModel.Ui.continuePreviousLine] = childInfo.continuePreviousLine;
         }
-        if (childInfo.valueRecommendationEnabled && field.supportsValueRecommendation()) {
-          uiNode[CedarModel.Ui.valueRecommendationEnabled] = childInfo.valueRecommendationEnabled;
-        }
       }
     }
     // Standalone fields retain their own flags; children use deployment info. Emit the
-    // fallback flags in Java's order: hidden, continuePreviousLine, valueRecommendation.
+    // fallback flags in Java's order: hidden, continuePreviousLine.
     if (uiNode[CedarModel.Ui.hidden] === undefined && field.hidden) {
       uiNode[CedarModel.Ui.hidden] = true;
     }
     if (uiNode[CedarModel.Ui.continuePreviousLine] === undefined && field.continuePreviousLine) {
       uiNode[CedarModel.Ui.continuePreviousLine] = true;
-    }
-    if (
-      uiNode[CedarModel.Ui.valueRecommendationEnabled] === undefined &&
-      (field instanceof ControlledTermFieldImpl || field instanceof TextFieldImpl) &&
-      field.valueRecommendationEnabled
-    ) {
-      uiNode[CedarModel.Ui.valueRecommendationEnabled] = true;
     }
   }
 
@@ -136,6 +124,23 @@ export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifa
 
     const propertiesObject: JsonNode = JsonNode.getEmpty();
     this.expandPropertiesNode(propertiesObject);
+    if (field.instanceTypeSpecifications.length > 0) {
+      const props = propertiesObject[JsonSchema.properties] as JsonNode | undefined;
+      if (props) {
+        const types = [...field.instanceTypeSpecifications];
+        props[JsonSchema.atType] = {
+          [JsonSchema.oneOf]: [
+            { [JsonSchema.type]: 'string', [CedarModel.format]: 'uri', [JsonSchema.enum]: [...types] },
+            {
+              [JsonSchema.type]: 'array',
+              [CedarModel.minItems]: 1,
+              [JsonSchema.items]: { [JsonSchema.type]: 'string', [CedarModel.format]: 'uri', [JsonSchema.enum]: [...types] },
+              uniqueItems: true,
+            },
+          ],
+        };
+      }
+    }
 
     const requiredObject: JsonNode = JsonNode.getEmpty();
     this.expandRequiredNode(requiredObject);

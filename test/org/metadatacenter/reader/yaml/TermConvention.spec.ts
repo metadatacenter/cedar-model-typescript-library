@@ -11,11 +11,6 @@ const entry = {
   termIri: 'urn:colour:red',
   termLabel: 'Red',
 };
-const action = {
-  action: 'delete',
-  termIri: 'urn:colour:blue',
-  sourceServiceUri: 'https://example.org/colours',
-};
 
 const field = (source: string, overrides: object = {}, listed = true) =>
   yaml.getTemplateFieldReader().readFromString(
@@ -24,15 +19,6 @@ const field = (source: string, overrides: object = {}, listed = true) =>
       name: 'Colour',
       datatype: 'iri',
       values: [{ ...entry, ...(listed ? { source } : { vocabulary: { system: 'bioportal', acronym: source } }), ...overrides }],
-      actions: [
-        listed
-          ? { ...action, source }
-          : {
-              action: action.action,
-              termIri: action.termIri,
-              vocabulary: { system: 'bioportal', acronym: source, serviceUri: action.sourceServiceUri },
-            },
-      ],
     }),
   ).field;
 
@@ -65,7 +51,6 @@ describe('YAML list sources and vocabulary bindings', () => {
       const expected = listed ? 'Value' : 'OntologyClass';
       const json = JSON.parse(jsonWriter.getFieldWriterForField(model).getAsJsonString(model));
       expect(json._valueConstraints.classes[0]).toMatchObject({ type: expected, source });
-      expect(json._valueConstraints.actions[0]).toMatchObject({ type: expected, source, sourceUri: action.sourceServiceUri });
       const restored = jsonReader.getTemplateFieldReader().readFromObject(json).field;
       for (const compact of [false, true]) {
         const text = yamlWriter.getFieldWriterForField(restored).getAsYamlString(restored, compact);
@@ -159,29 +144,4 @@ test.each([undefined, null, '', '   ', 7, true, [], {}])('refuses a vocabulary s
     expect(() => yaml.getTemplateFieldReader().readFromString(stringify(doc))).toThrow(/system/);
     expect(() => yaml.getValueConstraintReader().readFromObject({ ...doc, type: 'value-constraint' })).toThrow(/system/);
   }
-  const actions = [{ action: 'delete', termIri: 'urn:blue', vocabulary: { ...vocabulary, serviceUri: 'template' } }];
-  expect(() => yaml.getTemplateFieldReader().readFromString(stringify({ ...header, values: [entry], actions }))).toThrow(/system/);
-});
-
-test('actions recover their field system without adding a JSON property', () => {
-  const vocabulary = { acronym: 'COL', system: 'agroportal' };
-  const doc = {
-    type: 'controlled-term-field',
-    name: 'Colour',
-    datatype: 'iri',
-    values: [{ ...entry, vocabulary }],
-    actions: [{ action: 'delete', termIri: 'urn:blue', vocabulary: { ...vocabulary, serviceUri: 'template' } }],
-  };
-  const model = yaml.getTemplateFieldReader().readFromString(stringify(doc)).field;
-  const json = JSON.parse(jsonWriter.getFieldWriterForField(model).getAsJsonString(model));
-  expect(json._valueConstraints.actions[0]).not.toHaveProperty('sourceSystem');
-  expect(json._valueConstraints.classes[0].sourceSystem).toBe('agroportal');
-  const restored = jsonReader.getTemplateFieldReader().readFromObject(json).field;
-  for (const compact of [false, true]) {
-    const text = yamlWriter.getFieldWriterForField(restored).getAsYamlString(restored, compact);
-    expect(text.match(/system: "agroportal"/g)).toHaveLength(2);
-    yaml.getTemplateFieldReader().readFromString(text);
-  }
-  doc.actions[0].vocabulary.system = 'bioportal';
-  expect(() => yaml.getTemplateFieldReader().readFromString(stringify(doc))).toThrow(/system/);
 });

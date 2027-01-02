@@ -31,6 +31,7 @@ export class DefaultValueSerialization {
    */
   public static literalFromNode(node: JsonNode, key: string): string | null {
     const value: unknown = Object.hasOwn(node, key) ? node[key] : null;
+    if (value === '') throw new Error(`A default value at "${key}" must not be empty; leave the key out where there is none.`);
     if (value === null || typeof value === 'string') return value;
     throw new Error(`A default value at "${key}" must be a string.`);
   }
@@ -62,10 +63,10 @@ export class DefaultValueSerialization {
    * vocabulary. A link's default names nothing but itself and carries no label.
    */
   public static iriFromNode(node: JsonNode, key: string): Iri | null {
-    // An empty default is no default, which is how production stores one for a link field; a
-    // stated one names something and so is an identifier.
-    if (ReaderUtil.getString(node, key) === '') return null;
-    const value = ReaderUtil.getIdentifier(node, key);
+    if (ReaderUtil.getString(node, key) === '') {
+      throw new Error(`A default value at "${key}" must not be empty; leave the key out where there is none.`);
+    }
+    const value = ReaderUtil.getStandaloneIri(node, key);
     return value === null ? null : new Iri(value);
   }
 

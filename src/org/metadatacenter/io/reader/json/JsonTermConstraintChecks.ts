@@ -3,7 +3,6 @@ import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
 import { BioportalTermTypeJsonValues } from '../../../model/cedar/types/bioportal-types/BioportalTermType';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
-import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
@@ -44,7 +43,7 @@ const optionalString: Check = (entry, key, at) => {
   if (value !== undefined && value !== null && typeof value !== 'string') throw invalid(key, value, at, 'a string');
 };
 
-/** Optional list of non-empty strings (e.g. per-source exclusions on an ontology). */
+/** Optional list of standalone absolute IRI strings (e.g. per-source exclusions on an ontology). */
 const optionalStringList: Check = (entry, key, at) => {
   const value = own(entry, key);
   if (value === undefined || value === null) return;
@@ -53,31 +52,32 @@ const optionalStringList: Check = (entry, key, at) => {
     if (typeof item !== 'string' || item === '') {
       throw invalid(`${key}[${index}]`, item, at, 'a non-empty string');
     }
+    StandaloneIriPolicy.assertStandalone(item, at.add(key, index).toPointer());
   });
 };
 
-/** An absolute IRI the constraint must state, as Java's `readRequiredAbsoluteUri` reads one. */
+/** A standalone absolute IRI the constraint must state. */
 const requiredIdentifier: Check = (entry, key, at) => {
   const value = own(entry, key);
   if (value === undefined) throw missing(key, at, 'an absolute IRI');
   if (typeof value !== 'string' || value === '') throw invalid(key, value, at, 'an absolute IRI');
-  IdentifierPolicy.assertIdentifier(value, at.add(key).toPointer());
+  StandaloneIriPolicy.assertStandalone(value, at.add(key).toPointer());
 };
 
-/** An absolute IRI the constraint may state, as Java's `readAbsoluteUri` reads one. Null is none; the empty string is refused. */
+/** A standalone absolute IRI the constraint may state. Null is none; the empty string is refused. */
 const optionalIdentifier: Check = (entry, key, at) => {
   const value = own(entry, key);
   if (value === undefined || value === null) return;
   if (typeof value !== 'string' || value === '') throw invalid(key, value, at, 'an absolute IRI');
-  IdentifierPolicy.assertIdentifier(value, at.add(key).toPointer());
+  StandaloneIriPolicy.assertStandalone(value, at.add(key).toPointer());
 };
 
-/** An IRI the constraint may state, as Java's `readUri` reads one. Null and the empty string are none. */
+/** A standalone absolute IRI the constraint may state. Null is none; the empty string is refused. */
 const optionalIri: Check = (entry, key, at) => {
   const value = own(entry, key);
-  if (value === undefined || value === null || value === '') return;
-  if (typeof value !== 'string') throw invalid(key, value, at, 'a URI');
-  IdentifierPolicy.assertIri(value, at.add(key).toPointer());
+  if (value === undefined || value === null) return;
+  if (typeof value !== 'string' || value === '') throw invalid(key, value, at, 'an absolute IRI');
+  StandaloneIriPolicy.assertStandalone(value, at.add(key).toPointer());
 };
 
 const optionalInt: Check = (entry, key, at) => {
@@ -201,9 +201,7 @@ export abstract class JsonTermConstraintChecks {
   }
 
   /**
-   * Refuse a term that is not a standalone IRI: a class, a branch's root, an action's term or a default
-   * term, as Java's `readRequiredStandaloneUri` refuses it. A compatibility reader opens a field holding a
-   * prefixed name, and validation refuses it.
+   * Refuse a term or vocabulary address that is not a standalone IRI.
    */
   public static assertTermsAreStandalone(fieldSourceObject: JsonNode, path: JsonPath): void {
     const constraints = own(fieldSourceObject, CedarModel.valueConstraints);
@@ -214,9 +212,12 @@ export abstract class JsonTermConstraintChecks {
         StandaloneIriPolicy.assertStandalone(entry[key] as string, entryAt.add(key).toPointer());
     };
     for (const [list, key] of [
+      [CedarModel.ontologies, V.uri],
+      [CedarModel.ontologies, V.iri],
       [CedarModel.classes, V.uri],
+      [CedarModel.classes, V.iri],
       [CedarModel.branches, V.uri],
-      [CedarModel.actions, V.termUri],
+      [CedarModel.branches, V.iri],
     ]) {
       const entries = own(constraints, list);
       if (Array.isArray(entries)) entries.forEach((entry: unknown, index) => require(entry, key, at.add(list, index)));
@@ -233,6 +234,9 @@ export abstract class JsonTermConstraintChecks {
     const valueConstraints = own(fieldSourceObject, CedarModel.valueConstraints);
     if (!isObject(valueConstraints)) return;
     const at = path.add(CedarModel.valueConstraints);
+    if (Object.hasOwn(valueConstraints, 'actions')) {
+      throw new Error(`actions are not supported at ${at.add('actions').toPointer()}.`);
+    }
     const reserved = own(valueConstraints, CedarModel.valueSets);
     if (reserved !== undefined && (!Array.isArray(reserved) || reserved.length !== 0)) {
       throw invalid(CedarModel.valueSets, reserved, at, 'an empty array');

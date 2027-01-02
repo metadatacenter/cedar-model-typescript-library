@@ -96,9 +96,9 @@ test.each<[string, string, string]>([
     'Excluded term "obo:CL_1" must be an IRI written in full, not a prefixed name such as schema:name at /values/0/exclusions/0.',
   ],
   [
-    'a repeated action',
-    TERM_FIELD + `values:\n- {${ONTOLOGY}}\nactions:\n- ${ACTION}\n- ${ACTION}\n`,
-    'This action repeats an earlier one at /actions/1.',
+    'retired actions',
+    TERM_FIELD + `values:\n- {${ONTOLOGY}}\nactions:\n- ${ACTION}\n`,
+    'Unknown key "actions" at /actions;',
   ],
   ['a repeated alternate label', 'type: text-field\nname: F\naltLabels: [a, b, a]\n', '"a" occurs more than once at /altLabels/2.'],
   [

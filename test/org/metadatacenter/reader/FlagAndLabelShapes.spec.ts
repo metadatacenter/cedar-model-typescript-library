@@ -30,7 +30,6 @@ const template: Template = CedarBuilders.templateBuilder()
       .withRecommendedValue(true)
       .withHidden(true)
       .withContinuePreviousLine(true)
-      .withValueRecommendationEnabled(true)
       .build(),
   )
   .build();
@@ -49,7 +48,6 @@ describe("a child's flags in JSON", () => {
   test.each<[string, string]>([
     ['_ui', 'hidden'],
     ['_ui', 'continuePreviousLine'],
-    ['_ui', 'valueRecommendationEnabled'],
     ['_valueConstraints', 'requiredValue'],
     ['_valueConstraints', 'recommendedValue'],
   ])('refuse %s.%s stated as a string or a number', (block, key) => {
@@ -71,7 +69,7 @@ describe("a child's flags in JSON", () => {
 });
 
 describe("a child's flags in YAML", () => {
-  test.each(['multiple', 'required', 'recommended', 'hidden', 'continuePreviousLine', 'valueRecommendation'])(
+  test.each(['multiple', 'required', 'recommended', 'hidden', 'continuePreviousLine'])(
     'refuse %s stated as a string or a number',
     (key) => {
       expect(yaml).toContain(`      ${key}: true\n`);

@@ -81,7 +81,7 @@ export abstract class JsonAbstractSchemaArtifactReader extends JsonAbstractArtif
     mutable(container).pav_previousVersion = CedarArtifactId.forValue(
       this.lenient
         ? ReaderUtil.getString(sourceObject, JsonSchema.pavPreviousVersion)
-        : ReaderUtil.getIdentifier(sourceObject, JsonSchema.pavPreviousVersion),
+        : ReaderUtil.getStandaloneIri(sourceObject, JsonSchema.pavPreviousVersion),
     );
     mutable(container).schema_identifier = ReaderUtil.getString(sourceObject, JsonSchema.schemaIdentifier);
   }

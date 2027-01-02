@@ -58,7 +58,7 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
 
       this.assertSchemaMetadata(templateSourceObject, topPath);
       YamlTemplateReader.refuseEmptyUri(templateSourceObject, YamlKeys.id);
-      ReaderUtil.getIdentifier(templateSourceObject, YamlKeys.id);
+      ReaderUtil.getStandaloneIri(templateSourceObject, YamlKeys.id);
       this.readNonReportableAttributes(template, templateSourceObject, topPath);
       applySchemaReaderDefaults(template, templateSourceObject, topPath, 'yaml');
       this.readAnnotations(template, templateSourceObject, parsingResult, topPath);

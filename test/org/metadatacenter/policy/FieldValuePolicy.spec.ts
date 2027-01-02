@@ -152,7 +152,7 @@ describe('configuration and defaults', () => {
       expect.objectContaining({ code: 'templateConstraint', path: '/Field/_valueConstraints/maxLength' }),
       expect.objectContaining({ code: 'templateConstraint', path: '/Field/_valueConstraints/regex' }),
     ]);
-    expect(FieldValuePolicy.validateConfiguration({ _valueConstraints: { regex: '' } })).toEqual([]);
+    expect(codes(FieldValuePolicy.validateConfiguration({ _valueConstraints: { regex: '' } }))).toEqual(['templateConstraint']);
     expect(codes(FieldValuePolicy.validateConfiguration({ _valueConstraints: { maxLength: 2147483648 } }))).toEqual(['templateConstraint']);
   });
 

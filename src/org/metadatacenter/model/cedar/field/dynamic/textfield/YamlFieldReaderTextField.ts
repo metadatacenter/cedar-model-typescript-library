@@ -12,6 +12,7 @@ import { YamlKeys } from '../../../constants/YamlKeys';
 import { TextFieldImpl } from './TextFieldImpl';
 import { YamlArtifactParsingResult } from '../../../util/compare/YamlArtifactParsingResult';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
+import { TextPolicy } from '../../../../../policy/TextPolicy';
 
 export class YamlFieldReaderTextField extends YamlTemplateFieldTypeSpecificReader {
   override read(
@@ -39,7 +40,11 @@ export class YamlFieldReaderTextField extends YamlTemplateFieldTypeSpecificReade
       path,
       yamlNumberSpelling(fieldSourceObject, YamlKeys.maxLength),
     );
-    mutable(field.valueConstraints).regex = ReaderUtil.getText(fieldSourceObject, YamlKeys.regex);
+    const regex = ReaderUtil.getText(fieldSourceObject, YamlKeys.regex);
+    if (regex !== null && TextPolicy.isBlank(regex)) {
+      throw new Error(`regex must not be blank at ${path.add(YamlKeys.regex).toPointer()}.`);
+    }
+    mutable(field.valueConstraints).regex = regex;
     return field;
   }
 }

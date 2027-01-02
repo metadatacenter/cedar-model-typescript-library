@@ -189,10 +189,14 @@ export class FieldValuePolicy {
         else if (validPrecision && NumericPolicy.fractionalDigits(c[key]) > c.decimalPlace)
           bad(key, 'The bound exceeds the declared decimal precision.');
       }
+      if (Object.hasOwn(c, 'unitOfMeasure') && typeof c.unitOfMeasure === 'string' && TextPolicy.isBlank(c.unitOfMeasure)) {
+        bad('unitOfMeasure', 'unitOfMeasure must not be blank.');
+      }
     }
     if (Object.hasOwn(c, 'regex')) {
       if (typeof c.regex !== 'string') bad('regex', 'A pattern must be a string.');
-      else if (c.regex !== '') out.push(...this.regex(c.regex, null, path + '/_valueConstraints/regex'));
+      else if (TextPolicy.isBlank(c.regex)) bad('regex', 'A pattern must not be blank.');
+      else out.push(...this.regex(c.regex, null, path + '/_valueConstraints/regex'));
     }
     return out;
   }
@@ -308,11 +312,15 @@ export class FieldValuePolicy {
       if (Object.hasOwn(atom, '@type') && declares('@type')) {
         const type = atom['@type'];
         const classes = Array.isArray(type) ? type : [type];
+        const allowed = Array.isArray(field.properties?.['@type']?.oneOf?.[0]?.enum)
+          ? (field.properties['@type'].oneOf[0].enum as unknown[])
+          : null;
         if (
           (Array.isArray(type) && field.properties?.['@type']?.type === 'string') ||
           !classes.length ||
           new Set(classes).size !== classes.length ||
-          classes.some((value) => !StandaloneIriPolicy.isStandalone(value))
+          classes.some((value) => !StandaloneIriPolicy.isStandalone(value)) ||
+          (allowed !== null && classes.some((value) => !allowed.includes(value)))
         )
           add('valueShape', '@type', 'Expected absolute class IRIs, written in full, in the form the field declares.');
       }
@@ -350,8 +358,16 @@ export class FieldValuePolicy {
       )
         add('valueShape', '@language', 'Use a language tag without a datatype.');
       const datatype = atom['@type'];
-      if (Object.hasOwn(atom, '@type') && (typeof datatype !== 'string' || !IdentifierPolicy.isValid(datatype)))
-        add('valueShape', '@type', 'A datatype must be an absolute IRI.');
+      if (Object.hasOwn(atom, '@type')) {
+        const allowed = Array.isArray(field.properties?.['@type']?.oneOf?.[0]?.enum)
+          ? (field.properties['@type'].oneOf[0].enum as unknown[])
+          : null;
+        if (Array.isArray(datatype)) add('valueShape', '@type', 'A literal can have only one datatype.');
+        else if (typeof datatype !== 'string' || !IdentifierPolicy.isValid(datatype))
+          add('valueShape', '@type', 'A datatype must be an absolute IRI.');
+        else if (allowed !== null && !allowed.includes(datatype))
+          add('valueShape', '@type', 'The answer states a class that its field does not name.');
+      }
     }
     // A field declares its language as a nonempty string or null, and the schema alone judges a null answer's.
     if (value === null && atom['@language'] === '' && Object.hasOwn(field.properties ?? {}, '@language'))
@@ -410,6 +426,9 @@ export class FieldValuePolicy {
         return [ValidationPolicy.finding('controlledStructure', at, 'A controlled default requires termUri and rdfs:label.')];
       }
       return this.validate(field, value.termUri, at + '/termUri', 'template');
+    }
+    if (value === '') {
+      return [ValidationPolicy.finding('templateConstraint', at, 'defaultValue must not be empty; omit it when there is no default.')];
     }
     return this.validate(field, value, at, 'template');
   }

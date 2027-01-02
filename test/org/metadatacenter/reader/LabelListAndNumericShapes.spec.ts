@@ -90,12 +90,13 @@ describe('numeric bounds', () => {
 });
 
 describe('a numeric default', () => {
-  test.each<[string, unknown]>([
-    ['the empty string', ''],
-    ['null', null],
-  ])('stated as %s is none', (_what, stated) => {
-    const written = fieldJson(readField(withConstraint(fieldJson(numeric), 'defaultValue', stated)));
+  test('stated as null is none', () => {
+    const written = fieldJson(readField(withConstraint(fieldJson(numeric), 'defaultValue', null)));
     expect(Object.hasOwn(written._valueConstraints as JsonNode, 'defaultValue')).toBe(false);
+  });
+
+  test('stated as the empty string is refused', () => {
+    expect(() => readField(withConstraint(fieldJson(numeric), 'defaultValue', ''))).toThrow('must not be empty');
   });
 
   test('stated as a numeric string is kept', () => {

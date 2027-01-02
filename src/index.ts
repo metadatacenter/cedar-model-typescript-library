@@ -89,7 +89,6 @@ import { RoundTrip } from './org/metadatacenter/io/roundtrip/RoundTrip';
 import { PropertyIri } from './org/metadatacenter/model/cedar/types/wrapped-types/PropertyIri';
 import { JsonTemplateInstanceWriter } from './org/metadatacenter/io/writer/json/JsonTemplateInstanceWriter';
 import { JsonTemplateInstanceContent } from './org/metadatacenter/model/cedar/util/serialization/JsonTemplateInstanceContent';
-import { ControlledTermActionBuilder } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/action/ControlledTermActionBuilder';
 import { YamlValues } from './org/metadatacenter/model/cedar/constants/YamlValues';
 import { BioportalTermType } from './org/metadatacenter/model/cedar/types/bioportal-types/BioportalTermType';
 import { CedarFieldCategory } from './org/metadatacenter/model/cedar/types/cedar-types/CedarFieldCategory';
@@ -291,7 +290,6 @@ export {
 export type { BranchOperator } from './org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 export { ControlledTermClassBuilder };
 export { ControlledTermOntologyBuilder };
-export { ControlledTermActionBuilder };
 export { ControlledTermVersion };
 
 export { AbstractChildDeploymentInfo, AbstractChildDeploymentInfoBuilder };

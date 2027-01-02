@@ -13,6 +13,7 @@ import { YamlKeys } from '../../../constants/YamlKeys';
 import { NumericFieldImpl } from './NumericFieldImpl';
 import { YamlArtifactParsingResult } from '../../../util/compare/YamlArtifactParsingResult';
 import { NumericDefaultValueValidator } from './NumericDefaultValueValidator';
+import { TextPolicy } from '../../../../../policy/TextPolicy';
 
 export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader {
   override read(
@@ -48,7 +49,11 @@ export class YamlFieldReaderNumeric extends YamlTemplateFieldTypeSpecificReader 
       path,
       yamlNumberSpelling(fieldSourceObject, YamlKeys.decimalPlaces),
     );
-    mutable(field.valueConstraints).unitOfMeasure = ReaderUtil.getText(fieldSourceObject, YamlKeys.unit);
+    const unit = ReaderUtil.getText(fieldSourceObject, YamlKeys.unit);
+    if (unit !== null && TextPolicy.isBlank(unit)) {
+      throw new Error(`unit must not be blank at ${path.add(YamlKeys.unit).toPointer()}.`);
+    }
+    mutable(field.valueConstraints).unitOfMeasure = unit;
     mutable(field.valueConstraints).defaultValue = ReaderUtil.getNumericDefault(fieldSourceObject, YamlKeys.default);
     NumericDefaultValueValidator.assertValid(
       field.valueConstraints.numberType,

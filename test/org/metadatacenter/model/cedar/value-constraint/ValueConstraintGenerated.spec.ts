@@ -901,7 +901,6 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
       expect(ownKeys(vcOf(json1), [...DURATION_KEYS])).toEqual(Object.keys(statedDuration(spec.duration)));
     } else {
       const vc = (resolved as ControlledTermField).valueConstraints;
-      expect(vc.actions).toHaveLength(0);
       const counts = [vc.ontologies, vc.classes, vc.branches].map((list) => list.length);
       expect(counts).toEqual(KINDS.map((kind) => ofKind(spec.codedEntries, kind).length));
     }
@@ -1323,7 +1322,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
           expect(vc.values).toHaveLength(2);
           expect([referenceView(vc.values[0]), entryView(vc.values[1])]).toEqual([earlierSnapshot, ownEntry]);
           expect(vc.exclude.map(referenceView)).toEqual([siblingSnapshot]);
-          expect([vc.ontologies, vc.classes, vc.branches, vc.actions]).toEqual([[], [], [], []]);
+          expect([vc.ontologies, vc.classes, vc.branches]).toEqual([[], [], []]);
         };
         // The explicit definition answers for its own pair. The fallback answers for the earlier revision
         // and for the other id at the same version, once each, and is asked for nothing else.

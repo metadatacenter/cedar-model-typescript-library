@@ -120,6 +120,9 @@ export class ValueConstraintCodedIntersection {
       if (!isAtomicCodedEntry(operand)) {
         throw new Error(`An intersection operand must be an ontology, class, branch or reference at "${location}/of/${index}".`);
       }
+      if (of.slice(0, index).some((earlier) => codedEntryEquals(earlier, operand))) {
+        throw new Error(`This entry repeats an earlier one at "${location}/of/${index}".`);
+      }
     });
     this.of = [...of];
     if (new.target === ValueConstraintCodedIntersection) return finishModel(this);

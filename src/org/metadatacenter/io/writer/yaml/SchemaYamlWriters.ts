@@ -5,7 +5,6 @@ import { ControlledTermOntology } from '../../../model/cedar/field/dynamic/contr
 import { ControlledTermAbstractValueConstraint } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/ControlledTermAbstractValueConstraint';
 import { ControlledTermClass } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/class/ControlledTermClass';
 import { ControlledTermBranch } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/ControlledTermBranch';
-import { ControlledTermAction } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/action/ControlledTermAction';
 import { YamlTemplateFieldWriterInternal } from './YamlTemplateFieldWriterInternal';
 import { YamlFieldWriterTextField } from '../../../model/cedar/field/dynamic/textfield/YamlFieldWriterTextField';
 import { YamlAtomicWriter } from './YamlAtomicWriter';
@@ -33,7 +32,6 @@ import { YamlFieldWriterControlledTerm } from '../../../model/cedar/field/dynami
 import { YamlValueConstraintsOntologyWriter } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/ontology/YamlValueConstraintsOntologyWriter';
 import { YamlValueConstraintsClassWriter } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/class/YamlValueConstraintsClassWriter';
 import { YamlValueConstraintsBranchWriter } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/branch/YamlValueConstraintsBranchWriter';
-import { YamlValueConstraintsActionWriter } from '../../../model/cedar/field/dynamic/controlled-term/value-constraint/action/YamlValueConstraintsActionWriter';
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
 import { YamlFieldWriterExtRor } from '../../../model/cedar/field/dynamic/ext-ror/YamlFieldWriterExtRor';
 import { YamlFieldWriterExtOrcid } from '../../../model/cedar/field/dynamic/ext-orcid/YamlFieldWriterExtOrcid';
@@ -107,7 +105,6 @@ export class SchemaYamlWriters {
       [ControlledTermOntology.className, new YamlValueConstraintsOntologyWriter(behavior, this)],
       [ControlledTermClass.className, new YamlValueConstraintsClassWriter(behavior, this)],
       [ControlledTermBranch.className, new YamlValueConstraintsBranchWriter(behavior, this)],
-      [ControlledTermAction.className, new YamlValueConstraintsActionWriter(behavior, this)],
     ]);
   }
 

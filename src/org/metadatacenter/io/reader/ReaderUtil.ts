@@ -14,6 +14,7 @@ export abstract class ReaderUtil {
   public static assertIri = IdentifierPolicy.assertIri.bind(IdentifierPolicy);
   public static assertIdentifier = IdentifierPolicy.assertIdentifier.bind(IdentifierPolicy);
   public static assertStandaloneIri = StandaloneIriPolicy.assertStandalone.bind(StandaloneIriPolicy);
+  public static assertStandaloneReference = StandaloneIriPolicy.assertStandaloneReference.bind(StandaloneIriPolicy);
 
   /**
    * Whether `node` states `key` itself. A document can hold null, a string or a number where a reader
@@ -54,7 +55,7 @@ export abstract class ReaderUtil {
    */
   public static getArtifactIdentifier(node: JsonNode, key: string, lenient: boolean): string | null {
     if (lenient) return this.getIri(node, key);
-    return this.getIdentifier(node, key);
+    return this.getStandaloneIri(node, key);
   }
 
   public static getString(node: JsonNode, key: string): string | null {
@@ -222,7 +223,8 @@ export abstract class ReaderUtil {
    */
   public static getNumericDefault(node: JsonNode, key: string): NumericValue | null {
     const raw: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
-    if (raw === null || raw === undefined || raw === '') return null;
+    if (raw === null || raw === undefined) return null;
+    if (raw === '') throw new Error(`A default value at "${key}" must not be empty; leave the key out where there is none.`);
     if (typeof raw === 'number' || typeof raw === 'string' || ExactDecimal.isExact(raw)) {
       try {
         return NumericPolicy.value(raw);

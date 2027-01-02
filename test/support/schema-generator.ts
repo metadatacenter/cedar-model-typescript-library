@@ -12,7 +12,6 @@ import {
   ChildDeploymentInfoBuilder,
   ChildDeploymentInfoElementBuilder,
   ChildDeploymentInfoStaticBuilder,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermDefaultValueBuilder,
@@ -487,22 +486,6 @@ function controlledTermField(expected: Expectations): FieldType {
         );
         hold('branches', { uri, name, acronym, source: label, maxDepth, ...present({ operator }), ...shared.json });
       },
-      (d) => {
-        const [termUri, sourceUri, acronym] = [d.iri(), d.iri(), d.pick(['LOCAL', d.text()])];
-        const type = d.pick([BioportalTermType.VALUE, BioportalTermType.ONTOLOGY_CLASS]);
-        const [action, to] = [d.pick(['move', 'delete']), d.optional(2, () => d.below(5))];
-        builder.addAction(
-          new ControlledTermActionBuilder()
-            .withTermUri(new Iri(termUri))
-            .withSourceUri(new Iri(sourceUri))
-            .withSource(acronym)
-            .withType(type)
-            .withAction(action)
-            .withTo(to)
-            .build(),
-        );
-        hold('actions', { termUri, sourceUri, source: acronym, type: type.getJsonValue(), action, ...present({ to }) });
-      },
       () => {
         builder.withIncludeInactive(true);
         expected.own('_valueConstraints', 'includeInactive', true);
@@ -801,8 +784,6 @@ function fieldPlacement(node: GeneratedNode, probe: DeploymentBuilder): Setting[
     flag(node, ['_valueConstraints', 'requiredValue'], (deployment) => deployment.withRequiredValue(true)),
     flag(node, ['_valueConstraints', 'recommendedValue'], (deployment) => deployment.withRecommendedValue(true)),
   ];
-  if (node.type === 'textfield' || node.type === 'controlled-term')
-    settings.push(flag(node, ['_ui', 'valueRecommendationEnabled'], (deployment) => deployment.withValueRecommendationEnabled(true)));
   if (probe instanceof ChildDeploymentInfoBuilder) settings.push(multiplicity(node));
   if (probe instanceof ChildDeploymentInfoAlwaysMultipleBuilder)
     settings.push((d) => {

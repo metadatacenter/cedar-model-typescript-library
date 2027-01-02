@@ -24,6 +24,19 @@ export class YamlStaticFieldWriter extends YamlTemplateFieldWriterInternal {
     return this.expandUINodeForYAML(field);
   }
 
+  override getMinimalYamlAsJsonNode(field: TemplateField): JsonNode {
+    return {
+      ...this.macroType(field),
+      ...this.macroNameAndDescription(field),
+      ...this.macroSchemaIdentifier(field),
+      ...this.macroSkos(field),
+      ...this.expandUINodeForYAML(field),
+      ...this.macroAnnotations(field),
+      ...this.macroStandaloneFieldFlags(field),
+      ...this.expandSizeForYAML(field),
+    };
+  }
+
   override getYamlAsJsonNode(field: TemplateField): JsonNode;
   override getYamlAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo): JsonNode;
   override getYamlAsJsonNode(field: TemplateField, childInfo: AbstractChildDeploymentInfo, isCompact: boolean): JsonNode;

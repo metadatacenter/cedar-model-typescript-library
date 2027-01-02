@@ -1,7 +1,7 @@
 import { optionalText, requiredText, yamlMappings, yamlInteger } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { positioned, yamlKind } from '../../../../../io/reader/yaml/YamlRefusals';
 import { StandaloneIriPolicy } from '../../../../../policy/StandaloneIriPolicy';
-import { actionSystem, readYamlBinding } from '../../../value-constraint/YamlVocabulary';
+import { readYamlBinding } from '../../../value-constraint/YamlVocabulary';
 import { refuseRepeatedEntries } from '../../../value-constraint/ValueConstraintCodedEntryCodec';
 import { mutable, ModelDrafts } from '../../../ModelCopies';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
@@ -10,7 +10,6 @@ import { ControlledTermField } from './ControlledTermField';
 import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
 import { ControlledTermDefaultValue } from './value-constraint/ControlledTermDefaultValue';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { BioportalTermType } from '../../../types/bioportal-types/BioportalTermType';
 import { YamlTemplateFieldTypeSpecificReader } from '../../../../../io/reader/yaml/YamlTemplateFieldTypeSpecificReader';
 import { YamlKeyTracking } from '../../../../../io/reader/yaml/YamlKeyTracking';
 import { YamlKeys } from '../../../constants/YamlKeys';
@@ -18,8 +17,6 @@ import { YamlValues } from '../../../constants/YamlValues';
 import { ControlledTermOntologyBuilder } from './value-constraint/ontology/ControlledTermOntologyBuilder';
 import { ControlledTermClassBuilder } from './value-constraint/class/ControlledTermClassBuilder';
 import { ControlledTermBranchBuilder } from './value-constraint/branch/ControlledTermBranchBuilder';
-import { ControlledTermActionBuilder } from './value-constraint/action/ControlledTermActionBuilder';
-import { ControlledTermAction } from './value-constraint/action/ControlledTermAction';
 import { ControlledTermFieldImpl } from './ControlledTermFieldImpl';
 import { YamlArtifactParsingResult } from '../../../util/compare/YamlArtifactParsingResult';
 import { Iri } from '../../../types/wrapped-types/Iri';
@@ -100,15 +97,6 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     if (defaultNode !== null) {
       mutable(field.valueConstraints).defaultValue = YamlFieldReaderControlledTerm.readDefault(defaultNode, path.add(YamlKeys.default));
     }
-
-    const actions: JsonNode[] = yamlMappings(fieldSourceObject, YamlKeys.actions, path);
-    actions.forEach((actionNode, index) => {
-      const at = path.add(YamlKeys.actions, index);
-      const action = positioned(at.toPointer(), () => this.readAction(actionNode, field, at));
-      if (field.valueConstraints.actions.some((earlier) => YamlFieldReaderControlledTerm.sameAction(earlier, action)))
-        throw new Error(`This action repeats an earlier one at ${at.toPointer()}.`);
-      mutable(field.valueConstraints.actions).push(action);
-    });
     return field;
   }
 
@@ -121,53 +109,6 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       const label = requiredText(node, YamlKeys.label, path);
       return ModelDrafts.create(() => new ControlledTermDefaultValue(uri, label));
     });
-  }
-
-  private readAction(actionNode: JsonNode, field: ControlledTermField, at: JsonPath): ControlledTermAction {
-    refuseEmptyYamlUri(actionNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
-    // The meta-schema requires an action's source URI, which need not be an identifier: the legacy
-    // editor writes "template" there for one of the template's own classes.
-    const { source, type, vocabulary } = readYamlBinding(actionNode, at, true);
-    const listed = type === BioportalTermType.VALUE;
-    if (!listed && vocabulary[YamlKeys.Controlled.system] !== actionSystem(source, field.valueConstraints)) {
-      throw new Error(
-        'Expected the field vocabulary system or bioportal for an unmatched acronym at ' +
-          at.add(YamlKeys.Controlled.vocabulary, YamlKeys.Controlled.system).toPointer(),
-      );
-    }
-    const location = listed ? actionNode : vocabulary;
-    const key = listed ? YamlKeys.Controlled.sourceServiceUri : YamlKeys.Controlled.serviceUri;
-    const sourceUri = positioned((listed ? at : at.add(YamlKeys.Controlled.vocabulary)).toPointer(), () => {
-      refuseEmptyYamlUri(location, key, key, true);
-      return ReaderUtil.getURI(location, key);
-    });
-    return (
-      new ControlledTermActionBuilder()
-        .withAction(
-          positioned(at.add(YamlKeys.action).toPointer(), () =>
-            ControlledTermAction.forAction(Object.hasOwn(actionNode, YamlKeys.action) ? actionNode[YamlKeys.action] : undefined),
-          ),
-        )
-        .withSource(source)
-        .withType(type)
-        .withTermUri(ReaderUtil.getStandaloneURI(actionNode, YamlKeys.Controlled.termIri))
-        // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
-        .withTo(yamlInteger(actionNode, YamlKeys.Controlled.to, at))
-        .withSourceUri(sourceUri)
-        .build()
-    );
-  }
-
-  /** Whether two actions state the same operation on the same term, as the meta-schemas' `uniqueItems` compares them. */
-  private static sameAction(a: ControlledTermAction, b: ControlledTermAction): boolean {
-    return (
-      a.action === b.action &&
-      a.to === b.to &&
-      a.source === b.source &&
-      a.type === b.type &&
-      a.termUri.getValue() === b.termUri.getValue() &&
-      a.sourceUri.getValue() === b.sourceUri.getValue()
-    );
   }
 
   /** Read one `values:` entry, at `entryPath`, into `field` as the constraint its `type` names. */
@@ -262,7 +203,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     }
     return positioned(path.toPointer(), () => {
       refuseEmptyYamlUri(node, YamlKeys.Controlled.serviceUri);
-      return ReaderUtil.getIdentifierURI(node, YamlKeys.Controlled.serviceUri);
+      return ReaderUtil.getStandaloneURI(node, YamlKeys.Controlled.serviceUri);
     });
   }
 
@@ -273,7 +214,8 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
   private readSourceAndVersion(valueNode: JsonNode, vocabulary: JsonNode, vocabularyPath: JsonPath, builder: SourceExplicitBuilder): void {
     const sourceIri = positioned(vocabularyPath.toPointer(), () => {
       refuseEmptyYamlUri(vocabulary, YamlKeys.iri);
-      return ReaderUtil.getURI(vocabulary, YamlKeys.iri);
+      const raw = ReaderUtil.getString(vocabulary, YamlKeys.iri);
+      return raw === null || raw === '' ? Iri.empty() : ReaderUtil.getStandaloneURI(vocabulary, YamlKeys.iri);
     });
     if (!sourceIri.isEmpty()) {
       builder.withIri(sourceIri);

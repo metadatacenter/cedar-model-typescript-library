@@ -5,7 +5,6 @@ import {
   CedarWriters,
   ChildDeploymentInfo,
   ChildDeploymentInfoStatic,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
@@ -18,7 +17,6 @@ import {
   TemporalType,
 } from '../../../../../src';
 import { AdditionalProperties } from '../../../../../src/org/metadatacenter/model/cedar/types/wrapped-types/AdditionalProperties';
-import { JsonValueConstraintsActionWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/action/JsonValueConstraintsActionWriter';
 import { JsonValueConstraintsBranchWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/branch/JsonValueConstraintsBranchWriter';
 import { JsonValueConstraintsClassWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/class/JsonValueConstraintsClassWriter';
 import { JsonValueConstraintsOntologyWriter } from '../../../../../src/org/metadatacenter/model/cedar/field/dynamic/controlled-term/value-constraint/ontology/JsonValueConstraintsOntologyWriter';
@@ -212,13 +210,6 @@ describe('writer edge cases', () => {
       .withAcronym('DOID')
       .withUri(new Iri('https://data.bioontology.org/ontologies/DOID'))
       .build();
-    const action = new ControlledTermActionBuilder()
-      .withAction('delete')
-      .withSource('DOID')
-      .withType(BioportalTermType.ONTOLOGY_CLASS)
-      .withTermUri(new Iri('http://purl.obolibrary.org/obo/DOID_4'))
-      .withSourceUri(new Iri('https://data.bioontology.org/ontologies/DOID'))
-      .build();
 
     const branchJson = JSON.parse(
       (writers.getWriterForValueConstraint(branch) as JsonValueConstraintsBranchWriter).getAsJsonString(branch),
@@ -227,16 +218,11 @@ describe('writer edge cases', () => {
     const ontologyJson = JSON.parse(
       (writers.getWriterForValueConstraint(ontology) as JsonValueConstraintsOntologyWriter).getAsJsonString(ontology),
     );
-    const actionJson = JSON.parse(
-      (writers.getWriterForValueConstraint(action) as JsonValueConstraintsActionWriter).getAsJsonString(action),
-    );
 
     expect(branchJson.name).toBe('branch');
     expect(classJson.label).toBe('class');
     expect(ontologyJson.name).toBe('ontology');
     expect(ontologyJson).not.toHaveProperty('numTerms');
-    expect(actionJson.action).toBe('delete');
-    expect(actionJson).not.toHaveProperty('to');
   });
 
   test('default child deployment and empty static content serialize without optional UI properties', () => {

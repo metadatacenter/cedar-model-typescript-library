@@ -314,10 +314,7 @@ service address. `vocabulary.version` pins a release. Filled answers retain
 `sourceVersion`. Artifact versions, bindings and references keep `version`.
 Temporal and duration granularities use `fractional-second` in YAML and `decimalSecond` in JSON.
 
-## License
-
-The CEDAR Model TypeScript Library is released under the
-[BSD 2-Clause License](https://github.com/metadatacenter/cedar-model-typescript-library/blob/main/license.txt).
+## Pattern matching
 
 A field's pattern is an ECMAScript regular expression without flags, held to the whole value as
 `^(?:pattern)$`. The library answers it with a matcher of its own, which the Java validator also runs. The
@@ -443,3 +440,8 @@ CEDAR snapshot on every run, so a cached jar cannot stand in for the Java librar
 local install newer than the latest published build still takes precedence. CED tests its actual coordinator and
 serialized outputs with this oracle; the Designer host tests its final outgoing bodies with it.
 The deployed server remains authoritative, including its checks after write-time normalization.
+
+## License
+
+The CEDAR Model TypeScript Library is released under the
+[BSD 2-Clause License](https://github.com/metadatacenter/cedar-model-typescript-library/blob/main/license.txt).

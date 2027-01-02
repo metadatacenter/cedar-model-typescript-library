@@ -10,11 +10,11 @@ import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
 import { SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from './CedarYamlWriters';
+import { SchemaYamlWriters } from './SchemaYamlWriters';
 import { AbstractChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractChildDeploymentInfo';
 
 export abstract class YamlTemplateFieldWriterInternal extends YamlAbstractArtifactWriter {
-  protected constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  protected constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 

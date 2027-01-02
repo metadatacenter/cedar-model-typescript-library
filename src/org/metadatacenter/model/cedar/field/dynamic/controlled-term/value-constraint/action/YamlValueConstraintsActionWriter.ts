@@ -4,10 +4,10 @@ import { ControlledTermAction } from './ControlledTermAction';
 import { AbstractYamlControlledTermValueConstraintWriter } from '../AbstractYamlControlledTermValueConstraintWriter';
 import { YamlKeys } from '../../../../../constants/YamlKeys';
 import { YamlWriterBehavior } from '../../../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../../../io/writer/yaml/SchemaYamlWriters';
 
 export class YamlValueConstraintsActionWriter extends AbstractYamlControlledTermValueConstraintWriter {
-  public constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  public constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 

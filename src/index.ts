@@ -196,6 +196,8 @@ export { CedarReaders };
 
 export { CedarJsonReaders, CedarJsonWriters };
 export { CedarYamlReaders, CedarYamlWriters };
+export { SchemaJsonWriters } from './org/metadatacenter/io/writer/json/SchemaJsonWriters';
+export { SchemaYamlWriters } from './org/metadatacenter/io/writer/yaml/SchemaYamlWriters';
 
 export { JsonAbstractSchemaArtifactReader };
 export { JsonAbstractInstanceArtifactReader };

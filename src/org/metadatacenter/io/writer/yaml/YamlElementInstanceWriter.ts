@@ -1,3 +1,4 @@
+import { YamlTemplateInstanceWriter } from './YamlTemplateInstanceWriter';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
@@ -14,8 +15,11 @@ import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
  * its attribute-value groups as a template instance's root writes them.
  */
 export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
+  private readonly instanceWriter: YamlTemplateInstanceWriter;
+
   private constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
     super(behavior, writers);
+    this.instanceWriter = writers.getTemplateInstanceWriter();
   }
 
   public static getFor(behavior: YamlWriterBehavior, writers: CedarYamlWriters): YamlElementInstanceWriter {
@@ -23,7 +27,7 @@ export class YamlElementInstanceWriter extends YamlAbstractArtifactWriter {
   }
 
   public getYamlAsJsonNode(instance: ElementInstance, isCompact: boolean = false): JsonNode {
-    const data = this.writers.getTemplateInstanceWriter().getElementInstanceDataTree(instance.dataContainer, isCompact);
+    const data = this.instanceWriter.getElementInstanceDataTree(instance.dataContainer, isCompact);
     const node: JsonNode = { [YamlKeys.type]: YamlArtifactType.ELEMENT_INSTANCE.getValue() } as JsonNode;
     if (instance.schema_name !== null) {
       node[YamlKeys.name] = instance.schema_name;

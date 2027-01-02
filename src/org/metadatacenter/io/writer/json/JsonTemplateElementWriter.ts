@@ -13,14 +13,14 @@ import { JsonTemplateFieldContentDynamic } from '../../../model/cedar/util/seria
 import { TemplateElement } from '../../../model/cedar/element/TemplateElement';
 import { JsonTemplateElementContent } from '../../../model/cedar/util/serialization/JsonTemplateElementContent';
 import { JsonAbstractContainerArtifactWriter } from './JsonAbstractContainerArtifactWriter';
-import { CedarJsonWriters } from './CedarJsonWriters';
+import { SchemaJsonWriters } from './SchemaJsonWriters';
 
 export class JsonTemplateElementWriter extends JsonAbstractContainerArtifactWriter {
-  private constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  private constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 
-  public static getFor(behavior: JsonWriterBehavior, writers: CedarJsonWriters): JsonTemplateElementWriter {
+  public static getFor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters): JsonTemplateElementWriter {
     return new JsonTemplateElementWriter(behavior, writers);
   }
 

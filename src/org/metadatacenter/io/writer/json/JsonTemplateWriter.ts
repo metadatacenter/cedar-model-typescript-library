@@ -13,14 +13,14 @@ import { TemplateProperty } from '../../../model/cedar/constants/TemplatePropert
 import { ArtifactSchema } from '../../../model/cedar/types/wrapped-types/ArtifactSchema';
 import { JsonTemplateFieldContentDynamic } from '../../../model/cedar/util/serialization/JsonTemplateFieldContentDynamic';
 import { JsonAbstractContainerArtifactWriter } from './JsonAbstractContainerArtifactWriter';
-import { CedarJsonWriters } from './CedarJsonWriters';
+import { SchemaJsonWriters } from './SchemaJsonWriters';
 
 export class JsonTemplateWriter extends JsonAbstractContainerArtifactWriter {
-  private constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  private constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 
-  public static getFor(behavior: JsonWriterBehavior, writers: CedarJsonWriters): JsonTemplateWriter {
+  public static getFor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters): JsonTemplateWriter {
     return new JsonTemplateWriter(behavior, writers);
   }
 

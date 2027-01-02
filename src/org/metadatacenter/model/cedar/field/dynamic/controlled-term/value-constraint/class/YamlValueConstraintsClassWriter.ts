@@ -5,10 +5,10 @@ import { AbstractYamlControlledTermValueConstraintWriter } from '../AbstractYaml
 import { YamlKeys } from '../../../../../constants/YamlKeys';
 import { YamlValues } from '../../../../../constants/YamlValues';
 import { YamlWriterBehavior } from '../../../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../../../io/writer/yaml/SchemaYamlWriters';
 
 export class YamlValueConstraintsClassWriter extends AbstractYamlControlledTermValueConstraintWriter {
-  public constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  public constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 

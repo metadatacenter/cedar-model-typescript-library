@@ -1,12 +1,12 @@
 import { YamlStaticFieldWriter } from '../YamlStaticFieldWriter';
 import { YamlWriterBehavior } from '../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../io/writer/yaml/SchemaYamlWriters';
 import { YamlKeys } from '../../../constants/YamlKeys';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { StaticPageBreakField } from './StaticPageBreakField';
 
 export class YamlFieldWriterStaticPageBreak extends YamlStaticFieldWriter {
-  constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 

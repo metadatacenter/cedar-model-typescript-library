@@ -7,11 +7,11 @@ import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { YamlTemplateFieldWriterInternal } from '../../../../../io/writer/yaml/YamlTemplateFieldWriterInternal';
 import { YamlKeys } from '../../../constants/YamlKeys';
 import { YamlWriterBehavior } from '../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../io/writer/yaml/SchemaYamlWriters';
 import { TemporalDefaultValueValidator } from './TemporalDefaultValueValidator';
 
 export class YamlFieldWriterTemporal extends YamlTemplateFieldWriterInternal {
-  constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 

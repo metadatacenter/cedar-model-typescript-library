@@ -15,7 +15,7 @@ import { AbstractContainerArtifact } from '../../../model/cedar/AbstractContaine
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
 import { Template } from '../../../model/cedar/template/Template';
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from './CedarYamlWriters';
+import { SchemaYamlWriters } from './SchemaYamlWriters';
 import { ControlledTermFieldImpl } from '../../../model/cedar/field/dynamic/controlled-term/ControlledTermFieldImpl';
 import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/TextFieldImpl';
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
@@ -27,12 +27,12 @@ import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueCons
 
 export abstract class YamlAbstractArtifactWriter extends AbstractArtifactWriter {
   protected behavior: YamlWriterBehavior;
-  protected writers: CedarYamlWriters;
+  protected writers: SchemaYamlWriters;
 
   protected atomicWriter: YamlAtomicWriter;
   protected annotationsWriter: YamlAnnotationsWriter;
 
-  protected constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  protected constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super();
     this.behavior = behavior;
     this.writers = writers;

@@ -14,14 +14,14 @@ import { ValueConstraintCodedEntryCodec } from '../../../model/cedar/value-const
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
 import { SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { YamlAbstractArtifactWriter } from './YamlAbstractArtifactWriter';
-import { CedarYamlWriters } from './CedarYamlWriters';
+import { SchemaYamlWriters } from './SchemaYamlWriters';
 
 export class YamlValueConstraintWriter extends YamlAbstractArtifactWriter {
-  private constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  private constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
-  public static getFor(behavior: YamlWriterBehavior, writers: CedarYamlWriters): YamlValueConstraintWriter {
+  public static getFor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters): YamlValueConstraintWriter {
     return new YamlValueConstraintWriter(behavior, writers);
   }
 

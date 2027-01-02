@@ -11,18 +11,18 @@ import { TemplateField } from '../../../model/cedar/field/TemplateField';
 import { CedarModel } from '../../../model/cedar/constants/CedarModel';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { ValueConstraints } from '../../../model/cedar/field/ValueConstraints';
-import { CedarJsonWriters } from './CedarJsonWriters';
+import { SchemaJsonWriters } from './SchemaJsonWriters';
 import { TemplateElement } from '../../../model/cedar/element/TemplateElement';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
 import { AbstractInstanceArtifact } from '../../../model/cedar/AbstractInstanceArtifact';
 
 export abstract class JsonAbstractArtifactWriter extends AbstractArtifactWriter {
   protected behavior: JsonWriterBehavior;
-  protected writers: CedarJsonWriters;
+  protected writers: SchemaJsonWriters;
   protected atomicWriter: JsonAtomicWriter;
   protected annotationsWriter: JsonAnnotationsWriter;
 
-  protected constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  protected constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super();
     this.behavior = behavior;
     this.writers = writers;

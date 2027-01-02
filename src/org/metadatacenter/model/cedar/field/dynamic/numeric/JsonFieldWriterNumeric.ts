@@ -7,11 +7,11 @@ import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
 import { CedarModel } from '../../../constants/CedarModel';
 import { NumericField } from './NumericField';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 import { NumericDefaultValueValidator } from './NumericDefaultValueValidator';
 
 export class JsonFieldWriterNumeric extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

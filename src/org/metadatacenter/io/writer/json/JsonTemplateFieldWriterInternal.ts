@@ -16,7 +16,7 @@ import { CheckboxField } from '../../../model/cedar/field/dynamic/checkbox/Check
 import { ListField } from '../../../model/cedar/field/dynamic/list/ListField';
 import { RadioField } from '../../../model/cedar/field/dynamic/radio/RadioField';
 import { ChoiceOptionEntity } from '../../../model/cedar/field/ChoiceOptionEntity';
-import { CedarJsonWriters } from './CedarJsonWriters';
+import { SchemaJsonWriters } from './SchemaJsonWriters';
 import { AbstractDynamicChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractDynamicChildDeploymentInfo';
 import { AbstractFieldChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractFieldChildDeploymentInfo';
 import { AbstractChildDeploymentInfo } from '../../../model/cedar/deployment/AbstractChildDeploymentInfo';
@@ -25,7 +25,7 @@ import { TextFieldImpl } from '../../../model/cedar/field/dynamic/textfield/Text
 import { Language } from '../../../model/cedar/types/wrapped-types/Language';
 
 export abstract class JsonTemplateFieldWriterInternal extends JsonAbstractArtifactWriter {
-  protected constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  protected constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

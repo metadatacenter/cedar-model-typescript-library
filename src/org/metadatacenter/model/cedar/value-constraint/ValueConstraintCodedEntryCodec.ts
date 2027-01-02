@@ -21,7 +21,7 @@ import { ControlledTermBranchBuilder } from '../field/dynamic/controlled-term/va
 import { BranchOperator, readBranchOperator } from '../field/dynamic/controlled-term/value-constraint/branch/BranchOperator';
 import { CodedEntries } from '../validation/CodedEntries';
 import { YamlKeyTracking } from '../../../io/reader/yaml/YamlKeyTracking';
-import { CedarYamlWriters } from '../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../io/writer/yaml/SchemaYamlWriters';
 import {
   CodedEntryContext,
   ValueConstraintAtomicCodedEntry,
@@ -356,13 +356,13 @@ export class ValueConstraintCodedEntryCodec {
 
   public static writeEntries(
     entries: ReadonlyArray<ValueConstraintCodedEntry>,
-    yamlWriters: CedarYamlWriters,
+    yamlWriters: SchemaYamlWriters,
     format: 'json' | 'yaml' = 'yaml',
   ): JsonNode[] {
     return entries.map((entry) => this.writeEntry(entry, yamlWriters, format));
   }
 
-  public static writeEntry(entry: ValueConstraintCodedEntry, yamlWriters: CedarYamlWriters, format: 'json' | 'yaml' = 'yaml'): JsonNode {
+  public static writeEntry(entry: ValueConstraintCodedEntry, yamlWriters: SchemaYamlWriters, format: 'json' | 'yaml' = 'yaml'): JsonNode {
     if (entry instanceof ValueConstraintCodedIntersection) {
       return {
         [YamlKeys.type]: YamlValues.Controlled.intersection,
@@ -386,7 +386,7 @@ export class ValueConstraintCodedEntryCodec {
   /** Write one referenced revision's rules. Its `includeInactive` is always stated; an empty `exclude` is not. */
   public static writeSnapshot(
     snapshot: ValueConstraintCodedSnapshot,
-    yamlWriters: CedarYamlWriters,
+    yamlWriters: SchemaYamlWriters,
     format: 'json' | 'yaml' = 'yaml',
   ): JsonNode {
     const node: JsonNode = {

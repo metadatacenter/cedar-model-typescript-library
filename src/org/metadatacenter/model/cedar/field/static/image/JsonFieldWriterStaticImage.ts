@@ -3,10 +3,10 @@ import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
 import { StaticImageField } from './StaticImageField';
 import { CedarModel } from '../../../constants/CedarModel';
 import { JsonStaticFieldWriter } from '../JsonStaticFieldWriter';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 
 export class JsonFieldWriterStaticImage extends JsonStaticFieldWriter {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

@@ -13,10 +13,10 @@ import { TemplateProperty } from '../../constants/TemplateProperty';
 import { AdditionalProperties } from '../../types/wrapped-types/AdditionalProperties';
 import { ArtifactSchema } from '../../types/wrapped-types/ArtifactSchema';
 import { TemplateField } from '../TemplateField';
-import { CedarJsonWriters } from '../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../io/writer/json/SchemaJsonWriters';
 
 export class JsonStaticFieldWriter extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

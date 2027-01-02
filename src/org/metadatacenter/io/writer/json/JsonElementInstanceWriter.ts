@@ -1,3 +1,4 @@
+import { JsonTemplateInstanceWriter } from './JsonTemplateInstanceWriter';
 import { stringifyInstance } from './stringifyInstance';
 import { JsonWriterBehavior } from '../../../behavior/JsonWriterBehavior';
 import { JsonSchema } from '../../../model/cedar/constants/JsonSchema';
@@ -15,8 +16,11 @@ import { JsonAbstractArtifactWriter } from './JsonAbstractArtifactWriter';
  * after its classes, and after its `@context` whichever of the four provenance keys it has a value for.
  */
 export class JsonElementInstanceWriter extends JsonAbstractArtifactWriter {
+  private readonly instanceWriter: JsonTemplateInstanceWriter;
+
   private constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
     super(behavior, writers);
+    this.instanceWriter = writers.getTemplateInstanceWriter();
   }
 
   public static getFor(behavior: JsonWriterBehavior, writers: CedarJsonWriters): JsonElementInstanceWriter {
@@ -24,7 +28,7 @@ export class JsonElementInstanceWriter extends JsonAbstractArtifactWriter {
   }
 
   public getAsJsonNode(instance: ElementInstance): JsonNode {
-    const data = this.writers.getTemplateInstanceWriter().getElementInstanceDataNode(instance.dataContainer);
+    const data = this.instanceWriter.getElementInstanceDataNode(instance.dataContainer);
     const node: JsonNode = JsonNode.getEmpty();
     node[JsonSchema.atId] = instance.at_id !== CedarArtifactId.NULL ? this.atomicWriter.write(instance.at_id) : data[JsonSchema.atId];
     if (Object.hasOwn(data, JsonSchema.atType)) {

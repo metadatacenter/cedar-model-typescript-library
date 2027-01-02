@@ -3,10 +3,10 @@ import { YamlStaticFieldWriter } from '../YamlStaticFieldWriter';
 import { StaticYoutubeField } from './StaticYoutubeField';
 import { YamlKeys } from '../../../constants/YamlKeys';
 import { YamlWriterBehavior } from '../../../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from '../../../../../io/writer/yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../../../../../io/writer/yaml/SchemaYamlWriters';
 
 export class YamlFieldWriterStaticYoutube extends YamlStaticFieldWriter {
-  constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 

@@ -4,11 +4,11 @@ import { JsonTemplateFieldWriterInternal } from '../../../../../io/writer/json/J
 import { JsonWriterBehavior } from '../../../../../behavior/JsonWriterBehavior';
 import { RadioField } from './RadioField';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
-import { CedarJsonWriters } from '../../../../../io/writer/json/CedarJsonWriters';
+import { SchemaJsonWriters } from '../../../../../io/writer/json/SchemaJsonWriters';
 import { DefaultValueSerialization } from '../../DefaultValueSerialization';
 
 export class JsonFieldWriterRadio extends JsonTemplateFieldWriterInternal {
-  constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 

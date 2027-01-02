@@ -13,25 +13,25 @@ import { JsonTemplateFieldContentDynamic } from '../../../model/cedar/util/seria
 import { ValueConstraint } from '../../../model/cedar/value-constraint/ValueConstraint';
 import { ValueConstraintRules } from '../../../model/cedar/value-constraint/ValueConstraintRules';
 import { ValueConstraintCodedEntryCodec } from '../../../model/cedar/value-constraint/ValueConstraintCodedEntryCodec';
-import { CedarYamlWriters } from '../yaml/CedarYamlWriters';
+import { SchemaYamlWriters } from '../yaml/SchemaYamlWriters';
 import { JsonAbstractArtifactWriter } from './JsonAbstractArtifactWriter';
-import { CedarJsonWriters } from './CedarJsonWriters';
+import { SchemaJsonWriters } from './SchemaJsonWriters';
 
 export class JsonValueConstraintWriter extends JsonAbstractArtifactWriter {
-  private yamlWriters: CedarYamlWriters | null = null;
+  private yamlWriters: SchemaYamlWriters | null = null;
 
-  private constructor(behavior: JsonWriterBehavior, writers: CedarJsonWriters) {
+  private constructor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters) {
     super(behavior, writers);
   }
 
-  private getYamlWriters(): CedarYamlWriters {
+  private getYamlWriters(): SchemaYamlWriters {
     if (this.yamlWriters === null) {
-      this.yamlWriters = CedarYamlWriters.getStrict();
+      this.yamlWriters = SchemaYamlWriters.getStrict();
     }
     return this.yamlWriters;
   }
 
-  public static getFor(behavior: JsonWriterBehavior, writers: CedarJsonWriters): JsonValueConstraintWriter {
+  public static getFor(behavior: JsonWriterBehavior, writers: SchemaJsonWriters): JsonValueConstraintWriter {
     return new JsonValueConstraintWriter(behavior, writers);
   }
 

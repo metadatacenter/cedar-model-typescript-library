@@ -4,14 +4,14 @@ import { SimpleYamlSerializer } from './SimpleYamlSerializer';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlAbstractContainerArtifactWriter } from './YamlAbstractContainerArtifactWriter';
 import { YamlWriterBehavior } from '../../../behavior/YamlWriterBehavior';
-import { CedarYamlWriters } from './CedarYamlWriters';
+import { SchemaYamlWriters } from './SchemaYamlWriters';
 
 export class YamlTemplateWriter extends YamlAbstractContainerArtifactWriter {
-  private constructor(behavior: YamlWriterBehavior, writers: CedarYamlWriters) {
+  private constructor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters) {
     super(behavior, writers);
   }
 
-  public static getFor(behavior: YamlWriterBehavior, writers: CedarYamlWriters): YamlTemplateWriter {
+  public static getFor(behavior: YamlWriterBehavior, writers: SchemaYamlWriters): YamlTemplateWriter {
     return new YamlTemplateWriter(behavior, writers);
   }
 

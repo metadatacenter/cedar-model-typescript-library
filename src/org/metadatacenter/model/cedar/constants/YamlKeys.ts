@@ -112,5 +112,7 @@ export class YamlKeys {
     static versionEffectiveDate: string = 'effectiveDate';
     static versionDeclaredVersion: string = 'declaredVersion';
     static links: string = 'links';
+    static landingPage: string = 'landingPage';
+    static icon: string = 'icon';
   };
 }

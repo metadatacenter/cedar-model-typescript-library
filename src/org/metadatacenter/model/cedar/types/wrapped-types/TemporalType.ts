@@ -1,7 +1,7 @@
+import { notOneOf } from '../../util/NotOneOf';
 import { JsonPath } from '../../util/path/JsonPath';
 import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
-import { JsonSourcePolicy } from '../../../../policy/JsonSourcePolicy';
 
 export const TemporalTypeValues = {
   DATE: 'xsd:date',
@@ -54,7 +54,7 @@ export class TemporalType {
       return typeof value === 'string' && constant !== null && TextPolicy.equalsIgnoreCase(constant, value);
     });
     if (match === undefined) {
-      throw new Error(`No temporal datatype constant ${JsonSourcePolicy.shown(value)} found${at ? ` at ${at.toPointer()}.` : ''}`);
+      throw new Error(notOneOf('temporal datatype', value, Object.values(TemporalTypeValues), at));
     }
     return match;
   }

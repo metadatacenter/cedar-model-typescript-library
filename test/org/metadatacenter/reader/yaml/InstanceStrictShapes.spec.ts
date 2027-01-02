@@ -105,11 +105,11 @@ describe('Strict instance values and canonical long keys', () => {
     ['an element stub then a field', '    - type: element-instance\n    - value: "y"\n'],
     ['a field then an element stub', '    - value: "y"\n    - type: element-instance\n'],
   ])('rejects a repeated child that lists %s', (_order, entries) => {
-    expect(() => yaml(entries)).toThrow(/repeated child at \/children\/field\[1\] mixes element and field entries/);
+    expect(() => yaml(entries)).toThrow(/The repeated child at \/children\/field\/1 mixes element and field entries/);
   });
   test('rejects a mixed list inside a nested element as well', () => {
     expect(() => yaml('    children:\n      list:\n        - children: {inner: {value: "x"}}\n        - value: "y"\n')).toThrow(
-      /repeated child at \/children\/field\/children\/list\[1\] mixes element and field entries/,
+      /The repeated child at \/children\/field\/children\/list\/1 mixes element and field entries/,
     );
   });
   test.each([
@@ -136,9 +136,9 @@ describe('Strict instance values and canonical long keys', () => {
       );
   test.each([
     ['empty', '[]', 'An empty list ([]) is not a valid value at /instanceType; omit the key if the value is unknown.'],
-    ['a number', '5', 'An instance type must be an IRI string at /instanceType.'],
-    ['a list holding a number', '[5]', 'An instance type must be an IRI string at /instanceType.'],
-    ['relative', '"rel"', 'Invalid URI at "/instanceType": an identifier must be an absolute IRI.'],
+    ['a number', '5', 'An instance type must be an IRI string, not a number at /instanceType.'],
+    ['a list holding a number', '[5]', 'An instance type must be an IRI string, not a number at /instanceType.'],
+    ['relative', '"rel"', 'Invalid URI at /instanceType: an identifier must be an absolute IRI.'],
   ])('refuses instance types that are %s, as Java does', (_what, stated, message) => {
     expect(() => typed(stated)).toThrow(message);
   });
@@ -152,12 +152,11 @@ describe('Strict instance values and canonical long keys', () => {
       'https://example.org/b',
     ]);
   });
-  test.each([
-    ['a language', '    language: "en"\n', { '@language': 'en' }],
-    ['a preferred label', '    prefLabel: "P"\n', { 'skos:prefLabel': 'P' }],
-  ])('keeps %s an unfilled value states, as Java does', (_what, field, written) => {
-    const instance = yaml(field).instance;
-    expect((CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any).field).toEqual(written);
+  test('keeps a language an unfilled value states, as Java does', () => {
+    const instance = yaml('    language: "en"\n').instance;
+    expect((CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as any).field).toEqual({
+      '@language': 'en',
+    });
   });
   test.each(['a', 'é', '😀'])('matches the Java long-key boundary for %s', (character) => {
     for (const count of [63, 64, 127, 128, 129]) {

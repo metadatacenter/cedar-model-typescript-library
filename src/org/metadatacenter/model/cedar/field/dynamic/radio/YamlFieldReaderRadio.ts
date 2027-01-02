@@ -17,13 +17,13 @@ export class YamlFieldReaderRadio extends YamlTemplateFieldTypeSpecificReader {
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): RadioField {
     const field = RadioFieldImpl.buildEmpty();
 
     mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
 
-    for (const { label, selected, stated } of yamlChoices(fieldSourceObject)) {
+    for (const { label, selected, stated } of yamlChoices(fieldSourceObject, path)) {
       const option = ModelDrafts.create(() => new RadioOption(label, selected, stated));
       mutable(field.valueConstraints.literals).push(option);
     }

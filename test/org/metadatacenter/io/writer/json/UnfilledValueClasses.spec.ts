@@ -52,8 +52,8 @@ describe('the classes of an unfilled value', () => {
 });
 
 // An unfilled value may also state a language or a preferred label. The Java artifact library keeps
-// either and writes it back. The YAML form writes a preferred label and leaves out a value holding
-// only a language, in both libraries.
+// either in JSON and writes it back. The YAML form has no preferred label for an answer, and both
+// libraries leave out a value that holds only these.
 describe('the language and preferred label of an unfilled value', () => {
   const writer = () => CedarWriters.json().getStrict().getTemplateInstanceWriter();
   const yamlWriter = () => CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
@@ -70,23 +70,15 @@ describe('the language and preferred label of an unfilled value', () => {
     expect(writer().getAsJsonNode(result.instance).Term).toEqual(value);
   });
 
-  test('a preferred label survives the YAML form', () => {
-    const yaml = yamlWriter().getAsYamlString(read({ 'skos:prefLabel': 'eyelid disease' }).instance);
-    expect(yaml).toContain('prefLabel: "eyelid disease"');
-    const restored = yamlReader().readFromString(yaml).instance;
-    expect(restored.dataContainer.values.Term).toBeInstanceOf(InstanceDataEmptyAtom);
-    expect(writer().getAsJsonNode(restored).Term).toEqual({ 'skos:prefLabel': 'eyelid disease' });
+  test('a preferred label or a language alone is left out of the YAML form', () => {
+    for (const value of [{ 'skos:prefLabel': 'eyelid disease' }, { '@language': 'fr' }, { 'skos:prefLabel': 'cohorte', '@language': 'fr' }])
+      expect(yamlWriter().getAsYamlString(read(value).instance)).not.toContain('Term');
   });
 
-  test('a language alone is left out of the YAML form', () => {
-    expect(yamlWriter().getAsYamlString(read({ '@language': 'fr' }).instance)).not.toContain('Term');
-  });
-
-  test('a language read from YAML is kept beside a preferred label', () => {
-    const yaml = yamlWriter().getAsYamlString(read({ 'skos:prefLabel': 'cohorte', '@language': 'fr' }).instance);
-    expect(writer().getAsJsonNode(yamlReader().readFromString(yaml).instance).Term).toEqual({
-      '@language': 'fr',
-      'skos:prefLabel': 'cohorte',
-    });
+  test('a YAML answer that states a preferred label is refused, as in Java', () => {
+    const answer = 'type: instance\nname: I\nisBasedOn: https://example.org/t\nchildren:\n  Term:\n    label: L\n    prefLabel: P\n';
+    expect(() => yamlReader().readFromString(answer)).toThrow(
+      "An answer takes no prefLabel; a field definition states a term's preferred label under termLabel at /children/Term/prefLabel.",
+    );
   });
 });

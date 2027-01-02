@@ -1,3 +1,4 @@
+import { notOneOf } from '../../util/NotOneOf';
 import { immutableValue } from '../../ModelCopies';
 export const TimeFormatValues = {
   H24: '24h',
@@ -44,7 +45,7 @@ export class TimeFormat {
   public static forInputTimeFormat(value: unknown): TimeFormat {
     const match = TimeFormat.values().find((format) => format.getValue() === value);
     if (match === undefined) {
-      throw new Error(`No input time format constant with text ${typeof value === 'string' ? value : JSON.stringify(value)} found`);
+      throw new Error(notOneOf('input time format', value, Object.values(TimeFormatValues)));
     }
     return match;
   }

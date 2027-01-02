@@ -158,7 +158,7 @@ describe('a datatype stated as an object with a toString key', () => {
   test('is refused by the JSON readers, naming the value as JSON', () => {
     const document = withValue(element, ['properties', 'Numeric', '_valueConstraints', 'numberType'], trap);
     expect(outcome(() => readers.element(strict)(document))).toBe(
-      'refused: No numeric datatype constant {"toString":1} found at /properties/Numeric/_valueConstraints/numberType.',
+      'refused: Invalid numeric datatype {"toString":1}; it is one of xsd:decimal, xsd:int, xsd:long, xsd:byte, xsd:short, xsd:float, xsd:double at /properties/Numeric/_valueConstraints/numberType.',
     );
   });
 

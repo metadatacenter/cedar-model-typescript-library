@@ -4,14 +4,13 @@ import { ModelDrafts, mutable } from '../../../model/cedar/ModelCopies';
 import { YamlSourcePolicy, yamlNumberSpelling } from './YamlSourcePolicy';
 import { assertDatatypeName } from './YamlFieldValues';
 import { YamlKeyTracking } from './YamlKeyTracking';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
+import { yamlKind } from './YamlRefusals';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { CedarValueConstraintId } from '../../../model/cedar/types/cedar-types/CedarValueConstraintId';
 import { CedarUser } from '../../../model/cedar/types/cedar-types/CedarUser';
-import { IsoDate } from '../../../model/cedar/types/wrapped-types/IsoDate';
 import { SchemaVersion, SchemaVersionValues } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
 import { PavVersion } from '../../../model/cedar/types/wrapped-types/PavVersion';
 import { BiboStatus } from '../../../model/cedar/types/wrapped-types/BiboStatus';
@@ -33,12 +32,12 @@ const STATUSES: readonly string[] = BiboStatus.values().map((status) => status.g
 export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.VALUE_CONSTRAINT;
 
-  private constructor(behavior: YamlReaderBehavior, isCompact: boolean = false) {
-    super(behavior, isCompact);
+  private constructor(isCompact: boolean) {
+    super(isCompact);
   }
 
   public static getStrict(): YamlValueConstraintReader {
-    return new YamlValueConstraintReader(YamlReaderBehavior.STRICT, false);
+    return new YamlValueConstraintReader(false);
   }
 
   /**
@@ -46,11 +45,12 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
    * system lifecycle metadata.
    */
   public static getStrictForCompact(): YamlValueConstraintReader {
-    return new YamlValueConstraintReader(YamlReaderBehavior.STRICT, true);
+    return new YamlValueConstraintReader(true);
   }
 
-  public static getForBehavior(behavior: YamlReaderBehavior, isCompact: boolean = false): YamlValueConstraintReader {
-    return new YamlValueConstraintReader(behavior, isCompact);
+  /** The reader of the compact form where `isCompact`, and of the full form otherwise. */
+  public static getForForm(isCompact: boolean): YamlValueConstraintReader {
+    return new YamlValueConstraintReader(isCompact);
   }
 
   public readFromString(sourceString: string): YamlValueConstraintReaderResult {
@@ -76,24 +76,20 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       m.schema_name = ReaderUtil.getString(tracked, YamlKeys.name);
       m.schema_description = ReaderUtil.getStringOrEmpty(tracked, YamlKeys.description);
       m.pav_createdBy = CedarUser.forValue(ReaderUtil.getString(tracked, YamlKeys.createdBy));
-      m.pav_createdOn = IsoDate.forValue(ReaderUtil.getString(tracked, YamlKeys.createdOn));
+      m.pav_createdOn = YamlValueConstraintReader.readTimestamp(tracked, YamlKeys.createdOn, topPath.toPointer());
       m.oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(tracked, YamlKeys.modifiedBy));
-      m.pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(tracked, YamlKeys.modifiedOn));
+      m.pav_lastUpdatedOn = YamlValueConstraintReader.readTimestamp(tracked, YamlKeys.modifiedOn, topPath.toPointer());
       const modelVersion = ReaderUtil.getString(tracked, YamlKeys.modelVersion);
       m.schema_schemaVersion = modelVersion === null ? SchemaVersion.EXTENDED : SchemaVersion.forValue(modelVersion);
       m.pav_version = PavVersion.forValue(ReaderUtil.getString(tracked, YamlKeys.version));
       m.bibo_status = BiboStatus.forYamlValue(ReaderUtil.getString(tracked, YamlKeys.status));
-      if (!this.behavior.useWarningForKnownIssues()) {
-        YamlValueConstraintReader.refuseEmptyUri(tracked, YamlKeys.derivedFrom);
-      }
-      m.pav_derivedFrom = CedarArtifactId.forValue(
-        ReaderUtil.getArtifactIdentifier(tracked, YamlKeys.derivedFrom, this.behavior.useWarningForKnownIssues()),
-      );
+      YamlValueConstraintReader.refuseEmptyUri(tracked, YamlKeys.derivedFrom);
+      m.pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getIdentifier(tracked, YamlKeys.derivedFrom));
       YamlValueConstraintReader.refuseEmptyUri(tracked, YamlKeys.previousVersion);
       m.pav_previousVersion = CedarArtifactId.forValue(ReaderUtil.getIdentifier(tracked, YamlKeys.previousVersion));
       m.schema_identifier = ReaderUtil.getString(tracked, YamlKeys.identifier);
       m.skos_prefLabel = ReaderUtil.getString(tracked, YamlKeys.prefLabel);
-      const altLabels = YamlValueConstraintReader.readAltLabels(tracked);
+      const altLabels = YamlValueConstraintReader.readAltLabels(tracked, topPath);
       m.skos_altLabel = altLabels.length > 0 ? altLabels : null;
       m.language = Language.forValue(ReaderUtil.getString(tracked, YamlKeys.language));
 
@@ -135,19 +131,12 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
     );
     YamlValueConstraintReader.assertLanguage(source, path);
     [YamlKeys.createdBy, YamlKeys.modifiedBy].forEach((key) =>
-      YamlValueConstraintReader.refuseEmptyIdentifier(source, key, `${path}/${key}`.slice(1)),
+      YamlValueConstraintReader.refuseEmptyIdentifier(source, key, `${path}/${key}`),
     );
     YamlValueConstraintReader.assertText(source, YamlKeys.status, path);
     const status = source[YamlKeys.status];
     if (Object.hasOwn(source, YamlKeys.status) && status !== '' && !STATUSES.includes(status as string)) {
       throw new Error(`Invalid ${YamlKeys.status} "${status}" at ${path}/${YamlKeys.status}. A status is one of ${STATUSES.join(', ')}.`);
-    }
-    const altLabels: unknown = source[YamlKeys.altLabels];
-    if (Array.isArray(altLabels)) {
-      const empty = altLabels.indexOf('');
-      if (empty >= 0) {
-        throw new Error(`Expected a non-empty string at ${path}/${YamlKeys.altLabels}[${empty}].`);
-      }
     }
   }
 
@@ -191,7 +180,9 @@ export class YamlValueConstraintReader extends YamlAbstractArtifactReader {
       for (const key of keys) {
         if (!Object.hasOwn(source, key)) continue;
         const value = source[key];
-        if (typeof value !== (key === YamlKeys.timezoneEnabled ? 'boolean' : 'string')) throw new Error('Invalid ' + key);
+        const isFlag = key === YamlKeys.timezoneEnabled;
+        if (typeof value !== (isFlag ? 'boolean' : 'string'))
+          throw new Error(`Expected a ${isFlag ? 'Boolean' : 'string'}, not ${yamlKind(value)} at ${path.add(key).toPointer()}.`);
         entries[key] = isGranularityKey(key) ? readYamlGranularity(value as string) : (value as string | boolean);
       }
       return ModelDrafts.create(() => new ValueConstraintRules({ datatype, ...entries }));

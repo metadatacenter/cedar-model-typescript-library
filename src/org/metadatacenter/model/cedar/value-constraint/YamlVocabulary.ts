@@ -2,6 +2,7 @@ import type { ValueConstraintsControlledTermField } from '../field/dynamic/contr
 import { JsonNode } from '../types/basic-types/JsonNode';
 import { JsonPath } from '../util/path/JsonPath';
 import { JavaStrings } from '../util/JavaStrings';
+import { yamlKind } from '../../../io/reader/yaml/YamlRefusals';
 import { YamlKeys } from '../constants/YamlKeys';
 import { VocabularySystem } from '../../../policy/VocabularySystem';
 import { BioportalTermType } from '../types/bioportal-types/BioportalTermType';
@@ -27,10 +28,11 @@ export function actionSystem(acronym: string, constraints: ValueConstraintsContr
 }
 
 function requiredText(node: JsonNode, key: string, path: JsonPath): string {
-  const value = node[key];
-  if (typeof value !== 'string' || JavaStrings.isBlank(value)) {
-    throw new Error('Expected nonblank text at ' + path.add(key).toPointer());
-  }
+  const at = path.add(key).toPointer();
+  if (!Object.hasOwn(node, key)) throw new Error(`Missing required key at ${at}.`);
+  const value: unknown = node[key];
+  if (typeof value !== 'string') throw new Error(`Expected a string, not ${yamlKind(value)} at ${at}.`);
+  if (JavaStrings.isBlank(value)) throw new Error(`Expected a string that is not blank at ${at}.`);
   return value;
 }
 
@@ -41,9 +43,14 @@ export function readYamlBinding(entry: JsonNode, path: JsonPath, allowList: bool
     const source = Object.hasOwn(entry, keys.source) ? requiredText(entry, keys.source, path) : DEFAULT_LIST_SOURCE;
     return { source, type: BioportalTermType.VALUE, vocabulary: JsonNode.getEmpty() };
   }
-  if (Object.hasOwn(entry, keys.source)) throw new Error('Unexpected list source at ' + path.add(keys.source).toPointer());
+  if (Object.hasOwn(entry, keys.source))
+    throw new Error(
+      `A ${keys.source} identifies a list, so it cannot stand beside a ${keys.vocabulary} at ${path.add(keys.source).toPointer()}.`,
+    );
   const at = path.add(keys.vocabulary);
-  if (!node || typeof node !== 'object' || Array.isArray(node)) throw new Error('Expected a vocabulary mapping at ' + at.toPointer());
+  if (!Object.hasOwn(entry, keys.vocabulary)) throw new Error(`Missing required key at ${at.toPointer()}.`);
+  if (!node || typeof node !== 'object' || Array.isArray(node))
+    throw new Error(`Expected a mapping, not ${yamlKind(node)} at ${at.toPointer()}.`);
   const vocabulary = node as JsonNode;
   const source = requiredText(vocabulary, keys.acronym, at);
   VocabularySystem.assertValid(requiredText(vocabulary, keys.system, at), at.add(keys.system).toPointer());

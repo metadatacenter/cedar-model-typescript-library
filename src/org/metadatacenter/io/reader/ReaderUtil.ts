@@ -237,7 +237,7 @@ export abstract class ReaderUtil {
     const raw: unknown = ReaderUtil.states(node, key) ? node[key] : undefined;
     if (raw === null || raw === undefined) return null;
     if (typeof raw === 'number' || ExactDecimal.isExact(raw)) return NumericPolicy.value(raw);
-    throw new Error(`Numeric bound at "${key}" must be a JSON number.`);
+    throw new Error(`Numeric bound at "${key}" must be a number.`);
   }
 
   /**

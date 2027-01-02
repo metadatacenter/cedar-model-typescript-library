@@ -1261,7 +1261,7 @@ describe('ValueConstraint seeded property and fuzz tests', () => {
         }
         for (const value of [5, true, ['PT0S'], { value: 'PT0S' }]) {
           refuses(durationJson, { [bound]: value }, new RegExp(`Invalid ${bound}`));
-          refusesYaml(durationYaml, { [bound]: value }, new RegExp(`Invalid ${bound}`));
+          refusesYaml(durationYaml, { [bound]: value }, new RegExp(`^Expected a string, not a .* at /${bound}\\.$`));
         }
         refuses(durationJson, { [bound]: null }, /must not be null/);
         // Granularity endpoints: reversed, unknown, or not a string.

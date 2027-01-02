@@ -267,11 +267,11 @@ describe.each(Object.keys(READERS) as Behavior[])('the %s JSON reader', (behavio
     });
 
     test.each([
-      ['Delete', 'No value constraints action type constant with text Delete found'],
-      ['MOVE', 'No value constraints action type constant with text MOVE found'],
-      ['remove', 'No value constraints action type constant with text remove found'],
-      ['', 'No value constraints action type constant with text  found'],
-      [42, 'No value constraints action type constant with text 42 found'],
+      ['Delete', 'Invalid action "Delete"; it is one of delete, move'],
+      ['MOVE', 'Invalid action "MOVE"; it is one of delete, move'],
+      ['remove', 'Invalid action "remove"; it is one of delete, move'],
+      ['', 'Invalid action ""; it is one of delete, move'],
+      [42, 'Invalid action 42; it is one of delete, move'],
       [null, 'A controlled-term action requires an action.'],
       [undefined, 'A controlled-term action requires an action.'],
     ])('an action of %j is refused', (value: unknown, refusal: string) => {
@@ -348,7 +348,10 @@ describe('an @type given as a list', () => {
       .withSchemaName('T')
       .withAtId('https://repo.metadatacenter.org/templates/t2')
       .addChild(p, p.createDeploymentBuilder('P').build())
-      .addChild(e, e.createDeploymentBuilder('E').withIri('https://example.org/properties/e').withMultiInstance(true).withMinItems(1).build())
+      .addChild(
+        e,
+        e.createDeploymentBuilder('E').withIri('https://example.org/properties/e').withMultiInstance(true).withMinItems(1).build(),
+      )
       .build();
   };
   const LIST_SOURCES: Record<string, [Kind, () => JsonNode]> = {
@@ -424,12 +427,12 @@ describe('a YAML action is delete or move, exactly', () => {
     const fieldReader = compact ? YamlTemplateFieldReader.getStrictForCompact() : YamlTemplateFieldReader.getStrict();
     const templateReader = compact ? YamlTemplateReader.getStrictForCompact() : YamlTemplateReader.getStrict();
     for (const [value, shown] of [
-      ['"Delete"', 'Delete'],
-      ['MOVE', 'MOVE'],
-      ['remove', 'remove'],
+      ['"Delete"', '"Delete"'],
+      ['MOVE', '"MOVE"'],
+      ['remove', '"remove"'],
       ['42', '42'],
     ]) {
-      const refusal = `No value constraints action type constant with text ${shown} found`;
+      const refusal = `Invalid action ${shown}; it is one of delete, move`;
       expect(() => fieldReader.readFromString(respell(fieldYaml, value))).toThrow(refusal);
       expect(() => templateReader.readFromString(respell(templateYaml, value))).toThrow(refusal);
     }
@@ -541,7 +544,7 @@ describe('a YAML values entry is an ontology, a term or a branch, exactly', () =
       const withLiteral = document.replace(/^(\s*)values:\n/m, '$1values:\n$1  - literal: "x"\n');
       expect(withLiteral).not.toBe(document);
       // An entry that states no type is none of the three, and nothing of it is read, as in Java's reader.
-      expect(() => readField(withLiteral, compact)).toThrow(`Unknown key "literal" at ${at}/values[0]/literal`);
+      expect(() => readField(withLiteral, compact)).toThrow(`An entry states its type: ontology, term or branch at ${at}/values/0/type.`);
     });
 
     test.each(
@@ -692,15 +695,15 @@ describe('a YAML choice-field option is a label and a selection, as in Java', ()
         const [write, read, at] = PLACES[place];
         const amended = amendFirstOption(write(FIELDS[fieldKind](), compact), [`type: ${type}`, ...lines]);
         expect(() => read(amended, compact)).toThrow(
-          `Unknown key "type" at ${at}/values[0]/type; it is not part of this artifact's YAML form.`,
+          `Unknown key "type" at ${at}/values/0/type; it is not part of this artifact's YAML form.`,
         );
       },
     );
 
     test.each(CASES)('a %s, %s: an option without a label is refused for what it states', (fieldKind: string, place: string) => {
-      const [write, read] = PLACES[place];
+      const [write, read, at] = PLACES[place];
       const document = write(FIELDS[fieldKind](), compact).replace(/^(\s*)- label: "a"$/m, '$1- selected: true');
-      expect(() => read(document, compact)).toThrow('Expected a nonempty label at values/0');
+      expect(() => read(document, compact)).toThrow(`Missing required key at ${at}/values/0/label.`);
     });
   });
 });

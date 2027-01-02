@@ -117,9 +117,8 @@ A nonempty annotation map requires `"_annotations": "@nest"` in the same object'
 context. Writers regenerate the term from the annotations. Readers accept older documents
 without it so an editor can correct them.
 
-In YAML, templates and template instances use `annotations`. An element occurrence uses
-`_annotations` because `annotations` is already a legal attribute group in that position.
-Both represent a map from predicate IRIs to a single `id` or `value`. A template must permit
+In YAML, every artifact, an element occurrence included, states them under `annotations`, which
+is a map from predicate IRIs to a single `id` or `value`. A template must permit
 the annotation and context entries before an annotated occurrence can be saved.
 
 Existing JavaScript `number` inputs keep the decimal spelling Java gives the same double. Raw JSON/YAML
@@ -310,8 +309,8 @@ the list's origin and defaults to `CEDAR`. JSON keeps its explicit types.
 A listed value with a vocabulary identity, system or release needs review before export.
 
 `vocabulary.iri` identifies a vocabulary and `vocabulary.serviceUri` is an ontology
-service address. `vocabulary.version` pins a release. Filled answers retain
-`sourceVersion`. Artifact versions, bindings and references keep `version`.
+service address. `vocabulary.version` pins a release. An answer
+pins one in the same place. Artifact versions, bindings and references keep `version`.
 Temporal and duration granularities use `fractional-second` in YAML and `decimalSecond` in JSON.
 
 ## Pattern matching

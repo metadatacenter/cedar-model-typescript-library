@@ -117,7 +117,7 @@ export class FieldValuePolicy {
       try {
         DurationPolicy.assertRules(c);
       } catch (e) {
-        bad('durationType', String(e));
+        bad('durationType', e instanceof Error ? e.message : String(e));
       }
       return out;
     }
@@ -153,7 +153,7 @@ export class FieldValuePolicy {
           c.timezoneEnabled ?? ui.timezoneEnabled,
         );
       } catch (e) {
-        bad('temporalGranularity', String(e));
+        bad('temporalGranularity', e instanceof Error ? e.message : String(e));
       }
     }
     for (const key of ['minLength', 'maxLength', 'decimalPlace']) {
@@ -422,14 +422,20 @@ export class FieldValuePolicy {
    * `RegexChecks`, whose first answer to a new pattern is that it is pending.
    */
   static assertConsistent(field: ValidationField): void {
+    const failure = this.inconsistency(field);
+    if (failure) throw new Error(`${failure.message} (${failure.path})`);
+  }
+
+  /** The first rule or default that no field can be built with, or null where every one fits. */
+  static inconsistency(field: ValidationField): { message: string; path: string } | null {
     // Builder optionals use null; serialized definitions omit absent constraints.
     const constraints = field._valueConstraints ?? {};
     const declared = { ...field, _valueConstraints: Object.fromEntries(Object.entries(constraints).filter(([, value]) => value != null)) };
     const findings = [...this.validateConfiguration(declared), ...this.validateDefault(declared)];
-    const failure =
+    return (
       findings.find((f) => ValidationPolicy.blocksSave(f.code, 'template')) ??
-      this.patternFailure(constraints.regex, constraints.defaultValue);
-    if (failure) throw new Error(`${failure.message} (${failure.path})`);
+      this.patternFailure(constraints.regex, constraints.defaultValue)
+    );
   }
 
   /** Why no field can be built with this pattern and default, or null where one can. */

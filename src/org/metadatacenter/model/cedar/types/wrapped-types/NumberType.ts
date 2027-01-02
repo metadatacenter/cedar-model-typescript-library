@@ -1,7 +1,7 @@
+import { notOneOf } from '../../util/NotOneOf';
 import { JsonPath } from '../../util/path/JsonPath';
 import { immutableValue } from '../../ModelCopies';
 import { TextPolicy } from '../../../../policy/TextPolicy';
-import { JsonSourcePolicy } from '../../../../policy/JsonSourcePolicy';
 
 export const NumberTypeValues = {
   DECIMAL: 'xsd:decimal',
@@ -62,7 +62,7 @@ export class NumberType {
       return typeof value === 'string' && constant !== null && TextPolicy.equalsIgnoreCase(constant, value);
     });
     if (match === undefined) {
-      throw new Error(`No numeric datatype constant ${JsonSourcePolicy.shown(value)} found${at ? ` at ${at.toPointer()}.` : ''}`);
+      throw new Error(notOneOf('numeric datatype', value, Object.values(NumberTypeValues), at));
     }
     return match;
   }

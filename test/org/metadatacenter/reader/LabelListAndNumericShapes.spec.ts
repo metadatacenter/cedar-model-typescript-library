@@ -74,7 +74,7 @@ describe('alternate labels', () => {
 describe('numeric bounds', () => {
   test.each(['minValue', 'maxValue'])('%s stated as anything but a number is refused', (key) => {
     for (const stated of ['5', true, 'x']) {
-      expect(() => readField(withConstraint(fieldJson(numeric), key, stated))).toThrow(`Numeric bound at "${key}" must be a JSON number.`);
+      expect(() => readField(withConstraint(fieldJson(numeric), key, stated))).toThrow(`Numeric bound at "${key}" must be a number.`);
     }
   });
 

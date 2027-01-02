@@ -582,7 +582,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
       // missing-pin-id
       const noPinId = structuredClone(baseBranchJson);
       delete asObject(asObjectArray(fieldValueConstraints(noPinId).values, 'values')[0].version, 'version').id;
-      expect(() => reader.readFromObject(noPinId)).toThrow(/pinned version/i);
+      expect(() => reader.readFromObject(noPinId)).toThrow(/Missing required key at \/_valueConstraints\/values\/0\/version\/id/);
 
       // bad-operator
       const badOp = structuredClone(baseBranchJson);
@@ -600,7 +600,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
 
       const withUnion = structuredClone(baseBranchJson);
       fieldValueConstraints(withUnion).values = [{ type: 'union', of: [] }];
-      expect(() => reader.readFromObject(withUnion)).toThrow(/Unsupported value constraint operator "union"/);
+      expect(() => reader.readFromObject(withUnion)).toThrow(/Unsupported entry type "union"/);
 
       // experimental aliases rejected
       const withAlias = structuredClone(baseTextJson);
@@ -1190,7 +1190,7 @@ describe('First-class value constraints (VC01-VC06, VC10)', () => {
           .withVersion('1.0.0')
           .withDatatype(ValueConstraintDatatype.IRI);
       expect(() => standaloneBuilder().addOntology(buildOntology(ontologyExclusions)).build()).toThrow(
-        /Per-ontology "exclusions" are retired on standalone value constraints at _valueConstraints\/values\/0\/exclusions/,
+        /not with "exclusions" on an ontology entry, at _valueConstraints\/values\/0\/exclusions/,
       );
       const standaloneDef = standaloneBuilder()
         .addOntology(buildOntology())

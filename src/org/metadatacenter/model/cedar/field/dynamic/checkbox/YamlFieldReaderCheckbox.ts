@@ -17,12 +17,12 @@ export class YamlFieldReaderCheckbox extends YamlTemplateFieldTypeSpecificReader
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): CheckboxField {
     const field = CheckboxFieldImpl.buildEmpty();
     mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
 
-    for (const { label, selected, stated } of yamlChoices(fieldSourceObject)) {
+    for (const { label, selected, stated } of yamlChoices(fieldSourceObject, path)) {
       const option = ModelDrafts.create(() => new CheckboxOption(label, selected, stated));
       mutable(field.valueConstraints.literals).push(option);
     }

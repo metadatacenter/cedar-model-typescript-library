@@ -27,9 +27,9 @@ export abstract class YamlTemplateFieldTypeSpecificReader {
    * by default. The writer emits the default as `default` beside the options; leaving it unread made
    * writing what had just been read drop it.
    */
-  protected static readAndStoreListValueConstraints(fieldSourceObject: JsonNode, field: ListField) {
+  protected static readAndStoreListValueConstraints(fieldSourceObject: JsonNode, field: ListField, path: JsonPath) {
     mutable(field.valueConstraints).defaultValue = DefaultValueSerialization.literalFromYaml(fieldSourceObject, YamlKeys.default);
-    for (const { label, selected, stated } of yamlChoices(fieldSourceObject)) {
+    for (const { label, selected, stated } of yamlChoices(fieldSourceObject, path)) {
       const option = ModelDrafts.create(() => new ListOption(label, selected, stated));
       mutable(field.valueConstraints.literals).push(option);
     }

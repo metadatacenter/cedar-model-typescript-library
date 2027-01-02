@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "javaArtifactLibrary": {
     "repository": "https://github.com/metadatacenter/cedar-artifact-library.git",
-    "gitCommit": "f8c208ff7da4ce1e5a0b5f258b015f3d1257f755",
+    "gitCommit": "f70946167e0ae15a7642f6ea26111db82420400d",
     "mavenCoordinate": "org.metadatacenter:cedar-artifact-library:3.0.16-SNAPSHOT"
   },
   "sharedCorpus": {
     "repository": "https://github.com/metadatacenter/cedar-test-artifacts.git",
-    "gitCommit": "581a5659b5bcb312c50d8ce5436ca7475aaa4b0f"
+    "gitCommit": "27af61d4a8d71b9bb2b253eca2248904ef940413"
   },
   "collections": {
     "javaReferenceTemplates": {
@@ -16,15 +16,15 @@
     },
     "sharedArtifactInputs": {
       "fileCount": 236,
-      "sha256": "fececcefff9245499e665d112e4be81be412b614d563ee1e18f65fa4a5db4f77"
+      "sha256": "d73d748b233524aee475d527e86266528c1ac26535a722ec238dc8db89a0c606"
     },
     "sharedJavaJsonFixtures": {
       "fileCount": 229,
-      "sha256": "432d659e948173b79b062a86a998768da3882e23fe265cf04d98279d55a13276"
+      "sha256": "dd957a4ed4ed398ed39cc8da1b3c43dc91dd5b28bea53686dc3879c657b140e7"
     },
     "sharedJavaYamlFixtures": {
       "fileCount": 458,
-      "sha256": "de48e851e3ad4fdf9332c08dd706c3ac4bfbf8e7fb21b9ddaeeca16a9e549dec"
+      "sha256": "beb5c498300f1bb21602ac2b34f318890157fd4bff921caa677027740fbf73dc"
     },
     "ceeSuite": {
       "fileCount": 143,

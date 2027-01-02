@@ -44,8 +44,8 @@ const inTemplate = (field: TemporalField) =>
 type Key = 'granularity' | 'inputTimeFormat';
 const MISSING = 'A temporal field must have a granularity.';
 const KEYS: Record<Key, { json: string; refusal: string }> = {
-  granularity: { json: 'temporalGranularity', refusal: 'No temporal granularity constant with name' },
-  inputTimeFormat: { json: 'inputTimeFormat', refusal: 'No input time format constant with text' },
+  granularity: { json: 'temporalGranularity', refusal: 'Invalid granularity' },
+  inputTimeFormat: { json: 'inputTimeFormat', refusal: 'Invalid input time format' },
 };
 type Source = 'string' | 'object';
 type Form = 'json' | 'yaml' | 'compact';
@@ -157,7 +157,7 @@ describe.each(PATHS)('read as %s (as a child: %s, from a %s)', (form: Form, asCh
     ['inputTimeFormat', 'am/pm'],
     ['inputTimeFormat', ''],
   ])('a %s of "%s" is refused', (key: string, spelling: string) => {
-    expect(() => readBack(form, key as Key, spelling, asChild, source)).toThrow(`${KEYS[key as Key].refusal} ${spelling} found`);
+    expect(() => readBack(form, key as Key, spelling, asChild, source)).toThrow(`${KEYS[key as Key].refusal} "${spelling}"; it is one of `);
   });
 
   test.each([
@@ -168,11 +168,13 @@ describe.each(PATHS)('read as %s (as a child: %s, from a %s)', (form: Form, asCh
     ['inputTimeFormat', 12, '12'],
     ['inputTimeFormat', ['12h'], '["12h"]'],
   ])('a %s of %j, which is not a string, is refused', (key: string, value: unknown, shown: string) => {
-    expect(() => readBack(form, key as Key, value, asChild, source)).toThrow(`${KEYS[key as Key].refusal} ${shown} found`);
+    expect(() => readBack(form, key as Key, value, asChild, source)).toThrow(`${KEYS[key as Key].refusal} ${shown}; it is one of `);
   });
 
   test('a granularity that is not stated is refused, as in Java', () => {
-    expect(() => readBack(form, 'granularity', undefined, asChild, source)).toThrow(MISSING);
+    expect(() => readBack(form, 'granularity', undefined, asChild, source)).toThrow(
+      form === 'json' ? MISSING : `Missing required key at ${asChild ? '/children/C' : ''}/granularity.`,
+    );
   });
 });
 
@@ -207,12 +209,12 @@ test('the February 2024 JSON reader refuses an unknown spelling and a missing gr
   const json = plain(CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field));
   (json._ui as Record<string, unknown>).temporalGranularity = 'Second';
   expect(() => JsonTemplateFieldReader.getFebruary2024().readFromObject(json)).toThrow(
-    'No temporal granularity constant with name Second found',
+    'Invalid granularity "Second"; it is one of year, month, day, hour, minute, second, decimalSecond',
   );
   (json._ui as Record<string, unknown>).temporalGranularity = 'second';
   (json._ui as Record<string, unknown>).inputTimeFormat = '12 h';
   expect(() => JsonTemplateFieldReader.getFebruary2024().readFromObject(json)).toThrow(
-    'No input time format constant with text 12 h found',
+    'Invalid input time format "12 h"; it is one of 24h, 12h',
   );
   (json._ui as Record<string, unknown>).inputTimeFormat = '12h';
   delete (json._ui as Record<string, unknown>).temporalGranularity;

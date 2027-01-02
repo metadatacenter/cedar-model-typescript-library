@@ -43,7 +43,6 @@ export abstract class ReservedNames {
       YamlKeys.id,
       YamlKeys.label,
       YamlKeys.notation,
-      YamlKeys.prefLabel,
       YamlKeys.language,
       YamlKeys.datatype,
       YamlKeys.instanceType,
@@ -53,6 +52,11 @@ export abstract class ReservedNames {
       YamlKeys.annotations,
     ]),
   );
+
+  /** Why an attribute may not take a name of {@link CHILD_INSTANCE_YAML_KEYS}, with every such name. */
+  public static yamlKeyRequirement(name: string): string {
+    return `"${name}" is a reserved name (${[...ReservedNames.CHILD_INSTANCE_YAML_KEYS].sort().join(', ')}) and cannot name an attribute`;
+  }
 
   /** Refuse unsafe child/attribute names before inserting into any model dictionary. */
   public static requireChildName(name: string): void {

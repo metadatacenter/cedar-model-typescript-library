@@ -82,6 +82,10 @@ const written = (instance: TemplateInstance) => ({
   compact: yamlDatatypeLine(instance, true),
 });
 
+/** An attribute takes a value, so the YAML form states neither shape that holds an IRI for one. */
+const inForm = (shape: string, position: Position, format: keyof typeof READ) =>
+  !(format === 'YAML' && position === 'attribute' && (shape === 'link' || shape === 'controlled term'));
+
 /** Every combination of a datatype spelling with a value shape, a position and a source format. */
 const combinations = <T extends unknown[]>(
   rows: T[],
@@ -90,7 +94,9 @@ const combinations = <T extends unknown[]>(
   rows.flatMap((row) =>
     shapes.flatMap((shape) =>
       POSITIONS.flatMap((position) =>
-        (['JSON', 'YAML'] as const).map((format) => [...row, shape, position, format] as [...T, string, Position, keyof typeof READ]),
+        (['JSON', 'YAML'] as const)
+          .filter((format) => inForm(shape, position, format))
+          .map((format) => [...row, shape, position, format] as [...T, string, Position, keyof typeof READ]),
       ),
     ),
   );
@@ -98,6 +104,12 @@ const combinations = <T extends unknown[]>(
 const RESOURCES = Object.keys(SHAPES).filter((shape) => shape !== 'literal');
 
 describe('XSD datatype spelling in the instance writers', () => {
+  test.each(['link', 'controlled term'])('YAML refuses a %s as an attribute', (shape) => {
+    expect(() => READ.YAML('https://example.org/Class', shape, 'attribute')).toThrow(
+      'An attribute takes a value, not an IRI at /children/A/F/id.',
+    );
+  });
+
   // The plain-scalar policy lists xsd:string, xsd:anyURI, xsd:int and xsd:boolean, as Java's XsdDatatype
   // does, and not the other three. The last differs from xsd:dateTime only in case, and XSD names are
   // case-sensitive.

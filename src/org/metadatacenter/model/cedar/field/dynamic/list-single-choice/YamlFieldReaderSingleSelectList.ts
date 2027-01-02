@@ -11,10 +11,10 @@ export class YamlFieldReaderSingleSelectList extends YamlTemplateFieldTypeSpecif
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): SingleChoiceListField {
     const field = SingleChoiceListFieldImpl.buildEmpty();
-    YamlTemplateFieldTypeSpecificReader.readAndStoreListValueConstraints(fieldSourceObject, field);
+    YamlTemplateFieldTypeSpecificReader.readAndStoreListValueConstraints(fieldSourceObject, field, path);
     return field;
   }
 }

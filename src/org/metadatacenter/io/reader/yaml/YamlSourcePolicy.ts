@@ -201,6 +201,11 @@ function resolveAliases(root: unknown): Map<object, unknown> {
   return targets;
 }
 
+/** The line of `source`, counted from 1, that holds the character at `offset`. */
+function lineAt(source: string, offset: number): number {
+  return source.slice(0, offset).split('\n').length;
+}
+
 /**
  * YAML 1.2 core values with exact numbers, literal mapping keys and bounded, acyclic alias expansion. The
  * limits are Java's: SnakeYAML's on the code points of a document, the depth of its nodes and its aliases
@@ -214,7 +219,8 @@ export class YamlSourcePolicy {
     const documents = parseAllDocuments(source, { version: '1.2', schema: 'core', uniqueKeys: false });
     if (documents.length !== 1) throw new SyntaxError('Expected one YAML document');
     const document = documents[0];
-    if (document.errors.length || document.warnings.length) throw new SyntaxError('Invalid or unsupported YAML syntax');
+    const [invalid] = [...document.errors, ...document.warnings];
+    if (invalid) throw new SyntaxError(`Invalid or unsupported YAML syntax on line ${lineAt(source, invalid.pos[0])}`);
     const targets = resolveAliases(document.contents);
     const active = new Set<object>();
     let remaining = EXPANSION_LIMIT;
@@ -224,26 +230,30 @@ export class YamlSourcePolicy {
       text -= read.length;
       if (text < 0) throw new SyntaxError('The YAML document expands past the code point limit');
     }
+    const refusal = (message: string, node: unknown) => {
+      const offset = (node as { range?: readonly number[] | null }).range?.[0];
+      return new SyntaxError(offset === undefined ? message : `${message} on line ${lineAt(source, offset)}`);
+    };
     const allowed = new Set(['str', 'bool', 'null', 'int', 'float', 'seq', 'map'].map((t) => 'tag:yaml.org,2002:' + t));
     function read(node: unknown): unknown {
       if (node === null) return null;
       if (!node || typeof node !== 'object') throw new SyntaxError('Unsupported YAML value');
       // An alias stands for its target and is not itself a node Java reads.
       if (isAlias(node)) return read(targets.get(node) ?? null);
-      if (--remaining < 0 || active.has(node)) throw new SyntaxError('YAML alias expansion limit or cycle');
+      if (--remaining < 0 || active.has(node)) throw refusal('YAML alias expansion limit or cycle', node);
       active.add(node);
       try {
         const tag = 'tag' in node ? (node.tag as string | undefined) : undefined;
-        if (tag && !allowed.has(tag)) throw new SyntaxError('Unsupported YAML tag');
+        if (tag && !allowed.has(tag)) throw refusal(`Unsupported YAML tag ${tag}`, node);
         if (isMap(node) && (!tag || tag.endsWith(':map'))) {
           const result: Record<string, unknown> = {};
           const keys: string[] = [];
           for (const pair of node.items) {
-            if (!isScalar(pair.key)) throw new SyntaxError('Artifact mapping keys must be scalar strings');
-            if (pair.key.tag && !allowed.has(pair.key.tag)) throw new SyntaxError('Unsupported YAML key tag');
+            if (!isScalar(pair.key)) throw refusal('Artifact mapping keys must be scalar strings', pair.key ?? node);
+            if (pair.key.tag && !allowed.has(pair.key.tag)) throw refusal(`Unsupported YAML key tag ${pair.key.tag}`, pair.key);
             const key = pair.key.source ?? String(pair.key.value ?? '');
             spend(key);
-            if (Object.hasOwn(result, key)) throw new SyntaxError('Duplicate YAML mapping key');
+            if (Object.hasOwn(result, key)) throw refusal(`Duplicate mapping key "${key}"`, pair.key);
             const value = read(pair.value);
             Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
             keys.push(key);
@@ -274,7 +284,8 @@ export class YamlSourcePolicy {
           if ((!scalar || scalar === 'int') && /^[-+]?[0-9]+$/.test(text)) return JsonSourcePolicy.sourceNumber(text);
           if ((!scalar || scalar === 'float') && /^[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][-+]?[0-9]+)?$/.test(text))
             return JsonSourcePolicy.sourceNumber(text);
-          if (scalar || /^[-+]?\.(?:inf|Inf|INF|nan|NaN|NAN)$/.test(text)) throw new SyntaxError('Invalid YAML scalar');
+          if (scalar || /^[-+]?\.(?:inf|Inf|INF|nan|NaN|NAN)$/.test(text))
+            throw refusal(`Invalid YAML ${scalar ?? 'number'} ${text}`, node);
           return text;
         }
         throw new SyntaxError('Unsupported YAML value');

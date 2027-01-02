@@ -156,7 +156,7 @@ values:
         baseControlled +
           'actions:\n  - action: delete\n    termIri: "http://purl.obolibrary.org/obo/DOID_4"\n    sourceIri: "https://data.bioontology.org/ontologies/DOID"\n    source: "Example list"\n',
       ),
-    ).toThrow(/source URI|Unknown key "sourceIri"/);
+    ).toThrow(/Missing required key at \/actions\/0\/sourceServiceUri/);
     expect(() =>
       readField(
         baseControlled +

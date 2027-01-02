@@ -1,6 +1,6 @@
 import { finishModel, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
-import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
+import { positioned, yamlKind } from './YamlRefusals';
 import { YamlSourcePolicy, yamlSpelling } from './YamlSourcePolicy';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { ReservedNames } from '../../../model/cedar/ReservedNames';
@@ -8,10 +8,8 @@ import { InstanceDataNotationAtom } from '../../../model/cedar/template-instance
 import { InstanceDataLabelAtom } from '../../../model/cedar/template-instance/InstanceDataLabelAtom';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { YamlAbstractArtifactReader } from './YamlAbstractArtifactReader';
 import { CedarUser } from '../../../model/cedar/types/cedar-types/CedarUser';
-import { IsoDate } from '../../../model/cedar/types/wrapped-types/IsoDate';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
 import { YamlValues } from '../../../model/cedar/constants/YamlValues';
@@ -49,7 +47,10 @@ type ContainerKind = 'template' | 'standaloneElement' | 'nestedElement';
 type ChildKind = 'element' | 'answer' | 'attributeGroup';
 
 /** The keys other than its datatype that describe a field's value. Each holds text. */
-const DESCRIPTION_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation, YamlKeys.prefLabel];
+const DESCRIPTION_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation];
+
+/** The keys of an answer or an element occurrence that take a mapping. */
+const MAPPING_KEYS: readonly string[] = [YamlKeys.children, YamlKeys.Controlled.vocabulary, YamlKeys.annotations];
 
 /**
  * Read a CEDAR template instance from YAML into the same `TemplateInstance` the
@@ -68,25 +69,17 @@ const DESCRIPTION_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation, 
  * values, and the attributes' IRIs, which no template holds.
  */
 export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
-  private constructor(behavior: YamlReaderBehavior, isCompact: boolean = false) {
-    super(behavior, isCompact);
+  private constructor(isCompact: boolean) {
+    super(isCompact);
   }
 
   public static getStrict(): YamlTemplateInstanceReader {
-    return new YamlTemplateInstanceReader(YamlReaderBehavior.STRICT);
+    return new YamlTemplateInstanceReader(false);
   }
 
-  /**
-   * A reader for the compact form, which names neither the instance nor what a repository records
-   * about it. An instance has no model version to give the ordinary reader away, so asking for this
-   * one is what says which form is meant — and it is what refuses a document that names its instance.
-   */
+  /** A reader for the compact form. An instance states no model version, so either reader takes either form. */
   public static getStrictForCompact(): YamlTemplateInstanceReader {
-    return new YamlTemplateInstanceReader(YamlReaderBehavior.STRICT, true);
-  }
-
-  public static getForBehavior(behavior: YamlReaderBehavior, isCompact: boolean = false): YamlTemplateInstanceReader {
-    return new YamlTemplateInstanceReader(behavior, isCompact);
+    return new YamlTemplateInstanceReader(true);
   }
 
   public readFromString(instanceSourceString: string): YamlTemplateInstanceReaderResult {
@@ -109,26 +102,21 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.id);
       mutable(instance).at_id = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.id));
       if (!Object.hasOwn(source, YamlKeys.isBasedOn)) {
-        throw new Error(`No ${YamlKeys.isBasedOn} present. A template instance names the template it is based on, as Java requires.`);
+        throw new Error(`Missing required key at /${YamlKeys.isBasedOn}. A template instance identifies the template it is based on.`);
       }
-      // A compatibility reader takes the legacy empty spelling as absence, and the writer omits the
-      // optional key; a strict one refuses it, as Java does.
-      const lenient = this.behavior.useWarningForKnownIssues();
-      if (!lenient) {
-        YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.isBasedOn, YamlKeys.isBasedOn, true);
-        YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.derivedFrom);
-      }
-      mutable(instance).schema_isBasedOn = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.isBasedOn, lenient));
-      mutable(instance).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getArtifactIdentifier(source, YamlKeys.derivedFrom, lenient));
+      YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.isBasedOn, YamlKeys.isBasedOn, true);
+      YamlTemplateInstanceReader.refuseEmptyUri(source, YamlKeys.derivedFrom);
+      mutable(instance).schema_isBasedOn = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.isBasedOn));
+      mutable(instance).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getIdentifier(source, YamlKeys.derivedFrom));
       // The writer emits an instance's provenance and its annotations; both were read by nobody, so
       // either one was lost by writing what had just been read. Who created and last modified the
       // instance are IRIs, as in Java's reader, so an empty string or a number is refused.
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.createdBy);
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.modifiedBy);
       mutable(instance).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.createdBy));
-      mutable(instance).pav_createdOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.createdOn));
+      mutable(instance).pav_createdOn = YamlTemplateInstanceReader.readTimestamp(source, YamlKeys.createdOn, '');
       mutable(instance).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.modifiedBy));
-      mutable(instance).pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.modifiedOn));
+      mutable(instance).pav_lastUpdatedOn = YamlTemplateInstanceReader.readTimestamp(source, YamlKeys.modifiedOn, '');
       this.readAnnotations(instance, source, parsingResult, new JsonPath());
 
       mutable(instance).dataContainer = this.parseContainer(source, '', 'template');
@@ -157,6 +145,10 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
 
   /** One container's children, its attribute-value groups among them. */
   private parseContainer(node: JsonNode, path: string, kind: ContainerKind = 'nestedElement'): InstanceDataContainer {
+    return positioned(path, () => this.parsePositionedContainer(node, path, kind));
+  }
+
+  private parsePositionedContainer(node: JsonNode, path: string, kind: ContainerKind): InstanceDataContainer {
     const container = ModelDrafts.create(() => new InstanceDataContainer());
     // The children alone identify an element occurrence, so one that has them need not state its type.
     if (kind === 'nestedElement' && Object.hasOwn(node, YamlKeys.type) && node[YamlKeys.type] !== ELEMENT_INSTANCE_TYPE) {
@@ -164,15 +156,14 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         `Invalid type "${String(node[YamlKeys.type])}" at ${path}/${YamlKeys.type}; an element occurrence has the type "${ELEMENT_INSTANCE_TYPE}".`,
       );
     }
-    container.types = YamlTemplateInstanceReader.readTypes(node, path);
+    container.types = YamlTemplateInstanceReader.readInstanceTypes(node, path);
     if (kind !== 'template') this.readAnnotationMap(container, node, path, YamlKeys.annotations);
 
-    YamlTemplateInstanceReader.refuseMappingBesideChildren(node, path);
     // A child is a mapping, or a list of mappings for a repeated child, as Java's reader requires.
     const childrenPath = `${path}/${YamlKeys.children}`;
     const children: unknown = ReaderUtil.getNode(node, YamlKeys.children);
     if (!YamlTemplateInstanceReader.isMapping(children)) {
-      throw new Error(`Expected a mapping of child instances at ${childrenPath}.`);
+      throw new Error(`Expected a mapping, not ${yamlKind(children)} at ${childrenPath}.`);
     }
     // A JavaScript object lists an array-index key first, so the order the YAML states its children,
     // attribute-value fields and attributes in is kept by record, as the Java reader keeps it.
@@ -185,7 +176,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
       if (Array.isArray(content)) {
         content.forEach((entry: unknown, index: number) => {
           if (!YamlTemplateInstanceReader.isMapping(entry)) {
-            throw new Error(`Expected a mapping for the entry of a multi-instance list at ${childPath}[${index}].`);
+            throw new Error(`Expected a mapping, not ${yamlKind(entry)} at ${childPath}/${index}.`);
           }
         });
         // A repeated child is a list of elements or a list of fields. Java's reader holds every entry
@@ -195,18 +186,19 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         entries.forEach((entry, index) => {
           const entryKind = YamlTemplateInstanceReader.childKind(entry);
           if (entryKind === 'attributeGroup') {
-            throw new Error(`A list holds answers or element occurrences, and the entry at ${childPath}[${index}] is neither.`);
+            throw new Error(`A list holds answers or element occurrences, and the entry at ${childPath}/${index} is neither.`);
           }
           if (entryKind !== listKind) {
-            throw new Error(`The repeated child at ${childPath}[${index}] mixes element and field entries.`);
+            throw new Error(`The repeated child at ${childPath}/${index} mixes element and field entries.`);
           }
         });
         const list: InstanceDataAtomList = [];
         container.setValue(key, list);
         entries.forEach((entry: JsonNode, index: number) => {
-          list[index] = this.parseNode(entry, listKind, `${childPath}[${index}]`);
+          list[index] = this.parseNode(entry, listKind, `${childPath}/${index}`);
         });
       } else if (YamlTemplateInstanceReader.isMapping(content)) {
+        YamlTemplateInstanceReader.refuseReservedAttributeName(content, childPath);
         const childKind = YamlTemplateInstanceReader.childKind(content);
         if (childKind === 'attributeGroup') {
           container.setValue(key, YamlTemplateInstanceReader.parseAttributeGroup(content, key, childPath, container, iriOrder));
@@ -214,7 +206,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
           container.setValue(key, this.parseNode(content, childKind, childPath));
         }
       } else {
-        throw new Error(`Expected a mapping or a list for the child instance at ${childPath}.`);
+        throw new Error(`Expected a mapping or a list, not ${yamlKind(content)} at ${childPath}.`);
       }
     });
     StoredForm.recordKeyOrder(container.values, order);
@@ -229,16 +221,20 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   }
 
   /**
-   * Refuse a mapping beside `children`. Annotations are the only one the form has there, so any other could
-   * only be meant as an attribute-value group, and the message says where a group is written. Every other
-   * unknown key is refused once the document is read, as Java's reader refuses both.
+   * Refuse a mapping that was meant as an attribute-value group and gives an attribute a reserved name. The name makes
+   * the mapping an answer or an element occurrence, so without this check the refusal would describe the attribute as a
+   * wrong value of that key. An attribute is a mapping, and no answer has one under these keys. The keys that do take a
+   * mapping name an attribute when that mapping states a plain `value`.
    */
-  private static refuseMappingBesideChildren(node: JsonNode, path: string): void {
+  private static refuseReservedAttributeName(node: JsonNode, path: string): void {
     YamlKeyTracking.untracked(() => {
       for (const key of YamlTemplateInstanceReader.keysOf(node)) {
-        if (key !== YamlKeys.children && key !== YamlKeys.annotations && YamlTemplateInstanceReader.isMapping(node[key])) {
-          throw new Error(`Unknown key "${key}" at ${path}/${key}; an attribute-value group is written under "${YamlKeys.children}".`);
-        }
+        const attribute: unknown = node[key];
+        if (!ReservedNames.CHILD_INSTANCE_YAML_KEYS.has(key) || !YamlTemplateInstanceReader.isMapping(attribute)) continue;
+        if (Object.hasOwn(node, YamlKeys.children) && key !== YamlKeys.children) continue;
+        const stated: unknown = attribute[YamlKeys.value];
+        const isPlain = stated !== undefined && stated !== null && !Array.isArray(stated) && !YamlTemplateInstanceReader.isMapping(stated);
+        if (!MAPPING_KEYS.includes(key) || isPlain) throw new Error(`${ReservedNames.yamlKeyRequirement(key)} at ${path}/${key}.`);
       }
     });
   }
@@ -258,9 +254,12 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     const avField = ModelDrafts.create(() => new InstanceDataAttributeValueField(groupName));
     const attributeOrder = YamlTemplateInstanceReader.keysOf(group);
     attributeOrder.forEach((attrName) => {
-      avField.addValue(attrName, YamlTemplateInstanceReader.parseAttributeValue(group, attrName, `${path}/${attrName}`));
-      YamlTemplateInstanceReader.refuseEmptyUri(group[attrName] as JsonNode, YamlKeys.propertyIri);
-      const iri = ReaderUtil.getStandaloneIri(group[attrName] as JsonNode, YamlKeys.propertyIri);
+      const attribute = YamlTemplateInstanceReader.parseAttributeValue(group, attrName, `${path}/${attrName}`);
+      positioned(path, () => avField.addValue(attrName, attribute));
+      const iri = positioned(`${path}/${attrName}`, () => {
+        YamlTemplateInstanceReader.refuseEmptyUri(group[attrName] as JsonNode, YamlKeys.propertyIri);
+        return ReaderUtil.getStandaloneIri(group[attrName] as JsonNode, YamlKeys.propertyIri);
+      });
       if (iri !== null) {
         container.setIri(attrName, iri);
         iriOrder.push(attrName);
@@ -283,8 +282,10 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   private static parseAttributeValue(field: JsonNode, attrName: string, path: string): InstanceDataAtomType {
     const node: unknown = field[attrName];
     if (!YamlTemplateInstanceReader.isMapping(node)) {
-      throw new Error(`Expected a mapping for the attribute "${attrName}" of an attribute-value group at ${path}.`);
+      throw new Error(`Expected a mapping for the attribute "${attrName}" of an attribute-value group, not ${yamlKind(node)} at ${path}.`);
     }
+    if (YamlKeyTracking.hasExtension(node, YamlKeys.id))
+      throw new Error(`An attribute takes a value, not an IRI at ${path}/${YamlKeys.id}.`);
     // Only a named attribute can state its own IRI without an answer. Restore its required
     // JSON literal value key while retaining the datatype that no template can supply.
     const unanswered =
@@ -296,11 +297,16 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   /**
    * Hold a field's value to what Java's reader takes: an id or a value but not both, `datatype`
    * on literal values and `instanceType` on resource/non-literal values, a literal that is a
-   * string, number or boolean, and text for the label, notation, preferred label and language.
+   * string, number or boolean, and text for the label, notation and language.
    */
   private static assertFieldValue(node: JsonNode, path: string, unansweredAttribute: boolean): void {
+    if (YamlKeyTracking.hasExtension(node, YamlKeys.prefLabel)) {
+      throw new Error(
+        `An answer takes no ${YamlKeys.prefLabel}; a field definition states a term's preferred label under ${YamlKeys.Controlled.termLabel} at ${path}/${YamlKeys.prefLabel}.`,
+      );
+    }
     if (Object.hasOwn(node, YamlKeys.id) && Object.hasOwn(node, YamlKeys.value)) {
-      throw new Error('A field cannot contain both id and value.');
+      throw new Error(`An answer takes an id or a value, not both at ${path}/${YamlKeys.value}.`);
     }
     const isLiteralNode = unansweredAttribute || Object.hasOwn(node, YamlKeys.value);
     const typeKey = isLiteralNode ? YamlKeys.datatype : YamlKeys.instanceType;
@@ -333,7 +339,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     const value: unknown = node[YamlKeys.value];
     const isLiteral = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || ExactDecimal.isExact(value);
     if (Object.hasOwn(node, YamlKeys.value) && value !== null && !isLiteral) {
-      throw new Error(`Expected a string, number or boolean at ${path}/${YamlKeys.value}.`);
+      throw new Error(`Expected a string, a number or a Boolean, not ${yamlKind(value)} at ${path}/${YamlKeys.value}.`);
     }
     DESCRIPTION_KEYS.forEach((key) => YamlTemplateInstanceReader.assertText(node, key, path));
     // A null language would otherwise disappear before the save policy sees the literal.
@@ -376,24 +382,6 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
   }
 
   /**
-   * The classes an instance or an element occurrence states under `instanceType`, its JSON-LD
-   * `@type`, as Java's reader reads them: a string is one class, a list several in order, and each a
-   * standalone IRI.
-   */
-  private static readTypes(node: JsonNode, path: string): string[] {
-    if (!Object.hasOwn(node, YamlKeys.instanceType)) return [];
-    YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.instanceType, `${path}/${YamlKeys.instanceType}`);
-    const stated: unknown = node[YamlKeys.instanceType];
-    const types = Array.isArray(stated) ? stated : [stated];
-    if (types.length === 0) throw new Error(`Instance types must not be empty at ${path}/${YamlKeys.instanceType}.`);
-    return types.map((type) => {
-      if (typeof type !== 'string') throw new Error(`An instance type must be an IRI string at ${path}/${YamlKeys.instanceType}.`);
-      StandaloneIriPolicy.assertStandalone(type, `${path}/${YamlKeys.instanceType}`);
-      return type;
-    });
-  }
-
-  /**
    * What a mapping under `children` is, by the keys it has. `children` or `type` makes it an element occurrence,
    * and any other key of {@link ReservedNames.CHILD_INSTANCE_YAML_KEYS} makes it an answer. A mapping with none
    * of them is an attribute-value group, since no attribute may take one of those names.
@@ -411,12 +399,13 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
 
   /** A field's value, or an attribute's, which is read the same way. */
   private static parseFieldValue(node: JsonNode, path: string, unansweredAttribute = false): InstanceDataAtomType {
+    return positioned(path, () => YamlTemplateInstanceReader.parsePositionedValue(node, path, unansweredAttribute));
+  }
+
+  private static parsePositionedValue(node: JsonNode, path: string, unansweredAttribute: boolean): InstanceDataAtomType {
     const atom = YamlTemplateInstanceReader.parseFieldValueWithoutNotation(node, path, unansweredAttribute);
     if ('language' in atom) {
       mutable(atom).language = ReaderUtil.getString(node, YamlKeys.language);
-    }
-    if ('preferredLabel' in atom) {
-      mutable(atom).preferredLabel = ReaderUtil.getString(node, YamlKeys.prefLabel);
     }
     if ('notation' in atom && !(atom instanceof InstanceDataNotationAtom)) {
       mutable(atom).notation = ReaderUtil.getString(node, YamlKeys.notation);
@@ -480,8 +469,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
         () => new InstanceDataNotationAtom(notation, YamlTemplateInstanceReader.firstType(node, YamlKeys.instanceType)),
       );
     }
-    // An unfilled value may still state a preferred label or a language, which Java's reader keeps.
-    if (ReaderUtil.getString(node, YamlKeys.prefLabel) !== null || ReaderUtil.getString(node, YamlKeys.language) !== null) {
+    // An unfilled value may still state a language, which Java's reader keeps.
+    if (ReaderUtil.getString(node, YamlKeys.language) !== null) {
       return ModelDrafts.create(() => new InstanceDataEmptyAtom());
     }
     return ModelDrafts.create(() => new InstanceDataEmptyNode());

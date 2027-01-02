@@ -369,9 +369,9 @@ children:
   });
 
   // An attribute is a field value. The writer wrote its label, and the reader kept only its value,
-  // so the label was lost on the library's own round trip; a datatype or an identifier was lost
-  // before the writer saw it. Java's reader keeps all three.
-  test('an attribute keeps its label, datatype and identifier across write, read and write', () => {
+  // so the label was lost on the library's own round trip; a datatype was lost before the writer saw
+  // it. Java's reader keeps both.
+  test('an attribute keeps its label and datatype across write, read and write', () => {
     const source = `type: "instance"
 name: "Attributes"
 isBasedOn: "https://repo.metadatacenter.org/templates/t1"
@@ -383,11 +383,6 @@ children:
     typed:
       datatype: "xsd:int"
       value: "1"
-    linked:
-      id: "https://example.org/link"
-    term:
-      id: "https://example.org/term"
-      label: "Term"
 `;
     const instance = reader.readFromString(source).instance;
     const group = instance.dataContainer.values._attributes as InstanceDataAttributeValueField;
@@ -395,26 +390,19 @@ children:
     expect((group.values.labelled as InstanceDataStringAtom).label).toBe('One');
     expect(group.values.typed).toBeInstanceOf(InstanceDataTypedAtom);
     expect((group.values.typed as InstanceDataTypedAtom).type).toBe('xsd:int');
-    expect(group.values.linked).toBeInstanceOf(InstanceDataLinkAtom);
-    expect((group.values.linked as InstanceDataLinkAtom).id).toBe('https://example.org/link');
-    expect(group.values.term).toBeInstanceOf(InstanceDataControlledAtom);
 
     const expected = {
       labelled: { value: 'one', label: 'One' },
       typed: { datatype: 'xsd:int', value: '1' },
-      linked: { id: 'https://example.org/link' },
-      term: { id: 'https://example.org/term', label: 'Term' },
     };
     expect(writer.getYamlAsJsonNode(instance).children).toEqual({ _attributes: expected });
     const once = writer.getAsYamlString(instance);
     expect(writer.getAsYamlString(reader.readFromString(once).instance)).toBe(once);
 
     const json = CedarWriters.json().getStrict().getTemplateInstanceWriter().getAsJsonNode(instance) as JsonNode;
-    expect(json._attributes).toEqual(['labelled', 'typed', 'linked', 'term']);
+    expect(json._attributes).toEqual(['labelled', 'typed']);
     expect(json.labelled).toEqual({ '@value': 'one', 'rdfs:label': 'One' });
     expect(json.typed).toEqual({ '@value': '1', '@type': 'xsd:int' });
-    expect(json.linked).toEqual({ '@id': 'https://example.org/link' });
-    expect(json.term).toEqual({ '@id': 'https://example.org/term', 'rdfs:label': 'Term' });
     const throughJson = CedarReaders.json().getStrict().getTemplateInstanceReader().readFromObject(json).instance;
     expect(writer.getYamlAsJsonNode(throughJson).children).toEqual({ _attributes: expected });
   });

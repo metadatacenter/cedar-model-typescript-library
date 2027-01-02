@@ -7,7 +7,6 @@ import { ReaderUtil } from '../ReaderUtil';
 import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { YamlTemplateReaderResult } from './YamlTemplateReaderResult';
 import { JsonPath } from '../../../model/cedar/util/path/JsonPath';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { YamlTemplateElementReader } from './YamlTemplateElementReader';
 import { Template } from '../../../model/cedar/template/Template';
 import { YamlContainerArtifactReader } from './YamlContainerArtifactReader';
@@ -19,13 +18,13 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
   private readonly elementReader: YamlTemplateElementReader;
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.TEMPLATE;
 
-  private constructor(behavior: YamlReaderBehavior, isCompact: boolean = false) {
-    super(behavior, isCompact);
-    this.elementReader = YamlTemplateElementReader.getForBehavior(behavior, isCompact);
+  private constructor(isCompact: boolean) {
+    super(isCompact);
+    this.elementReader = YamlTemplateElementReader.getForForm(isCompact);
   }
 
   public static getStrict(): YamlTemplateReader {
-    return new YamlTemplateReader(YamlReaderBehavior.STRICT);
+    return new YamlTemplateReader(false);
   }
 
   /**
@@ -33,11 +32,12 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
    * records about an artifact. Asking for it is the only way to read that form.
    */
   public static getStrictForCompact(): YamlTemplateReader {
-    return new YamlTemplateReader(YamlReaderBehavior.STRICT, true);
+    return new YamlTemplateReader(true);
   }
 
-  public static getForBehavior(behavior: YamlReaderBehavior, isCompact: boolean = false): YamlTemplateReader {
-    return new YamlTemplateReader(behavior, isCompact);
+  /** The reader of the compact form where `isCompact`, and of the full form otherwise. */
+  public static getForForm(isCompact: boolean): YamlTemplateReader {
+    return new YamlTemplateReader(isCompact);
   }
 
   protected override getElementReader(): YamlTemplateElementReader {
@@ -58,10 +58,10 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
       this.assertSchemaMetadata(templateSourceObject, topPath);
       YamlTemplateReader.refuseEmptyUri(templateSourceObject, YamlKeys.id);
       ReaderUtil.getIdentifier(templateSourceObject, YamlKeys.id);
-      this.readNonReportableAttributes(template, templateSourceObject);
+      this.readNonReportableAttributes(template, templateSourceObject, topPath);
       applySchemaReaderDefaults(template, templateSourceObject, topPath, 'yaml');
       this.readAnnotations(template, templateSourceObject, parsingResult, topPath);
-      this.readInstanceTypeSpecification(template, templateSourceObject, parsingResult);
+      template.instanceTypeSpecifications = YamlTemplateReader.readInstanceTypes(templateSourceObject, topPath.toPointer());
       this.readAndValidateChildrenInfo(template, templateSourceObject, parsingResult, topPath);
       const bound = template.requiresExtendedModelVersion();
       this.assertBindingVersion(templateSourceObject, topPath, bound);
@@ -75,18 +75,9 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
     });
   }
 
-  protected readNonReportableAttributes(template: Template, templateSourceObject: JsonNode) {
-    super.readNonReportableAttributes(template, templateSourceObject);
+  protected readNonReportableAttributes(template: Template, templateSourceObject: JsonNode, topPath: JsonPath) {
+    super.readNonReportableAttributes(template, templateSourceObject, topPath);
     mutable(template).header = ReaderUtil.getString(templateSourceObject, YamlKeys.header);
     mutable(template).footer = ReaderUtil.getString(templateSourceObject, YamlKeys.footer);
-  }
-
-  /** The type(s) an instance of this template declares itself to be. */
-  private readInstanceTypeSpecification(template: Template, templateSourceObject: JsonNode, _parsingResult: YamlArtifactParsingResult) {
-    const types = templateSourceObject[YamlKeys.instanceType];
-    if (types != null && typeof types !== 'string' && (!Array.isArray(types) || types.length === 0))
-      throw new Error('Instance types must be an IRI or a nonempty array of IRIs');
-    template.instanceTypeSpecifications = Array.isArray(types) ? (types as string[]) : typeof types === 'string' ? [types] : [];
-    template.instanceTypeSpecifications.forEach((type) => ReaderUtil.assertStandaloneIri(type, YamlKeys.instanceType));
   }
 }

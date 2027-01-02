@@ -1,7 +1,9 @@
 import { mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
 import { BooleanPolicy } from '../../../policy/BooleanPolicy';
+import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { refuseEmptyYamlUri } from './YamlEmptyUri';
+import { positioned, yamlKind } from './YamlRefusals';
 import { AbstractArtifact } from '../../../model/cedar/AbstractArtifact';
 import {
   internalDescriptionFor,
@@ -22,7 +24,6 @@ import { Annotations } from '../../../model/cedar/annotation/Annotations';
 import { AnnotationAtId } from '../../../model/cedar/annotation/AnnotationAtId';
 import { AnnotationAtValue } from '../../../model/cedar/annotation/AnnotationAtValue';
 import { assertAnnotationKey } from '../../../model/cedar/annotation/Annotation';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { ReaderUtil } from '../ReaderUtil';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { YamlKeys } from '../../../model/cedar/constants/YamlKeys';
@@ -33,7 +34,7 @@ import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlA
 import { SchemaVersionValues } from '../../../model/cedar/types/wrapped-types/SchemaVersion';
 
 /** The keys beside which a null value is the shape of a term chosen without a literal. */
-const LABEL_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.prefLabel, YamlKeys.notation];
+const LABEL_KEYS: readonly string[] = [YamlKeys.label, YamlKeys.notation];
 
 /** The statuses Java's reader takes. */
 const STATUSES: readonly string[] = BiboStatus.values().map((status) => status.getYamlValue() as string);
@@ -50,7 +51,6 @@ export abstract class YamlAbstractArtifactReader {
     }
   }
 
-  protected behavior: YamlReaderBehavior;
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.NULL;
   /**
    * Whether compact input is expected. The compact form omits the model version, so a reader that
@@ -60,8 +60,7 @@ export abstract class YamlAbstractArtifactReader {
    */
   protected readonly isCompact: boolean;
 
-  protected constructor(behavior: YamlReaderBehavior, isCompact: boolean = false) {
-    this.behavior = behavior;
+  protected constructor(isCompact: boolean) {
     this.isCompact = isCompact;
   }
 
@@ -76,7 +75,8 @@ export abstract class YamlAbstractArtifactReader {
     return 'field';
   }
 
-  protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode): void {
+  protected readNonReportableAttributes(container: AbstractSchemaArtifact, sourceObject: JsonNode, topPath: JsonPath): void {
+    const path = topPath.toPointer();
     YamlAbstractArtifactReader.refuseEmptyIdentifier(sourceObject);
     mutable(container).at_id = CedarArtifactId.forValue(ReaderUtil.getString(sourceObject, YamlKeys.id));
     mutable(container).schema_name = ReaderUtil.getString(sourceObject, YamlKeys.name);
@@ -95,19 +95,17 @@ export abstract class YamlAbstractArtifactReader {
       mutable(container).description = internalDescriptionFor(container.schema_name, kind);
     }
     mutable(container).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, YamlKeys.createdBy));
-    mutable(container).pav_createdOn = IsoDate.forValue(ReaderUtil.getString(sourceObject, YamlKeys.createdOn));
+    mutable(container).pav_createdOn = YamlAbstractArtifactReader.readTimestamp(sourceObject, YamlKeys.createdOn, path);
     mutable(container).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(sourceObject, YamlKeys.modifiedBy));
-    mutable(container).pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(sourceObject, YamlKeys.modifiedOn));
+    mutable(container).pav_lastUpdatedOn = YamlAbstractArtifactReader.readTimestamp(sourceObject, YamlKeys.modifiedOn, path);
     const modelVersion: string | null = ReaderUtil.getString(sourceObject, YamlKeys.modelVersion);
     mutable(container).schema_schemaVersion = SchemaVersion.forValue(modelVersion);
-    mutable(container).pav_version = PavVersion.forValue(ReaderUtil.getString(sourceObject, YamlKeys.version));
-    mutable(container).bibo_status = BiboStatus.forYamlValue(ReaderUtil.getString(sourceObject, YamlKeys.status));
-    // A compatibility reader takes the legacy empty spelling as absence, and the writer omits the
-    // optional key; a strict one refuses it, as Java does.
-    if (!this.behavior.useWarningForKnownIssues()) YamlAbstractArtifactReader.refuseEmptyUri(sourceObject, YamlKeys.derivedFrom);
-    mutable(container).pav_derivedFrom = CedarArtifactId.forValue(
-      ReaderUtil.getArtifactIdentifier(sourceObject, YamlKeys.derivedFrom, this.behavior.useWarningForKnownIssues()),
+    mutable(container).pav_version = positioned(`${path}/${YamlKeys.version}`, () =>
+      PavVersion.forValue(ReaderUtil.getString(sourceObject, YamlKeys.version)),
     );
+    mutable(container).bibo_status = BiboStatus.forYamlValue(ReaderUtil.getString(sourceObject, YamlKeys.status));
+    YamlAbstractArtifactReader.refuseEmptyUri(sourceObject, YamlKeys.derivedFrom);
+    mutable(container).pav_derivedFrom = CedarArtifactId.forValue(ReaderUtil.getIdentifier(sourceObject, YamlKeys.derivedFrom));
     YamlAbstractArtifactReader.refuseEmptyUri(sourceObject, YamlKeys.previousVersion);
     mutable(container).pav_previousVersion = CedarArtifactId.forValue(ReaderUtil.getIdentifier(sourceObject, YamlKeys.previousVersion));
     mutable(container).schema_identifier = ReaderUtil.getString(sourceObject, YamlKeys.identifier);
@@ -119,8 +117,7 @@ export abstract class YamlAbstractArtifactReader {
    *
    * Documents carry it where one has not been assigned — half the element occurrences in the shared
    * corpus once did — and reading it as though the key were absent hides that from whoever wrote it. A
-   * key that is not to be answered yet is left out. Optional `derivedFrom` is a compatibility
-   * exception: its legacy empty spelling loads as absence and is omitted on write.
+   * key that is not to be answered yet is left out.
    *
    * A refusal names the key, or where the key sits when that is below the document's top level.
    */
@@ -163,8 +160,7 @@ export abstract class YamlAbstractArtifactReader {
   /**
    * Refuse null, an empty mapping and an empty list anywhere in `node`, as Java's reader does. A value
    * that is not known is left out rather than written as one of them. Java's reader makes one
-   * exception for an instance document: a null `value` beside a label, a preferred label or a notation
-   * (or beside a Boolean datatype).
+   * exception for an instance document: a null `value` beside a label, a notation or a Boolean datatype.
    */
   protected static refuseNullAndEmptyValues(node: unknown, path: string, isInstance: boolean = false): void {
     // The walk checks values; it reads no key, so it counts none as used.
@@ -174,8 +170,8 @@ export abstract class YamlAbstractArtifactReader {
   private static refuseNullAndEmptyValuesWalk(node: unknown, path: string, isInstance: boolean): void {
     if (Array.isArray(node)) {
       node.forEach((entry: unknown, index: number) => {
-        YamlAbstractArtifactReader.refuseNullOrEmpty(entry, `${path}[${index}]`);
-        YamlAbstractArtifactReader.refuseNullAndEmptyValuesWalk(entry, `${path}[${index}]`, isInstance);
+        YamlAbstractArtifactReader.refuseNullOrEmpty(entry, `${path}/${index}`);
+        YamlAbstractArtifactReader.refuseNullAndEmptyValuesWalk(entry, `${path}/${index}`, isInstance);
       });
     } else if (YamlAbstractArtifactReader.isMapping(node)) {
       for (const [key, value] of Object.entries(node)) {
@@ -204,7 +200,7 @@ export abstract class YamlAbstractArtifactReader {
 
   protected static assertText(node: JsonNode, key: string, path: string): void {
     if (Object.hasOwn(node, key) && typeof node[key] !== 'string') {
-      throw new Error(`Expected a string at ${path}/${key}.`);
+      throw new Error(`Expected a string, not ${yamlKind(node[key])} at ${path}/${key}.`);
     }
   }
 
@@ -283,7 +279,7 @@ export abstract class YamlAbstractArtifactReader {
     YamlAbstractArtifactReader.assertLanguage(source, path);
     // Who created and last modified the artifact are IRIs, as in Java's reader.
     [YamlKeys.createdBy, YamlKeys.modifiedBy].forEach((key) =>
-      YamlAbstractArtifactReader.refuseEmptyIdentifier(source, key, `${path}/${key}`.slice(1)),
+      YamlAbstractArtifactReader.refuseEmptyIdentifier(source, key, `${path}/${key}`),
     );
     // An empty status is no status, as in Java's reader; any other has to be one an artifact can have.
     YamlAbstractArtifactReader.assertText(source, YamlKeys.status, path);
@@ -291,28 +287,54 @@ export abstract class YamlAbstractArtifactReader {
     if (Object.hasOwn(source, YamlKeys.status) && status !== '' && !STATUSES.includes(status as string)) {
       throw new Error(`Invalid ${YamlKeys.status} "${status}" at ${path}/${YamlKeys.status}. A status is one of ${STATUSES.join(', ')}.`);
     }
-    // An alternative label is not empty: Java's reader refuses one that is. A template has none.
-    const altLabels: unknown = kind === 'template' ? undefined : source[YamlKeys.altLabels];
-    if (Array.isArray(altLabels)) {
-      const empty = altLabels.indexOf('');
-      if (empty >= 0) {
-        throw new Error(`Expected a non-empty string at ${path}/${YamlKeys.altLabels}[${empty}].`);
-      }
-    }
+  }
+
+  /** An element's, a field's or a value constraint's alternative labels: nonempty strings, none of them twice. */
+  protected static readAltLabels(source: JsonNode, path: JsonPath): Array<string> {
+    if (!Object.hasOwn(source, YamlKeys.altLabels)) return [];
+    const labels: unknown = source[YamlKeys.altLabels];
+    const at = path.add(YamlKeys.altLabels);
+    if (!Array.isArray(labels)) throw new Error(`Expected a list of strings, not ${yamlKind(labels)} at ${at.toPointer()}.`);
+    return labels.map((label: unknown, index) => {
+      const position = at.add(index).toPointer();
+      if (typeof label !== 'string') throw new Error(`Expected a string, not ${yamlKind(label)} at ${position}.`);
+      if (!label) throw new Error(`Expected a nonempty string at ${position}.`);
+      if (labels.indexOf(label) < index) throw new Error(`"${label}" occurs more than once at ${position}.`);
+      return label;
+    });
   }
 
   /**
-   * An element's or a field's alternative labels: the strings in the list. Java's reader passes over
-   * an entry that is not a string, where keeping it put a number in `skos:altLabel`.
+   * The classes an artifact, an instance or an element occurrence states under `instanceType`, its JSON-LD `@type`, as
+   * Java's reader reads them. A string is one class and a list several in order. Each is a standalone IRI, and none
+   * occurs twice.
    */
-  protected static readAltLabels(source: JsonNode): Array<string> {
-    if (!Object.hasOwn(source, YamlKeys.altLabels)) return [];
-    const labels: unknown = source[YamlKeys.altLabels];
-    if (!Array.isArray(labels)) throw new Error('Expected a list of strings at altLabels');
-    return labels.map((label: unknown, index) => {
-      if (typeof label !== 'string' || !label) throw new Error('Expected a nonempty string at altLabels/' + index);
-      return label;
+  protected static readInstanceTypes(node: JsonNode, path: string): string[] {
+    if (!Object.hasOwn(node, YamlKeys.instanceType)) return [];
+    const at = `${path}/${YamlKeys.instanceType}`;
+    YamlAbstractArtifactReader.refuseEmptyUri(node, YamlKeys.instanceType, at);
+    const stated: unknown = node[YamlKeys.instanceType];
+    const types: unknown[] = Array.isArray(stated) ? stated : [stated];
+    if (types.length === 0) throw new Error(`Instance types must not be empty at ${at}.`);
+    return types.map((type, index) => {
+      if (typeof type !== 'string') throw new Error(`An instance type must be an IRI string, not ${yamlKind(type)} at ${at}.`);
+      StandaloneIriPolicy.assertStandalone(type, at);
+      if (types.indexOf(type) < index) throw new Error(`Instance type ${type} occurs more than once at ${at}.`);
+      return type;
     });
+  }
+
+  /** The date and time at `key`, which states its offset from UTC. */
+  protected static readTimestamp(node: JsonNode, key: string, path: string): IsoDate {
+    YamlAbstractArtifactReader.assertText(node, key, path);
+    const text = ReaderUtil.getString(node, key);
+    try {
+      return IsoDate.forValue(text);
+    } catch (cause) {
+      throw new Error(`Expected a date and time with a UTC offset, such as 2026-05-01T09:30:00-07:00, not "${text}" at ${path}/${key}.`, {
+        cause,
+      });
+    }
   }
 
   /**
@@ -348,7 +370,7 @@ export abstract class YamlAbstractArtifactReader {
         YamlAbstractArtifactReader.assertText(annotationNode, YamlKeys.value, `${path}/${name}`);
         annotations.add(ModelDrafts.create(() => new AnnotationAtValue(name, annotationNode[YamlKeys.value] as string)));
       } else if (Object.hasOwn(annotationNode, YamlKeys.id)) {
-        YamlAbstractArtifactReader.refuseEmptyIdentifier(annotationNode, YamlKeys.id, `${path}/${name}/${YamlKeys.id}`.slice(1), true);
+        YamlAbstractArtifactReader.refuseEmptyIdentifier(annotationNode, YamlKeys.id, `${path}/${name}/${YamlKeys.id}`, true);
         IdentifierPolicy.assertIdentifier(annotationNode[YamlKeys.id] as string, `${path}/${name}/${YamlKeys.id}`);
         annotations.add(ModelDrafts.create(() => new AnnotationAtId(name, annotationNode[YamlKeys.id] as string)));
       } else {

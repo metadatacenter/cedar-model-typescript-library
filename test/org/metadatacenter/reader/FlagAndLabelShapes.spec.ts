@@ -77,7 +77,7 @@ describe("a child's flags in YAML", () => {
       expect(yaml).toContain(`      ${key}: true\n`);
       for (const value of ['"true"', '1']) {
         expect(() => readYaml(yaml.replace(`      ${key}: true\n`, `      ${key}: ${value}\n`))).toThrow(
-          `Value at "${key}" must be a boolean.`,
+          `Value at /children/sample/configuration/${key} must be a boolean.`,
         );
       }
     },

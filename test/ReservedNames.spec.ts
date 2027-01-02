@@ -23,7 +23,7 @@ describe('ReservedNames', () => {
   });
 
   test('reserves the keys of an answer or an element occurrence for an attribute alone', () => {
-    const keys = ['value', 'id', 'label', 'notation', 'prefLabel', 'language', 'datatype', 'instanceType'];
+    const keys = ['value', 'id', 'label', 'notation', 'language', 'datatype', 'instanceType'];
     keys.push('vocabulary', 'type', 'children', 'annotations');
     expect([...ReservedNames.CHILD_INSTANCE_YAML_KEYS].sort()).toEqual([...keys].sort());
     for (const name of keys) {
@@ -31,7 +31,7 @@ describe('ReservedNames', () => {
       expect(ReservedNames.isReservedName(name)).toBe(false);
     }
     expect(ReservedNames.isReservedAttributeName('schema:name')).toBe(true);
-    for (const name of ['name', 'Language', 'Channel type', 'isBasedOn', 'sourceSystem']) {
+    for (const name of ['name', 'prefLabel', 'Language', 'Channel type', 'isBasedOn', 'sourceSystem']) {
       expect(ReservedNames.isReservedAttributeName(name)).toBe(false);
     }
   });

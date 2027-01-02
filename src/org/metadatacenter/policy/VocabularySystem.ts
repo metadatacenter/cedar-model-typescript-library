@@ -2,12 +2,11 @@ type ObjectNode = Record<string, unknown>;
 const object = (value: unknown): value is ObjectNode => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * The system that holds a vocabulary, as an entry of a controlled-term definition identifies it: `system` under
- * `vocabulary` in YAML, and `sourceSystem` in JSON. CEDAR looks the vocabulary up by this text and its acronym, so
- * the text is a token with one spelling. The meta-schemas require only a nonempty string. The readers apply
- * `assertValid` and the schema validator applies `malformed`, as Java's `VocabularySystem` does.
- *
- * The `sourceSystem` of an answer is outside this rule.
+ * The system that holds a vocabulary, as an entry of a controlled-term definition and an answer identify it: `system`
+ * under `vocabulary` in YAML, and `sourceSystem` in JSON. CEDAR looks a definition's vocabulary up by this text and its
+ * acronym, so the text is a token with one spelling. The schemas require only a nonempty string. The readers apply
+ * `assertValid`, the schema validator applies `malformed` to a definition and `TermProvenancePolicy` applies the rule to
+ * an answer, as the Java libraries do.
  */
 export class VocabularySystem {
   /** What a reader or the validator says of a system that is not a token. */
@@ -24,7 +23,7 @@ export class VocabularySystem {
 
   /** Refuse a stated system, at `pointer`, that is not a token. */
   static assertValid(system: string | null, pointer: string): void {
-    if (system !== null && !this.isValid(system)) throw new Error(`${this.MESSAGE} Found "${system}" at ${pointer}.`);
+    if (system !== null && !this.isValid(system)) throw new Error(`${this.MESSAGE.replace(/\.$/, '')} at ${pointer}.`);
   }
 
   /**

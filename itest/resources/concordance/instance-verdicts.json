@@ -4497,7 +4497,8 @@
     "/@type: must have only unique items in the array"
    ],
    "javaLocations": [
-    "/@type"
+    "/@type",
+    "/@type/1"
    ],
    "written": {
     "document": {

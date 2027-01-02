@@ -5,9 +5,7 @@ import { JsonNode } from '../../../model/cedar/types/basic-types/JsonNode';
 import { CedarArtifactId } from '../../../model/cedar/types/cedar-types/CedarArtifactId';
 import { CedarArtifactType } from '../../../model/cedar/types/cedar-types/CedarArtifactType';
 import { CedarUser } from '../../../model/cedar/types/cedar-types/CedarUser';
-import { IsoDate } from '../../../model/cedar/types/wrapped-types/IsoDate';
 import { YamlArtifactType } from '../../../model/cedar/types/wrapped-types/YamlArtifactType';
-import { YamlReaderBehavior } from '../../../behavior/YamlReaderBehavior';
 import { YamlArtifactParsingResult } from '../../../model/cedar/util/compare/YamlArtifactParsingResult';
 import { ComparisonError } from '../../../model/cedar/util/compare/ComparisonError';
 import { YamlComparisonErrorType } from '../../../model/cedar/util/compare/YamlComparisonErrorType';
@@ -29,19 +27,14 @@ import { YamlElementInstanceReaderResult } from './YamlElementInstanceReaderResu
  */
 export class YamlElementInstanceReader extends YamlAbstractArtifactReader {
   protected knownArtifactType: CedarArtifactType = CedarArtifactType.ELEMENT_INSTANCE;
-  private readonly dataReader: YamlTemplateInstanceReader;
+  private readonly dataReader: YamlTemplateInstanceReader = YamlTemplateInstanceReader.getStrict();
 
-  private constructor(behavior: YamlReaderBehavior) {
-    super(behavior);
-    this.dataReader = YamlTemplateInstanceReader.getForBehavior(behavior);
+  private constructor() {
+    super(false);
   }
 
   public static getStrict(): YamlElementInstanceReader {
-    return new YamlElementInstanceReader(YamlReaderBehavior.STRICT);
-  }
-
-  public static getForBehavior(behavior: YamlReaderBehavior): YamlElementInstanceReader {
-    return new YamlElementInstanceReader(behavior);
+    return new YamlElementInstanceReader();
   }
 
   public readFromString(instanceSourceString: string): YamlElementInstanceReaderResult {
@@ -65,9 +58,9 @@ export class YamlElementInstanceReader extends YamlAbstractArtifactReader {
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.createdBy);
       YamlAbstractArtifactReader.refuseEmptyIdentifier(source, YamlKeys.modifiedBy);
       mutable(instance).pav_createdBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.createdBy));
-      mutable(instance).pav_createdOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.createdOn));
+      mutable(instance).pav_createdOn = YamlAbstractArtifactReader.readTimestamp(source, YamlKeys.createdOn, '');
       mutable(instance).oslc_modifiedBy = CedarUser.forValue(ReaderUtil.getString(source, YamlKeys.modifiedBy));
-      mutable(instance).pav_lastUpdatedOn = IsoDate.forValue(ReaderUtil.getString(source, YamlKeys.modifiedOn));
+      mutable(instance).pav_lastUpdatedOn = YamlAbstractArtifactReader.readTimestamp(source, YamlKeys.modifiedOn, '');
 
       mutable(instance).dataContainer = this.dataReader.readElementInstanceData(source);
       mutable(instance).at_id = CedarArtifactId.forValue(instance.dataContainer.id);

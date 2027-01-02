@@ -7,7 +7,8 @@ import { JsonPath } from '../util/path/JsonPath';
 import { YamlKeys } from '../constants/YamlKeys';
 import { YamlValues } from '../constants/YamlValues';
 import { ReaderUtil } from '../../../io/reader/ReaderUtil';
-import { yamlInteger } from '../../../io/reader/yaml/YamlFieldValues';
+import { optionalText, requiredText, yamlInteger } from '../../../io/reader/yaml/YamlFieldValues';
+import { positioned } from '../../../io/reader/yaml/YamlRefusals';
 import { refuseEmptyYamlUri } from '../../../io/reader/yaml/YamlEmptyUri';
 import { BioportalTermType } from '../types/bioportal-types/BioportalTermType';
 import { Iri } from '../types/wrapped-types/Iri';
@@ -103,8 +104,8 @@ function isPlainObject(value: unknown): value is JsonNode {
  * and whether a term carries an explicit discriminator.
  *
  * An entry is an ontology, class or branch, a `reference` to the exact published revision of another
- * definition, or an `intersection` of at least two such atomic operands. Per-ontology `exclusions`
- * are retired here: the top-level `exclude` list is the one exclusion mechanism. In a `definition` a
+ * definition, or an `intersection` of at least two such atomic operands. The
+ * top-level `exclude` list is the one way to remove terms, so an ontology entry takes no `exclusions`. In a `definition` a
  * reference states `{ id, version }` alone. In a `snapshot`, a bound field's projection, each
  * reference also carries `resolved`, the referenced revision's own rules.
  */
@@ -168,13 +169,15 @@ export class ValueConstraintCodedEntryCodec {
       throw new Error(`Value constraint entry must be an object at ${entryPath.toPointer()}.`);
     }
     const rawType: unknown = Object.hasOwn(entry, YamlKeys.type) ? entry[YamlKeys.type] : undefined;
-    if (typeof rawType !== 'string' || rawType === '') {
-      throw new Error(`Missing or invalid "type" at ${entryPath.add(YamlKeys.type).toPointer()}.`);
-    }
     const singleTerm = format === 'yaml' ? YamlValues.Controlled.term : 'class';
+    if (typeof rawType !== 'string' || rawType === '') {
+      throw new Error(
+        `An entry states its type: ontology, ${singleTerm}, branch, reference or intersection at ${entryPath.add(YamlKeys.type).toPointer()}.`,
+      );
+    }
     if (rawType !== singleTerm && !SUPPORTED_CODED_TYPES.has(rawType)) {
       throw new Error(
-        `Unsupported value constraint operator "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, ${singleTerm}, branch, reference or intersection.`,
+        `Unsupported entry type "${rawType}" at ${entryPath.add(YamlKeys.type).toPointer()}. Expected one of ontology, ${singleTerm}, branch, reference or intersection.`,
       );
     }
     if (rawType === YamlValues.Controlled.intersection) {
@@ -186,7 +189,7 @@ export class ValueConstraintCodedEntryCodec {
     if (rawType === YamlValues.Controlled.reference) {
       return this.readReference(entry, entryPath, format, context);
     }
-    return this.readFlat(entry, rawType, entryPath, format);
+    return positioned(entryPath.toPointer(), () => this.readFlat(entry, rawType, entryPath, format));
   }
 
   private static readIntersection(
@@ -280,7 +283,7 @@ export class ValueConstraintCodedEntryCodec {
   private static readFlat(entry: JsonNode, rawType: string, entryPath: JsonPath, format: 'json' | 'yaml'): ValueConstraintCodedEntry {
     if (rawType === YamlValues.Controlled.ontology && Object.hasOwn(entry, 'exclusions')) {
       throw new Error(
-        `Per-ontology "exclusions" are retired on standalone value constraints at ${entryPath.add('exclusions').toPointer()}. Use the top-level "exclude" list.`,
+        `A standalone value constraint removes terms with "${YamlKeys.exclude}", not with "exclusions" on an ontology entry, at ${entryPath.add('exclusions').toPointer()}.`,
       );
     }
     if (format === 'json') {
@@ -307,15 +310,15 @@ export class ValueConstraintCodedEntryCodec {
       const ontologyBuilder = new ControlledTermOntologyBuilder()
         .withAcronym(acronym)
         .withName(name)
-        .withUri(this.readOntologyUri(vocabulary, format))
+        .withUri(this.readOntologyUri(vocabulary, entryPath, format))
         .withNumTerms(this.readInteger(entry, YamlKeys.Controlled.termCount, entryPath, format));
       this.readSourceAndVersion(entry, vocabulary, ontologyBuilder, entryPath, format);
       return ontologyBuilder.build();
     }
 
     if (rawType === 'class' || rawType === YamlValues.Controlled.term) {
-      const prefLabel = ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termLabel);
-      const displayLabel = ReaderUtil.getString(entry, YamlKeys.Controlled.termDisplayLabel);
+      const prefLabel = requiredText(entry, YamlKeys.Controlled.termLabel, entryPath);
+      const displayLabel = optionalText(entry, YamlKeys.Controlled.termDisplayLabel, entryPath);
       if (format === 'yaml') {
         refuseEmptyYamlUri(entry, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
       }
@@ -343,7 +346,7 @@ export class ValueConstraintCodedEntryCodec {
     const branchBuilder = new ControlledTermBranchBuilder()
       .withUri(ReaderUtil.getStandaloneURI(entry, YamlKeys.Controlled.termBaseIri))
       .withSource(ReaderUtil.getStringOrEmpty(vocabulary, nameKey))
-      .withName(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termBaseLabel))
+      .withName(requiredText(entry, YamlKeys.Controlled.termBaseLabel, entryPath))
       .withAcronym(source)
       .withMaxDepth(maxDepth ?? 0)
       .withOperator(this.readOperator(entry, entryPath));
@@ -412,15 +415,18 @@ export class ValueConstraintCodedEntryCodec {
   }
 
   /** The service address the entry states, or null where it states none. No address is derived from the acronym. */
-  private static readOntologyUri(entry: JsonNode, format: 'json' | 'yaml'): Iri | null {
+  private static readOntologyUri(entry: JsonNode, entryPath: JsonPath, format: 'json' | 'yaml'): Iri | null {
     const key = format === 'yaml' ? YamlKeys.Controlled.serviceUri : CedarModel.ValueConstraints.sourceUri;
-    if (ReaderUtil.getString(entry, key) == null) {
+    const at = format === 'yaml' ? entryPath.add(YamlKeys.Controlled.vocabulary) : entryPath;
+    if (optionalText(entry, key, at) === null) {
       return null;
     }
-    if (format === 'yaml') {
-      refuseEmptyYamlUri(entry, key);
-    }
-    return ReaderUtil.getIdentifierURI(entry, key);
+    return positioned(at.toPointer(), () => {
+      if (format === 'yaml') {
+        refuseEmptyYamlUri(entry, key);
+      }
+      return ReaderUtil.getIdentifierURI(entry, key);
+    });
   }
 
   private static readSourceAndVersion(
@@ -430,14 +436,16 @@ export class ValueConstraintCodedEntryCodec {
     entryPath: JsonPath,
     format: 'json' | 'yaml',
   ): void {
-    if (format === 'yaml') {
-      refuseEmptyYamlUri(vocabulary, YamlKeys.iri);
-    }
-    const sourceIri = ReaderUtil.getURI(vocabulary, format === 'yaml' ? YamlKeys.iri : YamlKeys.Controlled.sourceIri);
+    const at = format === 'yaml' ? entryPath.add(YamlKeys.Controlled.vocabulary) : entryPath;
+    const sourceIri = positioned(at.toPointer(), () => {
+      if (format === 'yaml') {
+        refuseEmptyYamlUri(vocabulary, YamlKeys.iri);
+      }
+      return ReaderUtil.getURI(vocabulary, format === 'yaml' ? YamlKeys.iri : YamlKeys.Controlled.sourceIri);
+    });
     if (!sourceIri.isEmpty()) {
       builder.withIri(sourceIri);
     }
-    const at = format === 'yaml' ? entryPath.add(YamlKeys.Controlled.vocabulary) : entryPath;
     const systemKey = format === 'yaml' ? YamlKeys.Controlled.system : YamlKeys.Controlled.sourceSystem;
     const system = ReaderUtil.getString(vocabulary, systemKey);
     VocabularySystem.assertValid(system, at.add(systemKey).toPointer());
@@ -464,15 +472,12 @@ export class ValueConstraintCodedEntryCodec {
         throw new Error(`Unexpected key "${key}" in source version at ${versionPath.add(key).toPointer()}.`);
       }
     }
-    const id: unknown = Object.hasOwn(versionNode, YamlKeys.Controlled.versionId) ? versionNode[YamlKeys.Controlled.versionId] : undefined;
-    if (typeof id !== 'string' || id === '') {
-      throw new Error(`A pinned version needs a non-empty string at "${versionPath.add(YamlKeys.Controlled.versionId).toPointer()}".`);
-    }
+    const id = requiredText(versionNode, YamlKeys.Controlled.versionId, versionPath);
     if (JavaStrings.isBlank(id)) {
-      throw new Error(`A pinned version's id at "${versionPath.add(YamlKeys.Controlled.versionId).toPointer()}" must not be blank.`);
+      throw new Error(`A pinned version's id must not be blank at ${versionPath.add(YamlKeys.Controlled.versionId).toPointer()}.`);
     }
-    const effectiveDate = ReaderUtil.getText(versionNode, YamlKeys.Controlled.versionEffectiveDate);
-    const declaredVersion = ReaderUtil.getText(versionNode, YamlKeys.Controlled.versionDeclaredVersion);
+    const effectiveDate = optionalText(versionNode, YamlKeys.Controlled.versionEffectiveDate, versionPath);
+    const declaredVersion = optionalText(versionNode, YamlKeys.Controlled.versionDeclaredVersion, versionPath);
     return ModelDrafts.create(() => new ControlledTermVersion(id, effectiveDate, declaredVersion));
   }
 }

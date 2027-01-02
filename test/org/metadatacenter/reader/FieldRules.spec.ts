@@ -58,7 +58,7 @@ const numbers: [string, Rules, string | null][] = [
   ['a default with too many decimal places', { decimalPlace: 1, defaultValue: 1.25 }, 'More than 1 decimal places'],
   ['a default in range of its decimal places', { decimalPlace: 2, defaultValue: 1.25 }, null],
   ['a small default written with an exponent', { decimalPlace: 3, defaultValue: 1.5e-7 }, 'More than 3 decimal places'],
-  ['a negative number of decimal places', { decimalPlace: -1 }, 'decimalPlace must be a nonnegative integer'],
+  ['a negative number of decimal places', { decimalPlace: -1 }, 'decimalPlaces must be a nonnegative integer, at /'],
   ['a minimum with too many decimal places', { decimalPlace: 1, minValue: 1.25 }, 'The bound exceeds the declared decimal precision'],
   ['a maximum with too many decimal places', { decimalPlace: 1, maxValue: 1.25 }, 'The bound exceeds the declared decimal precision'],
   ['a fractional bound of an integer', { numberType: 'xsd:int', minValue: 1.5 }, 'The bound is outside its numeric datatype'],

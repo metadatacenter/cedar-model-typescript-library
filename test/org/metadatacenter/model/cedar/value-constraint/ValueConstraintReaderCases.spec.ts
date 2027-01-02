@@ -856,7 +856,7 @@ describe('YamlValueConstraintReader', () => {
     expect(def.bibo_status).toBe(BiboStatus.DRAFT);
     expect(def.rules.datatype).toBe(ValueConstraintDatatype.STRING);
     expect(() => yamlReader.readFromString(yamlDoc({ status: '""', datatype: 'XSD:String' }))).toThrow(
-      'Unsupported value constraint datatype "XSD:String" at "/datatype".',
+      'Unsupported value constraint datatype "XSD:String" at /datatype.',
     );
   });
 
@@ -882,39 +882,39 @@ describe('YamlValueConstraintReader', () => {
   });
 
   it.each<[string, Record<string, string | null>, string[], string | RegExp]>([
-    ['missing type', { type: null }, [], 'No type present. A value constraint states its type, "value-constraint".'],
+    ['missing type', { type: null }, [], 'No type present. A value constraint states its type, "value-constraint" at /.'],
     [
       'field type',
       { type: 'text-field' },
       [],
       /Invalid artifact type "text-field" at \/type\. A value constraint has the type "value-constraint"\./,
     ],
-    ['numeric type', { type: '5' }, [], 'Expected a string at /type.'],
+    ['numeric type', { type: '5' }, [], 'Expected a string, not a number at /type.'],
     ['missing modelVersion', { modelVersion: null }, [], /No modelVersion present/],
     ['old modelVersion', { modelVersion: '1.6.0' }, [], /Invalid modelVersion "1\.6\.0" at \/modelVersion/],
-    ['numeric modelVersion', { modelVersion: '1.7' }, [], 'Expected a string at /modelVersion.'],
-    ['missing name', { name: null }, [], 'No name present. A value constraint must have a name.'],
+    ['numeric modelVersion', { modelVersion: '1.7' }, [], 'Expected a string, not a number at /modelVersion.'],
+    ['missing name', { name: null }, [], 'No name present. A value constraint must have a name at /.'],
     ['empty name', { name: '""' }, [], 'Expected a non-empty string at /name.'],
-    ['numeric name', { name: '12' }, [], 'Expected a string at /name.'],
+    ['numeric name', { name: '12' }, [], 'Expected a string, not a number at /name.'],
     ['null name', { name: 'null' }, [], /null is not a valid value at \/name/],
-    ['numeric description', { description: '5' }, [], 'Expected a string at /description.'],
-    ['numeric identifier', { identifier: '5' }, [], 'Expected a string at /identifier.'],
-    ['numeric language', { language: '5' }, [], 'Expected a string at /language.'],
-    ['numeric prefLabel', { prefLabel: '5' }, [], 'Expected a string at /prefLabel.'],
-    ['boolean status', { status: 'true' }, [], 'Expected a string at /status.'],
+    ['numeric description', { description: '5' }, [], 'Expected a string, not a number at /description.'],
+    ['numeric identifier', { identifier: '5' }, [], 'Expected a string, not a number at /identifier.'],
+    ['numeric language', { language: '5' }, [], 'Expected a string, not a number at /language.'],
+    ['numeric prefLabel', { prefLabel: '5' }, [], 'Expected a string, not a number at /prefLabel.'],
+    ['boolean status', { status: 'true' }, [], 'Expected a string, not a Boolean at /status.'],
     ['unknown status', { status: 'retired' }, [], /Invalid status "retired" at \/status\. A status is one of/],
-    ['numeric id', { id: '5' }, [], /Invalid URI at "id": expected a string/],
+    ['numeric id', { id: '5' }, [], /Invalid URI at \/id: expected a string/],
     ['empty id', { id: '""' }, [], /id/],
     ['field id', { id: FIELD_ID }, [], /value-constraints/],
     ['empty previousVersion', { previousVersion: '""' }, [], /previousVersion/],
     ['empty createdBy', { createdBy: '""' }, [], /createdBy/],
-    ['missing datatype', { datatype: null }, [], 'Missing or invalid value constraint datatype at "/datatype".'],
-    ['unsupported datatype', { datatype: 'xsd:anyURI' }, [], 'Unsupported value constraint datatype "xsd:anyURI" at "/datatype".'],
+    ['missing datatype', { datatype: null }, [], 'Missing or invalid value constraint datatype at /datatype.'],
+    ['unsupported datatype', { datatype: 'xsd:anyURI' }, [], 'Unsupported value constraint datatype "xsd:anyURI" at /datatype.'],
     ['negative minLength', { minLength: '-1' }, [], /minLength/],
     ['fractional minLength', { minLength: '1.5' }, [], /minLength/],
     ['inverted lengths', { minLength: '20' }, [], /Minimum length exceeds maximum length/],
-    ['non-string alternate label', {}, ['altLabels:', '  - Code', '  - 7'], 'Expected a nonempty string at altLabels/1'],
-    ['empty alternate label', {}, ['altLabels:', '  - Code', '  - ""'], 'Expected a non-empty string at /altLabels[1].'],
+    ['non-string alternate label', {}, ['altLabels:', '  - Code', '  - 7'], 'Expected a string, not a number at /altLabels/1'],
+    ['empty alternate label', {}, ['altLabels:', '  - Code', '  - ""'], 'Expected a nonempty string at /altLabels/1.'],
     ['empty alternate list', { altLabels: '[]' }, [], /An empty list \(\[\]\) is not a valid value at \/altLabels/],
     ['empty annotations', { annotations: '{}' }, [], /An empty mapping \(\{\}\) is not a valid value at \/annotations/],
     [
@@ -989,7 +989,7 @@ describe('YamlValueConstraintReader', () => {
         [`  ${note}:`, '    other: x'],
         `Annotation must have either a value or id at /annotations/${note}`,
       ],
-      ['a numeric literal', [`  ${note}:`, '    value: 5'], `Expected a string at /annotations/${note}/value.`],
+      ['a numeric literal', [`  ${note}:`, '    value: 5'], `Expected a string, not a number at /annotations/${note}/value.`],
       ['a bare annotation key', ['  note:', '    value: hello'], 'An annotation key must be an absolute IRI at /annotations/note'],
       [
         'a relative annotation key',

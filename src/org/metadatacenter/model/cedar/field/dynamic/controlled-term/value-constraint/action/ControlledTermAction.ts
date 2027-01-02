@@ -1,3 +1,4 @@
+import { notOneOf } from '../../../../../util/NotOneOf';
 import { finishModel } from '../../../../../ModelCopies';
 import { Iri } from '../../../../../types/wrapped-types/Iri';
 import { ControlledTermAbstractValueConstraint } from '../ControlledTermAbstractValueConstraint';
@@ -22,9 +23,7 @@ export class ControlledTermAction extends ControlledTermAbstractValueConstraint 
       throw new Error('A controlled-term action requires an action.');
     }
     if (value !== ControlledTermActionValues.DELETE && value !== ControlledTermActionValues.MOVE) {
-      throw new Error(
-        `No value constraints action type constant with text ${typeof value === 'string' ? value : JSON.stringify(value)} found`,
-      );
+      throw new Error(notOneOf('action', value, Object.values(ControlledTermActionValues)));
     }
     return value;
   }

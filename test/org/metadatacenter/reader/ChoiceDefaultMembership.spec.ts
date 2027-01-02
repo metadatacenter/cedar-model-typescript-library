@@ -26,7 +26,7 @@ const yaml = (field: TemplateField, literals: { label: string; selectedByDefault
   return `${base.trimEnd()}\n${values ? `values:\n${values}` : ''}default: ${JSON.stringify(defaultValue)}\n`;
 };
 
-describe.each(Object.entries(build))('the default of a %s', (_kind, builder) => {
+describe.each(Object.entries(build))('the default of a %s', (kind, builder) => {
   const readers = {
     'strict JSON': (literals: object[], value: string) =>
       CedarReaders.json()
@@ -49,11 +49,18 @@ describe.each(Object.entries(build))('the default of a %s', (_kind, builder) => 
 
     test('is read when it is one of the options', () => {
       expect(defaultOf(read(options, 'B'))).toBe('B');
-      expect(defaultOf(read([option('A', true), option('B')], 'B'))).toBe('B');
+      expect(defaultOf(read([option('A'), option('B', true)], 'B'))).toBe('B');
+    });
+
+    test('differs from the selected option only in JSON, where validation refuses it', () => {
+      const other = () => read([option('A', true), option('B')], 'B');
+      if (form === 'strict YAML' && ['radio', 'single-choice list'].includes(kind))
+        expect(other).toThrow('The default of a single-choice field must be its selected option at /default.');
+      else expect(defaultOf(other())).toBe('B');
     });
 
     test.each(['Z', 'a', 'A '])('is refused as %j, which is none of the options', (value) => {
-      expect(() => read(options, value)).toThrow('Not one of the permitted choices.');
+      expect(() => read(options, value)).toThrow('Not one of the permitted choices');
     });
 
     test('is unconstrained while the field has no options', () => {

@@ -1,7 +1,7 @@
 import { yamlInteger } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { JsonNode } from '../../../types/basic-types/JsonNode';
 import { JsonPath } from '../../../util/path/JsonPath';
-import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
+import { optionalText } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { StaticImageField } from './StaticImageField';
 import { ChildDeploymentInfo } from '../../../deployment/ChildDeploymentInfo';
 import { YamlKeys } from '../../../constants/YamlKeys';
@@ -17,7 +17,7 @@ export class YamlFieldReaderImage extends YamlTemplateFieldTypeSpecificReader {
     path: JsonPath,
   ): StaticImageField {
     const field = StaticImageFieldImpl.buildEmpty();
-    field.content = ReaderUtil.getString(fieldSourceObject, YamlKeys.content);
+    field.content = optionalText(fieldSourceObject, YamlKeys.content, path);
     if (path.getLastComponent() === null) {
       field.width = yamlInteger(fieldSourceObject, YamlKeys.width, path);
       field.height = yamlInteger(fieldSourceObject, YamlKeys.height, path);

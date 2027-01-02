@@ -200,8 +200,8 @@ describe('a YAML key the form does not have', () => {
       INSTANCE.replace('    children:\n', '    Group:\n      a:\n        value: "x"\n    children:\n'),
       '/children/Block/Group',
     ],
-  ])('is refused with the place for attribute-value groups where a group is beside the children of %s', (_where, yaml, location) => {
-    expect(() => instance(yaml)).toThrow(`Unknown key "Group" at ${location}; an attribute-value group is written under "children".`);
+  ])('is refused where a group is beside the children of %s', (_where, yaml, location) => {
+    expect(() => instance(yaml)).toThrow(`Unknown key "Group" at ${location}; it is not part of this artifact's YAML form.`);
   });
 
   // `children` or `type` makes a mapping an element occurrence, any other key an answer has makes it an
@@ -223,7 +223,7 @@ describe('a YAML key the form does not have', () => {
       'a misspelled answer key',
       'value: "A title"',
       'valeu: "A title"',
-      'Expected a mapping for the attribute "valeu" of an attribute-value group at /children/Title/valeu.',
+      'Expected a mapping for the attribute "valeu" of an attribute-value group, not a string at /children/Title/valeu.',
     ],
     [
       'an answer that states a field type',
@@ -235,13 +235,13 @@ describe('a YAML key the form does not have', () => {
       'a group in a list',
       '  Extra:\n    Colour:\n      value: "red"\n',
       '  Extra:\n  - Colour:\n      value: "red"\n',
-      'the entry at /children/Extra[0] is neither',
+      'A list holds answers or element occurrences, and the entry at /children/Extra/0 is neither',
     ],
     [
       'a group after an answer in a list',
       '  Extra:\n    Colour:\n      value: "red"\n',
       '  Extra:\n  - value: "red"\n  - Colour:\n      value: "red"\n',
-      'the entry at /children/Extra[1] is neither',
+      'A list holds answers or element occurrences, and the entry at /children/Extra/1 is neither',
     ],
   ])('is refused where it leaves %s', (_what, from, to, message) => {
     expect(INSTANCE).toContain(from);

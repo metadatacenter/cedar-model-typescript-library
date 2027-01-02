@@ -1,3 +1,4 @@
+import { positioned } from '../../../../../io/reader/yaml/YamlRefusals';
 import { assertDatatypeName } from '../../../../../io/reader/yaml/YamlFieldValues';
 import { readYamlGranularity } from '../../../constants/YamlGranularity';
 import { mutable } from '../../../ModelCopies';
@@ -29,24 +30,26 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     const bound = Object.hasOwn(fieldSourceObject, YamlKeys.constraint);
     const hasZone = Object.hasOwn(fieldSourceObject, YamlKeys.timezoneEnabled);
     if (hasZone && typeof fieldSourceObject[YamlKeys.timezoneEnabled] !== 'boolean') {
-      throw new Error('Invalid timezoneEnabled.');
+      throw new Error('Expected a Boolean at "timezoneEnabled".');
     }
     const zone: boolean | null = hasZone ? (fieldSourceObject[YamlKeys.timezoneEnabled] as boolean) : null;
     // A year, month or day has no time to format, so `inputTimeFormat` is read only where the precision has one.
     let hasTime = true;
     if (bound && !hasGranularity) {
       if (hasZone) {
-        throw new Error('Cannot override timezoneEnabled on a reference.');
+        throw new Error('Cannot override timezoneEnabled on a reference at "timezoneEnabled".');
       }
     } else {
-      const precision = TemporalGranularity.forGranularity(
-        typeof granularity === 'string' ? readYamlGranularity(granularity) : granularity,
+      const at = path.add(YamlKeys.granularity).toPointer();
+      if (!hasGranularity) throw new Error(`Missing required key at ${at}.`);
+      const precision = positioned(at, () =>
+        TemporalGranularity.forGranularity(typeof granularity === 'string' ? readYamlGranularity(granularity) : granularity),
       );
       const isDatePrecision =
         precision === TemporalGranularity.YEAR || precision === TemporalGranularity.MONTH || precision === TemporalGranularity.DAY;
       hasTime = !isDatePrecision;
       if (!bound && !isDatePrecision && fieldSourceObject[YamlKeys.datatype] === TemporalType.DATE.getValue())
-        throw new Error('A date cannot have clock precision.');
+        throw new Error(`A date cannot have clock precision at ${at}.`);
       if (!bound && (isDatePrecision || hasZone)) {
         mutable(field.valueConstraints).temporalGranularity = precision;
         mutable(field.valueConstraints).timezoneEnabled = zone;
@@ -58,7 +61,9 @@ export class YamlFieldReaderTemporal extends YamlTemplateFieldTypeSpecificReader
     const inputTimeFormat =
       hasTime && Object.hasOwn(fieldSourceObject, YamlKeys.inputTimeFormat) ? fieldSourceObject[YamlKeys.inputTimeFormat] : null;
     if (inputTimeFormat !== null) {
-      field.inputTimeFormat = TimeFormat.forInputTimeFormat(inputTimeFormat);
+      field.inputTimeFormat = positioned(path.add(YamlKeys.inputTimeFormat).toPointer(), () =>
+        TimeFormat.forInputTimeFormat(inputTimeFormat),
+      );
     }
 
     // A bound field takes its datatype from the definition it names. The field reader refuses an inline

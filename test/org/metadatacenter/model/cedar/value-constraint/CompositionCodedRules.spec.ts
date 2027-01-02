@@ -384,11 +384,11 @@ describe('the system of a vocabulary', () => {
     pointers.forEach((pointer, i) => {
       const changed = withSystem(json, pointer, 'BioPortal');
       expectRefusedAt(changed, pointer);
-      expect(() => readJsonDefinition(changed)).toThrow(VocabularySystem.MESSAGE);
+      expect(() => readJsonDefinition(changed)).toThrow(VocabularySystem.MESSAGE.replace(/\.$/, ''));
       const yaml = parts
         .slice(1)
         .reduce((text, part, at) => text + (at === i ? 'system: BioPortal' : 'system: bioportal') + part, parts[0]);
-      expect(() => readMinimalDefinition(yaml)).toThrow(VocabularySystem.MESSAGE);
+      expect(() => readMinimalDefinition(yaml)).toThrow(VocabularySystem.MESSAGE.replace(/\.$/, ''));
     });
   });
 
@@ -399,7 +399,7 @@ describe('the system of a vocabulary', () => {
     for (const pointer of pointers) {
       const changed = withSystem(json, pointer, 'BioPortal');
       expectRefusedAt(changed, pointer);
-      expect(() => readJsonField(changed)).toThrow(VocabularySystem.MESSAGE);
+      expect(() => readJsonField(changed)).toThrow(VocabularySystem.MESSAGE.replace(/\.$/, ''));
     }
   });
 });
@@ -485,7 +485,7 @@ describe('the composition model', () => {
       .withExclusions([OBO + 'CL_0000540'])
       .build();
     expect(() => new ValueConstraintRules({ datatype: ValueConstraintDatatype.IRI, values: [withExclusions] })).toThrow(
-      /Per-ontology "exclusions" are retired/,
+      /removes terms with "?exclude"?, not with "?exclusions"? on an ontology entry/,
     );
   });
 
@@ -533,15 +533,15 @@ describe('the standalone codec refuses malformed composition', () => {
       /resolved/,
     ],
     ['a reference with an unknown key', (rules) => (excluded(rules).label = 'withdrawn'), /label/],
-    ['an unknown operator', (rules) => (listOf(rules, 'values')[0].type = 'union'), /Unsupported value constraint operator "union"/],
-    [
-      'an unknown operand operator',
-      (rules) => (intersectionOf(rules)[0].type = 'difference'),
-      /Unsupported value constraint operator "difference"/,
-    ],
+    ['an unknown operator', (rules) => (listOf(rules, 'values')[0].type = 'union'), /Unsupported entry type "union"/],
+    ['an unknown operand operator', (rules) => (intersectionOf(rules)[0].type = 'difference'), /Unsupported entry type "difference"/],
     ['an empty exclude', (rules) => (rules.exclude = []), /exclude/],
     ['an exclude that is not a list', (rules) => (rules.exclude = excluded(rules)), /exclude/],
-    ['per-ontology exclusions', (rules) => listOf(rules, 'values').push(ontologyWithExclusions()), /Per-ontology "exclusions" are retired/],
+    [
+      'per-ontology exclusions',
+      (rules) => listOf(rules, 'values').push(ontologyWithExclusions()),
+      /removes terms with "?exclude"?, not with "?exclusions"? on an ontology entry/,
+    ],
   ];
 
   function ontologyWithExclusions(): JsonNode {
@@ -844,7 +844,7 @@ describe('a field bound to a composed definition', () => {
         /must carry its resolved snapshot/,
       ],
       ['a snapshot without values', (json) => delete (listOf(vcOf(json), 'exclude')[0].resolved as JsonNode).values, /values/],
-      ['an unknown operator', (json) => (listOf(vcOf(json), 'values')[1].type = 'union'), /Unsupported value constraint operator "union"/],
+      ['an unknown operator', (json) => (listOf(vcOf(json), 'values')[1].type = 'union'), /Unsupported entry type "union"/],
       [
         'a nested intersection',
         (json) => listOf(listOf(vcOf(json), 'values')[0], 'of').push({ type: 'intersection', of: [] }),

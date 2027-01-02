@@ -76,7 +76,7 @@ test.each([
   [
     'an attribute-value field beside the children',
     'type: element-instance\nGroup:\n  Colour:\n    value: "blue"\n',
-    'Unknown key "Group" at /Group; an attribute-value group is written under "children".',
+    `Unknown key "Group" at /Group; it is not part of this artifact's YAML form.`,
   ],
   ['an annotation block', 'type: element-instance\nannotations:\n  "https://example.org/note":\n    value: "y"\n', null],
   [
@@ -88,7 +88,11 @@ test.each([
   ['a template instance', 'type: instance\nname: "a"\nchildren:\n  Title:\n    value: "x"\n', 'Invalid artifact type'],
   ['the template it is based on', 'type: element-instance\nisBasedOn: "https://example.org/t"\n', 'Unknown key "isBasedOn"'],
   ['what it is derived from', 'type: element-instance\nderivedFrom: "https://example.org/x"\n', 'Unknown key "derivedFrom"'],
-  ['a name that is a mapping', 'type: element-instance\nname:\n  Colour:\n    value: "blue"\n', 'Expected a string at /name'],
+  [
+    'a name that is a mapping',
+    'type: element-instance\nname:\n  Colour:\n    value: "blue"\n',
+    'Expected a string, not a mapping at /name',
+  ],
 ])('reads YAML stating %s as the Java reader does', (_what, yaml, refusal) => {
   const read = () => YamlElementInstanceReader.getStrict().readFromString(yaml);
   if (refusal === null) expect(read().instance.dataContainer).toBeDefined();

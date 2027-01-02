@@ -168,7 +168,9 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['a null type', { type: null }],
       ['an inherited type', Object.create({ type: 'class' }) as Entry],
     ])('refuses %s', (_label, raw) => {
-      expect(() => read(raw, 'json')).toThrow('Missing or invalid "type" at /values/0/type.');
+      expect(() => read(raw, 'json')).toThrow(
+        'An entry states its type: ontology, class, branch, reference or intersection at /values/0/type.',
+      );
     });
 
     it.each(['Class', 'ValueSet', 'valueSet', 'union', 'value-set', 'Intersection', 'ref', 'exclude'])(
@@ -176,7 +178,7 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       (type) => {
         for (const format of FORMATS) {
           expect(() => readAny({ type }, format)).toThrow(
-            `Unsupported value constraint operator "${type}" at /values/0/type. Expected one of ontology, ${format === 'yaml' ? 'term' : 'class'}, branch, reference or intersection.`,
+            `Unsupported entry type "${type}" at /values/0/type. Expected one of ontology, ${format === 'yaml' ? 'term' : 'class'}, branch, reference or intersection.`,
           );
         }
       },
@@ -234,13 +236,12 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     it('requires a source name through the ontology builder', () => {
       const entry = ontologyEntry();
       delete entry.sourceName;
-      expect(() => read(entry, 'yaml')).toThrow('Expected nonblank text at /values/0/vocabulary/name');
+      expect(() => read(entry, 'yaml')).toThrow('Missing required key at /values/0/vocabulary/name');
     });
 
     it.each([
       ['absent', {}],
       ['null', { sourceUri: null }],
-      ['not a string', { sourceUri: 5 }],
     ])('reads no address, and derives none from the acronym, when sourceUri is %s', (_label, overrides) => {
       const ontology = read(ontologyEntry(overrides), 'json') as ControlledTermOntology;
       expect(ontology).toBeInstanceOf(ControlledTermOntology);
@@ -251,6 +252,10 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       expect(ontology.sourceSystem).toBeNull();
       expect(ontology.version).toBeNull();
       expect(ontology.links).toBeNull();
+    });
+
+    it('refuses a sourceUri that is not a string', () => {
+      expect(() => read(ontologyEntry({ sourceUri: 5 }), 'json')).toThrow('Expected a string, not a number at /values/0/sourceUri.');
     });
 
     it('keeps a stated sourceUri in both formats', () => {
@@ -269,19 +274,19 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['blank', '  '],
     ])('YAML refuses an %s sourceUri as an optional key', (_label, value) => {
       expect(() => read(ontologyEntry({ sourceServiceUri: value }), 'yaml')).toThrow(
-        'An empty string is not a URI at "serviceUri"; omit the key if the value is unknown.',
+        'An empty string is not a URI at /values/0/vocabulary/serviceUri; omit the key if the value is unknown.',
       );
     });
 
     it('JSON refuses an empty sourceUri with the JSON advice', () => {
       expect(() => read(ontologyEntry({ sourceUri: '' }), 'json')).toThrow(
-        'An empty string is not a URI at "sourceUri"; write null or leave the key out where there is no value.',
+        'An empty string is not a URI at /values/0/sourceUri; write null or leave the key out where there is no value.',
       );
     });
 
     it('refuses a relative sourceUri as an identifier', () => {
       expect(() => read(ontologyEntry({ sourceUri: 'ontologies/OBI' }), 'json')).toThrow(
-        'Invalid URI at "sourceUri": an identifier must be an absolute IRI.',
+        'Invalid URI at /values/0/sourceUri: an identifier must be an absolute IRI.',
       );
     });
   });
@@ -304,24 +309,26 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     ])('refuses a termType that is %s', (_label, termType) => {
       const entry = classEntry({ termType });
       if (termType === undefined) delete entry.termType;
-      expect(() => read(entry, 'json')).toThrow('A class constraint requires a term type.');
+      expect(() => read(entry, 'json')).toThrow('A class constraint requires a term type at /values/0.');
     });
 
-    it('uses termLabel as the display label when termDisplayLabel is absent or not a string', () => {
+    it('uses termLabel as the display label when termDisplayLabel is absent, and refuses one that is not a string', () => {
       expect((read(classEntry(), 'json') as ControlledTermClass).label).toBe('neuron');
-      expect((read(termEntry({ termDisplayLabel: 4 }), 'yaml') as ControlledTermClass).label).toBe('neuron');
+      expect(() => read(termEntry({ termDisplayLabel: 4 }), 'yaml')).toThrow(
+        'Expected a string, not a number at /values/0/termDisplayLabel.',
+      );
       const displayed = read(classEntry({ termDisplayLabel: 'Neuron (display)' }), 'json') as ControlledTermClass;
       expect(displayed.label).toBe('Neuron (display)');
       expect(displayed.prefLabel).toBe('neuron');
     });
 
     it('keeps a stated empty termDisplayLabel, which the builder refuses', () => {
-      expect(() => read(classEntry({ termDisplayLabel: '' }), 'json')).toThrow('A class constraint requires a label.');
+      expect(() => read(classEntry({ termDisplayLabel: '' }), 'json')).toThrow('A class constraint requires a label at /values/0.');
     });
 
     it.each([
-      ['termLabel', 'A class constraint requires a label.'],
-      ['sourceAcronym', 'A class constraint requires a source.'],
+      ['termLabel', 'Missing required key at /values/0/termLabel.'],
+      ['sourceAcronym', 'A class constraint requires a source at /values/0.'],
     ])('requires %s through the class builder', (key, message) => {
       const entry = classEntry();
       delete entry[key];
@@ -332,7 +339,9 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       ['empty', ''],
       ['blank', ' \t'],
     ])('YAML refuses an %s termIri as a required key', (_label, value) => {
-      expect(() => read(termEntry({ termIri: value }), 'yaml')).toThrow('An empty string is not a URI at "termIri"; the key requires one.');
+      expect(() => read(termEntry({ termIri: value }), 'yaml')).toThrow(
+        'An empty string is not a URI at /values/0/termIri; the key requires one.',
+      );
     });
 
     it.each([
@@ -343,23 +352,25 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
       const entry = classEntry(overrides);
       if (overrides.termIri === undefined) delete entry.termIri;
       expect(() => read(entry, 'json')).toThrow(
-        'An empty string is not a URI at "termIri"; write null or leave the key out where there is no value.',
+        'An empty string is not a URI at /values/0/termIri; write null or leave the key out where there is no value.',
       );
     });
 
     it('an absent termIri passes the YAML blank guard and fails the identifier check', () => {
       const entry = termEntry();
       delete entry.termIri;
-      expect(() => read(entry, 'yaml')).toThrow('An empty string is not a URI at "termIri"; write null');
+      expect(() => read(entry, 'yaml')).toThrow('Missing required key at /values/0/termIri');
     });
 
     it('JSON refuses a blank termIri as an invalid URI rather than an empty one', () => {
-      expect(() => read(classEntry({ termIri: '  ' }), 'json')).toThrow('Invalid URI/IRI at "termIri"');
+      expect(() => read(classEntry({ termIri: '  ' }), 'json')).toThrow(
+        'Invalid URI/IRI at /values/0/termIri: unescaped space, control or forbidden character',
+      );
     });
 
     it('refuses a relative termIri', () => {
       expect(() => read(termEntry({ termIri: 'CL_0000540' }), 'yaml')).toThrow(
-        'Invalid URI at "termIri": an identifier must be an absolute IRI.',
+        'Invalid URI at /values/0/termIri: an identifier must be an absolute IRI.',
       );
     });
   });
@@ -415,9 +426,9 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
 
     it.each([
-      ['sourceName', 'A branch constraint requires a source.'],
-      ['sourceAcronym', 'A branch constraint requires an acronym.'],
-      ['termBaseLabel', 'A branch constraint requires a name.'],
+      ['sourceName', 'A branch constraint requires a source at /values/0.'],
+      ['sourceAcronym', 'A branch constraint requires an acronym at /values/0.'],
+      ['termBaseLabel', 'Missing required key at /values/0/termBaseLabel.'],
     ])('requires %s through the branch builder', (key, message) => {
       const entry = branchEntry();
       delete entry[key];
@@ -426,10 +437,10 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
 
     it('YAML refuses an empty termBaseIri, while JSON gives the JSON advice', () => {
       expect(() => read(branchEntry({ termBaseIri: '' }), 'yaml')).toThrow(
-        'An empty string is not a URI at "termBaseIri"; the key requires one.',
+        'An empty string is not a URI at /values/0/termBaseIri; the key requires one.',
       );
       expect(() => read(branchEntry({ termBaseIri: '' }), 'json')).toThrow(
-        'An empty string is not a URI at "termBaseIri"; write null or leave the key out where there is no value.',
+        'An empty string is not a URI at /values/0/termBaseIri; write null or leave the key out where there is no value.',
       );
     });
   });
@@ -450,14 +461,16 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     ])('refuses exclusions stated as %s in both formats, pointing at the field-wide exclude', (_label, exclusions) => {
       for (const format of FORMATS) {
         expect(() => read(ontologyEntry({ exclusions }), format)).toThrow(
-          'Per-ontology "exclusions" are retired on standalone value constraints at /values/0/exclusions. Use the top-level "exclude" list.',
+          'A standalone value constraint removes terms with "exclude", not with "exclusions" on an ontology entry, at /values/0/exclusions.',
         );
       }
     });
 
     it('refuses them inside an intersection and inside an exclude list', () => {
       const intersection = { type: 'intersection', of: [ontologyEntry({ exclusions: ['https://e.org/a'] }), classEntry()] };
-      expect(() => readAny(intersection, 'json')).toThrow(/retired on standalone value constraints at \/values\/0\/of\/0\/exclusions/);
+      expect(() => readAny(intersection, 'json')).toThrow(
+        /A standalone value constraint removes terms with "exclude", not with "exclusions" on an ontology entry, at \/values\/0\/of\/0\/exclusions/,
+      );
       expect(() =>
         ValueConstraintCodedEntryCodec.readExclude([ontologyEntry({ exclusions: ['https://e.org/a'] })], new JsonPath('exclude'), 'yaml'),
       ).toThrow(/at \/exclude\/0\/exclusions/);
@@ -477,13 +490,15 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     ])('YAML refuses an %s sourceIri as an optional key', (_label, sourceIri) => {
       for (const type of Object.keys(FACTORIES)) {
         expect(() => read((type === 'class' ? termEntry : FACTORIES[type])({ sourceIri }), 'yaml')).toThrow(
-          'An empty string is not a URI at "iri"; omit the key if the value is unknown.',
+          'An empty string is not a URI at /values/0/vocabulary/iri; omit the key if the value is unknown.',
         );
       }
     });
 
     it('JSON refuses a blank sourceIri as an invalid URI', () => {
-      expect(() => read(branchEntry({ sourceIri: ' ' }), 'json')).toThrow('at "sourceIri"');
+      expect(() => read(branchEntry({ sourceIri: ' ' }), 'json')).toThrow(
+        'Invalid URI/IRI at /values/0/sourceIri: unescaped space, control or forbidden character',
+      );
     });
 
     it('reads a sourceSystem that is not a string as none', () => {
@@ -542,27 +557,27 @@ describe('ValueConstraintCodedEntryCodec edge cases', () => {
     });
 
     it.each([
-      ['absent', {}],
-      ['empty', { id: '' }],
-      ['a number', { id: 42 }],
-      ['null', { id: null }],
-    ])('refuses a version id that is %s', (_label, version) => {
-      expect(() => read(branchEntry({ sourceVersion: version }), 'yaml')).toThrow(
-        'A pinned version needs a non-empty string at "/values/0/vocabulary/version/id".',
-      );
+      ['absent', {}, 'Missing required key'],
+      ['empty', { id: '' }, 'Expected a nonempty string'],
+      ['a number', { id: 42 }, 'Expected a string, not a number'],
+      ['null', { id: null }, 'Expected a nonempty string'],
+    ])('refuses a version id that is %s', (_label, version, refusal) => {
+      expect(() => read(branchEntry({ sourceVersion: version }), 'yaml')).toThrow(`${refusal} at /values/0/vocabulary/version/id.`);
     });
 
     it.each([' ', '\t\n'])('refuses the blank version id %p', (id) => {
       expect(() => read(ontologyEntry({ version: { id } }), 'json')).toThrow(
-        'A pinned version\'s id at "/values/0/version/id" must not be blank.',
+        "A pinned version's id must not be blank at /values/0/version/id.",
       );
     });
 
     it.each([
-      ['effectiveDate', 20260701],
-      ['declaredVersion', true],
-    ])('refuses a version %s that is not text', (key, value) => {
-      expect(() => read(classEntry({ version: { id: PIN, [key]: value } }), 'json')).toThrow(`Value at "${key}" must be a string.`);
+      ['effectiveDate', 20260701, 'a number'],
+      ['declaredVersion', true, 'a Boolean'],
+    ])('refuses a version %s that is not text', (key, value, kind) => {
+      expect(() => read(classEntry({ version: { id: PIN, [key]: value } }), 'json')).toThrow(
+        `Expected a string, not ${kind} at /values/0/version/${key}.`,
+      );
     });
   });
 

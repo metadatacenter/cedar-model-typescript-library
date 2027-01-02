@@ -1,5 +1,6 @@
 import { IdentifierPolicy } from './IdentifierPolicy';
 import { TextPolicy } from './TextPolicy';
+import { VocabularySystem } from './VocabularySystem';
 
 /**
  * The vocabulary release a filled term came from, as the version triple a value constraint pins.
@@ -197,8 +198,8 @@ export class TermProvenancePolicy {
 
   /**
    * What a stored value's provenance keys get wrong, judged against the shapes a newly rendered field
-   * declares, plus the rules a schema cannot state: the keys belong only beside an `@id`, and a version
-   * id is not blank. Only the keys in `keys` are judged, so a caller holding a schema that declares
+   * declares, plus the rules a schema cannot state: the keys belong only beside an `@id`, a system is the token
+   * `VocabularySystem` describes, and a version id is not blank. Only the keys in `keys` are judged, so a caller holding a schema that declares
    * fewer leaves the rest to its additional-properties rule. `requireTerm` false leaves out the rule
    * that the keys stand beside an `@id`, which the Java validator applies to IRI-valued fields alone.
    */
@@ -215,6 +216,8 @@ export class TermProvenancePolicy {
         found.push({ path: [key], message: `${key} must be a nonempty string.` });
       } else if (key === TermProvenancePolicy.SOURCE_IRI && !IdentifierPolicy.matchesUriFormat(stated)) {
         found.push({ path: [key], message: 'sourceIri must be an IRI.' });
+      } else if (key === TermProvenancePolicy.SOURCE_SYSTEM && !VocabularySystem.isValid(stated)) {
+        found.push({ path: [key], message: VocabularySystem.MESSAGE });
       }
     }
     return found;
@@ -260,12 +263,14 @@ export class TermProvenancePolicy {
 
   /**
    * The provenance a YAML answer states in the `vocabulary` mapping at `path`, held to the rules of
-   * `read`. The YAML reader refuses an empty mapping and any key that is not read here.
+   * `read` and to the spelling `VocabularySystem` gives a system. The YAML reader refuses an empty mapping and any key that is not read here.
    */
   static readVocabulary(vocabulary: unknown, path: string, holdsTerm: boolean): TermProvenance {
     if (!holdsTerm) throw new Error(`A vocabulary is allowed only on an answer that holds an id, at ${path}.`);
     if (!isObject(vocabulary)) throw new Error(`Expected a vocabulary mapping at ${path}.`);
-    return TermProvenancePolicy.readParts(vocabulary, path, TermProvenancePolicy.VOCABULARY_KEYS);
+    const provenance = TermProvenancePolicy.readParts(vocabulary, path, TermProvenancePolicy.VOCABULARY_KEYS);
+    VocabularySystem.assertValid(provenance.sourceSystem, `${path}/${TermProvenancePolicy.VOCABULARY_KEYS.system}`);
+    return provenance;
   }
 
   private static readParts(node: JsonObject, path: string, keys: ProvenanceKeys): TermProvenance {
@@ -288,7 +293,7 @@ export class TermProvenancePolicy {
   }
 
   private static readVersion(version: unknown, path: string): TermVersion {
-    if (!isObject(version)) throw new Error(`A version must be an object at ${path}.`);
+    if (!isObject(version)) throw new Error(`A version must be a mapping at ${path}.`);
     const id: unknown = Object.hasOwn(version, TermProvenancePolicy.VERSION_ID) ? version[TermProvenancePolicy.VERSION_ID] : undefined;
     const effectiveDate = Object.hasOwn(version, TermProvenancePolicy.VERSION_EFFECTIVE_DATE);
     const declaredVersion = Object.hasOwn(version, TermProvenancePolicy.VERSION_DECLARED_VERSION);

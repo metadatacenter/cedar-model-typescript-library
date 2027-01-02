@@ -6,17 +6,17 @@ import { YamlTemplateFieldTypeSpecificReader } from '../../../../../io/reader/ya
 import { StaticSectionBreakFieldImpl } from './StaticSectionBreakFieldImpl';
 import { YamlArtifactParsingResult } from '../../../util/compare/YamlArtifactParsingResult';
 import { YamlKeys } from '../../../constants/YamlKeys';
-import { ReaderUtil } from '../../../../../io/reader/ReaderUtil';
+import { optionalText } from '../../../../../io/reader/yaml/YamlFieldValues';
 
 export class YamlFieldReaderSectionBreak extends YamlTemplateFieldTypeSpecificReader {
   override read(
     fieldSourceObject: JsonNode,
     _childInfo: ChildDeploymentInfo,
     _parsingResult: YamlArtifactParsingResult,
-    _path: JsonPath,
+    path: JsonPath,
   ): StaticSectionBreakField {
     const field = StaticSectionBreakFieldImpl.buildEmpty();
-    field.content = ReaderUtil.getString(fieldSourceObject, YamlKeys.content);
+    field.content = optionalText(fieldSourceObject, YamlKeys.content, path);
     return field;
   }
 }

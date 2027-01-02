@@ -225,11 +225,11 @@ describe("a pinned version's id", () => {
   // Four cases: a space, the five whitespace controls, two information separators, and two Unicode spaces.
   test.each([' ', '\t\n\u000b\f\r', '\u001c\u001f', '\u2003\u3000'])('is refused when it is blank (%j)', (id) => {
     // A blank id identifies no snapshot any more than an empty one does, and Java refuses both.
-    expect(() => readOntologyFrom(pinnedTo(id))).toThrow('A pinned version\'s id at "version.id" must not be blank.');
+    expect(() => readOntologyFrom(pinnedTo(id))).toThrow("A pinned version's id must not be blank at /values/0/vocabulary/version/id.");
   });
 
   test('is refused when it is empty, with the message it always gave', () => {
-    expect(() => readOntologyFrom(pinnedTo(''))).toThrow('A pinned version needs a non-empty string at "version.id".');
+    expect(() => readOntologyFrom(pinnedTo(''))).toThrow('Expected a nonempty string at /values/0/vocabulary/version/id.');
   });
 
   // Two cases: whitespace around the hash, and the three no-break spaces Java does not count as whitespace.

@@ -36,9 +36,9 @@ export class NumericDefaultValueValidator {
     };
     const range = integerRanges[type];
     if (range) {
+      if (!NumericPolicy.isInteger(defaultValue)) throw new Error(`Numeric default ${defaultValue} must be an integer for ${type}.`);
       if (typeof defaultValue === 'number' && !Number.isSafeInteger(defaultValue))
         throw new Error('Numeric default requires exact decimal text for integers beyond the safe JavaScript range.');
-      if (!NumericPolicy.isInteger(defaultValue)) throw new Error(`Numeric default ${defaultValue} must be an integer for ${type}.`);
       if (NumericPolicy.compare(defaultValue, range[0]) < 0 || NumericPolicy.compare(defaultValue, range[1]) > 0)
         throw new Error(`Numeric default ${defaultValue} is outside the ${type} range.`);
     }

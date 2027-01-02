@@ -383,7 +383,11 @@ export class ValueConstraintResolver {
       try {
         FieldValuePolicy.assertConsistent({ _ui: { inputType: 'boolean' }, _valueConstraints: { ...field.valueConstraints } });
       } catch (e) {
-        throw new ValueConstraintResolutionError('INVALID_DEFAULT', path + '/_valueConstraints/defaultValue', String(e));
+        throw new ValueConstraintResolutionError(
+          'INVALID_DEFAULT',
+          path + '/_valueConstraints/defaultValue',
+          e instanceof Error ? e.message : String(e),
+        );
       }
       return ModelCopies.withChanges(field, {
         valueConstraintRef: expectedRef,
@@ -398,7 +402,11 @@ export class ValueConstraintResolver {
       try {
         FieldValuePolicy.assertConsistent({ _ui: { inputType: 'duration' }, _valueConstraints: { ...nextVc } });
       } catch (e) {
-        throw new ValueConstraintResolutionError('INVALID_DEFAULT', path + '/_valueConstraints/defaultValue', String(e));
+        throw new ValueConstraintResolutionError(
+          'INVALID_DEFAULT',
+          path + '/_valueConstraints/defaultValue',
+          e instanceof Error ? e.message : String(e),
+        );
       }
       return ModelCopies.withChanges(field, {
         valueConstraints: nextVc,

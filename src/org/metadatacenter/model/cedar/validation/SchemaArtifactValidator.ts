@@ -15,6 +15,7 @@ import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { VocabularySystem } from '../../../policy/VocabularySystem';
 import { ReservedNames } from '../ReservedNames';
+import { ChoiceDefaultValueValidator } from '../field/ChoiceDefaultValueValidator';
 import { CodedEntries } from './CodedEntries';
 
 export type SchemaArtifactKind = 'template' | 'element' | 'field' | 'value-constraint';
@@ -436,7 +437,11 @@ export class SchemaArtifactValidator {
       if (snapshot && object(entry.resolved)) this.composedEntries(entry.resolved, path + '/resolved', true, findings);
     } else if (type === 'ontology' || type === 'class' || type === 'branch') {
       if (Object.hasOwn(entry, 'exclusions'))
-        this.refuse(findings, path + '/exclusions', 'Per-ontology exclusions are retired. Use the top-level exclude list.');
+        this.refuse(
+          findings,
+          path + '/exclusions',
+          'A standalone value constraint removes terms with exclude, not with exclusions on an ontology entry.',
+        );
     } else unsupported(`Unsupported coded value-constraint operator '${String(type)}'.`);
   }
 
@@ -728,10 +733,10 @@ export class SchemaArtifactValidator {
 
   /**
    * Each label of a choice field identifies one option, so no two are the same. A radio field and a single-choice
-   * list hold one answer, so at most one option is a default. A list that does not state `multipleChoice` is
-   * multiple-choice when its parent declares it as an array. The meta-schemas refuse two identical options with
-   * `uniqueItems`, which cannot compare labels alone or count defaults. The YAML readers hold a field to the same
-   * rules.
+   * list hold one answer, so at most one option is a default, and a `defaultValue` beside it is the same option. A
+   * list that does not state `multipleChoice` is multiple-choice when its parent declares it as an array. The
+   * meta-schemas refuse two identical options with `uniqueItems`, which cannot compare labels alone or count defaults.
+   * The YAML readers hold a field to the same rules.
    */
   private static choiceOptions(declared: unknown, path: string, findings: ValidationFinding[]): void {
     const node = definition(declared);
@@ -753,6 +758,8 @@ export class SchemaArtifactValidator {
         }
         if (!single || option.selectedByDefault !== true) return;
         if (selected) this.refuse(findings, at + '/selectedByDefault', 'A single-choice field can select only one option.');
+        else if (ChoiceDefaultValueValidator.conflicts(rules.defaultValue, option.label))
+          this.refuse(findings, path + '/_valueConstraints/defaultValue', ChoiceDefaultValueValidator.CONFLICT);
         selected = true;
       });
     }
@@ -818,7 +825,7 @@ export class SchemaArtifactValidator {
       for (const key of ['termIri', 'termBaseIri']) requireStandalone(entry[key], base + '/' + key, key);
       if (object(entry.links)) for (const key of ['landingPage', 'icon']) require(entry.links[key], base + '/links/' + key, 'links.' + key);
       if (Array.isArray(entry.exclusions))
-        entry.exclusions.forEach((iri, j) => require(iri, base + '/exclusions/' + j, 'An exclusion entry'));
+        entry.exclusions.forEach((iri, j) => requireStandalone(iri, base + '/exclusions/' + j, 'An excluded term'));
       if (entry.type === 'reference') require(entry.id, base + '/id', "A reference's id");
       if (Array.isArray(entry.of)) entry.of.forEach((operand, j) => codedEntry(operand, base + '/of/' + j));
       if (object(entry.resolved)) codedLists(entry.resolved, base + '/resolved');

@@ -396,6 +396,7 @@ export { NumericPolicy, ExactDecimal, NumericValue, NumericInput } from './org/m
 
 export { JsonSourcePolicy } from './org/metadatacenter/policy/JsonSourcePolicy';
 export { YamlSourcePolicy } from './org/metadatacenter/io/reader/yaml/YamlSourcePolicy';
+export { PrefixedNames } from './org/metadatacenter/io/reader/PrefixedNames';
 
 export { RegexPolicy, RegexVerdict } from './org/metadatacenter/policy/RegexPolicy';
 

@@ -1,5 +1,5 @@
 import { finishModel, mutable, ModelDrafts } from '../../../model/cedar/ModelCopies';
-import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { YamlKeyTracking } from './YamlKeyTracking';
 import { YamlSourcePolicy, yamlSpelling } from './YamlSourcePolicy';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
@@ -260,7 +260,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     attributeOrder.forEach((attrName) => {
       avField.addValue(attrName, YamlTemplateInstanceReader.parseAttributeValue(group, attrName, `${path}/${attrName}`));
       YamlTemplateInstanceReader.refuseEmptyUri(group[attrName] as JsonNode, YamlKeys.propertyIri);
-      const iri = ReaderUtil.getIdentifier(group[attrName] as JsonNode, YamlKeys.propertyIri);
+      const iri = ReaderUtil.getStandaloneIri(group[attrName] as JsonNode, YamlKeys.propertyIri);
       if (iri !== null) {
         container.setIri(attrName, iri);
         iriOrder.push(attrName);
@@ -316,15 +316,17 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     // An empty list is refused with every other empty value, before this point.
     const statedTypes: unknown = node[typeKey];
     BooleanPolicy.assertLiteral(node, statedTypes, node[YamlKeys.value], `${path}/${YamlKeys.value}`);
+    const assertType = (type: string | null) =>
+      isLiteralNode ? ReaderUtil.assertIri(type, typeKey) : ReaderUtil.assertStandaloneIri(type, typeKey);
     if (Array.isArray(statedTypes)) {
       statedTypes.forEach((entry: unknown) => {
         if (typeof entry !== 'string') throw new Error(`Each ${typeKey} must be a string at ${path}/${typeKey}.`);
         if (entry === '') throw new Error(`Invalid ${typeKey} "" at ${path}/${typeKey}.`);
-        ReaderUtil.assertIri(entry, typeKey);
+        assertType(entry);
       });
     } else {
       YamlTemplateInstanceReader.assertText(node, typeKey, path);
-      ReaderUtil.assertIri(ReaderUtil.getString(node, typeKey), typeKey);
+      assertType(ReaderUtil.getString(node, typeKey));
     }
     YamlTemplateInstanceReader.refuseEmptyUri(node, YamlKeys.id);
     ReaderUtil.assertFieldIri(Object.hasOwn(node, YamlKeys.id) ? (node[YamlKeys.id] as string | null) : null, YamlKeys.id);
@@ -375,8 +377,8 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
 
   /**
    * The classes an instance or an element occurrence states under `instanceType`, its JSON-LD
-   * `@type`, as Java's reader reads them: a string is one class, a list several in order, and each an
-   * absolute IRI.
+   * `@type`, as Java's reader reads them: a string is one class, a list several in order, and each a
+   * standalone IRI.
    */
   private static readTypes(node: JsonNode, path: string): string[] {
     if (!Object.hasOwn(node, YamlKeys.instanceType)) return [];
@@ -386,7 +388,7 @@ export class YamlTemplateInstanceReader extends YamlAbstractArtifactReader {
     if (types.length === 0) throw new Error(`Instance types must not be empty at ${path}/${YamlKeys.instanceType}.`);
     return types.map((type) => {
       if (typeof type !== 'string') throw new Error(`An instance type must be an IRI string at ${path}/${YamlKeys.instanceType}.`);
-      IdentifierPolicy.assertIdentifier(type, `${path}/${YamlKeys.instanceType}`);
+      StandaloneIriPolicy.assertStandalone(type, `${path}/${YamlKeys.instanceType}`);
       return type;
     });
   }

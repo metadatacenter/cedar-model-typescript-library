@@ -1,5 +1,6 @@
 import { ExactDecimal, NumericPolicy, NumericValue } from '../../policy/NumericPolicy';
 import { IdentifierPolicy } from '../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../policy/StandaloneIriPolicy';
 import { JsonNode } from '../../model/cedar/types/basic-types/JsonNode';
 import { Iri } from '../../model/cedar/types/wrapped-types/Iri';
 import { NullableNumber } from '../../model/cedar/types/basic-types/NullableNumber';
@@ -12,6 +13,7 @@ export abstract class ReaderUtil {
   public static assertFieldIri = IdentifierPolicy.assertFieldIri.bind(IdentifierPolicy);
   public static assertIri = IdentifierPolicy.assertIri.bind(IdentifierPolicy);
   public static assertIdentifier = IdentifierPolicy.assertIdentifier.bind(IdentifierPolicy);
+  public static assertStandaloneIri = StandaloneIriPolicy.assertStandalone.bind(StandaloneIriPolicy);
 
   /**
    * Whether `node` states `key` itself. A document can hold null, a string or a number where a reader
@@ -33,6 +35,13 @@ export abstract class ReaderUtil {
   public static getIdentifier(node: JsonNode, key: string): string | null {
     const raw = ReaderUtil.states(node, key) ? (node[key] as string | null) : null;
     this.assertIdentifier(raw, key);
+    return raw;
+  }
+
+  /** The string at `key`, held to `assertStandaloneIri`. */
+  public static getStandaloneIri(node: JsonNode, key: string): string | null {
+    const raw = this.getIdentifier(node, key);
+    this.assertStandaloneIri(raw, key);
     return raw;
   }
 
@@ -391,6 +400,13 @@ export abstract class ReaderUtil {
     const raw = ReaderUtil.states(node, key) ? (node[key] as string | null) : '';
     this.assertIdentifier(raw === null ? '' : raw, key);
     return new Iri(raw as string);
+  }
+
+  /** The required IRI of a term, held to `assertStandaloneIri`. */
+  static getStandaloneURI(node: JsonNode, key: string): Iri {
+    const iri = this.getIdentifierURI(node, key);
+    this.assertStandaloneIri(node[key] as string, key);
+    return iri;
   }
 
   static deleteNodeKey(node: JsonNode, key: string) {

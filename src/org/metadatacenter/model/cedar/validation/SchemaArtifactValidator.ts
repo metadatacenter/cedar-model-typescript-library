@@ -11,6 +11,7 @@ import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { ValidationFinding, ValidationPolicy, ValidationSummary } from '../../../policy/ValidationPolicy';
 import { SchemaValuePolicy } from '../../../policy/SchemaValuePolicy';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { VocabularySystem } from '../../../policy/VocabularySystem';
 import { ReservedNames } from '../ReservedNames';
@@ -589,6 +590,10 @@ export class SchemaArtifactValidator {
       const [single, list] = type.oneOf;
       if (JSON.stringify(single?.enum) !== JSON.stringify(list?.items?.enum))
         this.refuse(findings, path + '/properties/@type', 'Both forms of @type must allow the same types.');
+      if (Array.isArray(single?.enum))
+        for (const cls of single.enum as unknown[])
+          if (typeof cls === 'string' && !StandaloneIriPolicy.isStandalone(cls))
+            this.refuse(findings, path + '/properties/@type/oneOf/0/enum', `An instance's class ${StandaloneIriPolicy.requirement(cls)}.`);
     }
     for (const [key, , child] of children) {
       const location = ValidationPolicy.child(path + '/properties', key);
@@ -635,11 +640,11 @@ export class SchemaArtifactValidator {
       const iris = object(mapping) && Array.isArray(mapping.enum) ? mapping.enum : [];
       if (iris.length > 0) {
         for (const iri of iris)
-          if (typeof iri === 'string' && !IdentifierPolicy.isValid(iri))
+          if (typeof iri === 'string' && !StandaloneIriPolicy.isStandalone(iri))
             this.refuse(
               findings,
               ValidationPolicy.child(path + '/properties/@context/properties', key) + '/enum',
-              `The property IRI of child "${key}" must be an absolute IRI.`,
+              `The property IRI of child "${key}" ${StandaloneIriPolicy.requirement(iri)}.`,
             );
       } else if (requiresPropertyIri) {
         this.refuse(
@@ -798,6 +803,10 @@ export class SchemaArtifactValidator {
       if (typeof value === 'string' && !IdentifierPolicy.isValid(value))
         this.refuse(findings, location, `${what} must be an absolute IRI.`);
     };
+    const requireStandalone = (value: unknown, location: string, what: string): void => {
+      if (typeof value === 'string' && !StandaloneIriPolicy.isStandalone(value))
+        this.refuse(findings, location, `${what} ${StandaloneIriPolicy.requirement(value)}.`);
+    };
     if (root) require(node['@id'], path + '/@id', '@id');
     require(node['pav:previousVersion'], path + '/pav:previousVersion', 'pav:previousVersion');
     const constraints = object(node._valueConstraints) ? node._valueConstraints : {};
@@ -805,7 +814,8 @@ export class SchemaArtifactValidator {
     // with intersection operands and resolved snapshots at any depth.
     const codedEntry = (entry: unknown, base: string): void => {
       if (!object(entry)) return;
-      for (const key of ['sourceIri', 'sourceUri', 'termIri', 'termBaseIri']) require(entry[key], base + '/' + key, key);
+      for (const key of ['sourceIri', 'sourceUri']) require(entry[key], base + '/' + key, key);
+      for (const key of ['termIri', 'termBaseIri']) requireStandalone(entry[key], base + '/' + key, key);
       if (object(entry.links)) for (const key of ['landingPage', 'icon']) require(entry.links[key], base + '/links/' + key, 'links.' + key);
       if (Array.isArray(entry.exclusions))
         entry.exclusions.forEach((iri, j) => require(iri, base + '/exclusions/' + j, 'An exclusion entry'));
@@ -827,18 +837,24 @@ export class SchemaArtifactValidator {
     }
     for (const group of ['ontologies', 'classes', 'branches']) {
       const entries = constraints[group];
+      // An ontology's uri is the address of a service. The others are terms.
+      const check = group === 'ontologies' ? require : requireStandalone;
       if (Array.isArray(entries))
         entries.forEach((entry, index) =>
-          require(object(entry) ? entry.uri : undefined, `${path}/_valueConstraints/${group}/${index}/uri`, `A ${group} constraint's uri`),
+          check(object(entry) ? entry.uri : undefined, `${path}/_valueConstraints/${group}/${index}/uri`, `A ${group} constraint's uri`),
         );
     }
     const actions = constraints.actions;
     if (Array.isArray(actions))
       actions.forEach((entry, index) =>
-        require(object(entry) ? entry.termUri : undefined, `${path}/_valueConstraints/actions/${index}/termUri`, "An action's termUri"),
+        requireStandalone(
+          object(entry) ? entry.termUri : undefined,
+          `${path}/_valueConstraints/actions/${index}/termUri`,
+          "An action's termUri",
+        ),
       );
     if (object(constraints.defaultValue))
-      require(constraints.defaultValue.termUri, path + '/_valueConstraints/defaultValue/termUri', "A default value's termUri");
+      requireStandalone(constraints.defaultValue.termUri, path + '/_valueConstraints/defaultValue/termUri', "A default value's termUri");
     for (const [key, child] of this.children(node))
       this.identifiers(child, ValidationPolicy.child(path + '/properties', key), false, findings);
   }

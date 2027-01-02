@@ -4,6 +4,7 @@ import { CedarModel } from '../../../model/cedar/constants/CedarModel';
 import { BioportalTermTypeJsonValues } from '../../../model/cedar/types/bioportal-types/BioportalTermType';
 import { ExactDecimal } from '../../../policy/NumericPolicy';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { JsonSourcePolicy } from '../../../policy/JsonSourcePolicy';
 import { TextPolicy } from '../../../policy/TextPolicy';
 import { VocabularySystem } from '../../../policy/VocabularySystem';
@@ -197,6 +198,30 @@ export abstract class JsonTermConstraintChecks {
   /** Refuse a term constraint that is not an object, naming the path to it. */
   public static assertEntriesAreObjects(fieldSourceObject: JsonNode, path: JsonPath): void {
     JsonTermConstraintChecks.forEachEntry(fieldSourceObject, path, () => undefined);
+  }
+
+  /**
+   * Refuse a term that is not a standalone IRI: a class, a branch's root, an action's term or a default
+   * term, as Java's `readRequiredStandaloneUri` refuses it. A compatibility reader opens a field holding a
+   * prefixed name, and validation refuses it.
+   */
+  public static assertTermsAreStandalone(fieldSourceObject: JsonNode, path: JsonPath): void {
+    const constraints = own(fieldSourceObject, CedarModel.valueConstraints);
+    if (!isObject(constraints)) return;
+    const at = path.add(CedarModel.valueConstraints);
+    const require = (entry: unknown, key: string, entryAt: JsonPath): void => {
+      if (isObject(entry) && typeof own(entry, key) === 'string')
+        StandaloneIriPolicy.assertStandalone(entry[key] as string, entryAt.add(key).toPointer());
+    };
+    for (const [list, key] of [
+      [CedarModel.classes, V.uri],
+      [CedarModel.branches, V.uri],
+      [CedarModel.actions, V.termUri],
+    ]) {
+      const entries = own(constraints, list);
+      if (Array.isArray(entries)) entries.forEach((entry: unknown, index) => require(entry, key, at.add(list, index)));
+    }
+    require(own(constraints, CedarModel.defaultValue), V.termUri, at.add(CedarModel.defaultValue));
   }
 
   /** Visit each term constraint the field states, refusing one that is not an object. */

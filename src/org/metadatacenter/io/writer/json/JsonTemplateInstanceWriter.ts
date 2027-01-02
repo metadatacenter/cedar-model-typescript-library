@@ -218,8 +218,7 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
 
   private static writeValueNodeWithoutNotation(atom: InstanceDataAtomType): JsonNode | null {
     if (atom instanceof InstanceDataNotationAtom) {
-      const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
-      return types === null ? JsonNode.getEmpty() : { [JsonSchema.atType]: types };
+      return JsonTemplateInstanceWriter.writtenClasses(atom);
     }
     if (atom instanceof InstanceDataStringAtom) {
       return { [JsonSchema.atValue]: atom.value, ...(atom.label === null ? {} : { [JsonSchema.rdfsLabel]: atom.label }) };
@@ -242,18 +241,18 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
     if (atom instanceof InstanceDataLabelAtom) {
       return {
         [JsonSchema.rdfsLabel]: atom.label,
-        ...JsonTemplateInstanceWriter.writtenTypes(atom),
+        ...JsonTemplateInstanceWriter.writtenClasses(atom),
       };
     }
     if (atom instanceof InstanceDataControlledAtom) {
       return {
         [JsonSchema.atId]: atom.id,
         [JsonSchema.rdfsLabel]: atom.label,
-        ...JsonTemplateInstanceWriter.writtenTypes(atom),
+        ...JsonTemplateInstanceWriter.writtenClasses(atom),
       };
     }
     if (atom instanceof InstanceDataLinkAtom) {
-      return { [JsonSchema.atId]: atom.id, ...JsonTemplateInstanceWriter.writtenTypes(atom) };
+      return { [JsonSchema.atId]: atom.id, ...JsonTemplateInstanceWriter.writtenClasses(atom) };
     }
     if (atom instanceof InstanceDataEmptyAtom || atom instanceof InstanceDataEmptyNode) {
       // An empty controlled-term field is `{}` in the instance, and it is a
@@ -263,16 +262,16 @@ export class JsonTemplateInstanceWriter extends JsonAbstractArtifactWriter {
       // empty atom, and only the writer lost it. Classes the unfilled value
       // stated are written back as the Java library writes them: one as a
       // string, several as a list.
-      const types = atom instanceof InstanceDataEmptyAtom ? atom.statedTypes.map((type) => WriterUtil.writtenDatatype(type)) : [];
+      const types = atom instanceof InstanceDataEmptyAtom ? [...atom.statedTypes] : [];
       if (types.length === 0) return JsonNode.getEmpty();
       return { [JsonSchema.atType]: types.length === 1 ? types[0] : types };
     }
     return null;
   }
 
-  /** The `@type` member a value writes, or none. */
-  private static writtenTypes(atom: { type: string | null; typeList: readonly string[] }): JsonNode {
-    const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+  /** The `@type` member an answer other than a literal writes, or none. */
+  private static writtenClasses(atom: { type: string | null; typeList: readonly string[] }): JsonNode {
+    const types = WriterUtil.writtenClasses(atom.type, atom.typeList);
     return types === null ? {} : { [JsonSchema.atType]: types };
   }
 

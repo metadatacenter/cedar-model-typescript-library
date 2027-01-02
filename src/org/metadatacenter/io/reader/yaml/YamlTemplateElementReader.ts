@@ -84,6 +84,7 @@ export class YamlTemplateElementReader extends YamlContainerArtifactReader {
     if (types != null && typeof types !== 'string' && (!Array.isArray(types) || types.length === 0))
       throw new Error('Instance types must be an IRI or a nonempty array of IRIs');
     element.instanceTypeSpecifications = Array.isArray(types) ? (types as string[]) : typeof types === 'string' ? [types] : [];
+    element.instanceTypeSpecifications.forEach((type) => ReaderUtil.assertStandaloneIri(type, YamlKeys.instanceType));
     mutable(element).skos_prefLabel = ReaderUtil.getString(elementSourceObject, YamlKeys.prefLabel);
     mutable(element).skos_altLabel = YamlTemplateElementReader.readAltLabels(elementSourceObject);
     mutable(element).header = ReaderUtil.getString(elementSourceObject, YamlKeys.header);

@@ -12,13 +12,13 @@ describe('SKOS notation survives instance conversion', () => {
   const yaml = CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
   const fields = [
     { '@id': 'https://example.org/term', 'rdfs:label': 'Country', 'skos:notation': 'US' },
-    { '@id': 'https://example.org/term', '@type': '@id', 'skos:notation': '' },
+    { '@id': 'https://example.org/term', '@type': 'https://example.org/Class', 'skos:notation': '' },
     { '@value': 'literal', 'rdfs:label': 'Label', 'skos:notation': 'code' },
     { '@value': null, '@type': 'xsd:string', 'skos:notation': 'code' },
     { '@value': null, 'skos:notation': '' },
     { 'rdfs:label': '', 'skos:notation': 'code' },
     { 'skos:notation': 'code' },
-    { '@type': '@id', 'skos:notation': '' },
+    { '@type': 'https://example.org/Class', 'skos:notation': '' },
   ];
   test.each(fields)('preserves %j through JSON and both YAML forms', (field) => {
     const atom = JsonTemplateInstanceReader.readValueNode(field as any);

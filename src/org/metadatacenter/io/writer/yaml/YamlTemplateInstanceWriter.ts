@@ -364,7 +364,8 @@ export class YamlTemplateInstanceWriter extends YamlAbstractArtifactWriter {
 
   /** The `datatype` or `instanceType` member a value writes, or none: one type as a string, several as a list. */
   private static writtenTypes(atom: { type: string | null; typeList: readonly string[] }, key: string = YamlKeys.datatype): JsonNode {
-    const types = WriterUtil.writtenTypes(atom.type, atom.typeList);
+    const types =
+      key === YamlKeys.datatype ? WriterUtil.writtenTypes(atom.type, atom.typeList) : WriterUtil.writtenClasses(atom.type, atom.typeList);
     return types === null ? JsonNode.getEmpty() : { [key]: types };
   }
 

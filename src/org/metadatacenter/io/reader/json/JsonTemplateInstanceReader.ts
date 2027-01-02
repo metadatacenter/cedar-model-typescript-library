@@ -256,7 +256,7 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         stated.filter((key) => Object.hasOwn(ret.values, key)),
       );
     }
-    ret.types = JsonTemplateInstanceReader.readTypes(sourceObject);
+    ret.types = JsonTemplateInstanceReader.readTypes(sourceObject, this.lenient);
     StoredForm.recordMembers(
       ret,
       Object.fromEntries(
@@ -301,6 +301,8 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
         if (typeof atContext[key] !== 'string' || key === JsonTemplateInstanceReader.NEST_TERM) {
           return;
         }
+        if (!this.lenient && key !== JsonSchema.atLanguage)
+          ReaderUtil.assertStandaloneIri(atContext[key], path.add(JsonSchema.atContext, key).toPointer());
         ret.setIri(key, atContext[key]);
       });
       const contextOrder = JsonSourcePolicy.statedKeyOrder(atContext);
@@ -365,15 +367,17 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
 
   /**
    * The classes a container states as its `@type`, as Java's model reads them: a string is one, a list
-   * is several in order, and null or no key is none. Each must be an absolute IRI.
+   * is several in order, and null or no key is none. Each must be a standalone IRI, though a
+   * compatibility read opens a container that states a prefixed name.
    */
-  private static readTypes(sourceObject: JsonNode): string[] {
+  private static readTypes(sourceObject: JsonNode, lenient: boolean): string[] {
     const stated: unknown = Object.hasOwn(sourceObject, JsonSchema.atType) ? sourceObject[JsonSchema.atType] : null;
     if (stated === null) return [];
     const types = Array.isArray(stated) ? stated : [stated];
     return types.map((type, index) => {
       if (typeof type !== 'string') throw new Error(`Invalid @type at index ${index}: expected an IRI.`);
-      ReaderUtil.assertIdentifier(type, JsonSchema.atType);
+      if (lenient) ReaderUtil.assertIdentifier(type, JsonSchema.atType);
+      else ReaderUtil.assertStandaloneIri(type, JsonSchema.atType);
       return type;
     });
   }
@@ -521,6 +525,11 @@ export class JsonTemplateInstanceReader extends JsonAbstractInstanceArtifactRead
       if (unread !== undefined && !this.behavior.useWarningForKnownIssues())
         throw new Error(
           `Invalid ${unread} ${JSON.stringify(sourceObject[unread])} at ${path.add(unread).toPointer()}; expected a string or null.`,
+        );
+      // A literal's type is a datatype, and any other answer's is a class.
+      if (!this.lenient && !Object.hasOwn(sourceObject, JsonSchema.atValue))
+        ReaderUtil.getTypes(sourceObject, JsonSchema.atType).forEach((type) =>
+          ReaderUtil.assertStandaloneIri(type, path.add(JsonSchema.atType).toPointer()),
         );
       const atom = JsonTemplateInstanceReader.parseDataAtom(sourceObject, path.toPointer());
       // A singleton datatype list and the spelling of a native number can normalize to strings, and a

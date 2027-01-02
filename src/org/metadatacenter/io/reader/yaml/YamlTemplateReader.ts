@@ -87,5 +87,6 @@ export class YamlTemplateReader extends YamlContainerArtifactReader {
     if (types != null && typeof types !== 'string' && (!Array.isArray(types) || types.length === 0))
       throw new Error('Instance types must be an IRI or a nonempty array of IRIs');
     template.instanceTypeSpecifications = Array.isArray(types) ? (types as string[]) : typeof types === 'string' ? [types] : [];
+    template.instanceTypeSpecifications.forEach((type) => ReaderUtil.assertStandaloneIri(type, YamlKeys.instanceType));
   }
 }

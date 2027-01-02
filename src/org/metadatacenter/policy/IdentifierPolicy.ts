@@ -182,8 +182,10 @@ export abstract class IdentifierPolicy {
   }
 
   /**
-   * As in Java AnnotationPolicy, a bare scheme:word could be a CURIE. Accept slash-led
-   * hierarchical IRIs, URNs (including short ones) and recognizable opaque forms.
+   * As in Java's `IdentifierPolicy.isStandalone`, a bare scheme:word could be a prefixed name. Accept
+   * slash-led hierarchical IRIs, URNs (including short ones) and recognizable opaque forms. An
+   * annotation's key is such an IRI, and so is the IRI of a property, a term or a class, which
+   * `StandaloneIriPolicy` judges.
    */
   public static isValidAnnotationKey(value: string): boolean {
     return (

@@ -65,7 +65,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
       if (defaultNode !== null) {
         refuseEmptyYamlUri(defaultNode, YamlKeys.id, YamlKeys.id, true);
-        const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.id);
+        const uri = ReaderUtil.getStandaloneURI(defaultNode, YamlKeys.id);
         const label: unknown = Object.hasOwn(defaultNode, YamlKeys.label) ? defaultNode[YamlKeys.label] : undefined;
         if (typeof label !== 'string' || label === '') {
           throw new Error(`A controlled-term default must state a ${YamlKeys.label} that is a string and not empty.`);
@@ -102,7 +102,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     const defaultNode: JsonNode | null = ReaderUtil.getNodeOrNull(fieldSourceObject, YamlKeys.default);
     if (defaultNode !== null) {
       refuseEmptyYamlUri(defaultNode, YamlKeys.id, YamlKeys.id, true);
-      const uri = ReaderUtil.getIdentifierURI(defaultNode, YamlKeys.id);
+      const uri = ReaderUtil.getStandaloneURI(defaultNode, YamlKeys.id);
       // A default names a term by its IRI and its label, and the Java reader requires both.
       const label: unknown = Object.hasOwn(defaultNode, YamlKeys.label) ? defaultNode[YamlKeys.label] : undefined;
       if (typeof label !== 'string' || label === '') {
@@ -131,7 +131,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
         .withAction(ControlledTermAction.forAction(Object.hasOwn(actionNode, YamlKeys.action) ? actionNode[YamlKeys.action] : undefined))
         .withSource(source)
         .withType(type)
-        .withTermUri(ReaderUtil.getIdentifierURI(actionNode, YamlKeys.Controlled.termIri))
+        .withTermUri(ReaderUtil.getStandaloneURI(actionNode, YamlKeys.Controlled.termIri))
         // Java holds an action's position as an optional `int`, so a fraction or a number past its range is refused.
         .withTo(yamlInteger(actionNode, YamlKeys.Controlled.to, path.add(YamlKeys.actions, index)))
         .withSourceUri(ReaderUtil.getURI(location, key));
@@ -176,7 +176,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
       const displayLabel = ReaderUtil.getString(valueNode, YamlKeys.Controlled.termDisplayLabel);
       refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
       const classBuilder = new ControlledTermClassBuilder()
-        .withUri(ReaderUtil.getIdentifierURI(valueNode, YamlKeys.Controlled.termIri))
+        .withUri(ReaderUtil.getStandaloneURI(valueNode, YamlKeys.Controlled.termIri))
         .withSource(source)
         .withLabel(displayLabel ?? prefLabel)
         .withPrefLabel(prefLabel)
@@ -186,7 +186,7 @@ export class YamlFieldReaderControlledTerm extends YamlTemplateFieldTypeSpecific
     } else if (type === YamlValues.Controlled.branch) {
       refuseEmptyYamlUri(valueNode, YamlKeys.Controlled.termBaseIri, YamlKeys.Controlled.termBaseIri, true);
       const branchBuilder = new ControlledTermBranchBuilder()
-        .withUri(ReaderUtil.getIdentifierURI(valueNode, YamlKeys.Controlled.termBaseIri))
+        .withUri(ReaderUtil.getStandaloneURI(valueNode, YamlKeys.Controlled.termBaseIri))
         .withSource(ReaderUtil.getStringOrEmpty(vocabulary, YamlKeys.name))
         .withName(ReaderUtil.getStringOrEmpty(valueNode, YamlKeys.Controlled.termBaseLabel))
         .withAcronym(source)

@@ -8,13 +8,14 @@ import {
   InstanceDataControlledAtom,
 } from '../../../../../src';
 
-describe('linked-value datatypes match Java', () => {
+describe('linked-value classes match Java', () => {
   const id = 'https://example.org/term';
+  const type = 'https://example.org/Class';
   const jsonWriter = CedarWriters.json().getStrict().getTemplateInstanceWriter();
   const yamlWriter = CedarWriters.yaml().getStrict().getTemplateInstanceWriter();
 
-  test.each([false, true])('preserves an explicit datatype, labelled=%s', (labelled) => {
-    const field = { '@id': id, ...(labelled ? { 'rdfs:label': 'Term' } : {}), '@type': '@id' };
+  test.each([false, true])('preserves an explicit class, labelled=%s', (labelled) => {
+    const field = { '@id': id, ...(labelled ? { 'rdfs:label': 'Term' } : {}), '@type': type };
     const source = {
       '@id': 'https://example.org/instance',
       'schema:isBasedOn': 'https://example.org/template',
@@ -26,7 +27,7 @@ describe('linked-value datatypes match Java', () => {
     expect(direct.field).toEqual(field);
     expect(Object.keys(direct.field)).toEqual(Object.keys(field));
     const yaml = yamlWriter.getAsYamlString(instance);
-    expect(yaml).toContain('    instanceType: "@id"\n    id: "https://example.org/term"');
+    expect(yaml).toContain('    instanceType: "https://example.org/Class"\n    id: "https://example.org/term"');
     for (const compact of [false, true]) {
       const rendered = yamlWriter.getAsYamlString(instance, compact);
       const readers = compact ? CedarYamlReaders.getStrictForCompact() : CedarYamlReaders.getStrict();
@@ -36,17 +37,17 @@ describe('linked-value datatypes match Java', () => {
     }
   });
 
-  test.each([false, true])('does not invent a datatype, labelled=%s', (labelled) => {
+  test.each([false, true])('does not invent a class, labelled=%s', (labelled) => {
     const field = { '@id': id, ...(labelled ? { 'rdfs:label': 'Term' } : {}) };
     expect(JsonTemplateInstanceWriter.writeValueNode(JsonTemplateInstanceReader.readValueNode(field as any))).toEqual(field);
   });
 
-  test('supports explicit datatype construction for links and controlled terms', () => {
-    expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataLinkAtom(id, '@id'))).toEqual({ '@id': id, '@type': '@id' });
-    expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataControlledAtom(id, 'Term', '@id'))).toEqual({
+  test('supports explicit class construction for links and controlled terms', () => {
+    expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataLinkAtom(id, type))).toEqual({ '@id': id, '@type': type });
+    expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataControlledAtom(id, 'Term', type))).toEqual({
       '@id': id,
       'rdfs:label': 'Term',
-      '@type': '@id',
+      '@type': type,
     });
   });
 });

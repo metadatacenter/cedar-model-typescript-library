@@ -541,7 +541,9 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
           );
         } else {
           if (childInfo instanceof AbstractDynamicChildDeploymentInfo) {
-            ReaderUtil.assertIdentifier(iriList[0], JsonSchema.enum);
+            // A compatibility reader opens a stored prefixed name, and validation refuses it.
+            if (this.lenient) ReaderUtil.assertIdentifier(iriList[0], JsonSchema.enum);
+            else ReaderUtil.assertStandaloneIri(iriList[0], JsonSchema.enum);
             childInfo.iri = iriList[0];
           }
         }
@@ -565,6 +567,7 @@ export abstract class JsonContainerArtifactReader extends JsonAbstractSchemaArti
             if (ReaderUtil.states(item, JsonSchema.enum)) {
               if (!Array.isArray(item[JsonSchema.enum]) || oneOfEnum.length === 0)
                 throw new Error('Instance types must be a nonempty array of IRIs');
+              if (!this.lenient) oneOfEnum.forEach((type) => ReaderUtil.assertStandaloneIri(type, JsonSchema.enum));
               artifact.instanceTypeSpecifications = oneOfEnum;
             }
           });

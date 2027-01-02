@@ -7,12 +7,17 @@ export abstract class WriterUtil {
   private static readonly XSD_NAMESPACE = 'http://www.w3.org/2001/XMLSchema#';
 
   /**
-   * A value's types as both libraries write them: one as a string, several as a list, none as null.
+   * A literal's datatypes as both libraries write them: one as a string, several as a list, none as null.
    * `typeList` holds every type where a stored value stated more than one, and `type` the one there is.
    */
   public static writtenTypes(type: string | null, typeList: readonly string[]): string | string[] | null {
     if (typeList.length > 1) return typeList.map((entry) => WriterUtil.writtenDatatype(entry));
     return type === null ? null : WriterUtil.writtenDatatype(type);
+  }
+
+  /** A resource answer's classes, in the same forms. A class is written in full, whatever its namespace. */
+  public static writtenClasses(type: string | null, typeList: readonly string[]): string | string[] | null {
+    return typeList.length > 1 ? [...typeList] : type;
   }
 
   /**

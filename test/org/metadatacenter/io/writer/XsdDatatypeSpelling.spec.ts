@@ -17,6 +17,9 @@ import { TemplateInstance } from '../../../../../src/org/metadatacenter/model/ce
  * Any other IRI is written as it was read: the namespace IRI itself, which has no local name, and an
  * IRI that only begins as the namespace does. The two writers spell a datatype the same way, so JSON
  * and YAML agree. In YAML the name is plain only when the plain-scalar policy lists it, as in Java.
+ *
+ * Any other answer's type is a class. A class is written in full, whatever its namespace, and a
+ * strict reader refuses a prefixed name there.
  */
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
 
@@ -80,14 +83,19 @@ const written = (instance: TemplateInstance) => ({
 });
 
 /** Every combination of a datatype spelling with a value shape, a position and a source format. */
-const combinations = <T extends unknown[]>(rows: T[]): [...T, string, Position, keyof typeof READ][] =>
+const combinations = <T extends unknown[]>(
+  rows: T[],
+  shapes: string[] = Object.keys(SHAPES),
+): [...T, string, Position, keyof typeof READ][] =>
   rows.flatMap((row) =>
-    Object.keys(SHAPES).flatMap((shape) =>
+    shapes.flatMap((shape) =>
       POSITIONS.flatMap((position) =>
         (['JSON', 'YAML'] as const).map((format) => [...row, shape, position, format] as [...T, string, Position, keyof typeof READ]),
       ),
     ),
   );
+
+const RESOURCES = Object.keys(SHAPES).filter((shape) => shape !== 'literal');
 
 describe('XSD datatype spelling in the instance writers', () => {
   // The plain-scalar policy lists xsd:string, xsd:anyURI, xsd:int and xsd:boolean, as Java's XsdDatatype
@@ -117,27 +125,35 @@ describe('XSD datatype spelling in the instance writers', () => {
     },
   );
 
-  test.each(combinations(PREFIXED))(
+  test.each(combinations(PREFIXED, ['literal']))(
     'writes %s as %s (YAML %s) on a %s %s read from %s',
     (iri, prefixed, yamlScalar, shape, position, format) => {
-      const key = yamlTypeKey(shape);
-      const scalar = key === 'datatype' ? yamlScalar : `"${prefixed}"`;
-      const yamlLine = `${key}: ${scalar}`;
+      const yamlLine = `datatype: ${yamlScalar}`;
       expect(written(READ[format](iri, shape, position))).toEqual({ json: prefixed, yaml: yamlLine, compact: yamlLine });
     },
   );
 
   const ALREADY_PREFIXED = PREFIXED.map(([, prefixed, yamlScalar]): [string, string] => [prefixed, yamlScalar]);
 
-  test.each(combinations(ALREADY_PREFIXED))(
+  test.each(combinations(ALREADY_PREFIXED, ['literal']))(
     'keeps %s (YAML %s) on a %s %s read from %s',
     (prefixed, yamlScalar, shape, position, format) => {
-      const key = yamlTypeKey(shape);
-      const scalar = key === 'datatype' ? yamlScalar : `"${prefixed}"`;
-      const yamlLine = `${key}: ${scalar}`;
+      const yamlLine = `datatype: ${yamlScalar}`;
       expect(written(READ[format](prefixed, shape, position))).toEqual({ json: prefixed, yaml: yamlLine, compact: yamlLine });
     },
   );
+
+  test.each(combinations(ALREADY_PREFIXED, RESOURCES))('refuses %s (YAML %s) as the class of a %s %s read from %s', (...row) => {
+    const [prefixed, , shape, position, format] = row;
+    expect(() => READ[format](prefixed, shape, position)).toThrow(/written in full, not a prefixed name/);
+  });
+
+  const XSD_CLASSES = PREFIXED.map(([iri]): [string] => [iri]);
+
+  test.each(combinations(XSD_CLASSES, RESOURCES))('writes the class %s in full on a %s %s read from %s', (iri, shape, position, format) => {
+    const yamlLine = `instanceType: "${iri}"`;
+    expect(written(READ[format](iri, shape, position))).toEqual({ json: iri, yaml: yamlLine, compact: yamlLine });
+  });
 
   const AS_WRITTEN: [string][] = [
     // The namespace has no local name, and a bare xsd: is not an IRI.
@@ -166,7 +182,7 @@ describe('XSD datatype spelling in the instance writers', () => {
     }
   });
 
-  test('the value writer a consumer calls spells a built value the same way', () => {
+  test('the value writer a consumer calls spells a datatype and a class the same way', () => {
     const id = 'https://example.org/x';
     expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataTypedAtom('42', XSD + 'integer'))).toEqual({
       '@value': '42',
@@ -175,18 +191,18 @@ describe('XSD datatype spelling in the instance writers', () => {
     expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataControlledAtom(id, 'X', XSD + 'anyURI'))).toEqual({
       '@id': id,
       'rdfs:label': 'X',
-      '@type': 'xsd:anyURI',
+      '@type': XSD + 'anyURI',
     });
     expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataLinkAtom(id, XSD + 'anyURI'))).toEqual({
       '@id': id,
-      '@type': 'xsd:anyURI',
+      '@type': XSD + 'anyURI',
     });
     expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataLabelAtom('X', XSD + 'string'))).toEqual({
       'rdfs:label': 'X',
-      '@type': 'xsd:string',
+      '@type': XSD + 'string',
     });
     expect(JsonTemplateInstanceWriter.writeValueNode(new InstanceDataNotationAtom('n', XSD + 'string'))).toEqual({
-      '@type': 'xsd:string',
+      '@type': XSD + 'string',
       'skos:notation': 'n',
     });
   });

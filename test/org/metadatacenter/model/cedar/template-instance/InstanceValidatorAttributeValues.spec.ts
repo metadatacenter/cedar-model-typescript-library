@@ -319,7 +319,11 @@ describe('dynamic answers as stored', () => {
     }
 
     function reportOf(raw: JsonNode, asWritten = false) {
-      const parsed = CedarReaders.json().getStrict().getTemplateInstanceReader().readFromObject(raw).instance;
+      // The reading an editor makes, which opens a document whose property IRIs a strict read refuses.
+      const parsed = CedarReaders.json()
+        .getFebruary2024()
+        .getTemplateInstanceReader()
+        .readFromObject(raw, undefined as never).instance;
       return InstanceValidator.validateReport(parsed, template, stored(), { asWritten });
     }
 
@@ -340,7 +344,7 @@ describe('dynamic answers as stored', () => {
       }
     });
 
-    test.each(['', 'relative/path', 'https://example.org/a b'])(
+    test.each(['', 'relative/path', 'https://example.org/a b', 'schema:name'])(
       'refuses malformed local property IRI %j on both null and populated named attributes',
       (badIri) => {
         for (const key of ['emptyRoot', 'colour']) {

@@ -32,6 +32,7 @@ import { ReservedNames } from '../ReservedNames';
 import { ContainerArtifactChildrenInfo } from '../deployment/ContainerArtifactChildrenInfo';
 import { JsonTemplateInstanceContent } from '../util/serialization/JsonTemplateInstanceContent';
 import { IdentifierPolicy } from '../../../policy/IdentifierPolicy';
+import { StandaloneIriPolicy } from '../../../policy/StandaloneIriPolicy';
 import { TimestampPolicy } from '../../../policy/TimestampPolicy';
 import { JsonAnnotationsWriter } from '../../../io/writer/json/JsonAnnotationsWriter';
 import { CedarModel } from '../constants/CedarModel';
@@ -304,6 +305,21 @@ export class InstanceValidator {
           );
         }
       }
+      // The checks above report a name or a populated answer without an absolute IRI. Any other entry
+      // of the `@context` but its language maps a term to an IRI written in full.
+      for (const [key, iri] of Object.entries(container.iris)) {
+        const answered = (child: InstanceDataAtomType | undefined) =>
+          child !== undefined && (Array.isArray(child) ? child : [child]).some((item) => !InstanceValidator.isEmpty(item));
+        if (key === JsonSchema.atLanguage || StandaloneIriPolicy.isStandalone(iri)) continue;
+        if (!IdentifierPolicy.isValid(iri) && (namedAttributes.has(key) || answered(container.values[key]))) continue;
+        result.addValidationFinding(
+          ValidationPolicy.finding(
+            'valueShape',
+            path.add('@context', key).toPointer(),
+            `A property IRI ${StandaloneIriPolicy.requirement(iri)}.`,
+          ),
+        );
+      }
       for (const [name, value] of Object.entries(container.values)) {
         if (value instanceof InstanceDataAttributeValueField) {
           const dynamic = InstanceValidator.object(stored?.additionalProperties);
@@ -318,7 +334,10 @@ export class InstanceValidator {
             if (
               node === null ||
               (dynamic !== null && !InstanceValidator.conformsTo(dynamic, node)) ||
-              (typeof type === 'string' && !IdentifierPolicy.isValid(type))
+              (typeof type === 'string' &&
+                !(Object.hasOwn(node, '@value') && !Object.hasOwn(node, '@id')
+                  ? IdentifierPolicy.isValid(type)
+                  : StandaloneIriPolicy.isStandalone(type)))
             )
               result.addValidationFinding(
                 ValidationPolicy.finding(
@@ -507,15 +526,15 @@ export class InstanceValidator {
 
   /**
    * What the model cannot read in a `@type` or `_annotations`, wherever the schema would admit it: each
-   * class, each annotation's key and each annotation's IRI is an absolute IRI, and a literal annotation
-   * is a string.
+   * class and each annotation's key is a standalone IRI, each annotation's IRI is an absolute one, and a
+   * literal annotation is a string.
    */
   private static unreadableOwnTerms(name: string, value: unknown): Array<[string[], string]> {
     const found: Array<[string[], string]> = [];
     if (name === JsonSchema.atType) {
       (Array.isArray(value) ? value : [value]).forEach((type, index) => {
-        if (typeof type === 'string' && !IdentifierPolicy.isValid(type)) {
-          found.push([Array.isArray(value) ? [String(index)] : [], 'A class must be an absolute IRI.']);
+        if (typeof type === 'string' && !StandaloneIriPolicy.isStandalone(type)) {
+          found.push([Array.isArray(value) ? [String(index)] : [], `A class ${StandaloneIriPolicy.requirement(type)}.`]);
         }
       });
     }

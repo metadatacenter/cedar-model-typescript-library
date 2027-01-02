@@ -53,26 +53,11 @@ type Lane = {
 };
 
 const lanes: Record<string, Partial<Record<'json' | 'yaml', Lane>>> = {
-  template: {
-    json: {
-      read: (d) => outcome(jsonReaders.getTemplateReader().readFromObject(d), 'template'),
-      write: (a: any) => jsonWriters.getTemplateWriter().getAsJsonNode(a),
-    },
-    yaml: {
-      read: (d) => outcome(yamlReaders.getTemplateReader().readFromObject(d), 'template'),
-      write: (a: any) => YAML.parse(yamlWriters.getTemplateWriter().getAsYamlString(a)),
-    },
-  },
-  element: {
-    json: {
-      read: (d) => outcome(jsonReaders.getTemplateElementReader().readFromObject(d), 'element'),
-      write: (a: any) => jsonWriters.getTemplateElementWriter().getAsJsonNode(a),
-    },
-    yaml: {
-      read: (d) => outcome(yamlReaders.getTemplateElementReader().readFromString(YAML.stringify(d)), 'element'),
-      write: (a: any) => YAML.parse(yamlWriters.getTemplateElementWriter().getAsYamlString(a)),
-    },
-  },
+  template: templateLanes(),
+  typedTemplate: templateLanes(),
+  manyTypedTemplate: templateLanes(),
+  element: elementLanes(),
+  typedElement: elementLanes(),
   field: fieldLanes(),
   staticField: fieldLanes(),
   templateInstance: {
@@ -87,6 +72,32 @@ const lanes: Record<string, Partial<Record<'json' | 'yaml', Lane>>> = {
   },
   elementInstance: {},
 };
+
+function templateLanes(): Partial<Record<'json' | 'yaml', Lane>> {
+  return {
+    json: {
+      read: (d) => outcome(jsonReaders.getTemplateReader().readFromObject(d), 'template'),
+      write: (a: any) => jsonWriters.getTemplateWriter().getAsJsonNode(a),
+    },
+    yaml: {
+      read: (d) => outcome(yamlReaders.getTemplateReader().readFromObject(d), 'template'),
+      write: (a: any) => YAML.parse(yamlWriters.getTemplateWriter().getAsYamlString(a)),
+    },
+  };
+}
+
+function elementLanes(): Partial<Record<'json' | 'yaml', Lane>> {
+  return {
+    json: {
+      read: (d) => outcome(jsonReaders.getTemplateElementReader().readFromObject(d), 'element'),
+      write: (a: any) => jsonWriters.getTemplateElementWriter().getAsJsonNode(a),
+    },
+    yaml: {
+      read: (d) => outcome(yamlReaders.getTemplateElementReader().readFromString(YAML.stringify(d)), 'element'),
+      write: (a: any) => YAML.parse(yamlWriters.getTemplateElementWriter().getAsYamlString(a)),
+    },
+  };
+}
 
 function fieldLanes(): Partial<Record<'json' | 'yaml', Lane>> {
   return {
@@ -131,9 +142,14 @@ const KNOWN: { name: string; matches: (position: Position, row: Case, lane: stri
  * on the document as it stands, as Java's validator judges it. An element instance has no validator
  * here: the library judges an element only inside its template's instance.
  */
+const judgeTemplate = (d: JsonNode): Verdict => (SchemaArtifactValidator.validate(d, 'template').canSave ? 'accepted' : 'refused');
+const judgeElement = (d: JsonNode): Verdict => (SchemaArtifactValidator.validate(d, 'element').canSave ? 'accepted' : 'refused');
 const validators: Record<string, ((document: JsonNode) => Verdict) | null> = {
-  template: (d) => (SchemaArtifactValidator.validate(d, 'template').canSave ? 'accepted' : 'refused'),
-  element: (d) => (SchemaArtifactValidator.validate(d, 'element').canSave ? 'accepted' : 'refused'),
+  template: judgeTemplate,
+  typedTemplate: judgeTemplate,
+  manyTypedTemplate: judgeTemplate,
+  element: judgeElement,
+  typedElement: judgeElement,
   field: (d) => (SchemaArtifactValidator.validate(d, 'field').canSave ? 'accepted' : 'refused'),
   staticField: (d) => (SchemaArtifactValidator.validate(d, 'field').canSave ? 'accepted' : 'refused'),
   templateInstance: (d) => (editorCanSave(d, fixture.bases.template.json, { verbatim: true }) ? 'accepted' : 'refused'),

@@ -98,7 +98,7 @@ export abstract class YamlContainerArtifactReader extends YamlAbstractArtifactRe
 
         if (!yamlArtifactType.isStaticField()) {
           YamlContainerArtifactReader.refuseEmptyUri(configuration, YamlKeys.propertyIri);
-          childDeploymentInfo.iri = ReaderUtil.getIdentifier(configuration, YamlKeys.propertyIri);
+          childDeploymentInfo.iri = ReaderUtil.getStandaloneIri(configuration, YamlKeys.propertyIri);
         }
 
         if (yamlArtifactType.isField()) {

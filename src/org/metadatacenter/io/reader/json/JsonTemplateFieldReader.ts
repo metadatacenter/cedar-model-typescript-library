@@ -241,7 +241,10 @@ export class JsonTemplateFieldReader extends JsonAbstractSchemaArtifactReader {
         path.add(CedarModel.valueConstraints, CedarModel.decimalPlace).toPointer(),
       );
     }
-    if (!this.lenient && rawVc !== null) FieldRulesValidator.assertJson(field, rawVc, path);
+    if (!this.lenient && rawVc !== null) {
+      JsonTermConstraintChecks.assertTermsAreStandalone(fieldSourceObject, path);
+      FieldRulesValidator.assertJson(field, rawVc, path);
+    }
     // Standalone reads have no container to retain the deployment info. Keep the setting on the
     // field, where both standalone writers read it; children retain their container's setting.
     if (

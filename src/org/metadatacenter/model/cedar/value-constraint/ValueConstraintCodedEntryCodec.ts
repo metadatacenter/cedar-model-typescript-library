@@ -320,7 +320,7 @@ export class ValueConstraintCodedEntryCodec {
         refuseEmptyYamlUri(entry, YamlKeys.Controlled.termIri, YamlKeys.Controlled.termIri, true);
       }
       const classBuilder = new ControlledTermClassBuilder()
-        .withUri(ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.termIri))
+        .withUri(ReaderUtil.getStandaloneURI(entry, YamlKeys.Controlled.termIri))
         .withSource(source)
         .withLabel(displayLabel ?? prefLabel)
         .withPrefLabel(prefLabel)
@@ -341,7 +341,7 @@ export class ValueConstraintCodedEntryCodec {
       );
     }
     const branchBuilder = new ControlledTermBranchBuilder()
-      .withUri(ReaderUtil.getIdentifierURI(entry, YamlKeys.Controlled.termBaseIri))
+      .withUri(ReaderUtil.getStandaloneURI(entry, YamlKeys.Controlled.termBaseIri))
       .withSource(ReaderUtil.getStringOrEmpty(vocabulary, nameKey))
       .withName(ReaderUtil.getStringOrEmpty(entry, YamlKeys.Controlled.termBaseLabel))
       .withAcronym(source)

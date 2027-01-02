@@ -2,6 +2,7 @@ import { BooleanPolicy } from './BooleanPolicy';
 import { DurationPolicy, durationKeys } from './DurationPolicy';
 import { TemporalDefaultPolicy } from './TemporalDefaultPolicy';
 import { IdentifierPolicy } from './IdentifierPolicy';
+import { StandaloneIriPolicy } from './StandaloneIriPolicy';
 import { ExactDecimal, NumericInput, NumericPolicy } from './NumericPolicy';
 import { PatternMatcher } from './PatternMatcher';
 import { RegexChecks } from './RegexChecks';
@@ -311,9 +312,9 @@ export class FieldValuePolicy {
           (Array.isArray(type) && field.properties?.['@type']?.type === 'string') ||
           !classes.length ||
           new Set(classes).size !== classes.length ||
-          classes.some((value) => typeof value !== 'string' || !IdentifierPolicy.isValid(value))
+          classes.some((value) => !StandaloneIriPolicy.isStandalone(value))
         )
-          add('valueShape', '@type', 'Expected absolute class IRIs in the form the field declares.');
+          add('valueShape', '@type', 'Expected absolute class IRIs, written in full, in the form the field declares.');
       }
       // No IRI field declares @value, so where the schema is closed even a null one is refused.
       if (Object.hasOwn(atom, '@value') && (atom['@value'] !== null || !declares('@value')))
